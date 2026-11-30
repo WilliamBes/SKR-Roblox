@@ -843,7 +843,7 @@ for _, key in Config.EggOrder do
 		Position = UDim2.new(0, 10, 1, -48),
 		Size = UDim2.new(1, -20, 0, 40),
 		BackgroundColor3 = COLORS.grey,
-		Text = tr("ui_hatch") .. " · " .. Format.number(egg.cost) .. " $",
+		Text = tr("ui_hatch") .. " · " .. Format.number(Config.eggCost(key, 0)) .. " $",
 		Parent = card,
 	}, function()
 		remotes.Action:FireServer("hatch", key)
@@ -913,7 +913,9 @@ local function refreshPets(newState)
 	noPets.Visible = not any
 	petsHint.Text = tr("ui_pets_hint", { Config.PetSlots, math.floor((newState.petBonus or 0) * 100 + 0.5) })
 	for key, b in eggButtons do
-		b.BackgroundColor3 = newState.cash >= Config.Eggs[key].cost and COLORS.green or COLORS.grey
+		local cost = Config.eggCost(key, newState.rebirths)
+		b.Text = tr("ui_hatch") .. " · " .. Format.number(cost) .. " $"
+		b.BackgroundColor3 = newState.cash >= cost and COLORS.green or COLORS.grey
 	end
 end
 

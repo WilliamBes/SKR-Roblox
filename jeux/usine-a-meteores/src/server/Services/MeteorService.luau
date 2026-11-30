@@ -1,5 +1,6 @@
 -- Fait tomber les météores sur chaque usine et gère leur ramassage.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
@@ -14,6 +15,7 @@ local MeteorService = {}
 local remotes: Folder
 local timers: { [number]: number } = {}
 local random = Random.new()
+local lastAnnounce: { [Player]: number } = {}
 
 local function rollRarity(player: Player, forceLegendary: boolean?)
 	if forceLegendary then
@@ -105,7 +107,9 @@ function MeteorService.spawn(plot, forceLegendary: boolean?)
 		fire.Enabled = false
 		meteor:SetAttribute("Landed", true)
 		remotes.Impact:FireAllClients(landing, rarity.key)
-		if rarity.key == "Légendaire" then
+		-- Une annonce par joueur et par minute au maximum, pour ne pas spammer le serveur
+		if rarity.key == "Légendaire" and os.clock() - (lastAnnounce[player] or -math.huge) >= 60 then
+			lastAnnounce[player] = os.clock()
 			remotes.Announce:FireAllClients("msg_legendary", { player.DisplayName }, "legendary")
 		end
 		if PassService.owns(player, "AutoCollect") then
@@ -136,6 +140,10 @@ end
 
 function MeteorService.init(remoteFolder: Folder)
 	remotes = remoteFolder
+
+	Players.PlayerRemoving:Connect(function(player)
+		lastAnnounce[player] = nil
+	end)
 
 	-- Apparition des météores
 	RunService.Heartbeat:Connect(function(dt)

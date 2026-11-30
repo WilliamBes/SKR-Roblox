@@ -27,7 +27,7 @@ Config.Boost = { multiplier = 3, duration = 300 }
 Config.CashPackMinutes = 15
 
 Config.Upgrades = {
-	SpawnRate = { name = "Fréquence", description = "Les météores tombent plus souvent.", baseCost = 40, growth = 1.55, max = 25 },
+	SpawnRate = { name = "Fréquence", description = "Les météores tombent plus souvent.", baseCost = 40, growth = 1.55, max = 20 },
 	MeteorValue = { name = "Valeur", description = "Chaque météore rapporte plus.", baseCost = 25, growth = 1.45, max = 100 },
 	Refinery = { name = "Raffinerie", description = "Revenu passif chaque seconde.", baseCost = 150, growth = 1.6, max = 100 },
 	Magnet = { name = "Aimant", description = "Ramasse les météores de plus loin.", baseCost = 300, growth = 2.2, max = 10 },
@@ -38,7 +38,7 @@ Config.Rebirth = { baseCost = 400000, growth = 2.5, bonusPerRebirth = 0.75 }
 
 Config.Meteor = {
 	baseInterval = 2.5, -- secondes entre deux météores au niveau 0
-	minInterval = 0.35,
+	minInterval = 0.3,
 	baseValue = 5,
 	lifetime = 25, -- secondes avant qu'un météore au sol ne disparaisse
 	maxOnPlot = 30,
@@ -65,7 +65,7 @@ Config.Quests = {
 	{ text = "Ramasse 150 météores", type = "collect", target = 150, reward = 800 },
 	{ text = "Monte la Valeur au niveau 10", type = "upgrade", key = "MeteorValue", target = 10, reward = 2500 },
 	{ text = "Gagne 25K $ au total", type = "earned", target = 25000, reward = 5000 },
-	{ text = "Fais ton premier rebirth", type = "rebirth", target = 1, reward = 10000 },
+	{ text = "Fais ton premier rebirth", type = "rebirth", target = 1, reward = 100000 },
 }
 
 -- Cadeaux de temps de jeu (minutes depuis l'arrivée sur le serveur) et valeur en minutes de revenu
@@ -120,10 +120,15 @@ Config.Pets = {
 Config.PetOrder = { "Comet", "Moonling", "Nova", "Phoenix" }
 -- Poids de tirage : plus le nombre est grand, plus le familier est fréquent
 Config.Eggs = {
-	Basic = { cost = 20000, weights = { Comet = 70, Moonling = 26, Nova = 4 } },
-	Cosmic = { cost = 2000000, weights = { Moonling = 55, Nova = 38, Phoenix = 7 } },
+	-- Le prix suit le coût du rebirth : Météore = 5 % et Cosmique = 5 fois un rebirth (20K et 2M au départ)
+	Basic = { costFactor = 0.05, weights = { Comet = 70, Moonling = 26, Nova = 4 } },
+	Cosmic = { costFactor = 5, weights = { Moonling = 55, Nova = 38, Phoenix = 7 } },
 }
 Config.EggOrder = { "Basic", "Cosmic" }
+
+function Config.eggCost(key: string, rebirths: number): number
+	return math.floor(Config.rebirthCost(rebirths) * Config.Eggs[key].costFactor)
+end
 
 function Config.petBonus(pets: { [string]: number }): number
 	local bonuses = {}

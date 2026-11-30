@@ -79,10 +79,11 @@ end
 local function hatch(player: Player, eggKey: any)
 	local data = EconomyService.data(player)
 	local egg = typeof(eggKey) == "string" and Config.Eggs[eggKey]
-	if not data or not egg or data.cash < egg.cost then
+	local cost = egg and Config.eggCost(eggKey, data and data.rebirths or 0)
+	if not data or not egg or data.cash < cost then
 		return
 	end
-	data.cash -= egg.cost
+	data.cash -= cost
 	local petKey = rollPet(egg)
 	data.pets[petKey] = (data.pets[petKey] or 0) + 1
 	remotes.Hatched:FireClient(player, petKey)
