@@ -42,7 +42,7 @@ Tous les réglages (prix, vitesses, chances) sont dans [`src/shared/Config.luau`
 
 ## Équilibrage
 
-`./outils/simulation.sh` simule un joueur qui joue bien et affiche le temps entre deux rebirths (il faut le programme [luau](https://github.com/luau-lang/luau/releases)). Réglage actuel : premier rebirth au bout de 8 minutes pour un joueur parfait avec le combo au maximum, donc environ 20 minutes pour un vrai joueur. Les suivants s’allongent doucement : 9 minutes au 10e et 19 au 20e pour un joueur parfait (la simulation ne compte pas les familiers, qui accélèrent). Le prix suit le multiplicateur de gains (`Config.Rebirth`). Après avoir changé des prix dans `Config.luau`, relance la simulation.
+`./outils/simulation.sh` simule un joueur qui joue bien et affiche le temps entre deux rebirths, sans puis avec familiers (il faut le programme [luau](https://github.com/luau-lang/luau/releases)). Le troisième argument est la part du prix de chaque rebirth dépensée en œufs (0.5 par défaut). Réglage actuel, joueur parfait sans familiers : premier rebirth au bout de 8 minutes avec le combo au maximum, puis 9 minutes au 10e et 19 au 20e. Avec familiers : 4 minutes pour le premier, puis 1,5 à 3,5 minutes, car le prix du rebirth ne tient pas compte des familiers. Un vrai joueur est 2 à 3 fois plus lent. Le prix suit le multiplicateur de gains (`Config.Rebirth`). Après avoir changé des prix dans `Config.luau`, relance la simulation.
 
 ## Tester dans Studio (10 minutes)
 
