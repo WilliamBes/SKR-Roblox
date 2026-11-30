@@ -387,37 +387,37 @@ Config.Pets = {
 	StarJelly = {
 		bonus = 3.00,
 		color = Color3.fromRGB(255, 130, 220),
-		size = 2.4,
+		size = 2.1,
 		model = { mesh = "rbxassetid://121931214584036", texture = "rbxassetid://106498427521444", yaw = 0 },
 	},
 	Pulsar = {
 		bonus = 5.00,
 		color = Color3.fromRGB(90, 230, 255),
-		size = 2.6,
+		size = 2.2,
 		model = { mesh = "rbxassetid://115022669945918", texture = "rbxassetid://137943743556433", yaw = 0 },
 	},
 	CosmicWhale = {
 		bonus = 8.00,
 		color = Color3.fromRGB(110, 140, 255),
-		size = 3.2,
+		size = 2.7,
 		model = { mesh = "rbxassetid://123295062762239", texture = "rbxassetid://105071267681048", yaw = 0 },
 	},
 	SunSpark = {
 		bonus = 7.00,
 		color = Color3.fromRGB(255, 210, 70),
-		size = 2.5,
+		size = 2.1,
 		model = { mesh = "rbxassetid://89307990178642", texture = "rbxassetid://87388609605937", yaw = 0 },
 	},
 	Eclipse = {
 		bonus = 11.00,
 		color = Color3.fromRGB(255, 120, 40),
-		size = 2.8,
+		size = 2.3,
 		model = { mesh = "rbxassetid://134109228360388", texture = "rbxassetid://81375515401288", yaw = 0 },
 	},
 	SunDragon = {
 		bonus = 18.00,
 		color = Color3.fromRGB(255, 90, 30),
-		size = 3.4,
+		size = 2.8,
 		model = { mesh = "rbxassetid://121167519741594", texture = "rbxassetid://103920434319174", yaw = 0 },
 	},
 }
