@@ -6,12 +6,8 @@ Jeux Roblox en Luau, synchronisés avec Studio par Rojo. Code, commentaires, com
 
 - `commun/shared`, `commun/server` : modules partagés (Format, I18n, PlayerData). `commun/tests` : tests hors Studio.
 - `jeux/<jeu>/default.project.json` : arbre Rojo du jeu. Il inclut `commun/`.
-- `jeux/usine-a-meteores/` : tycoon de météores. Fonctionnalités listées dans son `README.md`.
-  - `src/shared/Config.luau` : TOUS les réglages (prix, chances, mondes, mode test `Config.Studio`).
-  - `src/shared/Lang.luau` : textes, 1 300 lignes. Ne pas le lire : utiliser l'agent `traducteur`.
-  - `src/client/Interface.client.luau` : toute l'UI, 1 100 lignes. Lire par plages après un Grep.
-  - `src/server/Services/*` : un service par domaine (Economy, Meteor, Plot, Reward…).
-  - `outils/simulation.sh` : simule l'économie (temps entre rebirths). À lancer après tout changement d'équilibrage.
+- `jeux/usine-a-meteores/` : tycoon de météores.
+- Détails propres à un jeu : `jeux/<jeu>/CLAUDE.md`. Y mettre tout ce qui ne concerne qu'un jeu.
 
 ## Règles de code
 
@@ -26,9 +22,8 @@ Jeux Roblox en Luau, synchronisés avec Studio par Rojo. Code, commentaires, com
 
 1. `./outils/verifier.sh` : selene, types luau-lsp (seulement les erreurs nouvelles), tests `*.test.luau`. Sortie courte. Doit afficher `OK` avant tout merge.
 2. Un hook lance selene après chaque édition `.luau` : corriger tout ce qu'il signale.
-3. Changement d'équilibrage : `./jeux/usine-a-meteores/outils/simulation.sh`.
-4. Feature visible en jeu : déléguer à l'agent `testeur-studio` avec un scénario précis. Pas pour les petits changements.
-5. Erreur de types existante corrigée ou acceptée : `./outils/verifier.sh <jeu> --baseline`.
+3. Feature visible en jeu : déléguer à l'agent `testeur-studio` avec un scénario précis. Pas pour les petits changements.
+4. Erreur de types existante corrigée ou acceptée : `./outils/verifier.sh <jeu> --baseline`.
 
 ## Économie de tokens
 
