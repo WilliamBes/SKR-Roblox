@@ -83,6 +83,29 @@ Config.MeteorModelScale = 1.2
 
 Config.Plot = { count = 6, size = 72, ringRadius = 110 }
 
+-- Modèles 3D de l'usine. height : hauteur en studs (raffinerie au niveau 0, elle grandit ensuite).
+-- width : largeur d'une cheminée (sa hauteur varie). Les cristaux gardent des hauteurs variées.
+Config.PlotModels = {
+	Refinery = {
+		height = 7,
+		model = { mesh = "rbxassetid://116368205878700", texture = "rbxassetid://73677342433344", yaw = 0 },
+	},
+	Crystal = { model = { mesh = "rbxassetid://125436657567899", texture = "rbxassetid://74442490288530", yaw = 0 } },
+	Radar = {
+		height = 11,
+		model = { mesh = "rbxassetid://96844142511129", texture = "rbxassetid://135077124728285", yaw = 0 },
+	},
+	Magnet = {
+		height = 10,
+		model = { mesh = "rbxassetid://86510851284525", texture = "rbxassetid://140207794658894", yaw = 0 },
+	},
+	Chimney = {
+		width = 4,
+		model = { mesh = "rbxassetid://119364687763501", texture = "rbxassetid://79514229828833", yaw = 0 },
+	},
+}
+
+
 -- Objectifs du tutoriel, dans l'ordre. type : collect, upgrade, earned, rebirth
 Config.Quests = {
 	{ text = "Marche sur les météores pour en ramasser 10", type = "collect", target = 10, reward = 60 },
