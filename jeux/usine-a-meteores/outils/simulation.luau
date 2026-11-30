@@ -4,6 +4,9 @@
 -- Non comptés : amis, index des météores, game passes, boosts, cadeaux et quêtes.
 -- Un vrai joueur est 2 à 3 fois plus lent (pauses, hésitations, jeu en arrière-plan).
 
+-- Facteur retenu pour estimer un joueur moyen à partir du joueur parfait (à vérifier avec les statistiques)
+local averageFactor = 2.5
+
 -- Multiplicateur de gains apporté par les familiers : équipe active et index
 local function petMultiplier(pets)
 	local found = Regles.discoveredPets(pets, Config.PetOrder)
@@ -146,6 +149,7 @@ end
 print(string.format("Joueur parfait, ramasse %d%% des météores sans aimant, %d rebirths.", ratio * 100, count))
 print(string.format("Œufs : %.0f%% du prix de chaque rebirth ; médiane de %d parties.", budget * 100, runs))
 local plainTotal, petTotal = 0, 0
+local first = 0
 for i = 1, count do
 	local minutes, bonuses = {}, {}
 	for _, log in withPets do
@@ -158,8 +162,12 @@ for i = 1, count do
 		break
 	end
 	local m = median(minutes)
+	if i == 1 then
+		first = m
+	end
 	plainTotal += plain[i].minutes
 	petTotal += m
 	print(string.format("rebirth %2d : sans familiers %5.1f min | avec %5.1f min (familiers x%.1f)", i, plain[i].minutes, m, median(bonuses)))
 end
 print(string.format("total : sans familiers %.0f min | avec %.0f min", plainTotal, petTotal))
+print(string.format("Joueur moyen (estimation x%.1f) : premier rebirth vers %.1f min (objectif : 15 min).", averageFactor, first * averageFactor))

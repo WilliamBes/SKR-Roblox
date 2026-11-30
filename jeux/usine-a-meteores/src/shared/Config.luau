@@ -57,7 +57,8 @@ Config.Magnet = { base = 8, perLevel = 2.2 }
 
 -- Prix du rebirth = baseCost × (multiplicateur de rebirth et de monde) ^ multiplierPower × growth ^ rebirths.
 -- Le prix suit ainsi les gains : le temps entre deux rebirths monte doucement au lieu d'exploser.
-Config.Rebirth = { baseCost = 5200000, growth = 1.15, multiplierPower = 1.45, bonusPerRebirth = 0.75 }
+-- Objectif : premier rebirth vers 15 minutes pour un joueur moyen, familiers compris (outils/simulation.sh).
+Config.Rebirth = { baseCost = 15000000, growth = 1.15, multiplierPower = 1.45, bonusPerRebirth = 0.75 }
 
 Config.Meteor = {
 	baseInterval = 2.5, -- secondes entre deux météores au niveau 0
@@ -450,7 +451,7 @@ end
 Config.PetIndex = { bonusPerPet = 0.02, completeBonus = 0.10 }
 -- Poids de tirage : plus le nombre est grand, plus le familier est fréquent
 Config.Eggs = {
-	-- Le prix suit le coût du rebirth : Météore = 0,42 % et Cosmique = 42 % d'un rebirth (22K et 2,2M au départ)
+	-- Le prix suit le coût du rebirth : Météore = 0,42 % et Cosmique = 42 % d'un rebirth (63K et 6,3M au départ)
 	-- rebirths : minimum pour ouvrir l'œuf. announce : familier annoncé à tout le serveur.
 	Basic = { costFactor = 0.0042, rebirths = 0, weights = { Comet = 70, Moonling = 26, Nova = 4 } },
 	Cosmic = { costFactor = 0.42, rebirths = 0, announce = "Phoenix", weights = { Moonling = 55, Nova = 38, Phoenix = 7 } },
