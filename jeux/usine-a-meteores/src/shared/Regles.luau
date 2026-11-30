@@ -37,4 +37,14 @@ function Regles.earnedBadges(data, badges, questCount: number): { string }
 	return earned
 end
 
+-- Cycle des tempêtes, en secondes depuis le démarrage du serveur. La première arrive après un intervalle.
+-- Renvoie : tempête en cours, secondes avant sa fin (en cours) ou avant la suivante (sinon).
+function Regles.stormPhase(elapsed: number, interval: number, duration: number): (boolean, number)
+	local position = elapsed % interval
+	if elapsed >= interval and position < duration then
+		return true, duration - position
+	end
+	return false, interval - position
+end
+
 return Regles

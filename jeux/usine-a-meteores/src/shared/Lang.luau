@@ -100,6 +100,11 @@ Lang.en = {
 	ui_friend_bonus = "Friends +{1}%",
 	msg_invited_welcome = "Welcome! Invite gift: +{1} $ and a boost!",
 	msg_invite_reward = "{1} joined thanks to you: +{2} $ and a boost!",
+	ui_storm_in = "Meteor storm in {1}",
+	ui_storm_active = "METEOR STORM! {1}",
+	msg_storm_soon = "A meteor storm arrives in {1} seconds!",
+	msg_storm_start = "METEOR STORM! Grab them all!",
+	msg_storm_end = "The storm is over. See you next time!",
 }
 
 Lang.de = {
@@ -191,6 +196,11 @@ Lang.de = {
 	ui_friend_bonus = "Freunde +{1}%",
 	msg_invited_welcome = "Willkommen! Einladungsgeschenk: +{1} $ und ein Boost!",
 	msg_invite_reward = "{1} ist dank dir beigetreten: +{2} $ und ein Boost!",
+	ui_storm_in = "Meteoritensturm in {1}",
+	ui_storm_active = "METEORITENSTURM! {1}",
+	msg_storm_soon = "Ein Meteoritensturm kommt in {1} Sekunden!",
+	msg_storm_start = "METEORITENSTURM! Schnapp sie dir alle!",
+	msg_storm_end = "Der Sturm ist vorbei. Bis zum nächsten Mal!",
 }
 
 Lang.es = {
@@ -282,6 +292,11 @@ Lang.es = {
 	ui_friend_bonus = "Amigos +{1}%",
 	msg_invited_welcome = "¡Bienvenido! Regalo de invitación: +{1} $ y un impulso!",
 	msg_invite_reward = "¡{1} se unió gracias a ti: +{2} $ y un impulso!",
+	ui_storm_in = "Tormenta de meteoritos en {1}",
+	ui_storm_active = "¡TORMENTA DE METEORITOS! {1}",
+	msg_storm_soon = "¡Una tormenta de meteoritos llega en {1} segundos!",
+	msg_storm_start = "¡TORMENTA DE METEORITOS! ¡Atrápalos todos!",
+	msg_storm_end = "La tormenta terminó. ¡Hasta la próxima!",
 }
 
 Lang.fr = {
@@ -381,6 +396,11 @@ Lang.fr = {
 	ui_friend_bonus = "Amis +{1}%",
 	msg_invited_welcome = "Bienvenue ! Cadeau d'invitation : +{1} $ et un bonus !",
 	msg_invite_reward = "{1} a rejoint grâce à toi : +{2} $ et un bonus !",
+	ui_storm_in = "Pluie de météores dans {1}",
+	ui_storm_active = "PLUIE DE MÉTÉORES ! {1}",
+	msg_storm_soon = "Une pluie de météores arrive dans {1} secondes !",
+	msg_storm_start = "PLUIE DE MÉTÉORES ! Attrapez-les tous !",
+	msg_storm_end = "La pluie est finie. À bientôt !",
 }
 
 Lang.id = {
@@ -472,6 +492,11 @@ Lang.id = {
 	ui_friend_bonus = "Teman +{1}%",
 	msg_invited_welcome = "Selamat datang! Hadiah undangan: +{1} $ dan boost!",
 	msg_invite_reward = "{1} bergabung berkat kamu: +{2} $ dan boost!",
+	ui_storm_in = "Badai meteor dalam {1}",
+	ui_storm_active = "BADAI METEOR! {1}",
+	msg_storm_soon = "Badai meteor datang dalam {1} detik!",
+	msg_storm_start = "BADAI METEOR! Ambil semuanya!",
+	msg_storm_end = "Badainya sudah berakhir. Sampai jumpa lagi!",
 }
 
 Lang.it = {
@@ -563,6 +588,11 @@ Lang.it = {
 	ui_friend_bonus = "Amici +{1}%",
 	msg_invited_welcome = "Benvenuto! Regalo d'invito: +{1} $ e un boost!",
 	msg_invite_reward = "{1} si è unito grazie a te: +{2} $ e un boost!",
+	ui_storm_in = "Tempesta di meteoriti tra {1}",
+	ui_storm_active = "TEMPESTA DI METEORITI! {1}",
+	msg_storm_soon = "Una tempesta di meteoriti arriva tra {1} secondi!",
+	msg_storm_start = "TEMPESTA DI METEORITI! Prendili tutti!",
+	msg_storm_end = "La tempesta è finita. Ci vediamo alla prossima!",
 }
 
 Lang.ja = {
@@ -654,6 +684,11 @@ Lang.ja = {
 	ui_friend_bonus = "フレンド +{1}%",
 	msg_invited_welcome = "ようこそ！招待ボーナス：+{1} $ とブースト！",
 	msg_invite_reward = "{1}さんが招待で参加！ +{2} $ とブースト！",
+	ui_storm_in = "流星群まで {1}",
+	ui_storm_active = "流星群！ {1}",
+	msg_storm_soon = "{1}秒後に流星群が来るよ！",
+	msg_storm_start = "流星群！全部つかまえよう！",
+	msg_storm_end = "流星群は終わったよ。またね！",
 }
 
 Lang.ko = {
@@ -745,6 +780,11 @@ Lang.ko = {
 	ui_friend_bonus = "친구 +{1}%",
 	msg_invited_welcome = "환영해요! 초대 선물: +{1} $ 와 부스트!",
 	msg_invite_reward = "{1}님이 초대로 참가! +{2} $ 와 부스트!",
+	ui_storm_in = "유성우까지 {1}",
+	ui_storm_active = "유성우! {1}",
+	msg_storm_soon = "{1}초 후에 유성우가 와요!",
+	msg_storm_start = "유성우! 다 잡아요!",
+	msg_storm_end = "유성우가 끝났어요. 다음에 또 만나요!",
 }
 
 Lang.pl = {
@@ -836,6 +876,11 @@ Lang.pl = {
 	ui_friend_bonus = "Znajomi +{1}%",
 	msg_invited_welcome = "Witaj! Prezent za zaproszenie: +{1} $ i wzmocnienie!",
 	msg_invite_reward = "{1} dołączył dzięki Tobie: +{2} $ i wzmocnienie!",
+	ui_storm_in = "Deszcz meteorytów za {1}",
+	ui_storm_active = "DESZCZ METEORYTÓW! {1}",
+	msg_storm_soon = "Deszcz meteorytów nadciąga za {1} sekund!",
+	msg_storm_start = "DESZCZ METEORYTÓW! Łap je wszystkie!",
+	msg_storm_end = "Deszcz się skończył. Do zobaczenia następnym razem!",
 }
 
 Lang.pt = {
@@ -927,6 +972,11 @@ Lang.pt = {
 	ui_friend_bonus = "Amigos +{1}%",
 	msg_invited_welcome = "Bem-vindo! Presente de convite: +{1} $ e um boost!",
 	msg_invite_reward = "{1} entrou graças a você: +{2} $ e um boost!",
+	ui_storm_in = "Chuva de meteoros em {1}",
+	ui_storm_active = "CHUVA DE METEOROS! {1}",
+	msg_storm_soon = "Uma chuva de meteoros chega em {1} segundos!",
+	msg_storm_start = "CHUVA DE METEOROS! Pegue todos!",
+	msg_storm_end = "A chuva acabou. Até a próxima!",
 }
 
 Lang.ru = {
@@ -1018,6 +1068,11 @@ Lang.ru = {
 	ui_friend_bonus = "Друзья +{1}%",
 	msg_invited_welcome = "Добро пожаловать! Подарок за приглашение: +{1} $ и бустер!",
 	msg_invite_reward = "{1} присоединился благодаря тебе: +{2} $ и бустер!",
+	ui_storm_in = "Метеоритный дождь через {1}",
+	ui_storm_active = "МЕТЕОРИТНЫЙ ДОЖДЬ! {1}",
+	msg_storm_soon = "Метеоритный дождь начнётся через {1} сек!",
+	msg_storm_start = "МЕТЕОРИТНЫЙ ДОЖДЬ! Ловите их все!",
+	msg_storm_end = "Дождь закончился. До встречи!",
 }
 
 Lang.th = {
@@ -1109,6 +1164,11 @@ Lang.th = {
 	ui_friend_bonus = "เพื่อน +{1}%",
 	msg_invited_welcome = "ยินดีต้อนรับ! ของขวัญชวน: +{1} $ และบูสต์!",
 	msg_invite_reward = "{1} เข้าร่วมเพราะคุณ: +{2} $ และบูสต์!",
+	ui_storm_in = "ฝนดาวตกใน {1}",
+	ui_storm_active = "ฝนดาวตก! {1}",
+	msg_storm_soon = "ฝนดาวตกจะมาในอีก {1} วินาที!",
+	msg_storm_start = "ฝนดาวตก! คว้ามาให้หมด!",
+	msg_storm_end = "ฝนดาวตกจบแล้ว แล้วเจอกันใหม่นะ!",
 }
 
 Lang.tr = {
@@ -1200,6 +1260,11 @@ Lang.tr = {
 	ui_friend_bonus = "Arkadaşlar +{1}%",
 	msg_invited_welcome = "Hoş geldin! Davet hediyesi: +{1} $ ve bir takviye!",
 	msg_invite_reward = "{1} senin sayende katıldı: +{2} $ ve bir takviye!",
+	ui_storm_in = "Meteor fırtınası {1} sonra",
+	ui_storm_active = "METEOR FIRTINASI! {1}",
+	msg_storm_soon = "{1} saniye sonra bir meteor fırtınası geliyor!",
+	msg_storm_start = "METEOR FIRTINASI! Hepsini kap!",
+	msg_storm_end = "Fırtına bitti. Bir dahaki sefere görüşürüz!",
 }
 
 Lang.vi = {
@@ -1291,6 +1356,11 @@ Lang.vi = {
 	ui_friend_bonus = "Bạn bè +{1}%",
 	msg_invited_welcome = "Chào mừng! Quà mời bạn: +{1} $ và tăng tốc!",
 	msg_invite_reward = "{1} đã tham gia nhờ bạn: +{2} $ và tăng tốc!",
+	ui_storm_in = "Mưa sao băng sau {1}",
+	ui_storm_active = "MƯA SAO BĂNG! {1}",
+	msg_storm_soon = "Mưa sao băng sẽ đến sau {1} giây nữa!",
+	msg_storm_start = "MƯA SAO BĂNG! Hứng hết nhé!",
+	msg_storm_end = "Mưa sao băng đã kết thúc. Hẹn gặp lại!",
 }
 
 Lang.zh = {
@@ -1382,6 +1452,11 @@ Lang.zh = {
 	ui_friend_bonus = "好友 +{1}%",
 	msg_invited_welcome = "欢迎！邀请礼物：+{1} $ 和加成！",
 	msg_invite_reward = "{1} 因你而加入：+{2} $ 和加成！",
+	ui_storm_in = "流星雨 {1} 后",
+	ui_storm_active = "流星雨！{1}",
+	msg_storm_soon = "{1} 秒后流星雨来袭！",
+	msg_storm_start = "流星雨！全部抓住！",
+	msg_storm_end = "流星雨结束了，下次再见！",
 }
 
 return Lang

@@ -139,7 +139,7 @@ rescale()
 local top = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, 10),
-	Size = UDim2.fromOffset(380, 118),
+	Size = UDim2.fromOffset(380, 142),
 	BackgroundColor3 = COLORS.panel,
 	BackgroundTransparency = 0.15,
 	Parent = gui,
@@ -163,6 +163,13 @@ local worldLabel = label({
 	Text = "",
 	Font = Enum.Font.Gotham,
 	TextColor3 = Color3.fromRGB(190, 200, 255),
+	Parent = top,
+})
+local stormLabel = label({
+	Position = UDim2.fromOffset(12, 112),
+	Size = UDim2.new(1, -24, 0, 22),
+	Text = "",
+	Font = Enum.Font.Gotham,
 	Parent = top,
 })
 local boostLabel = label({
@@ -439,6 +446,32 @@ task.spawn(function()
 	end
 end)
 
+-- Tempête : compte à rebours et ciel teinté (le serveur publie les heures de début et de fin)
+local stormSky = make("ColorCorrectionEffect", { Name = "Tempete", Parent = game:GetService("Lighting") })
+task.spawn(function()
+	local wasActive = false
+	while true do
+		local now = workspace:GetServerTimeNow()
+		local left = (ReplicatedStorage:GetAttribute("StormEndsAt") or 0) - now
+		local active = left > 0
+		if active then
+			stormLabel.Text = tr("ui_storm_active", { Format.time(left) })
+			stormLabel.TextColor3 = COLORS.gold
+		else
+			stormLabel.Text = tr("ui_storm_in", { Format.time(math.max(0, (ReplicatedStorage:GetAttribute("StormNextAt") or now) - now)) })
+			stormLabel.TextColor3 = COLORS.text
+		end
+		if active ~= wasActive then
+			wasActive = active
+			TweenService:Create(stormSky, TweenInfo.new(2), {
+				TintColor = if active then Color3.fromRGB(255, 190, 170) else Color3.new(1, 1, 1),
+				Saturation = if active then 0.25 else 0,
+			}):Play()
+		end
+		task.wait(0.5)
+	end
+end)
+
 ------------------------------------------------------------------------------
 -- Effets : « +X $ » flottant, impacts, annonces
 ------------------------------------------------------------------------------
@@ -516,7 +549,7 @@ end)
 
 local banner = label({
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 185),
+	Position = UDim2.new(0.5, 0, 0, 210),
 	Size = UDim2.fromOffset(700, 50),
 	Text = "",
 	Visible = false,
