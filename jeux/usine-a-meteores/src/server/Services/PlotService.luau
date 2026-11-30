@@ -187,6 +187,11 @@ function PlotService.init()
 	if old then
 		old:Destroy()
 	end
+	-- La place vide a aussi son point d'apparition, qui se chevaucherait avec la place centrale
+	local oldSpawn = workspace:FindFirstChildOfClass("SpawnLocation")
+	if oldSpawn then
+		oldSpawn:Destroy()
+	end
 
 	local map = Instance.new("Folder")
 	map.Name = "Carte"
