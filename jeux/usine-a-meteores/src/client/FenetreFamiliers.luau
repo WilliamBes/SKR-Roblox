@@ -41,8 +41,8 @@ end
 
 -- send(action, clé) : « hatch », « equipPet », « unequipPet » ou « bestPets », vérifiés par le serveur
 function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: (string, string?) -> ())
-	local window = fenetres.create(tr("ui_pets"), WIDTH, 450, UI.Colors.purple)
-	local index = fenetres.create(tr("ui_index_title"), WIDTH, 450, UI.Colors.purple)
+	local window = fenetres.create(tr("ui_pets"), WIDTH, 450, UI.Colors.purple, true)
+	local index = fenetres.create(tr("ui_index_title"), WIDTH, 450, UI.Colors.purple, true)
 
 	local eggPage = page(window.face)
 	local teamPage = page(window.face)
