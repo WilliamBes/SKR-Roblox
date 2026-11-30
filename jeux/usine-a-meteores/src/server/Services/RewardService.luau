@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Commun.Format)
+local Regles = require(ReplicatedStorage.Shared.Regles)
 local EconomyService = require(script.Parent.EconomyService)
 local StatsService = require(script.Parent.StatsService)
 
@@ -140,6 +141,66 @@ local function redeemCode(player: Player, text: any)
 end
 
 ------------------------------------------------------------------------------
+-- Quêtes du jour
+------------------------------------------------------------------------------
+-- Remet les compteurs à zéro au changement de jour
+local function refreshDailyQuests(data)
+	if data.questDay ~= today() then
+		data.questDay = today()
+		data.questCounts = {}
+		data.questPaid = {}
+	end
+end
+
+local function addProgress(player: Player, kind: string, value: number)
+	local data = EconomyService.data(player)
+	if not data then
+		return
+	end
+	refreshDailyQuests(data)
+	local count = data.questCounts[kind] or 0
+	-- Le combo garde le meilleur enchaînement, les autres s'additionnent
+	data.questCounts[kind] = if kind == "combo" then math.max(count, value) else count + value
+end
+
+-- Verse les quêtes terminées et renvoie la première qui reste à faire
+local function dailyQuestState(player: Player, data)
+	refreshDailyQuests(data)
+	local settings = Config.DailyQuests
+	local picked = Regles.dailyPick(data.questDay, #settings.pool, settings.count)
+	local current = nil
+	for number, index in picked do
+		local quest = settings.pool[index]
+		local progress = math.min(data.questCounts[quest.type] or 0, quest.target)
+		local reward = Config.incomeReward(data, quest.incomeMinutes, quest.minimum)
+		if not data.questPaid[quest.type] and progress >= quest.target then
+			data.questPaid[quest.type] = true
+			EconomyService.grant(player, reward, "TimedReward", "DailyQuest_" .. quest.type)
+			EconomyService.notify(player, "msg_dailyquest_done", { Format.number(reward) }, "reward")
+			local allDone = true
+			for _, other in picked do
+				allDone = allDone and data.questPaid[settings.pool[other].type] == true
+			end
+			if allDone then
+				EconomyService.addBoost(player, settings.allDoneBoostSeconds)
+				EconomyService.notify(player, "msg_dailyquest_all", { Config.Boost.multiplier, Format.time(settings.allDoneBoostSeconds) }, "reward")
+			end
+		end
+		if not current and not data.questPaid[quest.type] then
+			current = {
+				number = number,
+				total = #picked,
+				type = quest.type,
+				progress = progress,
+				target = quest.target,
+				reward = reward,
+			}
+		end
+	end
+	return current
+end
+
+------------------------------------------------------------------------------
 function RewardService.setupPlayer(player: Player)
 	sessionStart[player] = os.time()
 	claimedGifts[player] = {}
@@ -149,6 +210,18 @@ function RewardService.init()
 	EconomyService.registerAction("claimGift", claimGift)
 	EconomyService.registerAction("claimDaily", claimDaily)
 	EconomyService.registerAction("code", redeemCode)
+	EconomyService.onProgress(addProgress)
+	-- Une minute de jeu de plus pour la quête « play »
+	task.spawn(function()
+		while true do
+			task.wait(60)
+			for _, player in Players:GetPlayers() do
+				addProgress(player, "play", 1)
+				EconomyService.pushState(player)
+			end
+		end
+	end)
+
 
 	EconomyService.registerStateExtra(function(player, data, state)
 		checkQuest(player, data)
@@ -164,6 +237,8 @@ function RewardService.init()
 				key = quest.key,
 			}
 		end
+
+		state.dailyQuest = dailyQuestState(player, data)
 
 		local gifts = {}
 		for i in Config.Gifts do

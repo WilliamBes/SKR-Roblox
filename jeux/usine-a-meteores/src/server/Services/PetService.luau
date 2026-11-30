@@ -107,6 +107,7 @@ local function hatch(player: Player, eggKey: any)
 	data.cash -= cost
 	local petKey = rollPet(egg)
 	data.pets[petKey] = (data.pets[petKey] or 0) + 1
+	EconomyService.progress(player, "hatch", 1)
 	StatsService.sink(player, cost, data.cash, "Shop", eggKey .. "Egg")
 	StatsService.event(player, "PetHatched", 1, petKey, eggKey)
 	remotes.Hatched:FireClient(player, petKey)

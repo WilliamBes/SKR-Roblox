@@ -20,6 +20,7 @@ Tycoon incrémental : des météores tombent sur ton usine, tu les ramasses en p
 - Interface adaptée aux téléphones, « +X $ » flottants, ondes de choc, secousse de caméra.
 - Tutoriel : 8 objectifs récompensés, avec une traînée lumineuse vers les météores au début et le bouton d'amélioration à acheter qui clignote.
 - Cadeaux de temps de jeu (3, 8, 15, 25 et 40 minutes) et récompense quotidienne qui grossit sur 7 jours de suite.
+- Quêtes du jour : 3 quêtes par jour, les mêmes pour tout le monde, affichées après le tutoriel. Chacune paie quelques minutes de revenu, et les trois donnent un boost de 5 minutes (`Config.DailyQuests`).
 - Classements globaux au spawn : les plus riches et le plus de rebirths.
 - Codes promo (`LANCEMENT`, `LAUNCH`, `METEORE`) à modifier dans `Config.Codes`.
 - Sons de ramassage, d'impact, d'achat et de récompense (modifiables dans `Config.Sounds`).

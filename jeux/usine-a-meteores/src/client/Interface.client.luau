@@ -1171,13 +1171,20 @@ remotes.State.OnClientEvent:Connect(function(newState)
 	refreshPets(newState)
 
 	local quest = newState.quest
-	questFrame.Visible = quest ~= nil
-	if quest then
-		questTitle.Text = tr("ui_quest", { quest.number, quest.total, Format.number(quest.reward) })
-		questText.Text = questDescription(quest)
-		local ratio = math.clamp(quest.progress / quest.target, 0, 1)
+	local dailyQuest = if quest then nil else newState.dailyQuest
+	local shown = quest or dailyQuest
+	questFrame.Visible = shown ~= nil
+	if shown then
+		if quest then
+			questTitle.Text = tr("ui_quest", { quest.number, quest.total, Format.number(quest.reward) })
+			questText.Text = questDescription(quest)
+		else
+			questTitle.Text = tr("ui_dailyquest", { dailyQuest.number, dailyQuest.total, Format.number(dailyQuest.reward) })
+			questText.Text = tr("dailyquest_" .. dailyQuest.type, { dailyQuest.target })
+		end
+		local ratio = math.clamp(shown.progress / shown.target, 0, 1)
 		TweenService:Create(barFill, TweenInfo.new(0.2), { Size = UDim2.fromScale(ratio, 1) }):Play()
-		barText.Text = Format.number(quest.progress) .. " / " .. Format.number(quest.target)
+		barText.Text = Format.number(shown.progress) .. " / " .. Format.number(shown.target)
 	end
 
 	giftsClaimed = newState.giftsClaimed or {}

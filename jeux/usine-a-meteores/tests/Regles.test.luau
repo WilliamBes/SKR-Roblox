@@ -44,3 +44,18 @@ assert(Regles.combo(3, 10, 14.1, 4) == 1, "trop tard, le combo repart")
 assert(Regles.comboMultiplier(1, 0.05, 2) == 1, "pas de bonus au premier")
 assert(math.abs(Regles.comboMultiplier(11, 0.05, 2) - 1.5) < 1e-9, "dix enchaînements")
 assert(Regles.comboMultiplier(100, 0.05, 2) == 2, "plafonné à x2")
+
+local seen = {}
+for date = 20000, 20060 do
+	local picked = Regles.dailyPick(date, 6, 3)
+	assert(#picked == 3, "trois quêtes par jour")
+	assert(picked[1] ~= picked[2] and picked[1] ~= picked[3] and picked[2] ~= picked[3], "quêtes différentes")
+	assert(table.concat(Regles.dailyPick(date, 6, 3), ",") == table.concat(picked, ","), "tirage stable dans la journée")
+	for _, index in picked do
+		assert(index >= 1 and index <= 6, "numéro dans la liste")
+		seen[index] = true
+	end
+end
+for index = 1, 6 do
+	assert(seen[index], "chaque quête sort au moins une fois")
+end

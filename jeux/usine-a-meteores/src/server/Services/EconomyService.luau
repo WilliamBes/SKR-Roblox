@@ -20,6 +20,7 @@ local dirty: { [Player]: boolean } = {}
 local actionHandlers: { [string]: (Player, any) -> () } = {}
 local stateExtras: { (Player, any, { [string]: any }) -> () } = {}
 local multipliers: { (Player, any) -> number } = {}
+local progressListeners: { (Player, string, number) -> () } = {}
 
 -- Permet aux autres services d'ajouter un multiplicateur de gains (ex : familiers)
 function EconomyService.registerMultiplier(fn: (Player, any) -> number)
@@ -34,6 +35,17 @@ end
 -- Permet aux autres services d'ajouter des infos dans l'état envoyé au client
 function EconomyService.registerStateExtra(fn: (Player, any, { [string]: any }) -> ())
 	table.insert(stateExtras, fn)
+end
+
+-- Événements de jeu (ramassage, achat, œuf…) écoutés par les quêtes
+function EconomyService.onProgress(fn: (Player, string, number) -> ())
+	table.insert(progressListeners, fn)
+end
+
+function EconomyService.progress(player: Player, kind: string, value: number)
+	for _, fn in progressListeners do
+		fn(player, kind, value)
+	end
 end
 
 -- Envoie une notification : le client la traduit lui-même dans sa langue (clé + valeurs)
@@ -154,6 +166,7 @@ function EconomyService.buyUpgrade(player: Player, key: string, amount: any)
 	end
 	data.cash -= cost
 	data.upgrades[key] = level + count
+	EconomyService.progress(player, "upgrade", count)
 	StatsService.sink(player, cost, data.cash, "Shop", key)
 	local plot = PlotService.get(player)
 	if plot then

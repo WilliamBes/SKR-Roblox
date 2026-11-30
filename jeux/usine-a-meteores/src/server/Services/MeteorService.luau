@@ -73,6 +73,11 @@ local function collect(player: Player, meteor: BasePart)
 	combo.last = now
 	local comboMult = Regles.comboMultiplier(combo.count, Config.Combo.step, Config.Combo.max)
 	local earned = EconomyService.earn(player, (meteor:GetAttribute("Value") or 0) * comboMult)
+	EconomyService.progress(player, "collect", 1)
+	if meteor:GetAttribute("Rarity") ~= Config.Rarities[1].key then
+		EconomyService.progress(player, "rare", 1)
+	end
+	EconomyService.progress(player, "combo", combo.count)
 	remotes.Collected:FireClient(player, earned, meteor.Position, meteor:GetAttribute("Rarity"), comboMult)
 	meteor:Destroy()
 end
