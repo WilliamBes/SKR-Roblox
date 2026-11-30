@@ -181,7 +181,7 @@ function PetService.init(remoteFolder: Folder)
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 			if root then
 				for i, pet in list do
-					local side = (i - (#list + 1) / 2) * 3.2
+					local side = (i - (#list + 1) / 2) * Config.PetSpacing
 					local target = root.CFrame * CFrame.new(side, 1.5 + math.sin(t * 2 + i) * 0.4, 3.5)
 					pet:PivotTo(pet:GetPivot():Lerp(target, alpha))
 				end

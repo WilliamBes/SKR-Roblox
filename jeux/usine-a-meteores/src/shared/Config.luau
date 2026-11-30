@@ -137,6 +137,8 @@ Config.PetSlots = 3
 -- si le modèle ne regarde pas devant lui.
 -- Longueur d'un modèle = size × PetModelScale
 Config.PetModelScale = 1.5
+-- Écart en studs entre deux familiers qui suivent le joueur
+Config.PetSpacing = 4.5
 Config.Pets = {
 	Comet = {
 		bonus = 0.10,
@@ -144,11 +146,36 @@ Config.Pets = {
 		size = 1.6,
 		model = { mesh = "rbxassetid://119062193143847", texture = "rbxassetid://81663690323015", yaw = 0 },
 	},
-	Moonling = { bonus = 0.25, color = Color3.fromRGB(120, 200, 255), size = 1.8 },
-	Nova = { bonus = 0.60, color = Color3.fromRGB(190, 110, 255), size = 2.0 },
-	Phoenix = { bonus = 1.50, color = Color3.fromRGB(255, 80, 60), size = 2.4 },
-	Quasar = { bonus = 2.00, color = Color3.fromRGB(80, 255, 210), size = 2.5 },
-	BlackHole = { bonus = 3.50, color = Color3.fromRGB(110, 40, 200), size = 2.8 },
+	Moonling = {
+		bonus = 0.25,
+		color = Color3.fromRGB(120, 200, 255),
+		size = 1.8,
+		model = { mesh = "rbxassetid://133770622481295", texture = "rbxassetid://85526061893926", yaw = 0 },
+	},
+	Nova = {
+		bonus = 0.60,
+		color = Color3.fromRGB(190, 110, 255),
+		size = 2.0,
+		model = { mesh = "rbxassetid://123069523703650", texture = "rbxassetid://95072498198527", yaw = 0 },
+	},
+	Phoenix = {
+		bonus = 1.50,
+		color = Color3.fromRGB(255, 80, 60),
+		size = 2.4,
+		model = { mesh = "rbxassetid://98357014593540", texture = "rbxassetid://138547622251974", yaw = 0 },
+	},
+	Quasar = {
+		bonus = 2.00,
+		color = Color3.fromRGB(80, 255, 210),
+		size = 2.5,
+		model = { mesh = "rbxassetid://109351158700626", texture = "rbxassetid://129908534349106", yaw = 0 },
+	},
+	BlackHole = {
+		bonus = 3.50,
+		color = Color3.fromRGB(110, 40, 200),
+		size = 2.8,
+		model = { mesh = "rbxassetid://94708604287165", texture = "rbxassetid://99514337539712", yaw = 0 },
+	},
 }
 Config.PetOrder = { "Comet", "Moonling", "Nova", "Phoenix", "Quasar", "BlackHole" }
 -- Index des familiers : bonus de gains permanent par familier découvert, plus un bonus quand il est complet
