@@ -17,6 +17,7 @@ local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local T = require(ReplicatedStorage.Shared.T)
 local UI = require(script.Parent.Composants)
 local Hud = require(script.Parent.Hud)
+local PanneauAmeliorations = require(script.Parent.PanneauAmeliorations)
 
 local player = Players.LocalPlayer
 
@@ -169,89 +170,24 @@ local function showCombo(multiplier: number)
 end
 
 -- Panneau des améliorations à droite
-local upgradesPanel = make("Frame", {
-	AnchorPoint = Vector2.new(1, 0.5),
-	Position = UDim2.new(1, -10, 0.5, 0),
-	Size = UDim2.fromOffset(300, 510),
-	BackgroundColor3 = COLORS.panel,
-	BackgroundTransparency = 0.15,
-	Parent = gui,
-}, { corner(16), stroke(COLORS.accent, 3) })
-local upgradesTitle = label({ Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 6), Text = tr("ui_upgrades"), Parent = upgradesPanel })
--- Choix de la quantité achetée à chaque clic : x1, x10 ou Max
-local buyAmount: number | string = Config.BuyAmounts[1]
-local amountButtons = {}
 local refresh -- défini plus bas
-local amountRow = make("Frame", {
-	Position = UDim2.fromOffset(10, 48),
-	Size = UDim2.new(1, -20, 0, 32),
-	BackgroundTransparency = 1,
-	Parent = upgradesPanel,
-}, { make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
-for order, amount in Config.BuyAmounts do
-	amountButtons[amount] = button({
-		Name = "Quantite_" .. amount,
-		LayoutOrder = order,
-		Size = UDim2.new(1 / 3, -6, 1, 0),
-		BackgroundColor3 = if amount == buyAmount then COLORS.accent else COLORS.grey,
-		Text = if amount == "max" then tr("ui_max") else "x" .. amount,
-		Parent = amountRow,
-	}, function()
-		buyAmount = amount
-		for other, b in amountButtons do
-			b.BackgroundColor3 = if other == amount then COLORS.accent else COLORS.grey
-		end
-		refresh()
-	end)
+local upgradeNames = {}
+for _, key in Config.UpgradeOrder do
+	upgradeNames[key] = tr("upgrade_" .. key)
 end
-
-local list = make("Frame", {
-	Position = UDim2.fromOffset(10, 90),
-	Size = UDim2.new(1, -20, 1, -100),
-	BackgroundTransparency = 1,
-	Parent = upgradesPanel,
-}, { make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
-
-local upgradeButtons = {}
-for order, key in Config.UpgradeOrder do
-	local card = make("Frame", {
-		LayoutOrder = order,
-		Size = UDim2.new(1, 0, 0, 74),
-		BackgroundColor3 = COLORS.panelLight,
-		Parent = list,
-	}, { corner(12) })
-	local title = label({ Position = UDim2.fromOffset(10, 4), Size = UDim2.new(0.6, -10, 0, 30), Text = tr("upgrade_" .. key), TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
-	local desc = label({
-		Position = UDim2.fromOffset(10, 36),
-		Size = UDim2.new(0.6, -10, 0, 32),
-		Text = tr("upgrade_" .. key .. "_desc"),
-		Font = Enum.Font.Gotham,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextWrapped = true,
-		Parent = card,
-	})
-	local buy = button({
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -8, 0.5, 0),
-		Size = UDim2.new(0.4, -8, 0, 52),
-		BackgroundColor3 = COLORS.green,
-		Text = "",
-		Parent = card,
-	}, function()
-		remotes.Action:FireServer("upgrade", key, buyAmount)
+local upgrades = PanneauAmeliorations.new(
+	gui,
+	{ title = tr("ui_upgrades"), max = tr("ui_max"), names = upgradeNames },
+	function(key: string, amount: number | string)
+		remotes.Action:FireServer("upgrade", key, amount)
 		playSound("buy")
-	end)
-	upgradeButtons[key] = { title = title, desc = desc, buy = buy }
-end
-
-local rebirthButton = button({
-	LayoutOrder = 99,
-	Size = UDim2.new(1, 0, 0, 58),
-	BackgroundColor3 = Color3.fromRGB(150, 70, 230),
-	Text = "Rebirth",
-	Parent = list,
-}, function()
-	remotes.Action:FireServer("rebirth")
+	end,
+	function()
+		remotes.Action:FireServer("rebirth")
+	end
+)
+upgrades.onAmountChanged(function()
+	refresh()
 end)
 
 -- Boutique
@@ -376,13 +312,12 @@ function refresh()
 		hud.world.Text = tr("ui_world", { worldName })
 	end
 
-	for key, ui in upgradeButtons do
-		local upgrade = Config.Upgrades[key]
+	local buyAmount = upgrades.amount()
+	for _, key in Config.UpgradeOrder do
 		local level = state.upgrades[key] or 0
-		ui.title.Text = tr("ui_level", { tr("upgrade_" .. key), level })
-		if level >= upgrade.max then
-			ui.buy.Text = tr("ui_max")
-			ui.buy.BackgroundColor3 = COLORS.grey
+		local levelText = tr("ui_level_only", { level })
+		if level >= Config.Upgrades[key].max then
+			upgrades.setUpgrade(key, levelText, tr("ui_max"), false)
 		else
 			local count, cost = Config.upgradeBulk(key, level, state.cash, buyAmount)
 			if count == 0 then
@@ -390,15 +325,18 @@ function refresh()
 				count, cost = 1, Config.upgradeCost(key, level)
 			end
 			local price = Format.number(cost) .. " $"
-			ui.buy.Text = if buyAmount == 1 then price else "x" .. count .. "\n" .. price
-			ui.buy.BackgroundColor3 = state.cash >= cost and COLORS.green or COLORS.grey
+			upgrades.setUpgrade(key, levelText, if buyAmount == 1 then price else "x" .. count .. "\n" .. price, state.cash >= cost)
 		end
 	end
 
 	local rebirthCost = Config.rebirthCost(state.rebirths)
 	local nextBonus = Config.rebirthMultiplier(state.rebirths + 1)
-	rebirthButton.Text = tr("ui_rebirth", { tostring(nextBonus), Format.number(rebirthCost) })
-	rebirthButton.BackgroundColor3 = state.cash >= rebirthCost and Color3.fromRGB(150, 70, 230) or COLORS.grey
+	upgrades.setRebirth(
+		tr("ui_rebirth_title", { tostring(nextBonus) }),
+		math.clamp(state.cash / rebirthCost, 0, 1),
+		Format.number(math.min(state.cash, rebirthCost)) .. " / " .. Format.number(rebirthCost) .. " $",
+		state.cash >= rebirthCost
+	)
 
 	for key, b in passButtons do
 		if state.passes[key] then
@@ -684,13 +622,9 @@ task.spawn(function()
 	while true do
 		task.wait(0.05)
 		pulse += 0.05
-		for key, ui in upgradeButtons do
-			local s = ui.buy:FindFirstChildOfClass("UIStroke")
-			if s then
-				local highlighted = currentQuest and currentQuest.type == "upgrade" and currentQuest.key == key
-				s.Color = highlighted and COLORS.gold or Color3.new(0, 0, 0)
-				s.Thickness = highlighted and (3 + math.sin(pulse * 6) * 1.5) or 2
-			end
+		for _, key in Config.UpgradeOrder do
+			local highlighted = currentQuest and currentQuest.type == "upgrade" and currentQuest.key == key
+			upgrades.highlight(key, if highlighted then 4 + math.sin(pulse * 6) * 2 else nil)
 		end
 	end
 end)
@@ -1206,21 +1140,9 @@ end
 -- Écrans tactiles : laisse libres le joystick (en bas à gauche) et le saut (en bas à droite)
 ------------------------------------------------------------------------------
 if UserInputService.TouchEnabled then
-	-- Panneau des améliorations compact : sans titre ni descriptions
-	upgradesTitle.Visible = false
-	amountRow.Position = UDim2.fromOffset(10, 8)
-	list.Position = UDim2.fromOffset(10, 46)
-	list.Size = UDim2.new(1, -20, 1, -54)
-	list:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0, 6)
-	for _, ui in upgradeButtons do
-		ui.desc.Visible = false
-		ui.title.Size = UDim2.new(0.6, -10, 1, -8)
-		ui.buy.Size = UDim2.new(0.4, -8, 0, 44)
-		ui.buy.Parent.Size = UDim2.new(1, 0, 0, 52)
-	end
-	rebirthButton.Size = UDim2.new(1, 0, 0, 46)
-	upgradesPanel.Size = UDim2.fromOffset(300, 332)
-	upgradesPanel.AnchorPoint = Vector2.new(1, 1)
+	-- Panneau des améliorations compact : sans titre
+	upgrades.layout(true)
+	upgrades.frame.AnchorPoint = Vector2.new(1, 1)
 
 	side.column.AnchorPoint = Vector2.new(0, 1)
 	side.forTouch()
@@ -1231,7 +1153,7 @@ if UserInputService.TouchEnabled then
 		local controls = if math.min(size.X, size.Y) <= 500 then 90 else 210
 		-- Divisé par l'échelle, car UIScale multiplie aussi les positions en pixels
 		local bottom = -(controls + 6) / uiScale.Scale
-		upgradesPanel.Position = UDim2.new(1, -10, 1, bottom)
+		upgrades.frame.Position = UDim2.new(1, -10, 1, bottom)
 		-- La boîte d'argent monte dans la barre du haut, libre au centre, pour dégager la vue
 		top.Position = UDim2.new(0.5, 0, 0, (4 - GuiService:GetGuiInset().Y) / uiScale.Scale)
 		side.column.Position = UDim2.new(0, 10, 1, bottom)
