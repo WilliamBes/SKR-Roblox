@@ -1,6 +1,7 @@
 -- Argent, améliorations, rebirths, revenu passif et envoi de l'état au client.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Commun.Format)
@@ -8,6 +9,9 @@ local PassService = require(script.Parent.PassService)
 local PlotService = require(script.Parent.PlotService)
 
 local EconomyService = {}
+
+local INFINITE_CASH = math.huge
+local infiniteCash = RunService:IsStudio() and Config.Studio.infiniteCash
 
 local store -- PlayerData
 local remotes: Folder
@@ -72,6 +76,11 @@ local function updateLeaderstats(player: Player, data)
 end
 
 function EconomyService.pushState(player: Player)
+	-- Mode test : chaque changement passe par ici, on remet donc l'argent au maximum
+	local data = infiniteCash and EconomyService.data(player)
+	if data then
+		data.cash = INFINITE_CASH
+	end
 	dirty[player] = true
 end
 

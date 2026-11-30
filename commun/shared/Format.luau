@@ -4,6 +4,9 @@ local Format = {}
 local SUFFIXES = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" }
 
 function Format.number(n: number): string
+	if n == math.huge then
+		return "∞"
+	end
 	if n ~= n then
 		return "0"
 	end

@@ -86,7 +86,8 @@ local function onLoaded(player: Player, data)
 	EconomyService.setupPlayer(player, data)
 end
 
-local testMode = RunService:IsStudio() and (Config.Studio.minCash > 0 or Config.Studio.minRebirths > 0)
+local testMode = RunService:IsStudio()
+	and (Config.Studio.infiniteCash or Config.Studio.minCash > 0 or Config.Studio.minRebirths > 0)
 store = PlayerData.new(Config.DataStoreName, template, {
 	noSave = testMode, -- en mode test, rien n'est sauvegardé
 	kickMessage = function(player: Player)
@@ -98,7 +99,7 @@ MeteorService.init(remotes)
 ShopService.init(store)
 RewardService.init()
 PetService.init(remotes)
-LeaderboardService.init(store)
+LeaderboardService.init(store, testMode)
 store.Loaded:Connect(onLoaded)
 
 -- Les joueurs déjà chargés avant la connexion (rare, surtout en test)

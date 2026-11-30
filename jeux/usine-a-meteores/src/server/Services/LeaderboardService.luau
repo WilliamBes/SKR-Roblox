@@ -111,7 +111,8 @@ local function buildBoard(board)
 	return rows, status
 end
 
-function LeaderboardService.init(store)
+-- readOnly : affiche les classements sans envoyer de scores (mode test)
+function LeaderboardService.init(store, readOnly: boolean?)
 	local stores = {}
 	for _, board in BOARDS do
 		local ok, s = pcall(function()
@@ -129,7 +130,7 @@ function LeaderboardService.init(store)
 			-- Envoie les scores des joueurs présents
 			for _, player in Players:GetPlayers() do
 				local data = store:get(player)
-				if data then
+				if data and not readOnly then
 					for _, board in BOARDS do
 						local s = stores[board.key]
 						if s then

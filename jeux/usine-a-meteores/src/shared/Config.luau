@@ -5,7 +5,8 @@ Config.DataStoreName = "UsineAMeteores_v1"
 
 -- Mode test : UNIQUEMENT dans Roblox Studio (jamais dans le vrai jeu), donne de l'argent de départ
 -- et des rebirths pour tester vite les œufs, les mondes et la boutique. Mets 0 pour désactiver.
-Config.Studio = { minCash = 0, minRebirths = 0 }
+-- infiniteCash : argent illimité (remis au maximum après chaque achat). Mets false pour désactiver.
+Config.Studio = { infiniteCash = true, minCash = 0, minRebirths = 0 }
 
 -- Remplace les 0 par les ID créés dans le Creator Dashboard (Monétisation).
 -- Un ID à 0 affiche « Bientôt » dans la boutique.
