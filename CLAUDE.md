@@ -39,7 +39,18 @@ Jeux Roblox en Luau, synchronisés avec Studio par Rojo. Code, commentaires, com
 
 ## Git (autonomie complète)
 
-1. Une branche par tâche : `feat/…`, `fix/…`, `equilibrage/…`.
-2. Commits petits, message en français à l'impératif présent (« Ajoute… », « Corrige… »).
-3. Fin de tâche : `./outils/verifier.sh` → `OK`, mettre à jour le `README.md` du jeu si une fonctionnalité change, puis `git checkout main && git merge --no-ff <branche> && git push`.
+Conventional Commits, avec quatre types seulement :
+
+| Type | Pour |
+| --- | --- |
+| `feat:` | nouvelle fonctionnalité ou changement de gameplay, équilibrage compris |
+| `fix:` | correction de bug |
+| `docs:` | README, CLAUDE.md, documentation seule |
+| `chore:` | outillage, configuration, tests, refactorisation sans effet visible |
+
+Format : `type: description` ou `type(portée): description`. Description en français, impératif présent, minuscule, sans point final. Exemple : `feat(meteores): ajoute un cinquième monde`.
+
+1. Une branche par tâche : `feat/…`, `fix/…`, `docs/…`, `chore/…`.
+2. Commits petits, un seul type par commit.
+3. Fin de tâche : `./outils/verifier.sh` → `OK`, mettre à jour le `README.md` du jeu si une fonctionnalité change, puis `git checkout main && git merge --no-ff <branche> -m "<type>: fusionne <branche>" && git push`.
 4. Ne jamais forcer un push ni réécrire `main`.
