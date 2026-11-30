@@ -58,7 +58,18 @@ function PlayerData.new(storeName: string, template: { [string]: any }, options:
 	self._noSave = options ~= nil and options.noSave == true
 	self._profiles = {} :: { [Player]: any }
 	self._loadedEvent = Instance.new("BindableEvent")
-	self.Loaded = self._loadedEvent.Event
+	-- Un BindableEvent envoie une copie des tables : on ne transmet que le joueur, et chaque abonné
+	-- reçoit la vraie table de données, celle qui sera sauvegardée
+	self.Loaded = {
+		Connect = function(_, callback: (Player, any) -> ())
+			return self._loadedEvent.Event:Connect(function(player: Player)
+				local data = self._profiles[player]
+				if data then
+					callback(player, data)
+				end
+			end)
+		end,
+	}
 	self._offline = false
 
 	local ok, store = pcall(function()
@@ -135,7 +146,7 @@ function PlayerData:_load(player: Player)
 	data = data or deepCopy(self._template)
 	reconcile(data, self._template)
 	self._profiles[player] = data
-	self._loadedEvent:Fire(player, data)
+	self._loadedEvent:Fire(player)
 end
 
 function PlayerData:_save(player: Player)
