@@ -148,4 +148,14 @@ function Regles.offlineMinutes(lastSeen: number, now: number, minMinutes: number
 	return math.min(away, maxHours * 3600) / 3600 * perHour
 end
 
+-- Équipe choisie à la main après une fusion : retire les exemplaires consommés, puis ajoute le doré s'il reste une place
+function Regles.teamAfterFusion(team: { string }, petsAfter: { [string]: number }, golden: string, slots: number): { string }
+	local clean = Regles.cleanTeam(team, petsAfter, slots)
+	if #clean < slots then
+		table.insert(clean, golden)
+		clean = Regles.cleanTeam(clean, petsAfter, slots)
+	end
+	return clean
+end
+
 return Regles

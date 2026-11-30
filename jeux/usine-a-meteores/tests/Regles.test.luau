@@ -85,3 +85,8 @@ assert(Regles.offlineMinutes(0, 100000, 10, 8, 1.25) == 0, "première visite")
 assert(Regles.offlineMinutes(1000, 1000 + 599, 10, 8, 1.25) == 0, "absence trop courte")
 assert(Regles.offlineMinutes(1000, 1000 + 3600, 10, 8, 1.25) == 1.25, "une heure d'absence")
 assert(Regles.offlineMinutes(1000, 1000 + 3600 * 24, 10, 8, 1.25) == 10, "plafonné à huit heures")
+
+local after = Regles.teamAfterFusion({ "A", "A", "A" }, { GoldenA = 1, B = 5 }, "GoldenA", 3)
+assert(table.concat(after, ",") == "GoldenA", "le doré remplace les exemplaires consommés")
+after = Regles.teamAfterFusion({ "B", "B", "B" }, { GoldenA = 1, B = 5 }, "GoldenA", 3)
+assert(table.concat(after, ",") == "B,B,B", "équipe pleine et intacte : inchangée")
