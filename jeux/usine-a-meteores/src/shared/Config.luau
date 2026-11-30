@@ -67,6 +67,7 @@ Config.Meteor = {
 	maxOnPlot = 30,
 	fallHeight = 140,
 	fallTime = 1.1,
+	announceCooldown = 60, -- secondes entre deux annonces d'un même joueur pour une même rareté
 }
 
 -- Tempête de météores pour tout le serveur : toutes les interval secondes, pendant duration secondes,
@@ -98,13 +99,13 @@ Config.Rarities = {
 	{ key = "Rare", text = "Rare", chance = 0.10, multiplier = 6, color = Color3.fromRGB(60, 200, 255), size = 4, ring = 18, rebirths = 0,
 		model = { mesh = "rbxassetid://134844456472736", texture = "rbxassetid://130215149802841", yaw = 0 } },
 	{ key = "Épique", text = "Epic", chance = 0.025, multiplier = 15, color = Color3.fromRGB(175, 90, 255), size = 4.8, ring = 22, rebirths = 0,
-		model = { mesh = "", texture = "", yaw = 0 } },
+		model = { mesh = "rbxassetid://85250477228793", texture = "rbxassetid://76768659019117", yaw = 0 } },
 	{ key = "Légendaire", text = "Legendary", chance = 0.02, multiplier = 40, color = Color3.fromRGB(255, 220, 50), size = 5.5, ring = 30, rebirths = 0,
 		announce = "msg_legendary",
 		model = { mesh = "rbxassetid://91531679437384", texture = "rbxassetid://110357980460665", yaw = 0 } },
 	{ key = "Mythique", text = "Mythic", chance = 0.002, multiplier = 150, color = Color3.fromRGB(255, 50, 85), size = 6.5, ring = 40, rebirths = 8,
 		announce = "msg_mythic",
-		model = { mesh = "", texture = "", yaw = 0 } },
+		model = { mesh = "rbxassetid://74569686962150", texture = "rbxassetid://140504891973705", yaw = 0 } },
 }
 Config.RarityOrder = {}
 for i, rarity in Config.Rarities do
@@ -120,7 +121,8 @@ Config.MeteorIndex = { bonusPerRarity = 0.02, completeBonus = 0.10 }
 
 -- Gains hors ligne : au retour après au moins minMinutes d'absence, incomeMinutesPerHour minutes de revenu
 -- par heure d'absence, pour maxHours heures au maximum
-Config.Offline = { minMinutes = 10, maxHours = 8, incomeMinutesPerHour = 1.25 }
+-- refreshSeconds : fréquence à laquelle l'heure de dernière visite est mise à jour pendant la partie.
+Config.Offline = { minMinutes = 10, maxHours = 8, incomeMinutesPerHour = 1.25, refreshSeconds = 10 }
 
 Config.LuckyMultiplier = 3
 -- Plus grande dimension d'un météore en 3D = size × MeteorModelScale
@@ -186,6 +188,26 @@ Config.Decor = {
 		CrystalRock = { mesh = "rbxassetid://84442926497020", texture = "rbxassetid://109650864394289", yaw = 0 },
 		Lamp = { mesh = "rbxassetid://137488174126526", texture = "rbxassetid://99809752039434", yaw = 0 },
 	},
+}
+
+-- Décor de monde autour de chaque usine (voir WorldDecor.luau). Distances en studs, couleurs dans Config.Worlds.
+-- offset : écart entre la bordure et les éléments. jitter : écart aléatoire. margin : distance gardée avec la voisine.
+-- maxEmitters et maxLights : limites par usine, pour les téléphones. Rester vers 40 parts au plus par monde.
+-- rate : particules par seconde et par émetteur (0 pour désactiver).
+Config.WorldDecor = {
+	offset = 4.5,
+	jitter = 1.2,
+	margin = 3,
+	pathHalfWidth = 9,
+	maxEmitters = 6,
+	maxLights = 3,
+	light = { range = 18, brightness = 1.5 },
+	Plains = { rocks = 14, rockSize = 3.5, shards = 10, shardHeight = 2.8 },
+	Frost = { spikes = 16, height = 9, snowRate = 6, snowHeight = 15 },
+	Magma = { rocks = 18, rockHeight = 5, pools = 6, poolSize = 6, emberRate = 4 },
+	Void = { crystals = 16, crystalHeight = 4.5, floatHeight = 5, orbs = 6, orbSize = 2, particleRate = 4 },
+	Nebula = { mushrooms = 6, flowers = 5, height = 8, petalSize = 3.2, mistRate = 1.5 },
+	Solar = { pillars = 6, height = 11, flameRate = 12, sunHeight = 26, sunSize = 7 },
 }
 
 -- Ambiance : nuit violette, brume légère, halo sur les objets lumineux et poussière d'étoiles
@@ -295,7 +317,7 @@ Config.Icons = {
 	gem = 104690012053611, bolt = 137593798894559, factory = 111095205361462, magnet = 81747885530889,
 	cashbag = 98150155333833, meteor = 119981095087603, coins = 134946382339227, clover = 102275227709175,
 	eggBasic = 70563314093201, eggCosmic = 116486745244295, eggGalaxy = 105902950127923,
-	eggNebula = 0, eggSolar = 0,
+	eggNebula = 104825277163747, eggSolar = 116678676924434,
 }
 
 Config.Sounds = {
@@ -366,37 +388,37 @@ Config.Pets = {
 		bonus = 3.00,
 		color = Color3.fromRGB(255, 130, 220),
 		size = 2.4,
-		model = { mesh = "", texture = "", yaw = 0 },
+		model = { mesh = "rbxassetid://121931214584036", texture = "rbxassetid://106498427521444", yaw = 0 },
 	},
 	Pulsar = {
 		bonus = 5.00,
 		color = Color3.fromRGB(90, 230, 255),
 		size = 2.6,
-		model = { mesh = "", texture = "", yaw = 0 },
+		model = { mesh = "rbxassetid://115022669945918", texture = "rbxassetid://137943743556433", yaw = 0 },
 	},
 	CosmicWhale = {
 		bonus = 8.00,
 		color = Color3.fromRGB(110, 140, 255),
 		size = 3.2,
-		model = { mesh = "", texture = "", yaw = 0 },
+		model = { mesh = "rbxassetid://123295062762239", texture = "rbxassetid://105071267681048", yaw = 0 },
 	},
 	SunSpark = {
 		bonus = 7.00,
 		color = Color3.fromRGB(255, 210, 70),
 		size = 2.5,
-		model = { mesh = "", texture = "", yaw = 0 },
+		model = { mesh = "rbxassetid://89307990178642", texture = "rbxassetid://87388609605937", yaw = 0 },
 	},
 	Eclipse = {
 		bonus = 11.00,
 		color = Color3.fromRGB(255, 120, 40),
 		size = 2.8,
-		model = { mesh = "", texture = "", yaw = 0 },
+		model = { mesh = "rbxassetid://134109228360388", texture = "rbxassetid://81375515401288", yaw = 0 },
 	},
 	SunDragon = {
 		bonus = 18.00,
 		color = Color3.fromRGB(255, 90, 30),
 		size = 3.4,
-		model = { mesh = "", texture = "", yaw = 0 },
+		model = { mesh = "rbxassetid://121167519741594", texture = "rbxassetid://103920434319174", yaw = 0 },
 	},
 }
 Config.PetOrder = {

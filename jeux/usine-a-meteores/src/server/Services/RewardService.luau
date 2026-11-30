@@ -1,6 +1,7 @@
 -- Tutoriel (objectifs), cadeaux de temps de jeu, récompense quotidienne et codes promo.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Commun.Format)
@@ -12,6 +13,7 @@ local RewardService = {}
 
 local sessionStart: { [Player]: number } = {}
 local claimedGifts: { [Player]: { [number]: boolean } } = {}
+local offlineGains: { [Player]: number } = {} -- gains hors ligne versés à l'arrivée
 
 local function today(): number
 	return os.time() // 86400
@@ -201,12 +203,43 @@ local function dailyQuestState(player: Player, data)
 end
 
 ------------------------------------------------------------------------------
-function RewardService.setupPlayer(player: Player)
+-- Gains hors ligne
+------------------------------------------------------------------------------
+local function payOffline(player: Player, data)
+	local settings = Config.Offline
+	local lastSeen = data.lastSeen
+	if RunService:IsStudio() and Config.Studio.offlineSeconds > 0 then
+		lastSeen = os.time() - Config.Studio.offlineSeconds
+	end
+	data.lastSeen = os.time()
+	local minutes = Regles.offlineMinutes(lastSeen, os.time(), settings.minMinutes, settings.maxHours, settings.incomeMinutesPerHour)
+	local cash = if minutes > 0 then Config.incomeReward(data, minutes, 0) else 0
+	if cash > 0 then
+		offlineGains[player] = cash
+		EconomyService.grant(player, cash, "TimedReward", "Offline")
+	end
+end
+
+------------------------------------------------------------------------------
+function RewardService.setupPlayer(player: Player, data)
 	sessionStart[player] = os.time()
 	claimedGifts[player] = {}
+	payOffline(player, data)
 end
 
 function RewardService.init()
+	-- Dernière visite, tenue à jour pendant la partie (seulement pour les joueurs déjà accueillis)
+	task.spawn(function()
+		while true do
+			task.wait(Config.Offline.refreshSeconds)
+			for player in sessionStart do
+				local data = EconomyService.data(player)
+				if data then
+					data.lastSeen = os.time()
+				end
+			end
+		end
+	end)
 	EconomyService.registerAction("claimGift", claimGift)
 	EconomyService.registerAction("claimDaily", claimDaily)
 	EconomyService.registerAction("code", redeemCode)
@@ -239,6 +272,7 @@ function RewardService.init()
 		end
 
 		state.dailyQuest = dailyQuestState(player, data)
+		state.offlineGain = offlineGains[player]
 
 		local gifts = {}
 		for i in Config.Gifts do
@@ -258,6 +292,7 @@ function RewardService.init()
 	Players.PlayerRemoving:Connect(function(player)
 		sessionStart[player] = nil
 		claimedGifts[player] = nil
+		offlineGains[player] = nil
 	end)
 end
 

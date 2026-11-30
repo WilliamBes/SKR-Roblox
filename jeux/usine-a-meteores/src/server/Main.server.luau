@@ -51,6 +51,8 @@ local template = {
 	questCounts = {},
 	questPaid = {},
 	pets = {},
+	meteorsFound = {}, -- météores ramassés par rareté
+	lastSeen = 0, -- heure de la dernière visite, pour les gains hors ligne
 	petManual = false, -- true quand le joueur a composé son équipe
 	petTeam = {},
 	referredBy = 0, -- UserId du parrain, une fois la récompense d'invitation donnée
@@ -101,7 +103,7 @@ local function onLoaded(player: Player, data)
 		task.spawn(placeCharacter, player.Character)
 	end
 
-	RewardService.setupPlayer(player)
+	RewardService.setupPlayer(player, data)
 	PetService.setupPlayer(player, data)
 	EconomyService.setupPlayer(player, data)
 	FriendService.setupPlayer(player, data)

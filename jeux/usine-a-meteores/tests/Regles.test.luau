@@ -90,3 +90,13 @@ local after = Regles.teamAfterFusion({ "A", "A", "A" }, { GoldenA = 1, B = 5 }, 
 assert(table.concat(after, ",") == "GoldenA", "le doré remplace les exemplaires consommés")
 after = Regles.teamAfterFusion({ "B", "B", "B" }, { GoldenA = 1, B = 5 }, "GoldenA", 3)
 assert(table.concat(after, ",") == "B,B,B", "équipe pleine et intacte : inchangée")
+
+local tiers = {
+	{ key = "C", chance = 0.8, rebirths = 0 },
+	{ key = "R", chance = 0.15, rebirths = 0 },
+	{ key = "M", chance = 0.05, rebirths = 8 },
+}
+assert(Regles.rollRarity(tiers, 0.01, 1, 8).key == "M", "la plus rare sort en premier")
+assert(Regles.rollRarity(tiers, 0.01, 1, 7).key == "R", "rareté verrouillée ignorée")
+assert(Regles.rollRarity(tiers, 0.5, 1, 8).key == "C", "le reste va à la commune")
+assert(Regles.rollRarity(tiers, 0.3, 2, 8).key == "R", "la chance élargit les tranches rares")

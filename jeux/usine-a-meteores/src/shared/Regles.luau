@@ -158,4 +158,20 @@ function Regles.teamAfterFusion(team: { string }, petsAfter: { [string]: number 
 	return clean
 end
 
+-- Tirage d'une rareté : roll entre 0 et 1, des plus rares aux plus communes, en ignorant les verrouillées.
+-- rarities est rangée de la plus commune (qui prend tout le reste) à la plus rare.
+function Regles.rollRarity<T>(rarities: { T }, roll: number, luck: number, rebirths: number): T
+	for i = #rarities, 2, -1 do
+		local rarity = rarities[i] :: any
+		if rebirths >= rarity.rebirths then
+			local chance = rarity.chance * luck
+			if roll < chance then
+				return rarities[i]
+			end
+			roll -= chance
+		end
+	end
+	return rarities[1]
+end
+
 return Regles
