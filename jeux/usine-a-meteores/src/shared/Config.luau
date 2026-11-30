@@ -428,7 +428,8 @@ Config.PetOrder = {
 
 -- Fusion : count familiers identiques donnent une version dorée, au bonus multiplié par bonusMultiplier.
 -- Les versions dorées sont des familiers à part (clé « Golden » + clé d'origine), créés ci-dessous.
-Config.Fusion = { count = 3, bonusMultiplier = 2, sizeMultiplier = 1.15, color = Color3.fromRGB(255, 205, 40) }
+-- Garder bonusMultiplier au moins égal à count : une fusion ne fait alors jamais baisser le bonus d'équipe.
+Config.Fusion = { count = 3, bonusMultiplier = 3, sizeMultiplier = 1.15, color = Color3.fromRGB(255, 205, 40) }
 -- Tous les familiers possibles : chaque familier suivi de sa version dorée
 Config.AllPetOrder = {}
 for _, key in Config.PetOrder do
