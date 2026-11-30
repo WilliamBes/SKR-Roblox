@@ -81,7 +81,7 @@ Crée-les dans le Creator Dashboard (onglet du jeu, *Engagement*, *Badges*) et c
 ## 5. Avant de publier
 
 - [ ] Dans `Config.Studio`, mets `infiniteCash = false`, `minCash = 0` et `minRebirths = 0` (nécessaire pour tester la sauvegarde dans Studio)
-- [ ] Joue 15 minutes jusqu'au premier rebirth, sur ordinateur puis sur téléphone (*Test*, *Device* dans Studio)
+- [ ] Joue 30 minutes jusqu’au premier rebirth, sur ordinateur puis sur téléphone (*Test*, *Device* dans Studio)
 - [ ] Teste un achat avec un faux compte ou en mode test de Roblox
 - [ ] Vérifie que la sauvegarde marche : joue, quitte, reviens
 - [ ] Mets les ID des achats dans `Config.luau` et republie
