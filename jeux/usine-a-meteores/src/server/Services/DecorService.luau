@@ -1,91 +1,250 @@
--- Décor de la carte et ambiance (ciel, lumière, effets). Purement visuel : aucun effet sur le jeu.
+-- Décor de la carte (cratère, place centrale, ciel) et ambiance. Purement visuel.
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Relief = require(ReplicatedStorage.Shared.Relief)
 local Meshes = require(script.Parent.Meshes)
 
 local DecorService = {}
 
+local ROCKS = { Enum.Material.Basalt, Enum.Material.Slate, Enum.Material.Rock } -- une par couche
+
 local folder: Folder
 
--- Pose une copie du mesh sur le sol, à la hauteur voulue
-local function place(template: MeshPart, height: number, position: Vector3, yaw: number): MeshPart
-	local mesh = template:Clone()
-	mesh.Size *= height / mesh.Size.Y
-	mesh.Anchored = true
-	mesh.CastShadow = false
-	mesh:PivotTo(CFrame.new(position + Vector3.new(0, height / 2, 0)) * CFrame.Angles(0, yaw, 0))
-	mesh.Parent = folder
-	return mesh
+local function part(props: { [string]: any }): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Material = Enum.Material.SmoothPlastic
+	for k, v in props do
+		(p :: any)[k] = v
+	end
+	p.Parent = props.Parent or folder
+	return p
 end
 
--- Point au sol à une distance et un angle donnés du centre
-local function around(radius: number, angle: number): Vector3
-	return Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
+-- Disque posé à plat : un cylindre couché dont l'axe pointe vers le haut
+local function disc(radius: number, bottom: number, height: number, color: Color3): Part
+	return part({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(height, radius * 2, radius * 2),
+		CFrame = CFrame.new(0, bottom + height / 2, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = color,
+	})
 end
 
--- Angle à mi-chemin entre l'usine i et la suivante
-local function gapAngle(i: number): number
-	return (i - 0.5) / Config.Plot.count * math.pi * 2
+-- Repère tourné vers l'extérieur : -Z local pointe vers le centre
+local function facingCenter(radius: number, angle: number): CFrame
+	local position = Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
+	return CFrame.lookAt(position, Vector3.zero)
 end
 
--- Anneau de rochers autour des usines. Tirage à graine fixe : même carte sur tous les serveurs.
-local function buildRocks(key: string, template: MeshPart)
-	local rocks = Config.Decor.rocks
-	local random = Random.new(Config.Decor.seed)
-	for i = 1, rocks.count do
-		local angle = (i + random:NextNumber()) / rocks.count * math.pi * 2
-		local radius = random:NextNumber(rocks.minRadius, rocks.maxRadius)
-		local height = random:NextNumber(rocks.minHeight, rocks.maxHeight)
-		local yaw = random:NextNumber(0, math.pi * 2)
-		local isCrystal = random:NextNumber() < rocks.crystalShare
-		-- Tous les tirages sont faits avant ce test, pour que les deux types restent alignés
-		if isCrystal == (key == "CrystalRock") then
-			place(template, height, around(radius, angle), yaw)
+local function plotAngle(i: number): number
+	return (i - 1) / Config.Plot.count * math.pi * 2
+end
+
+-- Falaises en terrasses faites avec le Terrain, par colonnes, une matière par couche de roche
+local function buildCrater()
+	local relief = Config.Relief
+	local terrain = workspace.Terrain
+	for i, layer in relief.layers do
+		terrain:SetMaterialColor(ROCKS[i], layer.color)
+	end
+	local filled = 0
+	for x = -relief.outer, relief.outer, relief.cell do
+		for z = -relief.outer, relief.outer, relief.cell do
+			local height = Relief.height(x, z, relief, Config.Plot.count)
+			if height < 2 then
+				continue
+			end
+			local bottom = -4
+			for i, layer in relief.layers do
+				local top = math.min(height, layer.top)
+				if top > bottom then
+					terrain:FillBlock(
+						CFrame.new(x, (bottom + top) / 2, z),
+						Vector3.new(relief.cell, top - bottom, relief.cell),
+						ROCKS[i]
+					)
+					bottom = top
+				end
+			end
+			filled += 1
+			if filled % 200 == 0 then
+				task.wait()
+			end
 		end
 	end
 end
 
-local builders: { [string]: (MeshPart) -> () } = {
-	Boulder = function(template)
-		buildRocks("Boulder", template)
-	end,
-	CrystalRock = function(template)
-		buildRocks("CrystalRock", template)
-		local gap = Config.Decor.gapRocks
-		for i = 1, Config.Plot.count do
-			place(template, gap.height, around(gap.radius, gapAngle(i)), gapAngle(i))
+local function buildPlaza()
+	local decor = Config.Decor
+	for _, tier in decor.tiers do
+		disc(tier.radius, 0, tier.height, decor.stone)
+		-- Liseré lumineux autour de chaque gradin
+		local rim = disc(tier.radius + 0.4, 0, tier.height * 0.6, decor.glow)
+		rim.Material = Enum.Material.Neon
+	end
+
+	local path = decor.path
+	local length = path.to - path.from
+	for i = 1, Config.Plot.count do
+		local middle = facingCenter(path.from + length / 2, plotAngle(i))
+		part({
+			Size = Vector3.new(path.width, 0.3, length),
+			CFrame = middle * CFrame.new(0, 0.15, 0),
+			Color = decor.stone,
+		})
+		for _, side in { -1, 1 } do
+			part({
+				Size = Vector3.new(0.5, 0.45, length),
+				CFrame = middle * CFrame.new(side * path.width / 2, 0.22, 0),
+				Color = decor.glow,
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+			})
 		end
-	end,
-	Lamp = function(template)
-		local lamps = Config.Decor.lamps
-		for i = 1, Config.Plot.count do
-			local lamp = place(template, lamps.height, around(lamps.radius, gapAngle(i)), 0)
+	end
+end
+
+-- Arche autour d'un panneau de classement
+local function frameBoard(board: BasePart)
+	local half = board.Size.X / 2 + 1
+	local height = board.Position.Y + board.Size.Y / 2 + 1
+	local floor = board.CFrame * CFrame.new(0, -board.Position.Y, 0)
+	local decor = Config.Decor
+	for _, side in { -1, 1 } do
+		part({
+			Size = Vector3.new(2, height, 2),
+			CFrame = floor * CFrame.new(side * half, height / 2, 0),
+			Color = decor.stone,
+		})
+		part({
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * 3,
+			CFrame = floor * CFrame.new(side * half, height + 2, 0),
+			Color = decor.glow,
+			Material = Enum.Material.Neon,
+		})
+	end
+	part({
+		Size = Vector3.new(half * 2 + 2, 1.5, 2),
+		CFrame = floor * CFrame.new(0, height + 0.25, 0),
+		Color = decor.stone,
+	})
+end
+
+-- Les panneaux sont créés plus tard par LeaderboardService : on les encadre à leur arrivée
+local function frameBoards()
+	local map = workspace:WaitForChild("Carte")
+	local function check(child: Instance)
+		if child:IsA("BasePart") and child.Name:match("^Classement_") then
+			frameBoard(child)
+		end
+	end
+	for _, child in map:GetChildren() do
+		check(child)
+	end
+	map.ChildAdded:Connect(check)
+end
+
+local function buildPlanets()
+	for _, planet in Config.Decor.planets do
+		local position = Vector3.new(planet.x, planet.y, planet.z)
+		part({
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * planet.size,
+			Position = position,
+			Color = planet.color,
+			CanCollide = false,
+			CastShadow = false,
+		})
+		if planet.ring then
+			part({
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(2, planet.size * 1.8, planet.size * 1.8),
+				CFrame = CFrame.new(position) * CFrame.Angles(math.rad(20), 0, math.rad(75)),
+				Color = planet.color:Lerp(Color3.new(1, 1, 1), 0.4),
+				Transparency = 0.6,
+				CanCollide = false,
+				CastShadow = false,
+			})
+		end
+	end
+end
+
+-- Pose une copie du mesh sur le sol, à la hauteur voulue
+local function place(template: MeshPart, height: number, floor: CFrame): MeshPart
+	local mesh = template:Clone()
+	mesh.Size *= height / mesh.Size.Y
+	mesh.Anchored = true
+	mesh.CastShadow = false
+	mesh:PivotTo(floor * CFrame.new(0, height / 2, 0))
+	mesh.Parent = folder
+	return mesh
+end
+
+local function buildClusters(template: MeshPart)
+	local clusters = Config.Decor.clusters
+	for i = 1, Config.Plot.count do
+		local gapAngle = plotAngle(i) + math.pi / Config.Plot.count
+		for _, group in {
+			{ info = clusters.behindPlot, angle = plotAngle(i) },
+			{ info = clusters.atSpur, angle = gapAngle },
+		} do
+			for _, crystal in group.info.crystals do
+				local floor = facingCenter(group.info.radius, group.angle) * CFrame.new(crystal.side, 0, 0)
+				-- Chaque cristal est tourné selon sa taille pour que l'amas ne paraisse pas copié
+				place(template, crystal.height, floor * CFrame.Angles(0, crystal.height, 0))
+			end
+		end
+	end
+end
+
+local function buildLamps(template: MeshPart)
+	local lamps = Config.Decor.lamps
+	for i = 1, Config.Plot.count do
+		for _, side in { -1, 1 } do
+			local floor = facingCenter(lamps.radius, plotAngle(i)) * CFrame.new(side * lamps.side, 0, 0)
+			local lamp = place(template, lamps.height, floor)
 			lamp.CanCollide = false
 			local light = Instance.new("PointLight")
-			light.Color = Color3.fromRGB(255, 170, 90)
+			light.Color = Config.Decor.glow
 			light.Range = lamps.lightRange
 			light.Brightness = lamps.lightBrightness
 			light.Parent = lamp
 		end
-	end,
-	SpawnPad = function(template)
-		local spawn = (workspace:WaitForChild("Carte") :: Folder):FindFirstChildOfClass("SpawnLocation")
-		if not spawn then
-			return
-		end
-		-- La plateforme habille le point d'apparition, qui reste là mais devient invisible
-		local info = Config.Decor.spawnPad
-		local pad = template:Clone()
-		pad.Size = Vector3.new(info.width, info.height, info.width)
-		pad.Anchored = true
-		pad.CanCollide = false
-		pad.Position = Vector3.new(spawn.Position.X, info.height / 2, spawn.Position.Z)
-		pad.Parent = folder
-		spawn.Transparency = 1
-	end,
-}
+	end
+end
+
+-- Météore légendaire géant qui flotte au-dessus de la place
+local function buildMonument(template: MeshPart)
+	local info = Config.Decor.monument
+	local meteor = template:Clone()
+	meteor.Anchored = true
+	meteor.CanCollide = false
+	meteor.CastShadow = false
+	meteor.Position = Vector3.new(0, info.altitude, 0)
+	local light = Instance.new("PointLight")
+	light.Color = Config.Decor.glow
+	light.Range = info.lightRange
+	light.Brightness = 2
+	light.Parent = meteor
+	local fire = Instance.new("Fire")
+	fire.Color = Config.Decor.glow
+	fire.Size = info.size
+	fire.Heat = 9
+	fire.Parent = meteor
+	meteor.Parent = folder
+	TweenService:Create(
+		meteor,
+		TweenInfo.new(info.bobSeconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Position = meteor.Position + Vector3.new(0, info.bob, 0) }
+	):Play()
+end
 
 local function buildSky()
 	local ambiance = Config.Ambiance
@@ -130,16 +289,15 @@ local function buildDust()
 	if dust.rate <= 0 then
 		return
 	end
-	local volume = Instance.new("Part")
-	volume.Name = "Poussiere"
-	volume.Anchored = true
-	volume.CanCollide = false
-	volume.CanQuery = false
-	volume.CanTouch = false
-	volume.Transparency = 1
-	volume.Size = Vector3.new(dust.width, dust.height, dust.width)
-	volume.Position = Vector3.new(0, dust.height / 2, 0)
-
+	local volume = part({
+		Name = "Poussiere",
+		Size = Vector3.new(dust.width, dust.height, dust.width),
+		Position = Vector3.new(0, dust.height / 2, 0),
+		Transparency = 1,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+	})
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	emitter.Color = ColorSequence.new(dust.color)
@@ -157,7 +315,6 @@ local function buildDust()
 	emitter.Shape = Enum.ParticleEmitterShape.Box
 	emitter.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
 	emitter.Parent = volume
-	volume.Parent = folder
 end
 
 -- À appeler après PlotService.init, qui crée la carte et le point d'apparition
@@ -168,11 +325,23 @@ function DecorService.init()
 
 	buildSky()
 	buildDust()
+	buildPlaza()
+	buildPlanets()
+	task.spawn(frameBoards)
+	task.spawn(buildCrater)
 
-	for key, build in builders do
-		-- La taille finale est fixée par chaque constructeur : 10 n'est qu'une taille de départ
-		Meshes.load(key, Config.Decor.models[key], 10, build)
+	-- Le point d'apparition reste là, mais l'estrade le remplace à l'œil
+	local spawnPoint = (workspace:WaitForChild("Carte") :: Folder):FindFirstChildOfClass("SpawnLocation")
+	if spawnPoint then
+		spawnPoint.Transparency = 1
 	end
+
+	local models = Config.Decor.models
+	Meshes.load("CrystalRock", models.CrystalRock, 10, buildClusters)
+	Meshes.load("Lamp", models.Lamp, 10, buildLamps)
+	-- Le monument réutilise le mesh du météore le plus rare
+	local legendary = Config.Rarities[#Config.Rarities]
+	Meshes.load("Monument", legendary.model, Config.Decor.monument.size, buildMonument)
 end
 
 return DecorService

@@ -28,7 +28,7 @@ local BOARDS = {
 			return Format.number(decodeCash(v)) .. " $"
 		end,
 		color = Color3.fromRGB(255, 210, 60),
-		offset = CFrame.new(-16, 9, -26),
+		offset = CFrame.new(0, 9, -42),
 	},
 	{
 		key = "Rebirths",
@@ -40,7 +40,7 @@ local BOARDS = {
 			return tostring(v)
 		end,
 		color = Color3.fromRGB(170, 100, 255),
-		offset = CFrame.new(16, 9, -26),
+		offset = CFrame.new(0, 9, 42),
 	},
 }
 

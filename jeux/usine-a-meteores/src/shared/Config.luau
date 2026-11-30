@@ -83,19 +83,49 @@ Config.MeteorModelScale = 1.2
 
 Config.Plot = { count = 6, size = 72, ringRadius = 110 }
 
--- Décor de la carte (hors des usines). count : nombre ; radius : distance au centre en studs ;
--- minHeight, maxHeight : taille tirée au hasard. seed : change la disposition des rochers.
-Config.Decor = {
+-- Relief : cratère d'impact autour des usines (voir Relief.luau). cell : précision en studs.
+Config.Relief = {
+	inner = 182,
+	rim = 262,
+	outer = 345,
+	height = 85,
+	roughness = 14,
+	step = 9,
+	spurInner = 126,
+	spurWidth = 14,
+	spurHeight = 24,
 	seed = 7,
-	rocks = { count = 70, minRadius = 180, maxRadius = 320, minHeight = 5, maxHeight = 18, crystalShare = 0.3 },
-	-- Rochers à cristaux et lampes placés entre deux usines
-	gapRocks = { radius = 132, height = 9 },
-	lamps = { radius = 58, height = 10, lightRange = 24, lightBrightness = 1.5 },
-	spawnPad = { width = 16, height = 1.1 },
+	cell = 10,
+	-- Couches de roche, de bas en haut (top : hauteur où la couche s'arrête)
+	layers = {
+		{ top = 28, color = Color3.fromRGB(52, 40, 68) },
+		{ top = 56, color = Color3.fromRGB(88, 62, 104) },
+		{ top = 200, color = Color3.fromRGB(140, 104, 140) },
+	},
+}
+
+-- Place centrale, allées vers les usines et cristaux. Distances en studs depuis le centre.
+Config.Decor = {
+	-- Gradins de l'estrade, du plus large au plus haut
+	tiers = { { radius = 26, height = 0.35 }, { radius = 20, height = 0.7 }, { radius = 14, height = 1 } },
+	stone = Color3.fromRGB(70, 60, 96),
+	glow = Color3.fromRGB(255, 160, 60),
+	path = { from = 25, to = 74, width = 10 },
+	lamps = { radius = 54, side = 8, height = 10, lightRange = 22, lightBrightness = 1.5 },
+	-- Grand météore flottant au-dessus de la place. bob : amplitude du flottement
+	monument = { size = 13, altitude = 27, bob = 1.5, bobSeconds = 3, lightRange = 60 },
+	-- Amas de cristaux : derrière chaque usine, et au pied des éperons. side : décalage latéral
+	clusters = {
+		behindPlot = { radius = 168, crystals = { { side = 0, height = 22 }, { side = -9, height = 11 }, { side = 8, height = 8 } } },
+		atSpur = { radius = 123, crystals = { { side = 0, height = 10 }, { side = 5, height = 6 } } },
+	},
+	-- Planètes dans le ciel
+	planets = {
+		{ x = 650, y = 330, z = -620, size = 230, color = Color3.fromRGB(255, 150, 110), ring = true },
+		{ x = -720, y = 420, z = 380, size = 120, color = Color3.fromRGB(120, 200, 255), ring = false },
+	},
 	models = {
-		Boulder = { mesh = "rbxassetid://126195411839848", texture = "rbxassetid://89781804019056", yaw = 0 },
 		CrystalRock = { mesh = "rbxassetid://84442926497020", texture = "rbxassetid://109650864394289", yaw = 0 },
-		SpawnPad = { mesh = "rbxassetid://98932356051266", texture = "rbxassetid://130164260734100", yaw = 0 },
 		Lamp = { mesh = "rbxassetid://137488174126526", texture = "rbxassetid://99809752039434", yaw = 0 },
 	},
 }
@@ -108,7 +138,7 @@ Config.Ambiance = {
 	outdoorAmbient = Color3.fromRGB(115, 100, 150),
 	stars = 5000,
 	atmosphere = {
-		density = 0.3,
+		density = 0.25,
 		haze = 1.5,
 		color = Color3.fromRGB(120, 95, 170),
 		decay = Color3.fromRGB(60, 40, 100),

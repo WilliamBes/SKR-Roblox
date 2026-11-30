@@ -4,7 +4,7 @@ Tycoon incrémental : des météores tombent sur ton usine, tu les ramasses en p
 
 ## Ce qui est déjà codé
 
-- Carte générée par le code : 6 usines autour d’un spawn, rochers et lampes autour, nuit violette avec brume, halos et poussière d’étoiles (`Config.Decor` et `Config.Ambiance`).
+- Carte générée par le code : base au fond d’un cratère d’impact, place centrale avec météore flottant et classements sous des arches, allées éclairées vers les 6 usines, planètes, nuit violette (`Config.Relief`, `Config.Decor`, `Config.Ambiance`).
 - Météores Commun, Rare (x6) et Légendaire (x40), avec annonce à tout le serveur pour les légendaires.
 - 4 améliorations : Valeur, Fréquence, Raffinerie (revenu passif), Aimant (rayon de ramassage).
 - Achat des améliorations par x1, x10 ou Max.
