@@ -18,6 +18,7 @@ Tycoon incrémental : des météores tombent sur ton usine, tu les ramasses en p
 - Sauvegarde automatique (toutes les 60 s, à la sortie et à l'arrêt du serveur).
 - Boutique : 3 game passes (Argent x2, Ramassage auto, Météores chanceux) et 3 developer products (Boost x3 5 min, Pluie d'argent, Pluie de météores).
 - Modèles 3D pour les familiers, les météores et l'usine (`model` dans `Config.Pets`, `Config.Rarities` et `Config.PlotModels`). Si un mesh ne se charge pas, une forme simple le remplace.
+- Interface en style « bonbon vinyle » (`src/client/Composants.luau`, `Hud.luau`) : pastille d’argent avec multiplicateur, boutons à gauche. Les icônes sont des émojis tant que `Config.Icons` vaut 0.
 - Interface adaptée aux téléphones, « +X $ » flottants, ondes de choc, secousse de caméra.
 - Tutoriel : 8 objectifs récompensés, avec une traînée lumineuse vers les météores au début et le bouton d'amélioration à acheter qui clignote.
 - Cadeaux de temps de jeu (3, 8, 15, 25 et 40 minutes) et récompense quotidienne qui grossit sur 7 jours de suite.

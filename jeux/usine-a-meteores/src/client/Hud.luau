@@ -1,0 +1,124 @@
+-- Affichage permanent : argent en haut et colonne de boutons à gauche.
+local UI = require(script.Parent.Composants)
+
+local Hud = {}
+
+-- Pastille de l'argent avec le multiplicateur, puis deux étiquettes (monde et tempête)
+function Hud.top(gui: ScreenGui)
+	local top = UI.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 10),
+		Size = UDim2.fromOffset(520, 116),
+		BackgroundTransparency = 1,
+		Parent = gui,
+	})
+	local pill = UI.make("Frame", {
+		Position = UDim2.fromOffset(90, 0),
+		Size = UDim2.fromOffset(340, 72),
+		BackgroundTransparency = 1,
+		Parent = top,
+	})
+	local face = UI.surface(pill, UI.Colors.panel, 36, 0.82)
+	UI.icon(face, "coin", UDim2.new(0, 36, 0.5, 0), 56)
+	local cash = UI.text({
+		Position = UDim2.fromOffset(70, 6),
+		Size = UDim2.fromOffset(172, 60),
+		Text = "0 $",
+		TextColor3 = UI.Colors.cash,
+		Parent = face,
+	})
+	-- Revenu passif et bonus d'amis, sous l'argent quand il y en a
+	local info = UI.text({
+		Position = UDim2.fromOffset(70, 46),
+		Size = UDim2.fromOffset(172, 20),
+		Text = "",
+		Visible = false,
+		Parent = face,
+	})
+	local badge = UI.make("Frame", {
+		Position = UDim2.fromOffset(250, 14),
+		Size = UDim2.fromOffset(76, 40),
+		BackgroundTransparency = 1,
+		ZIndex = 2,
+		Parent = face,
+	})
+	local multiplier = UI.text({
+		Position = UDim2.fromOffset(4, 5),
+		Size = UDim2.new(1, -8, 1, -10),
+		Text = "x1",
+		Parent = UI.surface(badge, UI.Colors.green, 20),
+	})
+
+	local function chip(x: number, width: number): TextLabel
+		local back = UI.make("Frame", {
+			Position = UDim2.fromOffset(x, 84),
+			Size = UDim2.fromOffset(width, 32),
+			BackgroundColor3 = UI.Colors.chip,
+			BackgroundTransparency = 0.25,
+			Parent = top,
+		}, { UI.corner(14) })
+		return UI.text({ Position = UDim2.fromOffset(10, 3), Size = UDim2.new(1, -20, 1, -6), Text = "", Parent = back })
+	end
+
+	return {
+		frame = top,
+		cash = cash,
+		multiplier = multiplier,
+		world = chip(0, 322),
+		storm = chip(330, 190),
+		-- Le texte d'argent remonte quand la ligne de revenu s'affiche
+		setInfo = function(text: string)
+			info.Text = text
+			info.Visible = text ~= ""
+			cash.Size = UDim2.fromOffset(172, if text ~= "" then 40 else 60)
+		end,
+	}
+end
+
+-- Colonne de gauche : trois grands boutons, puis deux petits côte à côte
+function Hud.side(gui: ScreenGui)
+	local column = UI.make("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 12, 0.5, 0),
+		Size = UDim2.fromOffset(112, 424),
+		BackgroundTransparency = 1,
+		ZIndex = 0, -- les fenêtres passent par-dessus
+		Parent = gui,
+	})
+
+	local function big(order: number, icon: string, label: string, color: Color3, onClick: (() -> ())?): TextButton
+		local b, face = UI.bubbleButton({
+			Position = UDim2.fromOffset(0, (order - 1) * 124),
+			Size = UDim2.fromOffset(110, 110),
+			Parent = column,
+		}, color, 26, onClick)
+		UI.icon(face, icon, UDim2.fromScale(0.5, 0.4), 66)
+		UI.text({ Position = UDim2.new(0, 4, 1, -32), Size = UDim2.new(1, -8, 0, 28), Text = label, Parent = face })
+		return b
+	end
+
+	local smalls: { TextButton } = {}
+	local function small(order: number, label: string, color: Color3, onClick: (() -> ())?): TextButton
+		local b, face = UI.bubbleButton({
+			Position = UDim2.fromOffset((order - 1) * 58, 376),
+			Size = UDim2.fromOffset(52, 42),
+			Parent = column,
+		}, color, 14, onClick)
+		UI.text({ Position = UDim2.fromOffset(3, 8), Size = UDim2.new(1, -6, 1, -16), Text = label, Parent = face })
+		table.insert(smalls, b)
+		return b
+	end
+
+	-- Téléphone : les petits boutons passent à droite des grands, assez larges pour le doigt
+	local function forTouch()
+		column.Size = UDim2.fromOffset(204, 364)
+		for i, b in smalls do
+			b.Position = UDim2.fromOffset(120, 246 + (i - 1) * 60)
+			b.Size = UDim2.fromOffset(84, 52)
+		end
+	end
+
+	return { column = column, big = big, small = small, forTouch = forTouch }
+end
+
+return Hud
