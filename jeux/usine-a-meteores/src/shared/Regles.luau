@@ -18,4 +18,23 @@ function Regles.inviteQuota(day: number, count: number, today: number, maxPerDay
 	return true, today, count + 1
 end
 
+-- Clés des badges que le joueur mérite d'après sa sauvegarde (rattrape aussi les anciens joueurs)
+function Regles.earnedBadges(data, badges, questCount: number): { string }
+	local earned = {}
+	for _, badge in badges do
+		local ok = false
+		if badge.type == "rebirths" then
+			ok = data.rebirths >= badge.target
+		elseif badge.type == "pet" then
+			ok = (data.pets[badge.pet] or 0) > 0
+		elseif badge.type == "quests" then
+			ok = data.questIndex > questCount
+		end
+		if ok then
+			table.insert(earned, badge.key)
+		end
+	end
+	return earned
+end
+
 return Regles
