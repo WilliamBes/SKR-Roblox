@@ -83,6 +83,44 @@ Config.MeteorModelScale = 1.2
 
 Config.Plot = { count = 6, size = 72, ringRadius = 110 }
 
+-- Décor de la carte (hors des usines). count : nombre ; radius : distance au centre en studs ;
+-- minHeight, maxHeight : taille tirée au hasard. seed : change la disposition des rochers.
+Config.Decor = {
+	seed = 7,
+	rocks = { count = 70, minRadius = 180, maxRadius = 320, minHeight = 5, maxHeight = 18, crystalShare = 0.3 },
+	-- Rochers à cristaux et lampes placés entre deux usines
+	gapRocks = { radius = 132, height = 9 },
+	lamps = { radius = 58, height = 10, lightRange = 24, lightBrightness = 1.5 },
+	spawnPad = { width = 16, height = 1.1 },
+	models = {
+		Boulder = { mesh = "rbxassetid://126195411839848", texture = "rbxassetid://89781804019056", yaw = 0 },
+		CrystalRock = { mesh = "rbxassetid://84442926497020", texture = "rbxassetid://109650864394289", yaw = 0 },
+		SpawnPad = { mesh = "rbxassetid://98932356051266", texture = "rbxassetid://130164260734100", yaw = 0 },
+		Lamp = { mesh = "rbxassetid://137488174126526", texture = "rbxassetid://99809752039434", yaw = 0 },
+	},
+}
+
+-- Ambiance : nuit violette, brume légère, halo sur les objets lumineux et poussière d'étoiles
+Config.Ambiance = {
+	clockTime = 20.5,
+	brightness = 1.8,
+	ambient = Color3.fromRGB(90, 80, 120),
+	outdoorAmbient = Color3.fromRGB(115, 100, 150),
+	stars = 5000,
+	atmosphere = {
+		density = 0.3,
+		haze = 1.5,
+		color = Color3.fromRGB(120, 95, 170),
+		decay = Color3.fromRGB(60, 40, 100),
+	},
+	bloom = { intensity = 0.6, size = 24, threshold = 1.2 },
+	colors = { saturation = 0.15, contrast = 0.08 },
+	-- rate : particules par seconde (0 pour désactiver)
+	dust = { rate = 30, width = 260, height = 30, color = Color3.fromRGB(190, 170, 255) },
+	-- Éclats qui défilent sur le tapis roulant. spacing : longueur d'un motif en studs
+	conveyor = { speed = 1.5, spacing = 3, width = 2.5, color = Color3.fromRGB(255, 190, 90) },
+}
+
 -- Modèles 3D de l'usine. height : hauteur en studs (raffinerie au niveau 0, elle grandit ensuite).
 -- width : largeur d'une cheminée (sa hauteur varie). Les cristaux gardent des hauteurs variées.
 Config.PlotModels = {
