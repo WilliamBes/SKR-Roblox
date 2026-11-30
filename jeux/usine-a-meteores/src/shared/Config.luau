@@ -8,6 +8,9 @@ Config.DataStoreName = "UsineAMeteores_v1"
 -- infiniteCash : argent illimité (remis au maximum après chaque achat). Mets false pour désactiver.
 Config.Studio = { infiniteCash = true, minCash = 0, minRebirths = 0 }
 
+-- Statistiques du Creator Dashboard. flushSeconds : les revenus fréquents sont cumulés puis envoyés groupés.
+Config.Analytics = { currency = "Cash", flushSeconds = 60 }
+
 -- Remplace les 0 par les ID créés dans le Creator Dashboard (Monétisation).
 -- Un ID à 0 affiche « Bientôt » dans la boutique.
 Config.GamePasses = {
