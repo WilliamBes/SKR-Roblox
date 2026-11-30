@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Commun.Format)
 local EconomyService = require(script.Parent.EconomyService)
+local StatsService = require(script.Parent.StatsService)
 
 local RewardService = {}
 
@@ -39,8 +40,10 @@ local function checkQuest(player: Player, data)
 	-- Un rebirth remet les améliorations à zéro : on considère l'objectif réussi s'il y a déjà eu un rebirth
 	local done = questProgress(quest, data) >= quest.target or (data.rebirths > 0 and quest.type ~= "rebirth")
 	if done then
+		-- Étape 1 de l'entonnoir = arrivée du joueur, d'où le + 1
+		StatsService.onboarding(player, data.questIndex + 1, quest.type .. (quest.key and "_" .. quest.key or "") .. "_" .. quest.target)
 		data.questIndex += 1
-		EconomyService.grant(player, quest.reward)
+		EconomyService.grant(player, quest.reward, "Onboarding", "Quest" .. (data.questIndex - 1))
 		EconomyService.notify(player, "msg_quest_done", { Format.number(quest.reward) }, "reward")
 	end
 end
@@ -61,7 +64,7 @@ local function claimGift(player: Player, index: any)
 	end
 	claimed[index] = true
 	local cash = Config.incomeReward(data, gift.incomeMinutes, Config.GiftMinimum)
-	EconomyService.grant(player, cash)
+	EconomyService.grant(player, cash, "TimedReward", "Gift" .. index)
 	if gift.boostSeconds then
 		EconomyService.addBoost(player, gift.boostSeconds)
 		EconomyService.notify(player, "msg_gift_boost", { Format.number(cash), Config.Boost.multiplier }, "reward")
@@ -93,7 +96,7 @@ local function claimDaily(player: Player)
 	local cash = dailyReward(data, streak)
 	data.dailyStreak = streak
 	data.lastDaily = today()
-	EconomyService.grant(player, cash)
+	EconomyService.grant(player, cash, "TimedReward", "Daily" .. streak)
 	EconomyService.notify(player, "msg_daily", { streak, Format.number(cash) }, "reward")
 end
 
@@ -121,7 +124,7 @@ local function redeemCode(player: Player, text: any)
 		cash += Config.incomeReward(data, reward.incomeMinutes, 0)
 	end
 	if cash > 0 then
-		EconomyService.grant(player, cash)
+		EconomyService.grant(player, cash, "Code", code)
 	end
 	local boostTime = reward.boostSeconds and Format.time(reward.boostSeconds)
 	if reward.boostSeconds then

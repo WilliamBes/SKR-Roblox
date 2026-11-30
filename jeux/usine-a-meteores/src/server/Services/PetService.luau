@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyService = require(script.Parent.EconomyService)
+local StatsService = require(script.Parent.StatsService)
 
 local PetService = {}
 
@@ -86,6 +87,8 @@ local function hatch(player: Player, eggKey: any)
 	data.cash -= cost
 	local petKey = rollPet(egg)
 	data.pets[petKey] = (data.pets[petKey] or 0) + 1
+	StatsService.sink(player, cost, data.cash, "Shop", eggKey .. "Egg")
+	StatsService.event(player, "PetHatched", 1, petKey, eggKey)
 	remotes.Hatched:FireClient(player, petKey)
 	if petKey == "Phoenix" then
 		remotes.Announce:FireAllClients("msg_pet_rare", { player.DisplayName }, "legendary")

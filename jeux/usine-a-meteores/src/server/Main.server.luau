@@ -17,6 +17,7 @@ local ShopService = require(Services.ShopService)
 local RewardService = require(Services.RewardService)
 local LeaderboardService = require(Services.LeaderboardService)
 local PetService = require(Services.PetService)
+local StatsService = require(Services.StatsService)
 
 -- Remotes (communication serveur <-> client)
 local remotes = Instance.new("Folder")
@@ -47,6 +48,7 @@ for key in Config.Upgrades do
 	template.upgrades[key] = 0
 end
 
+StatsService.init()
 PlotService.init()
 PassService.init()
 
@@ -68,6 +70,10 @@ local function onLoaded(player: Player, data)
 		return
 	end
 	PlotService.updateVisuals(plot, data)
+	-- Entonnoir du tutoriel : seulement pour les nouveaux joueurs
+	if data.questIndex == 1 and data.totalEarned == 0 then
+		StatsService.onboarding(player, 1, "join")
+	end
 
 	local function placeCharacter(character: Model)
 		local root = character:WaitForChild("HumanoidRootPart", 10)

@@ -7,6 +7,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Commun.Format)
 local PassService = require(script.Parent.PassService)
 local PlotService = require(script.Parent.PlotService)
+local StatsService = require(script.Parent.StatsService)
 
 local EconomyService = {}
 
@@ -115,18 +116,21 @@ function EconomyService.earn(player: Player, base: number): number
 	local amount = math.floor(base * EconomyService.multiplier(player))
 	data.cash += amount
 	data.totalEarned += amount
+	StatsService.income(player, amount, data.cash)
 	EconomyService.pushState(player)
 	return amount
 end
 
--- Ajoute de l'argent sans multiplicateur (achats Robux)
-function EconomyService.grant(player: Player, amount: number)
+-- Ajoute de l'argent sans multiplicateur (récompenses, achats Robux).
+-- kind et sku décrivent l'origine du gain dans les statistiques.
+function EconomyService.grant(player: Player, amount: number, kind: string, sku: string?)
 	local data = EconomyService.data(player)
 	if not data then
 		return
 	end
 	data.cash += math.floor(amount)
 	data.totalEarned += math.floor(amount)
+	StatsService.source(player, math.floor(amount), data.cash, kind, sku)
 	EconomyService.pushState(player)
 end
 
@@ -150,6 +154,7 @@ function EconomyService.buyUpgrade(player: Player, key: string, amount: any)
 	end
 	data.cash -= cost
 	data.upgrades[key] = level + count
+	StatsService.sink(player, cost, data.cash, "Shop", key)
 	local plot = PlotService.get(player)
 	if plot then
 		PlotService.updateVisuals(plot, data)
@@ -169,6 +174,8 @@ function EconomyService.rebirth(player: Player)
 	local worldBefore = Config.worldIndex(data.rebirths)
 	data.rebirths += 1
 	local worldAfter = Config.worldIndex(data.rebirths)
+	StatsService.sink(player, data.cash, 0, "Gameplay", "Rebirth")
+	StatsService.event(player, "Rebirth", data.rebirths, Config.Worlds[worldAfter].key)
 	data.cash = 0
 	for key in data.upgrades do
 		data.upgrades[key] = 0
