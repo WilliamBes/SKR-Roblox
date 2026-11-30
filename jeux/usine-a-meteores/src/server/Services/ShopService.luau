@@ -14,7 +14,7 @@ local handlers: { [string]: (Player, any) -> () } = {
 		EconomyService.addBoost(player, Config.Boost.duration)
 	end,
 	CashPack = function(player, data)
-		local perSecond = Config.estimatedIncome(data.upgrades) * Config.rebirthMultiplier(data.rebirths)
+		local perSecond = Config.estimatedIncome(data.upgrades, data.rebirths) * Config.rebirthMultiplier(data.rebirths)
 		EconomyService.grant(player, math.max(1000, perSecond * 60 * Config.CashPackMinutes), "IAP", "CashPack")
 	end,
 	MeteorShower = function(player)
