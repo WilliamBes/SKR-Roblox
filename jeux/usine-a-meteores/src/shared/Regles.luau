@@ -106,4 +106,21 @@ function Regles.giantShare(hits: number, fullHits: number): number
 	return math.clamp(hits / fullHits, 0, 1)
 end
 
+-- Équipe choisie à la main : ne garde que les familiers possédés, sans dépasser leur nombre ni les places
+function Regles.cleanTeam(team: { string }, pets: { [string]: number }, slots: number): { string }
+	local used: { [string]: number } = {}
+	local clean = {}
+	for _, key in team do
+		if #clean >= slots then
+			break
+		end
+		local count = (used[key] or 0) + 1
+		if count <= (pets[key] or 0) then
+			used[key] = count
+			table.insert(clean, key)
+		end
+	end
+	return clean
+end
+
 return Regles

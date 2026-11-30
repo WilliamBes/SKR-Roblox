@@ -95,6 +95,68 @@ const ICONS = {
 	],
 };
 
+// Œuf : plus pointu en haut qu'en bas
+const egg = (grow = 0) => (x, y) => {
+	const ry = y < 70 ? 54 : 42;
+	return (Math.hypot((x - 64) / 40, (y - 70) / ry) - 1) * 40 - grow;
+};
+const spark = (cx, cy, r) =>
+	poly(1, [cx, cy - r], [cx + r * 0.3, cy - r * 0.3], [cx + r, cy], [cx + r * 0.3, cy + r * 0.3], [cx, cy + r], [cx - r * 0.3, cy + r * 0.3], [cx - r, cy], [cx - r * 0.3, cy - r * 0.3]);
+const onEgg = (sdf, color) => layer(inter(sdf, egg(-3)), color, false);
+
+Object.assign(ICONS, {
+	cashbag: [
+		layer(poly(5, [46, 18], [82, 18], [72, 42], [56, 42]), [110, 215, 130]),
+		layer(union(circle(64, 82, 36), poly(4, [52, 46], [76, 46], [92, 68], [36, 68])), [80, 195, 110]),
+		layer(box(64, 45, 19, 6, 5), [255, 210, 60]),
+		layer(circle(64, 84, 19), [255, 205, 50]),
+		layer(spark(64, 84, 12), [255, 245, 170], false),
+		shine(40, 70, 6),
+	],
+	meteor: [
+		layer(poly(6, [14, 16], [66, 34], [108, 66], [54, 106], [34, 62]), [255, 140, 45]),
+		layer(poly(3, [34, 34], [70, 50], [84, 68], [56, 84], [48, 56]), [255, 215, 70], false),
+		layer(circle(78, 80, 32), [155, 95, 205]),
+		layer(union(circle(66, 72, 8), circle(92, 84, 7), circle(74, 96, 5)), [110, 65, 160], false),
+		shine(88, 64, 6),
+	],
+	coins: [
+		layer(circle(46, 48, 34), [255, 190, 30]),
+		layer(circle(46, 48, 23), [255, 220, 70], false),
+		layer(circle(78, 78, 38), [255, 190, 30]),
+		layer(circle(78, 78, 27), [255, 220, 70], false),
+		layer(spark(78, 78, 19), [255, 245, 170]),
+		shine(62, 58, 6),
+		shine(30, 34, 5),
+	],
+	clover: [
+		layer(poly(5, [62, 72], [72, 72], [88, 112], [78, 116]), [60, 160, 85]),
+		layer(circle(45, 42, 22), [85, 215, 110]),
+		layer(circle(83, 42, 22), [85, 215, 110]),
+		layer(circle(45, 78, 22), [85, 215, 110]),
+		layer(circle(83, 78, 22), [85, 215, 110]),
+		layer(circle(64, 60, 10), [170, 245, 175], false),
+		shine(38, 34, 6),
+	],
+	eggBasic: [
+		layer(egg(), [255, 200, 130]),
+		onEgg(union(circle(46, 76, 12), circle(82, 52, 9), circle(78, 94, 13), circle(58, 36, 6)), [230, 125, 60]),
+		shine(50, 48, 7),
+	],
+	eggCosmic: [
+		layer(egg(), [105, 140, 255]),
+		onEgg(union(spark(50, 78, 17), spark(82, 56, 11), spark(76, 96, 9), spark(62, 34, 7)), [235, 250, 255]),
+		shine(44, 54, 6),
+	],
+	eggGalaxy: [
+		layer(egg(), [135, 65, 205]),
+		onEgg((x, y) => Math.abs(y - 74 - (x - 64) * 0.35) - 10, [255, 110, 205]),
+		onEgg((x, y) => Math.abs(y - 74 - (x - 64) * 0.35) - 3, [255, 220, 245]),
+		onEgg(union(spark(52, 46, 11), spark(80, 56, 7), spark(52, 102, 8)), [255, 235, 150]),
+		shine(46, 62, 5),
+	],
+});
+
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const clamp = (v) => Math.min(1, Math.max(0, v));
 
@@ -159,6 +221,8 @@ function png(width, height, rgba) {
 const out = path.join(__dirname, "icones");
 fs.mkdirSync(out, { recursive: true });
 const names = Object.keys(ICONS);
+// Troisième argument facultatif : les seules icônes à mettre sur la planche, séparées par des virgules
+const wanted = process.argv[3] ? process.argv[3].split(",") : names;
 const images = names.map((name) => {
 	const pixels = render(ICONS[name]);
 	fs.writeFileSync(path.join(out, name + ".png"), png(SIZE, SIZE, pixels));
@@ -167,9 +231,9 @@ const images = names.map((name) => {
 
 // Planche de contrôle facultative : les icônes côte à côte, 4 par ligne
 if (process.argv[2]) {
-	const width = SIZE * 4, height = SIZE * Math.ceil(names.length / 4);
+	const width = SIZE * 4, height = SIZE * Math.ceil(wanted.length / 4);
 	const sheet = Buffer.alloc(width * height * 4);
-	images.forEach((pixels, n) => {
+	wanted.map((name) => images[names.indexOf(name)]).forEach((pixels, n) => {
 		for (let y = 0; y < SIZE; y++) {
 			pixels.copy(sheet, ((Math.floor(n / 4) * SIZE + y) * width + (n % 4) * SIZE) * 4, y * SIZE * 4, (y + 1) * SIZE * 4);
 		}

@@ -10,13 +10,13 @@ local Fenetres = require(script.Parent.Fenetres)
 local FenetreBoutique = {}
 
 local WIDTH = 600
-local EMOJIS: { [string]: string } = {
-	Boost = "⚡",
-	CashPack = "💰",
-	MeteorShower = "☄️",
-	DoubleCash = "✨",
-	AutoCollect = "🧲",
-	LuckyMeteors = "🍀",
+local ICONS: { [string]: string } = {
+	Boost = "bolt",
+	CashPack = "cashbag",
+	MeteorShower = "meteor",
+	DoubleCash = "coins",
+	AutoCollect = "magnet",
+	LuckyMeteors = "clover",
 }
 
 function FenetreBoutique.new(fenetres, tr: (string, { any }?) -> string, isOwned: (string) -> boolean)
@@ -47,7 +47,7 @@ function FenetreBoutique.new(fenetres, tr: (string, { any }?) -> string, isOwned
 			local item = catalog[key]
 			local prefix = if isPass then "pass_" else "product_"
 			local card = Fenetres.card(frame, UDim2.fromOffset(10 + (i - 1) * (width + 10), 0), UDim2.fromOffset(width, 280))
-			UI.text({ Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 56), Text = EMOJIS[key] or "🎁", Parent = card })
+			UI.icon(card, ICONS[key] or "gifts", UDim2.new(0.5, 0, 0, 38), 62)
 			UI.text({ Position = UDim2.fromOffset(8, 70), Size = UDim2.new(1, -16, 0, 28), Text = tr(prefix .. key), TextColor3 = UI.Colors.cash, Parent = card })
 			local desc = UI.text({
 				Position = UDim2.fromOffset(10, 104),
