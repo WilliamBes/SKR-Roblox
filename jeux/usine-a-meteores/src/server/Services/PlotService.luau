@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Meshes = require(script.Parent.Meshes)
 
 export type Plot = {
 	index: number,
@@ -19,6 +20,24 @@ export type Plot = {
 
 local PlotService = {}
 local plots: { Plot } = {}
+local templates: { [string]: MeshPart } = {} -- meshes de l'usine déjà chargés
+local lastData: { [number]: any } = {} -- dernières données affichées, par parcelle
+
+-- Pose un mesh de décor sur le sol (floor), à la hauteur voulue. Renvoie nil s'il n'est pas chargé.
+local function placeMesh(plot: Plot, key: string, height: number, floor: CFrame): MeshPart?
+	local template = templates[key]
+	if not template then
+		return nil
+	end
+	local mesh = template:Clone()
+	mesh.Size *= height / mesh.Size.Y
+	mesh.Anchored = true
+	mesh.CanCollide = false
+	mesh.CastShadow = false
+	mesh:PivotTo(floor * CFrame.new(0, height / 2, 0))
+	mesh.Parent = plot.decor
+	return mesh
+end
 
 local function part(props: { [string]: any }): Part
 	local p = Instance.new("Part")
@@ -132,6 +151,37 @@ local function buildPlot(map: Folder, index: number, center: Vector3): Plot
 	}
 end
 
+-- Remplace le bloc de la raffinerie par son mesh, fumée comprise
+local function useRefineryMesh(plot: Plot, template: MeshPart)
+	local mesh = template:Clone()
+	mesh.Size *= Config.PlotModels.Refinery.height / mesh.Size.Y
+	mesh.Name = "Raffinerie"
+	mesh.Anchored = true
+	mesh:SetAttribute("BaseSize", mesh.Size)
+	local smoke = plot.refinery:FindFirstChildOfClass("Smoke")
+	if smoke then
+		smoke.Parent = mesh
+	end
+	plot.refinery:Destroy()
+	mesh.Parent = plot.model
+	plot.refinery = mesh
+end
+
+-- Charge les meshes en tâche de fond, puis redessine les usines déjà construites
+local function loadTemplates()
+	for key, info in Config.PlotModels do
+		Meshes.load(key, info.model, 10, function(template)
+			templates[key] = template
+			for _, plot in plots do
+				if key == "Refinery" then
+					useRefineryMesh(plot, template)
+				end
+				PlotService.updateVisuals(plot, lastData[plot.index])
+			end
+		end)
+	end
+end
+
 function PlotService.init()
 	local old = workspace:FindFirstChild("Baseplate")
 	if old then
@@ -167,6 +217,7 @@ function PlotService.init()
 		local center = Vector3.new(math.cos(angle) * Config.Plot.ringRadius, 0.5, math.sin(angle) * Config.Plot.ringRadius)
 		table.insert(plots, buildPlot(map, i, center))
 	end
+	loadTemplates()
 
 	-- Ambiance : ciel nocturne pour que les météores brillent
 	local Lighting = game:GetService("Lighting")
@@ -219,9 +270,9 @@ end
 
 function PlotService.updateRefinery(plot: Plot, level: number)
 	local scale = 1 + math.min(level, 60) * 0.06
-	local height = 6 * scale
-	plot.refinery.Size = Vector3.new(8 * scale, height, 8 * scale)
-	plot.refinery.CFrame = plot.base.CFrame * CFrame.new(0, 0.5 + height / 2, Config.Plot.size / 2 - 4 - 4 * scale)
+	local size = (plot.refinery:GetAttribute("BaseSize") or Vector3.new(8, 6, 8)) * scale
+	plot.refinery.Size = size
+	plot.refinery:PivotTo(plot.base.CFrame * CFrame.new(0, 0.5 + size.Y / 2, Config.Plot.size / 2 - 4 - size.Z / 2))
 	local smoke = plot.refinery:FindFirstChildOfClass("Smoke")
 	if smoke then
 		smoke.Enabled = level > 0
@@ -240,12 +291,18 @@ local function buildCrystals(plot: Plot, count: number)
 	local size = Config.Plot.size
 	for i = 1, count do
 		local z = -size / 2 + 8 + (i - 1) * ((size - 16) / 7)
+		local height = 5 + (i % 3) * 1.5
+		local floor = plot.base.CFrame * CFrame.new(-size / 2 + 3, 0.5, z)
+		local turn = CFrame.Angles(0, math.rad(i * 37), 0)
+		if placeMesh(plot, "Crystal", height, floor * turn) then
+			continue
+		end
 		local crystal = addDecor(plot, {
-			Size = Vector3.new(2.5, 5 + (i % 3) * 1.5, 2.5),
+			Size = Vector3.new(2.5, height, 2.5),
 			Color = Color3.fromRGB(255, 170, 60):Lerp(Color3.fromRGB(255, 230, 90), i / 8),
 			Material = Enum.Material.Neon,
 		})
-		crystal.CFrame = plot.base.CFrame * CFrame.new(-size / 2 + 3, 0.5 + crystal.Size.Y / 2, z) * CFrame.Angles(0, math.rad(i * 37), math.rad(12))
+		crystal.CFrame = floor * CFrame.new(0, height / 2, 0) * turn * CFrame.Angles(0, 0, math.rad(12))
 	end
 end
 
@@ -254,6 +311,9 @@ local function buildRadars(plot: Plot, count: number)
 	for i = 1, count do
 		local x = size / 2 - 5
 		local z = -size / 2 + 12 + (i - 1) * 11
+		if placeMesh(plot, "Radar", Config.PlotModels.Radar.height, plot.base.CFrame * CFrame.new(x, 0.5, z)) then
+			continue
+		end
 		local mast = addDecor(plot, {
 			Size = Vector3.new(1, 10, 1),
 			Color = Color3.fromRGB(70, 70, 80),
@@ -287,6 +347,9 @@ local function buildMagnets(plot: Plot, count: number)
 	}
 	for i = 1, math.min(count, #corners) do
 		local base = plot.base.CFrame * CFrame.new(corners[i])
+		if placeMesh(plot, "Magnet", Config.PlotModels.Magnet.height, base * CFrame.new(0, 0.5, 0)) then
+			continue
+		end
 		local pillar = addDecor(plot, {
 			Size = Vector3.new(2, 7, 2),
 			Color = Color3.fromRGB(200, 40, 40),
@@ -326,14 +389,24 @@ local function buildConveyor(plot: Plot, chimneys: number)
 		rail.CFrame = belt.CFrame * CFrame.new(side * 2.75, 0.3, 0)
 	end
 	for i = 1, chimneys do
-		local chimney = addDecor(plot, {
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(14 + i * 3, 2.5, 2.5),
-			Color = Color3.fromRGB(90, 85, 95),
-			Material = Enum.Material.Brick,
-		})
+		local height = 14 + i * 3
 		local x = (i % 2 == 0 and 1 or -1) * (8 + i * 2)
-		chimney.CFrame = plot.base.CFrame * CFrame.new(x, 0.5 + chimney.Size.X / 2, size / 2 - 6) * CFrame.Angles(0, 0, math.rad(90))
+		local floor = plot.base.CFrame * CFrame.new(x, 0.5, size / 2 - 6)
+		local chimney: BasePart? = placeMesh(plot, "Chimney", height, floor)
+		if chimney then
+			-- La hauteur varie mais pas la largeur, sinon les grandes cheminées seraient énormes
+			local width = Config.PlotModels.Chimney.width
+			chimney.Size = Vector3.new(width, height, width)
+		else
+			local cylinder = addDecor(plot, {
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(height, 2.5, 2.5),
+				Color = Color3.fromRGB(90, 85, 95),
+				Material = Enum.Material.Brick,
+			})
+			cylinder.CFrame = floor * CFrame.new(0, height / 2, 0) * CFrame.Angles(0, 0, math.rad(90))
+			chimney = cylinder
+		end
 		local smoke = Instance.new("Smoke")
 		smoke.Color = Color3.fromRGB(180, 170, 190)
 		smoke.RiseVelocity = 6
@@ -343,6 +416,7 @@ local function buildConveyor(plot: Plot, chimneys: number)
 end
 
 function PlotService.updateVisuals(plot: Plot, data)
+	lastData[plot.index] = data
 	plot.decor:ClearAllChildren()
 	local upgrades = data and data.upgrades or {}
 	local rebirths = data and data.rebirths or 0

@@ -15,7 +15,7 @@ Tycoon incrémental : des météores tombent sur ton usine, tu les ramasses en p
 - Tempête de météores : toutes les 15 minutes, pendant 45 secondes, pour tout le serveur. Les météores tombent 3 fois plus vite et les rares et légendaires sont 2 fois plus fréquents. Compte à rebours à l'écran, annonce 30 secondes avant et ciel teinté. Réglages dans `Config.Storm` (`Config.Studio.stormInterval` pour tester vite).
 - Sauvegarde automatique (toutes les 60 s, à la sortie et à l'arrêt du serveur).
 - Boutique : 3 game passes (Argent x2, Ramassage auto, Météores chanceux) et 3 developer products (Boost x3 5 min, Pluie d'argent, Pluie de météores).
-- Modèles 3D pour les familiers et les météores (`model` dans `Config.Pets` et `Config.Rarities`). Si un mesh ne se charge pas, une boule lumineuse le remplace.
+- Modèles 3D pour les familiers, les météores et l'usine (`model` dans `Config.Pets`, `Config.Rarities` et `Config.PlotModels`). Si un mesh ne se charge pas, une forme simple le remplace.
 - Interface adaptée aux téléphones, « +X $ » flottants, ondes de choc, secousse de caméra.
 - Tutoriel : 8 objectifs récompensés, avec une traînée lumineuse vers les météores au début et le bouton d'amélioration à acheter qui clignote.
 - Cadeaux de temps de jeu (3, 8, 15, 25 et 40 minutes) et récompense quotidienne qui grossit sur 7 jours de suite.
