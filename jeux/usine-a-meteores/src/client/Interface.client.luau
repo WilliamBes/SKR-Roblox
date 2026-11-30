@@ -799,6 +799,7 @@ if UserInputService.TouchEnabled then
 
 	side.column.AnchorPoint = Vector2.new(0, 1)
 	side.forTouch()
+	local sideScale = make("UIScale", { Parent = side.column })
 
 	local function layoutAboveControls()
 		-- Hauteur occupée par les contrôles tactiles de Roblox (plus grands sur tablette)
@@ -807,13 +808,22 @@ if UserInputService.TouchEnabled then
 		-- Divisé par l'échelle, car UIScale multiplie aussi les positions en pixels
 		local bottom = -(controls + 6) / uiScale.Scale
 		upgrades.frame.Position = UDim2.new(1, -10, 1, bottom)
-		-- La boîte d'argent monte dans la barre du haut, libre au centre, pour dégager la vue
-		top.Position = UDim2.new(0.5, 0, 0, (4 - GuiService:GetGuiInset().Y) / uiScale.Scale)
+		-- La boîte d'argent monte dans la barre du haut pour dégager la vue, sauf si les boutons
+		-- de Roblox, à gauche, la recouvriraient (écran étroit tenu à la verticale)
+		local pillLeft = (gui.AbsoluteSize.X - hud.pill.Size.X.Offset * uiScale.Scale) / 2
+		local inTopbar = pillLeft >= GuiService.TopbarInset.Min.X
+		top.Position = UDim2.new(0.5, 0, 0, if inTopbar then (4 - GuiService:GetGuiInset().Y) / uiScale.Scale else 10)
 		side.column.Position = UDim2.new(0, 10, 1, bottom)
+		-- Écran très bas : la colonne rétrécit pour rester sous les boutons de Roblox
+		local available = gui.AbsoluteSize.Y - controls - 6
+		sideScale.Scale = math.min(1, available / (side.column.Size.Y.Offset * uiScale.Scale))
 	end
-	camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+	local function relayout()
 		task.defer(layoutAboveControls) -- après la mise à jour de l'échelle
-	end)
+	end
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(relayout)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout)
+	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(relayout)
 	layoutAboveControls()
 end
 
