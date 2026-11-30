@@ -19,10 +19,13 @@ Composants.Colors = {
 	purple = Color3.fromRGB(160, 90, 245),
 	cash = Color3.fromRGB(255, 225, 90),
 	chip = Color3.fromRGB(30, 20, 55),
+	card = Color3.fromRGB(115, 92, 178),
+	grey = Color3.fromRGB(125, 120, 150),
+	greyPurple = Color3.fromRGB(122, 92, 160),
 }
 
 -- Image affichée tant que l'icône n'est pas envoyée sur Roblox (id 0 dans Config.Icons)
-local EMOJIS = { shop = "🛒", pets = "🐾", gifts = "🎁", coin = "💰" }
+local EMOJIS = { shop = "🛒", pets = "🐾", gifts = "🎁", coin = "💰", gem = "💎", bolt = "⚡", factory = "🏭", magnet = "🧲" }
 
 function Composants.make(className: string, props: { [string]: any }, children: { Instance }?): any
 	local instance = Instance.new(className)
@@ -64,6 +67,7 @@ end
 -- Pose une surface bombée dans holder et renvoie sa face, où placer le contenu
 function Composants.surface(holder: GuiObject, color: Color3, radius: number, gloss: number?): Frame
 	make("Frame", {
+		Name = "Lip",
 		Position = UDim2.fromOffset(0, LIP),
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = color:Lerp(DARK, 0.45),
@@ -91,6 +95,14 @@ function Composants.surface(holder: GuiObject, color: Color3, radius: number, gl
 		Parent = face,
 	}, { Composants.corner(math.max(4, radius - 6)) })
 	return face
+end
+
+-- Change la couleur d'une surface posée dans holder
+function Composants.recolor(holder: GuiObject, color: Color3)
+	local lip = holder:FindFirstChild("Lip") :: Frame
+	lip.BackgroundColor3 = color:Lerp(DARK, 0.45)
+	local gradient = (holder:FindFirstChild("Face") :: Frame):FindFirstChildOfClass("UIGradient") :: UIGradient
+	gradient.Color = ColorSequence.new(color:Lerp(WHITE, 0.3), color:Lerp(DARK, 0.1))
 end
 
 -- Bouton bombé qui s'enfonce quand on appuie. Renvoie le bouton et sa face.

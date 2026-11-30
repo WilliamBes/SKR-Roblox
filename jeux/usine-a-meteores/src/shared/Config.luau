@@ -258,7 +258,7 @@ Config.Codes = {
 -- Sons. Les rbxasset:// sont fournis avec Roblox ; tu peux les remplacer par des ID du Creator Store
 -- (onglet Toolbox > Audio) au format "rbxassetid://123456".
 -- Icônes de l'interface : id de l'image envoyée sur Roblox (0 = émoji en attendant)
-Config.Icons = { shop = 0, pets = 0, gifts = 0, coin = 0 }
+Config.Icons = { shop = 0, pets = 0, gifts = 0, coin = 0, gem = 0, bolt = 0, factory = 0, magnet = 0 }
 
 Config.Sounds = {
 	collect = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.35 },
