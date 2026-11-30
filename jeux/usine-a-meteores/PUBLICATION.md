@@ -66,7 +66,7 @@ Récompenses d'invitation : sur le Creator Dashboard, onglet *Engagement*, *Refe
 
 ### Badges
 
-Crée-les dans le Creator Dashboard (onglet du jeu, *Engagement*, *Badges*) et copie chaque ID dans `Config.Badges`. Roblox offre 5 badges par jour et par jeu, puis chacun coûte 100 R$ : crée le sixième le lendemain. Un badge ne peut pas être supprimé.
+Crée-les dans le Creator Dashboard (onglet du jeu, *Engagement*, *Badges*) et copie chaque ID dans `Config.Badges`. Roblox offre 5 badges par jour et par jeu, puis chacun coûte 100 R$ : crée les deux derniers le lendemain. Un badge ne peut pas être supprimé.
 
 | Clé dans `Config.Badges` | Nom conseillé | Description |
 | --- | --- | --- |
@@ -76,6 +76,7 @@ Crée-les dans le Creator Dashboard (onglet du jeu, *Engagement*, *Badges*) et c
 | `Magma` | Magma Diver | Reach the Magma Core |
 | `Void` | Void Walker | Reach the Cosmic Void |
 | `Phoenix` | Phoenix Tamer | Hatch the Phoenix |
+| `PetIndex` | Collector | Discover every pet |
 
 ## 5. Avant de publier
 

@@ -29,3 +29,11 @@ active, left = Regles.stormPhase(945, 900, 45)
 assert(not active and left == 855, "fin de tempête, puis attente de la suivante")
 active, left = Regles.stormPhase(1810, 900, 45)
 assert(active and left == 35, "la tempête revient à chaque intervalle")
+
+local order = { "A", "B", "C" }
+assert(Regles.discoveredPets({ A = 2, C = 0 }, order) == 1, "seuls les familiers obtenus comptent")
+assert(math.abs(Regles.indexBonus(2, 3, 0.02, 0.1) - 0.04) < 1e-9, "bonus par familier")
+assert(math.abs(Regles.indexBonus(3, 3, 0.02, 0.1) - 0.16) < 1e-9, "bonus d'index complet")
+local indexBadge = { { key = "Index", type = "index", pets = order } }
+assert(#Regles.earnedBadges({ pets = { A = 1, B = 1 } }, indexBadge, 8) == 0, "index incomplet")
+assert(#Regles.earnedBadges({ pets = { A = 1, B = 1, C = 1 } }, indexBadge, 8) == 1, "index complet")

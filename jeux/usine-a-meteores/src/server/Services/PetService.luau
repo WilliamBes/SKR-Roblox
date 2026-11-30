@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Regles = require(ReplicatedStorage.Shared.Regles)
 local EconomyService = require(script.Parent.EconomyService)
 local StatsService = require(script.Parent.StatsService)
 
@@ -31,6 +32,12 @@ local function rollPet(egg): string
 		end
 	end
 	return Config.PetOrder[1]
+end
+
+local function indexBonus(pets): number
+	local total = #Config.PetOrder
+	local found = Regles.discoveredPets(pets, Config.PetOrder)
+	return Regles.indexBonus(found, total, Config.PetIndex.bonusPerPet, Config.PetIndex.completeBonus)
 end
 
 local function rebuildFollowers(player: Player)
@@ -81,7 +88,7 @@ local function hatch(player: Player, eggKey: any)
 	local data = EconomyService.data(player)
 	local egg = typeof(eggKey) == "string" and Config.Eggs[eggKey]
 	local cost = egg and Config.eggCost(eggKey, data and data.rebirths or 0)
-	if not data or not egg or data.cash < cost then
+	if not data or not egg or data.rebirths < egg.rebirths or data.cash < cost then
 		return
 	end
 	data.cash -= cost
@@ -90,7 +97,7 @@ local function hatch(player: Player, eggKey: any)
 	StatsService.sink(player, cost, data.cash, "Shop", eggKey .. "Egg")
 	StatsService.event(player, "PetHatched", 1, petKey, eggKey)
 	remotes.Hatched:FireClient(player, petKey)
-	if petKey == "Phoenix" then
+	if petKey == egg.announce then
 		remotes.Announce:FireAllClients("msg_pet_rare", { player.DisplayName }, "legendary")
 	end
 	rebuildFollowers(player)
@@ -109,11 +116,12 @@ function PetService.init(remoteFolder: Folder)
 
 	EconomyService.registerAction("hatch", hatch)
 	EconomyService.registerMultiplier(function(_player, data)
-		return 1 + Config.petBonus(data.pets)
+		return (1 + Config.petBonus(data.pets)) * (1 + indexBonus(data.pets))
 	end)
 	EconomyService.registerStateExtra(function(_player, data, state)
 		state.pets = data.pets
 		state.petBonus = Config.petBonus(data.pets)
+		state.indexBonus = indexBonus(data.pets)
 	end)
 
 	Players.PlayerRemoving:Connect(function(player)

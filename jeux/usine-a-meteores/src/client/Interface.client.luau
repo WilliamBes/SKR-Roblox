@@ -10,6 +10,7 @@ local Debris = game:GetService("Debris")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Commun.Format)
+local Regles = require(ReplicatedStorage.Shared.Regles)
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 
 local T = require(ReplicatedStorage.Shared.T)
@@ -891,7 +892,7 @@ local eggRow = make("Frame", {
 local eggButtons = {}
 for _, key in Config.EggOrder do
 	local egg = Config.Eggs[key]
-	local card = make("Frame", { Size = UDim2.new(0.5, -5, 1, 0), BackgroundColor3 = COLORS.panelLight, Parent = eggRow }, { corner(12) })
+	local card = make("Frame", { Size = UDim2.new(1 / #Config.EggOrder, -7, 1, 0), BackgroundColor3 = COLORS.panelLight, Parent = eggRow }, { corner(12) })
 	label({ Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 30), Text = "🥚 " .. tr("egg_" .. key), TextColor3 = PET_COLOR, Parent = card })
 	-- Chances de tirage affichées au joueur
 	local total = 0
@@ -956,6 +957,68 @@ local noPets = label({
 	Parent = petsFrame,
 })
 
+-- Index : tous les familiers, découverts ou non, avec l'œuf qui les donne
+local indexFrame = panel(tr("ui_index_title"), 580, 440, PET_COLOR)
+table.insert(openPanels, indexFrame)
+local indexProgress = label({
+	Position = UDim2.fromOffset(14, 52),
+	Size = UDim2.new(1, -28, 0, 24),
+	Text = "",
+	Font = Enum.Font.Gotham,
+	Parent = indexFrame,
+})
+local indexGrid = make("Frame", {
+	Position = UDim2.fromOffset(14, 86),
+	Size = UDim2.new(1, -28, 1, -100),
+	BackgroundTransparency = 1,
+	Parent = indexFrame,
+}, {
+	make("UIGridLayout", {
+		CellSize = UDim2.new(1 / 3, -7, 0.5, -5),
+		CellPadding = UDim2.fromOffset(10, 10),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}),
+})
+local indexCells = {}
+for order, key in Config.PetOrder do
+	local info = Config.Pets[key]
+	local border = stroke(COLORS.grey, 3)
+	local cell = make("Frame", { LayoutOrder = order, BackgroundColor3 = COLORS.panelLight, Parent = indexGrid }, { corner(12), border })
+	local name = label({ Position = UDim2.fromOffset(6, 8), Size = UDim2.new(1, -12, 0, 34), Text = "???", Parent = cell })
+	label({ Position = UDim2.fromOffset(6, 46), Size = UDim2.new(1, -12, 0, 24), Text = "+" .. math.floor(info.bonus * 100 + 0.5) .. "%", Font = Enum.Font.Gotham, Parent = cell })
+	-- Œufs qui donnent ce familier, avec la chance de tirage
+	local sources = {}
+	for _, eggKey in Config.EggOrder do
+		local egg = Config.Eggs[eggKey]
+		local weight = egg.weights[key]
+		if weight then
+			local total = 0
+			for _, w in egg.weights do
+				total += w
+			end
+			table.insert(sources, string.format("%s %g%%", tr("egg_" .. eggKey), math.floor(weight / total * 1000 + 0.5) / 10))
+		end
+	end
+	label({
+		Position = UDim2.fromOffset(6, 78),
+		Size = UDim2.new(1, -12, 1, -86),
+		Text = table.concat(sources, "\n"),
+		Font = Enum.Font.Gotham,
+		TextWrapped = true,
+		Parent = cell,
+	})
+	indexCells[key] = { name = name, border = border }
+end
+button({
+	Position = UDim2.fromOffset(10, 10),
+	Size = UDim2.fromOffset(100, 40),
+	BackgroundColor3 = PET_COLOR,
+	Text = tr("ui_index"),
+	Parent = petsFrame,
+}, function()
+	toggle(indexFrame)
+end)
+
 local petsButton = button({
 	AnchorPoint = Vector2.new(0, 0.5),
 	Position = UDim2.new(0, 10, 0.5, 150),
@@ -988,9 +1051,26 @@ local function refreshPets(newState)
 	petsHint.Text = tr("ui_pets_hint", { Config.PetSlots, math.floor((newState.petBonus or 0) * 100 + 0.5) })
 	for key, b in eggButtons do
 		local cost = Config.eggCost(key, newState.rebirths)
-		b.Text = tr("ui_hatch") .. " · " .. Format.number(cost) .. " $"
-		b.BackgroundColor3 = newState.cash >= cost and COLORS.green or COLORS.grey
+		local needed = Config.Eggs[key].rebirths
+		if newState.rebirths < needed then
+			b.Text = tr("ui_egg_locked", { needed })
+			b.BackgroundColor3 = COLORS.grey
+		else
+			b.Text = tr("ui_hatch") .. " · " .. Format.number(cost) .. " $"
+			b.BackgroundColor3 = newState.cash >= cost and COLORS.green or COLORS.grey
+		end
 	end
+	for key, cell in indexCells do
+		local found = (pets[key] or 0) > 0
+		cell.name.Text = if found then tr("pet_" .. key) else "???"
+		cell.name.TextColor3 = if found then Config.Pets[key].color else COLORS.text
+		cell.border.Color = if found then Config.Pets[key].color else COLORS.grey
+	end
+	indexProgress.Text = tr("ui_index_progress", {
+		Regles.discoveredPets(pets, Config.PetOrder),
+		#Config.PetOrder,
+		math.floor((newState.indexBonus or 0) * 100 + 0.5),
+	})
 end
 
 -- Inviter des amis (fenêtre d'invitation de Roblox)
