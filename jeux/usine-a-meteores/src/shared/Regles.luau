@@ -65,4 +65,14 @@ function Regles.stormPhase(elapsed: number, interval: number, duration: number):
 	return false, interval - position
 end
 
+-- Combo : nombre de météores enchaînés après ce ramassage. Repart à 1 si le précédent est trop ancien.
+function Regles.combo(count: number, last: number, now: number, window: number): number
+	return if now - last <= window then count + 1 else 1
+end
+
+-- Multiplicateur du combo : 1 au premier météore, plafonné à max
+function Regles.comboMultiplier(count: number, step: number, max: number): number
+	return math.min(max, 1 + math.max(0, count - 1) * step)
+end
+
 return Regles

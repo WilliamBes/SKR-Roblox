@@ -51,6 +51,9 @@ Config.Upgrades = {
 }
 Config.UpgradeOrder = { "MeteorValue", "SpawnRate", "Refinery", "Magnet" }
 
+-- Portée de ramassage en studs : base au niveau 0, puis perLevel par niveau d'aimant (30 au maximum)
+Config.Magnet = { base = 8, perLevel = 2.2 }
+
 Config.Rebirth = { baseCost = 400000, growth = 2.5, bonusPerRebirth = 0.75 }
 
 Config.Meteor = {
@@ -67,6 +70,10 @@ Config.Meteor = {
 -- les météores tombent rateFactor fois plus vite (jamais plus d'un toutes les minInterval secondes)
 -- et les rares et légendaires sont luck fois plus fréquents. Annonce warning secondes avant.
 Config.Storm = { interval = 900, duration = 45, warning = 30, rateFactor = 3, minInterval = 0.2, luck = 2, maxOnPlot = 40 }
+
+-- Combo : chaque météore ramassé moins de window secondes après le précédent ajoute step au multiplicateur
+-- des météores, sans dépasser max.
+Config.Combo = { window = 4, step = 0.05, max = 2 }
 
 -- Raretés : chance de base (sur 1), multiplicateur de valeur, apparence
 Config.Rarities = {
@@ -384,7 +391,7 @@ function Config.refineryIncome(level: number): number
 end
 
 function Config.magnetRadius(level: number): number
-	return 8 + level * 3
+	return Config.Magnet.base + level * Config.Magnet.perLevel
 end
 
 function Config.rebirthCost(rebirths: number): number

@@ -6,7 +6,8 @@ Tycoon incrémental : des météores tombent sur ton usine, tu les ramasses en p
 
 - Carte générée par le code : base au fond d’un cratère d’impact, météore planté au centre, classements sous des arches, allées éclairées vers les 6 usines, planètes, nuit violette (`Config.Relief`, `Config.Decor`, `Config.Ambiance`).
 - Météores Commun, Rare (x6) et Légendaire (x40), avec annonce à tout le serveur pour les légendaires.
-- 4 améliorations : Valeur, Fréquence, Raffinerie (revenu passif), Aimant (rayon de ramassage).
+- 4 améliorations : Valeur, Fréquence, Raffinerie (revenu passif), Aimant (rayon de ramassage, 30 studs au maximum, réglé dans `Config.Magnet`).
+- Combo : ramasser des météores à moins de 4 secondes d’intervalle fait monter leur valeur, jusqu’à x2 (`Config.Combo`).
 - Achat des améliorations par x1, x10 ou Max.
 - Rebirth : remet l'argent et les améliorations à zéro, +0,75 de multiplicateur à chaque fois (multiplié ensuite par le bonus du monde).
 - Statistiques dans le Creator Dashboard : entonnoir du tutoriel (arrivée puis 8 objectifs), argent gagné et dépensé, rebirths et œufs ouverts. Rien n’est enregistré depuis Studio, et les graphiques apparaissent environ 24 h après la publication.

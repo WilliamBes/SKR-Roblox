@@ -37,3 +37,10 @@ assert(math.abs(Regles.indexBonus(3, 3, 0.02, 0.1) - 0.16) < 1e-9, "bonus d'inde
 local indexBadge = { { key = "Index", type = "index", pets = order } }
 assert(#Regles.earnedBadges({ pets = { A = 1, B = 1 } }, indexBadge, 8) == 0, "index incomplet")
 assert(#Regles.earnedBadges({ pets = { A = 1, B = 1, C = 1 } }, indexBadge, 8) == 1, "index complet")
+
+assert(Regles.combo(0, -math.huge, 10, 4) == 1, "premier météore")
+assert(Regles.combo(3, 10, 14, 4) == 4, "enchaîné dans la fenêtre")
+assert(Regles.combo(3, 10, 14.1, 4) == 1, "trop tard, le combo repart")
+assert(Regles.comboMultiplier(1, 0.05, 2) == 1, "pas de bonus au premier")
+assert(math.abs(Regles.comboMultiplier(11, 0.05, 2) - 1.5) < 1e-9, "dix enchaînements")
+assert(Regles.comboMultiplier(100, 0.05, 2) == 2, "plafonné à x2")
