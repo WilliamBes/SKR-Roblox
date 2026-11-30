@@ -21,6 +21,7 @@ local FenetreBoutique = require(script.Parent.FenetreBoutique)
 local FenetreFamiliers = require(script.Parent.FenetreFamiliers)
 local FenetreRebirth = require(script.Parent.FenetreRebirth)
 local BarreGeant = require(script.Parent.BarreGeant)
+local AnimationOeuf = require(script.Parent.AnimationOeuf)
 
 local player = Players.LocalPlayer
 
@@ -642,8 +643,9 @@ remotes.WorldUnlocked.OnClientEvent:Connect(function(worldKey: string)
 	toast(tr("msg_world_unlocked", { tr("world_" .. worldKey) }), "reward")
 end)
 
-remotes.Hatched.OnClientEvent:Connect(function(petKey: string)
-	toast(tr("ui_hatched", { tr("pet_" .. petKey) }), "reward")
+local hatching = AnimationOeuf.new(gui, tr, playSound)
+remotes.Hatched.OnClientEvent:Connect(function(petKey: string, eggKey: string)
+	hatching.play(eggKey, petKey)
 end)
 
 -- Inviter des amis (fenêtre d'invitation de Roblox)
@@ -768,6 +770,8 @@ if UserInputService.TouchEnabled then
 	-- Panneau des améliorations compact : sans titre
 	upgrades.layout(true)
 	upgrades.frame.AnchorPoint = Vector2.new(1, 1)
+	-- Notifications tout en bas, pour ne pas cacher les boutons des fenêtres
+	toastHolder.Position = UDim2.new(0.5, 0, 1, -6)
 
 	side.column.AnchorPoint = Vector2.new(0, 1)
 	side.forTouch()

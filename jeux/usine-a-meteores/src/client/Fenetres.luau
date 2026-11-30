@@ -1,6 +1,7 @@
 -- Fenêtres du jeu : fond assombri, panneau bombé, titre et croix. Une seule fenêtre ouverte à la fois.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local UI = require(script.Parent.Composants)
 
@@ -9,6 +10,9 @@ local Fenetres = {}
 local RED = Color3.fromRGB(230, 60, 75)
 
 export type Window = { frame: Frame, face: Frame }
+
+-- Haut d'une fenêtre « haute » : sous l'argent sur ordinateur, tout en haut sur téléphone
+local HIGH_TOP = if UserInputService.TouchEnabled then 44 else 156
 export type Action = { button: TextButton, set: (string, Color3) -> () }
 
 -- Bouton bombé avec un texte, dont on peut changer le texte et la couleur
@@ -88,10 +92,10 @@ function Fenetres.new(gui: ScreenGui)
 	end
 	shade.Activated:Connect(close)
 
-	local function create(title: string, width: number, height: number, color: Color3): Window
+	local function create(title: string, width: number, height: number, color: Color3, high: boolean?): Window
 		local frame = UI.make("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.58),
+			AnchorPoint = Vector2.new(0.5, if high then 0 else 0.5),
+			Position = if high then UDim2.new(0.5, 0, 0, HIGH_TOP) else UDim2.fromScale(0.5, 0.58),
 			Size = UDim2.fromOffset(width, height),
 			BackgroundTransparency = 1,
 			Active = true, -- un clic sur la fenêtre ne ferme pas par le fond

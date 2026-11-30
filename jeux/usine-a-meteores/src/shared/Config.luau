@@ -258,13 +258,17 @@ Config.Codes = {
 -- Sons. Les rbxasset:// sont fournis avec Roblox ; tu peux les remplacer par des ID du Creator Store
 -- (onglet Toolbox > Audio) au format "rbxassetid://123456".
 -- Notifications en bas de l’écran : nombre maximum affiché à la fois et durée en secondes
+-- Ouverture d’un œuf : secondes de tremblement, puis secondes d’affichage du familier (un clic passe)
+Config.HatchAnimation = { shake = 1.2, show = 2.5 }
+
 Config.Toasts = { max = 3, seconds = 3.5 }
 
 -- Icônes de l'interface : id de l'image envoyée sur Roblox (0 = émoji). Dessin : outils/icones.js
 Config.Icons = {
 	shop = 82792160228664, pets = 93394550228449, gifts = 136574245336080, coin = 123524343189952,
 	gem = 104690012053611, bolt = 137593798894559, factory = 111095205361462, magnet = 81747885530889,
-	cashbag = 0, meteor = 0, coins = 0, clover = 0, eggBasic = 0, eggCosmic = 0, eggGalaxy = 0,
+	cashbag = 98150155333833, meteor = 119981095087603, coins = 134946382339227, clover = 102275227709175,
+	eggBasic = 70563314093201, eggCosmic = 116486745244295, eggGalaxy = 105902950127923,
 }
 
 Config.Sounds = {

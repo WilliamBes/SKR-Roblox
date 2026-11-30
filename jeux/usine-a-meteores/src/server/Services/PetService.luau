@@ -118,7 +118,7 @@ local function hatch(player: Player, eggKey: any)
 	EconomyService.progress(player, "hatch", 1)
 	StatsService.sink(player, cost, data.cash, "Shop", eggKey .. "Egg")
 	StatsService.event(player, "PetHatched", 1, petKey, eggKey)
-	remotes.Hatched:FireClient(player, petKey)
+	remotes.Hatched:FireClient(player, petKey, eggKey)
 	if petKey == egg.announce then
 		remotes.Announce:FireAllClients("msg_pet_rare", { player.DisplayName }, "legendary")
 	end
