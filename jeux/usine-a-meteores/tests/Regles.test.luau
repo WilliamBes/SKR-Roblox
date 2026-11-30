@@ -65,3 +65,8 @@ assert(Regles.giantHealth(3, 40) == 120, "plus de joueurs, plus de vie")
 assert(Regles.giantShare(0, 20) == 0, "rien sans coup")
 assert(Regles.giantShare(10, 20) == 0.5, "la moitié des coups, la moitié de la récompense")
 assert(Regles.giantShare(50, 20) == 1, "récompense plafonnée")
+
+local team = Regles.cleanTeam({ "Comet", "Comet", "Nova" }, { Comet = 1, Nova = 2 }, 3)
+assert(table.concat(team, ",") == "Comet,Nova", "pas plus de copies que possédé")
+assert(#Regles.cleanTeam({ "Nova", "Nova", "Nova", "Nova" }, { Nova = 9 }, 3) == 3, "pas plus que les places")
+assert(#Regles.cleanTeam({ "Inconnu" }, { Nova = 1 }, 3) == 0, "familier non possédé ignoré")

@@ -20,6 +20,7 @@ local Fenetres = require(script.Parent.Fenetres)
 local FenetreBoutique = require(script.Parent.FenetreBoutique)
 local FenetreFamiliers = require(script.Parent.FenetreFamiliers)
 local FenetreRebirth = require(script.Parent.FenetreRebirth)
+local BarreGeant = require(script.Parent.BarreGeant)
 
 local player = Players.LocalPlayer
 
@@ -574,7 +575,7 @@ local sessionBase = os.clock()
 for i, gift in Config.Gifts do
 	local width = (580 - 8 * (#Config.Gifts - 1)) / #Config.Gifts
 	local card = Fenetres.card(gifts.face, UDim2.fromOffset(10 + (i - 1) * (width + 8), 50), UDim2.fromOffset(width, 200))
-	UI.text({ Position = UDim2.fromOffset(6, 12), Size = UDim2.new(1, -12, 0, 70), Text = "🎁", Parent = card })
+	UI.icon(card, "gifts", UDim2.new(0.5, 0, 0, 46), 76)
 	UI.text({ Position = UDim2.fromOffset(6, 92), Size = UDim2.new(1, -12, 0, 28), Text = tr("ui_minutes", { gift.minutes }), Parent = card })
 	giftCells[i] = Fenetres.action(card, UDim2.new(0, 6, 1, -62), UDim2.new(1, -12, 0, 48), UI.Colors.grey, function()
 		remotes.Action:FireServer("claimGift", i)
@@ -630,8 +631,8 @@ side.small(1, tr("ui_codes"), UI.Colors.orange, function()
 end)
 
 -- Familiers
-local petsWindow = FenetreFamiliers.new(fenetres, tr, function(key: string)
-	remotes.Action:FireServer("hatch", key)
+local petsWindow = FenetreFamiliers.new(fenetres, tr, function(action: string, key: string?)
+	remotes.Action:FireServer(action, key)
 end)
 side.big(2, "pets", tr("ui_pets"), UI.Colors.purple, function()
 	fenetres.toggle(petsWindow.window)
@@ -663,7 +664,7 @@ end)
 -- Récompense quotidienne (s'ouvre toute seule)
 ------------------------------------------------------------------------------
 local daily = fenetres.create(tr("ui_daily_title"), 420, 300, UI.Colors.gold)
-UI.text({ Position = UDim2.fromOffset(20, 38), Size = UDim2.new(1, -40, 0, 70), Text = "🎁", Parent = daily.face })
+UI.icon(daily.face, "gifts", UDim2.new(0.5, 0, 0, 74), 80)
 local dailyText = UI.text({ Position = UDim2.fromOffset(20, 116), Size = UDim2.new(1, -40, 0, 80), Text = "", TextWrapped = true, Parent = daily.face })
 local claim = Fenetres.action(daily.face, UDim2.new(0, 20, 1, -80), UDim2.new(1, -40, 0, 58), UI.Colors.green, function()
 	remotes.Action:FireServer("claimDaily")
@@ -717,51 +718,8 @@ local CollectionService = game:GetService("CollectionService")
 -- Météore géant : barre de vie et retour à chaque coup (le serveur compte les coups)
 ------------------------------------------------------------------------------
 local function bindGiant(meteor: Instance)
-	if not meteor:IsA("BasePart") then
-		return
-	end
-	local billboard = make("BillboardGui", {
-		Size = UDim2.fromOffset(240, 70),
-		StudsOffset = Vector3.new(0, Config.Giant.size * 0.8, 0),
-		AlwaysOnTop = true,
-		Adornee = meteor,
-		Parent = meteor,
-	})
-	local title = label({ Size = UDim2.new(1, 0, 0, 40), Text = tr("ui_giant"), TextColor3 = COLORS.gold, Parent = billboard })
-	local back = make("Frame", {
-		Position = UDim2.fromOffset(0, 46),
-		Size = UDim2.new(1, 0, 0, 20),
-		BackgroundColor3 = COLORS.panel,
-		Parent = billboard,
-	}, { corner(10) })
-	local fill = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Config.Giant.color, Parent = back }, { corner(10) })
-	local timeText = label({ Size = UDim2.fromScale(1, 1), Text = "", ZIndex = 2, Parent = back })
-
-	local function update()
-		local ratio = math.clamp((meteor:GetAttribute("HP") :: number) / (meteor:GetAttribute("MaxHP") :: number), 0, 1)
-		fill.Size = UDim2.fromScale(ratio, 1)
-		fill.Visible = ratio > 0
-	end
-	meteor:GetAttributeChangedSignal("HP"):Connect(update)
-	update()
-
-	local detector = meteor:WaitForChild("ClickDetector", 5)
-	if detector and detector:IsA("ClickDetector") then
-		detector.MouseClick:Connect(function()
-			playSound("collect")
-			title.TextColor3 = Color3.new(1, 1, 1)
-			task.delay(0.08, function()
-				title.TextColor3 = COLORS.gold
-			end)
-		end)
-	end
-
-	task.spawn(function()
-		while meteor.Parent and CollectionService:HasTag(meteor, "MeteoreGeant") do
-			timeText.Text = Format.time(math.max(0, math.ceil((meteor:GetAttribute("EndsAt") :: number) - workspace:GetServerTimeNow())))
-			task.wait(0.2)
-		end
-		billboard:Destroy()
+	BarreGeant.bind(meteor, tr("ui_giant"), uiScale.Scale, function()
+		playSound("collect")
 	end)
 end
 CollectionService:GetInstanceAddedSignal("MeteoreGeant"):Connect(bindGiant)

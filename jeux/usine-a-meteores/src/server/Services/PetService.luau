@@ -42,6 +42,14 @@ local function indexBonus(pets): number
 	return Regles.indexBonus(found, total, Config.PetIndex.bonusPerPet, Config.PetIndex.completeBonus)
 end
 
+-- Familiers actifs : les meilleurs, sauf si le joueur a composé son équipe
+local function activePets(data): { string }
+	if data.petManual then
+		return Regles.cleanTeam(data.petTeam, data.pets, Config.PetSlots)
+	end
+	return Config.equippedPets(data.pets)
+end
+
 -- Corps du familier : son mesh s'il est chargé, sinon une boule lumineuse
 local function petBody(key: string): BasePart
 	local info = Config.Pets[key]
@@ -64,7 +72,7 @@ local function rebuildFollowers(player: Player)
 	local list = {}
 	local data = EconomyService.data(player)
 	if data then
-		for _, key in Config.equippedPets(data.pets) do
+		for _, key in activePets(data) do
 			local info = Config.Pets[key]
 			local pet = petBody(key)
 			pet.Name = "Familier_" .. key
@@ -122,6 +130,49 @@ function PetService.setupPlayer(player: Player, _data)
 	rebuildFollowers(player)
 end
 
+local function saveTeam(player: Player, data, manual: boolean, team: { string })
+	data.petManual = manual
+	data.petTeam = team
+	rebuildFollowers(player)
+	EconomyService.pushState(player)
+end
+
+local function equip(player: Player, key: any)
+	local data = EconomyService.data(player)
+	if not data or typeof(key) ~= "string" or not Config.Pets[key] then
+		return
+	end
+	local team = activePets(data)
+	local wanted = table.clone(team)
+	table.insert(wanted, key)
+	local clean = Regles.cleanTeam(wanted, data.pets, Config.PetSlots)
+	-- Refusé si les places sont prises ou si toutes les copies sont déjà dans l'équipe
+	if #clean > #team then
+		saveTeam(player, data, true, clean)
+	end
+end
+
+local function unequip(player: Player, key: any)
+	local data = EconomyService.data(player)
+	if not data or typeof(key) ~= "string" then
+		return
+	end
+	local team = activePets(data)
+	local index = table.find(team, key)
+	if index then
+		table.remove(team, index)
+		saveTeam(player, data, true, team)
+	end
+end
+
+-- Revient au choix automatique : les nouveaux familiers meilleurs entrent seuls dans l'équipe
+local function selectBest(player: Player)
+	local data = EconomyService.data(player)
+	if data then
+		saveTeam(player, data, false, {})
+	end
+end
+
 -- Charge les meshes en tâche de fond, puis remplace les boules déjà affichées
 local function loadTemplates()
 	local models = Instance.new("Folder")
@@ -149,12 +200,16 @@ function PetService.init(remoteFolder: Folder)
 	loadTemplates()
 
 	EconomyService.registerAction("hatch", hatch)
+	EconomyService.registerAction("equipPet", equip)
+	EconomyService.registerAction("unequipPet", unequip)
+	EconomyService.registerAction("bestPets", selectBest)
 	EconomyService.registerMultiplier(function(_player, data)
-		return (1 + Config.petBonus(data.pets)) * (1 + indexBonus(data.pets))
+		return (1 + Config.teamBonus(activePets(data))) * (1 + indexBonus(data.pets))
 	end)
 	EconomyService.registerStateExtra(function(_player, data, state)
 		state.pets = data.pets
-		state.petBonus = Config.petBonus(data.pets)
+		state.petTeam = activePets(data)
+		state.petBonus = Config.teamBonus(state.petTeam)
 		state.indexBonus = indexBonus(data.pets)
 	end)
 

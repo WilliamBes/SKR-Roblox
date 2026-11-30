@@ -264,6 +264,7 @@ Config.Toasts = { max = 3, seconds = 3.5 }
 Config.Icons = {
 	shop = 82792160228664, pets = 93394550228449, gifts = 136574245336080, coin = 123524343189952,
 	gem = 104690012053611, bolt = 137593798894559, factory = 111095205361462, magnet = 81747885530889,
+	cashbag = 0, meteor = 0, coins = 0, clover = 0, eggBasic = 0, eggCosmic = 0, eggGalaxy = 0,
 }
 
 Config.Sounds = {
@@ -348,27 +349,16 @@ function Config.eggCost(key: string, rebirths: number): number
 	return math.floor(Config.rebirthCost(rebirths) * Config.Eggs[key].costFactor)
 end
 
-function Config.petBonus(pets: { [string]: number }): number
-	local bonuses = {}
-	for key, count in pets do
-		local pet = Config.Pets[key]
-		if pet then
-			for _ = 1, count do
-				table.insert(bonuses, pet.bonus)
-			end
-		end
-	end
-	table.sort(bonuses, function(a, b)
-		return a > b
-	end)
+-- Bonus de gains d'une équipe de familiers
+function Config.teamBonus(team: { string }): number
 	local total = 0
-	for i = 1, math.min(Config.PetSlots, #bonuses) do
-		total += bonuses[i]
+	for _, key in team do
+		total += Config.Pets[key].bonus
 	end
 	return total
 end
 
--- Liste des familiers actifs (les meilleurs), du plus fort au plus faible
+-- Les meilleurs familiers possédés, du plus fort au plus faible
 function Config.equippedPets(pets: { [string]: number }): { string }
 	local list = {}
 	for key, count in pets do

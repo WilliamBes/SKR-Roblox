@@ -91,7 +91,7 @@ function Fenetres.new(gui: ScreenGui)
 	local function create(title: string, width: number, height: number, color: Color3): Window
 		local frame = UI.make("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.57),
+			Position = UDim2.fromScale(0.5, 0.58),
 			Size = UDim2.fromOffset(width, height),
 			BackgroundTransparency = 1,
 			Active = true, -- un clic sur la fenêtre ne ferme pas par le fond

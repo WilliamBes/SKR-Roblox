@@ -25,7 +25,10 @@ Composants.Colors = {
 }
 
 -- Image affichée tant que l'icône n'est pas envoyée sur Roblox (id 0 dans Config.Icons)
-local EMOJIS = { shop = "🛒", pets = "🐾", gifts = "🎁", coin = "💰", gem = "💎", bolt = "⚡", factory = "🏭", magnet = "🧲" }
+local EMOJIS = {
+	shop = "🛒", pets = "🐾", gifts = "🎁", coin = "💰", gem = "💎", bolt = "⚡", factory = "🏭", magnet = "🧲",
+	cashbag = "💰", meteor = "☄️", coins = "✨", clover = "🍀", eggBasic = "🥚", eggCosmic = "🥚", eggGalaxy = "🥚",
+}
 
 function Composants.make(className: string, props: { [string]: any }, children: { Instance }?): any
 	local instance = Instance.new(className)
