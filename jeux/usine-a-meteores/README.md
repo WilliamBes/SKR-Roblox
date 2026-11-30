@@ -29,7 +29,7 @@ Tycoon incrémental : des météores tombent sur ton usine, tu les ramasses en p
 
 - **Familiers** : 3 œufs (Météore et Cosmique, 20K $ et 2M $ au départ ; Galaxie à partir de 8 rebirths ; le prix suit le coût du rebirth) avec les chances de tirage affichées. 6 familiers (Comète, Petite Lune, Nova, Phénix, Quasar, Trou noir) qui flottent derrière le joueur. Les 3 meilleurs donnent un bonus de gains, et ils sont gardés après un rebirth. Réglages dans `Config.Pets` et `Config.Eggs`. Les noms des familiers sont traduits en anglais et en français, les autres langues affichent l'anglais.
 - **Index des familiers** (bouton dans la fenêtre Familiers) : montre les familiers découverts et ceux qui manquent. +2 % de gains par familier découvert, +10 % de plus quand l'index est complet (`Config.PetIndex`).
-- **4 mondes** débloqués par les rebirths (0, 4, 8 et 12) : Plaines des Météores (x1), Terres Glacées (x2), Cœur de Magma (x3,5) et Vide Cosmique (x6). Le monde le plus avancé est actif automatiquement, il multiplie tous les gains et change le sol de l'usine. La simulation montre un rebirth plus rapide juste après chaque nouveau monde, puis un rythme qui ralentit.
+- **4 mondes** débloqués par les rebirths (0, 4, 8 et 12) : Plaines des Météores (x1), Terres Glacées (x2), Cœur de Magma (x3,5) et Vide Cosmique (x6). Le monde le plus avancé est actif automatiquement, il multiplie tous les gains et change le sol de l'usine. Le prix du rebirth tient compte du multiplicateur du monde, pour garder un rythme régulier.
 - **Mode test** : dans `Config.Studio`, `infiniteCash = true` donne de l'argent illimité (activé par défaut). `minCash` et `minRebirths` (par exemple `12`) donnent un point de départ pour tester vite. Ça ne marche que dans Studio, et ni la sauvegarde ni les classements ne sont écrits tant que c'est actif. Pour tester la sauvegarde, mets `infiniteCash = false` et les deux autres à `0`.
 - **15 langues** : anglais (langue par défaut), français, espagnol, portugais, allemand, italien, russe, turc, indonésien, polonais, japonais, coréen, chinois, vietnamien et thaï. La langue est détectée automatiquement chez chaque joueur (`player.LocaleId`). Tous les textes sont dans [`src/shared/Lang.luau`](src/shared/Lang.luau). Pour ajouter une langue, copie le bloc `Lang.en` et traduis les valeurs en gardant les `{1}`, `{2}`… tels quels.
 
@@ -37,7 +37,7 @@ Tous les réglages (prix, vitesses, chances) sont dans [`src/shared/Config.luau`
 
 ## Équilibrage
 
-`./outils/simulation.sh` simule un joueur qui joue bien et affiche le temps entre deux rebirths (il faut le programme [luau](https://github.com/luau-lang/luau/releases)). Réglage actuel : premier rebirth au bout de 12 minutes pour un joueur parfait avec le combo au maximum, donc 25 à 35 minutes pour un vrai joueur, puis des rebirths de plus en plus longs (1 heure vers le 10e). Après avoir changé des prix dans `Config.luau`, relance la simulation.
+`./outils/simulation.sh` simule un joueur qui joue bien et affiche le temps entre deux rebirths (il faut le programme [luau](https://github.com/luau-lang/luau/releases)). Réglage actuel : premier rebirth au bout de 8 minutes pour un joueur parfait avec le combo au maximum, donc environ 20 minutes pour un vrai joueur. Les suivants s’allongent doucement : 9 minutes au 10e et 22 au 20e pour un joueur parfait. Le prix suit le multiplicateur de gains (`Config.Rebirth`). Après avoir changé des prix dans `Config.luau`, relance la simulation.
 
 ## Tester dans Studio (10 minutes)
 
