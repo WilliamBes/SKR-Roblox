@@ -1,5 +1,5 @@
 -- Simulation de l'économie (lancée par simulation.sh, qui fournit la variable Config).
--- Un joueur parfait ramasse une part des météores, achète l'amélioration la plus rentable et fait rebirth dès que possible.
+-- Un joueur parfait ramasse une part des météores avec le combo au maximum, achète l'amélioration la plus rentable et fait rebirth dès que possible.
 -- Un vrai joueur est 2 à 3 fois plus lent (pauses, hésitations, jeu en arrière-plan).
 
 -- Joueur qui ramasse tout, achète l'amélioration la moins chère (rapport) et fait rebirth dès que possible
@@ -13,7 +13,7 @@ local function simulate(rebirthsTarget, collectRatio)
 		local mult = Config.rebirthMultiplier(rebirths)
 		local income = Config.estimatedIncome(upgrades) * mult
 		-- ramassage partiel sans aimant
-		local rate = income - Config.refineryIncome(upgrades.Refinery) * mult
+		local rate = (income - Config.refineryIncome(upgrades.Refinery) * mult) * Config.Combo.max
 		income = Config.refineryIncome(upgrades.Refinery) * mult + rate * (collectRatio + (1-collectRatio) * math.min(1, upgrades.Magnet/6))
 		cash += income * dt
 		t += dt
