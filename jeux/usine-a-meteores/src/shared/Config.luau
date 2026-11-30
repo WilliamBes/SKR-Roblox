@@ -51,6 +51,9 @@ Config.Upgrades = {
 }
 Config.UpgradeOrder = { "MeteorValue", "SpawnRate", "Refinery", "Magnet" }
 
+-- Portée de ramassage en studs : base au niveau 0, puis perLevel par niveau d'aimant (30 au maximum)
+Config.Magnet = { base = 8, perLevel = 2.2 }
+
 Config.Rebirth = { baseCost = 400000, growth = 2.5, bonusPerRebirth = 0.75 }
 
 Config.Meteor = {
@@ -384,7 +387,7 @@ function Config.refineryIncome(level: number): number
 end
 
 function Config.magnetRadius(level: number): number
-	return 8 + level * 3
+	return Config.Magnet.base + level * Config.Magnet.perLevel
 end
 
 function Config.rebirthCost(rebirths: number): number
