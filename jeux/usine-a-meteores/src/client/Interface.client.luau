@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local SoundService = game:GetService("SoundService")
+local UserInputService = game:GetService("UserInputService")
 local Debris = game:GetService("Debris")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -181,7 +182,7 @@ local upgradesPanel = make("Frame", {
 	BackgroundTransparency = 0.15,
 	Parent = gui,
 }, { corner(16), stroke(COLORS.accent, 3) })
-label({ Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 6), Text = tr("ui_upgrades"), Parent = upgradesPanel })
+local upgradesTitle = label({ Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 6), Text = tr("ui_upgrades"), Parent = upgradesPanel })
 -- Choix de la quantité achetée à chaque clic : x1, x10 ou Max
 local buyAmount: number | string = Config.BuyAmounts[1]
 local amountButtons = {}
@@ -820,7 +821,7 @@ button({
 		codeBox.Text = ""
 	end
 end)
-button({
+local codesButton = button({
 	AnchorPoint = Vector2.new(0, 0.5),
 	Position = UDim2.new(0, 10, 0.5, 75),
 	Size = UDim2.fromOffset(130, 60),
@@ -917,7 +918,7 @@ local noPets = label({
 	Parent = petsFrame,
 })
 
-button({
+local petsButton = button({
 	AnchorPoint = Vector2.new(0, 0.5),
 	Position = UDim2.new(0, 10, 0.5, 150),
 	Size = UDim2.fromOffset(130, 60),
@@ -1045,6 +1046,49 @@ end
 CollectionService:GetInstanceAddedSignal("TranslatedLabel"):Connect(bindTranslatedLabel)
 for _, instance in CollectionService:GetTagged("TranslatedLabel") do
 	bindTranslatedLabel(instance)
+end
+
+------------------------------------------------------------------------------
+-- Écrans tactiles : laisse libres le joystick (en bas à gauche) et le saut (en bas à droite)
+------------------------------------------------------------------------------
+if UserInputService.TouchEnabled then
+	-- Panneau des améliorations compact : sans titre ni descriptions
+	upgradesTitle.Visible = false
+	amountRow.Position = UDim2.fromOffset(10, 8)
+	list.Position = UDim2.fromOffset(10, 46)
+	list.Size = UDim2.new(1, -20, 1, -54)
+	list:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0, 6)
+	for _, ui in upgradeButtons do
+		ui.desc.Visible = false
+		ui.title.Size = UDim2.new(0.6, -10, 1, -8)
+		ui.buy.Size = UDim2.new(0.4, -8, 0, 44)
+		ui.buy.Parent.Size = UDim2.new(1, 0, 0, 52)
+	end
+	rebirthButton.Size = UDim2.new(1, 0, 0, 46)
+	upgradesPanel.Size = UDim2.fromOffset(300, 332)
+	upgradesPanel.AnchorPoint = Vector2.new(1, 1)
+
+	local leftButtons = { shopToggle, giftButton, codesButton, petsButton }
+	for _, b in leftButtons do
+		b.AnchorPoint = Vector2.new(0, 1)
+		b.Size = UDim2.fromOffset(130, 48)
+	end
+
+	local function layoutAboveControls()
+		-- Hauteur occupée par les contrôles tactiles de Roblox (plus grands sur tablette)
+		local size = camera.ViewportSize
+		local controls = if math.min(size.X, size.Y) <= 500 then 90 else 210
+		-- Divisé par l'échelle, car UIScale multiplie aussi les positions en pixels
+		local bottom = -(controls + 6) / uiScale.Scale
+		upgradesPanel.Position = UDim2.new(1, -10, 1, bottom)
+		for i, b in leftButtons do
+			b.Position = UDim2.new(0, 10, 1, bottom - (#leftButtons - i) * 54)
+		end
+	end
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+		task.defer(layoutAboveControls) -- après la mise à jour de l'échelle
+	end)
+	layoutAboveControls()
 end
 
 refresh()
