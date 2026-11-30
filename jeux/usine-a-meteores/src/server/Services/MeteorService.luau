@@ -7,6 +7,7 @@ local Debris = game:GetService("Debris")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyService = require(script.Parent.EconomyService)
+local Meshes = require(script.Parent.Meshes)
 local PassService = require(script.Parent.PassService)
 local PlotService = require(script.Parent.PlotService)
 local StormService = require(script.Parent.StormService)
@@ -17,6 +18,21 @@ local remotes: Folder
 local timers: { [number]: number } = {}
 local random = Random.new()
 local lastAnnounce: { [Player]: number } = {}
+local templates: { [string]: MeshPart } = {} -- meshes déjà chargés, par rareté
+
+-- Corps du météore : son mesh s'il est chargé, sinon une boule lumineuse
+local function meteorBody(rarity): BasePart
+	local template = templates[rarity.key]
+	if template then
+		return template:Clone()
+	end
+	local ball = Instance.new("Part")
+	ball.Shape = Enum.PartType.Ball
+	ball.Size = Vector3.one * rarity.size
+	ball.Color = rarity.color
+	ball.Material = Enum.Material.Neon
+	return ball
+end
 
 local function rollRarity(player: Player, forceLegendary: boolean?)
 	if forceLegendary then
@@ -72,17 +88,15 @@ function MeteorService.spawn(plot, forceLegendary: boolean?)
 	local landing = (plot.base.CFrame * CFrame.new(random:NextNumber(-half, half), 0, random:NextNumber(-half, half))).Position
 	landing += Vector3.new(0, 0.5 + rarity.size / 2, 0)
 
-	local meteor = Instance.new("Part")
+	local meteor = meteorBody(rarity)
 	meteor.Name = "Meteore"
-	meteor.Shape = Enum.PartType.Ball
-	meteor.Size = Vector3.one * rarity.size
-	meteor.Color = rarity.color
-	meteor.Material = Enum.Material.Neon
 	meteor.Anchored = true
 	meteor.CanCollide = false
 	meteor.CanQuery = false
 	meteor.CastShadow = false
-	meteor.Position = landing + Vector3.new(random:NextNumber(-30, 30), Config.Meteor.fallHeight, random:NextNumber(-30, 30))
+	-- Orientation au hasard : les météores d'une même rareté ne se ressemblent pas tous
+	local start = landing + Vector3.new(random:NextNumber(-30, 30), Config.Meteor.fallHeight, random:NextNumber(-30, 30))
+	meteor.CFrame = CFrame.new(start) * CFrame.Angles(0, random:NextNumber(0, math.pi * 2), 0)
 	meteor:SetAttribute("Value", Config.meteorValue(data.upgrades.MeteorValue) * rarity.multiplier)
 	meteor:SetAttribute("Rarity", rarity.key)
 	meteor:SetAttribute("Landed", false)
@@ -145,6 +159,12 @@ end
 
 function MeteorService.init(remoteFolder: Folder)
 	remotes = remoteFolder
+
+	for _, rarity in Config.Rarities do
+		Meshes.load(rarity.key, rarity.model, rarity.size * Config.MeteorModelScale, function(mesh)
+			templates[rarity.key] = mesh
+		end)
+	end
 
 	Players.PlayerRemoving:Connect(function(player)
 		lastAnnounce[player] = nil

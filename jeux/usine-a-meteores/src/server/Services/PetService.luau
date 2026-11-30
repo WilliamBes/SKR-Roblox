@@ -1,5 +1,4 @@
 -- Œufs, familiers (bonus de gains) et familiers qui suivent le joueur.
-local AssetService = game:GetService("AssetService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -7,6 +6,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Regles = require(ReplicatedStorage.Shared.Regles)
 local EconomyService = require(script.Parent.EconomyService)
+local Meshes = require(script.Parent.Meshes)
 local StatsService = require(script.Parent.StatsService)
 
 local PetService = {}
@@ -124,23 +124,7 @@ end
 -- Charge les meshes en tâche de fond, puis remplace les boules déjà affichées
 local function loadTemplates()
 	for key, info in Config.Pets do
-		local model = (info :: any).model
-		if not model then
-			continue
-		end
-		task.spawn(function()
-			local ok, result = pcall(function()
-				return AssetService:CreateMeshPartAsync(Content.fromUri(model.mesh))
-			end)
-			if not ok then
-				warn(`Mesh du familier {key} non chargé : {result}`)
-				return
-			end
-			local mesh = result :: MeshPart
-			mesh.TextureID = model.texture
-			local longest = math.max(mesh.Size.X, mesh.Size.Y, mesh.Size.Z)
-			mesh.Size *= info.size * Config.PetModelScale / longest
-			mesh.PivotOffset = CFrame.Angles(0, math.rad(model.yaw), 0):Inverse()
+		Meshes.load(key, info.model, info.size * Config.PetModelScale, function(mesh)
 			templates[key] = mesh
 			for player in followers do
 				rebuildFollowers(player)
