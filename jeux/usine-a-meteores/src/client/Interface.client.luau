@@ -471,6 +471,8 @@ local function questDescription(quest): string
 		return tr("quest_upgrade_level", { name, quest.target })
 	elseif quest.type == "earned" then
 		return tr("quest_earned", { Format.number(quest.target) })
+	elseif quest.type == "hatch" then
+		return tr("quest_hatch")
 	end
 	return tr("quest_rebirth")
 end
@@ -640,8 +642,19 @@ end)
 local petsWindow = FenetreFamiliers.new(fenetres, tr, function(action: string, key: string?)
 	remotes.Action:FireServer(action, key)
 end)
-side.big(2, "pets", tr("ui_pets"), UI.Colors.purple, function()
+local petsButton = side.big(2, "pets", tr("ui_pets"), UI.Colors.purple, function()
 	fenetres.toggle(petsWindow.window)
+end)
+
+-- Fait clignoter le bouton Familiers pendant l'objectif du premier œuf
+local petsOutline = (petsButton:FindFirstChild("Face") :: Frame):FindFirstChildOfClass("UIStroke") :: UIStroke
+task.spawn(function()
+	while true do
+		task.wait(0.05)
+		local highlighted = currentQuest ~= nil and currentQuest.type == "hatch"
+		petsOutline.Color = if highlighted then UI.Colors.gold else UI.Colors.dark
+		petsOutline.Thickness = if highlighted then 4 + math.sin(os.clock() * 6) * 2 else 3
+	end
 end)
 
 remotes.WorldUnlocked.OnClientEvent:Connect(function(worldKey: string)

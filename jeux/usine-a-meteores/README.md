@@ -12,7 +12,7 @@ Tycoon incrémental : des météores tombent sur ton usine, tu les ramasses en p
 - Combo : ramasser des météores à moins de 4 secondes d’intervalle fait monter leur valeur, jusqu’à x2 (`Config.Combo`).
 - Achat des améliorations par x1, x10 ou Max.
 - Rebirth : remet l'argent et les améliorations à zéro, +0,75 de multiplicateur à chaque fois (multiplié ensuite par le bonus du monde).
-- Statistiques dans le Creator Dashboard : entonnoir du tutoriel (arrivée puis 8 objectifs), argent gagné et dépensé, rebirths et œufs ouverts. Rien n’est enregistré depuis Studio, et les graphiques apparaissent environ 24 h après la publication.
+- Statistiques dans le Creator Dashboard : entonnoir du tutoriel (arrivée puis 9 objectifs), argent gagné et dépensé, rebirths et œufs ouverts. Rien n’est enregistré depuis Studio, et les graphiques apparaissent environ 24 h après la publication.
 - Amis : +10 % de gains par ami sur le même serveur (+30 % au maximum). Bouton « Inviter » : un nouveau joueur qui arrive par une invitation reçoit de l'argent et un boost, et son parrain aussi s'il est sur le serveur (5 fois par jour au maximum). Réglages dans `Config.Friends` et `Config.Invite`.
 - Badges Roblox : tutoriel terminé, premier rebirth, mondes 2 à 6, Phénix et index complet. Les anciens joueurs les reçoivent à leur retour. ID à renseigner dans `Config.Badges`.
 - Tempête de météores : toutes les 15 minutes, pendant 45 secondes, pour tout le serveur. Les météores tombent 3 fois plus vite et les météores rares ou meilleurs sont 2 fois plus fréquents. Compte à rebours à l'écran, annonce 30 secondes avant et ciel teinté. Réglages dans `Config.Storm` (`Config.Studio.stormInterval` pour tester vite).
@@ -22,7 +22,7 @@ Tycoon incrémental : des météores tombent sur ton usine, tu les ramasses en p
 - Modèles 3D pour les familiers, les météores et l'usine (`model` dans `Config.Pets`, `Config.Rarities` et `Config.PlotModels`). Si un mesh ne se charge pas, une forme simple le remplace.
 - Interface en style « bonbon vinyle » (`src/client/Composants.luau`, `Hud.luau`, `PanneauAmeliorations.luau`) : pastille d’argent avec multiplicateur, boutons à gauche, panneau d’améliorations repliable à droite avec « ! » quand un achat est possible. Fenêtres sur fond assombri (`Fenetres.luau`) : boutique à deux onglets, familiers affichés en 3D, cadeaux, codes, récompense quotidienne, confirmation du rebirth (`FenetreRebirth.luau`). 3 notifications au plus à la fois (`Config.Toasts`). Ouverture d’œuf animée (`AnimationOeuf.luau`, durées dans `Config.HatchAnimation`). Icônes dessinées par `node outils/icones.js`, envoyées sur Roblox et listées dans `Config.Icons` (0 = émoji).
 - Interface adaptée aux téléphones, « +X $ » flottants, ondes de choc, secousse de caméra.
-- Tutoriel : 8 objectifs récompensés, avec une traînée lumineuse vers les météores au début et le bouton d'amélioration à acheter qui clignote.
+- Tutoriel : 9 objectifs récompensés, avec une traînée lumineuse vers les météores au début et le bouton à utiliser qui clignote (améliorations, puis Familiers pour le premier œuf).
 - Cadeaux de temps de jeu (3, 8, 15, 25 et 40 minutes) et récompense quotidienne qui grossit sur 7 jours de suite.
 - Quêtes du jour : 3 quêtes par jour, les mêmes pour tout le monde, affichées après le tutoriel. Chacune paie quelques minutes de revenu, et les trois donnent un boost de 5 minutes (`Config.DailyQuests`).
 - Classements globaux au spawn : les plus riches et le plus de rebirths.

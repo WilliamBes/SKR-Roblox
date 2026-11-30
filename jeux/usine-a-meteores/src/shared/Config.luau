@@ -255,7 +255,7 @@ Config.PlotModels = {
 }
 
 
--- Objectifs du tutoriel, dans l'ordre. type : collect, upgrade, earned, rebirth
+-- Objectifs du tutoriel, dans l'ordre. type : collect, upgrade, earned, hatch, rebirth
 Config.Quests = {
 	{ text = "Marche sur les météores pour en ramasser 10", type = "collect", target = 10, reward = 60 },
 	{ text = "Achète l'amélioration Valeur", type = "upgrade", key = "MeteorValue", target = 1, reward = 80 },
@@ -264,6 +264,7 @@ Config.Quests = {
 	{ text = "Ramasse 150 météores", type = "collect", target = 150, reward = 800 },
 	{ text = "Monte la Valeur au niveau 10", type = "upgrade", key = "MeteorValue", target = 10, reward = 2500 },
 	{ text = "Gagne 25K $ au total", type = "earned", target = 25000, reward = 5000 },
+	{ text = "Ouvre ton premier œuf", type = "hatch", target = 1, reward = 20000 },
 	{ text = "Fais ton premier rebirth", type = "rebirth", target = 1, reward = 100000 },
 }
 
