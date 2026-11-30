@@ -62,6 +62,7 @@ function Hud.top(gui: ScreenGui)
 
 	return {
 		frame = top,
+		pill = pill,
 		cash = cash,
 		multiplier = multiplier,
 		world = chip(0, 322),
