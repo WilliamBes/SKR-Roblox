@@ -1,4 +1,5 @@
 -- Fenêtres du jeu : fond assombri, panneau bombé, titre et croix. Une seule fenêtre ouverte à la fois.
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -136,6 +137,10 @@ local function modelView(parent: GuiObject, position: UDim2, size: UDim2, folder
 		if not template or not template:IsA("BasePart") then
 			return
 		end
+		-- Une ViewportFrame ne se redessine pas quand un mesh finit d'arriver : on l'attend avant
+		pcall(function()
+			ContentProvider:PreloadAsync({ template })
+		end)
 		local part = template:Clone()
 		part:PivotTo(CFrame.identity)
 		part.Parent = view
