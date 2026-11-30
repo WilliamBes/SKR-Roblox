@@ -29,6 +29,9 @@ local function questProgress(quest, data): number
 		return data.upgrades[quest.key] or 0
 	elseif quest.type == "earned" then
 		return data.totalEarned
+	elseif quest.type == "hatch" then
+		-- Un familier ne disparaît jamais (la fusion en donne un doré) : en avoir un prouve qu'un œuf a été ouvert
+		return if next(data.pets) then 1 else 0
 	elseif quest.type == "rebirth" then
 		return data.rebirths
 	end
