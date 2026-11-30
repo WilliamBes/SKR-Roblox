@@ -219,6 +219,23 @@ Config.GiftMinimum = 150
 -- Récompense quotidienne : minutes de revenu par jour de série (le jour 7 et plus donne le maximum)
 Config.Daily = { incomeMinutesPerDay = 3, maxStreak = 7, minimum = 300 }
 
+-- Quêtes du jour : count quêtes tirées au sort dans pool, les mêmes pour tout le monde, nouvelles à minuit UTC.
+-- Récompense : incomeMinutes minutes de revenu (au moins minimum). Les terminer toutes donne un boost.
+-- type : collect, rare (météores rares ou légendaires), combo (enchaînement), upgrade (niveaux achetés),
+-- hatch (œufs ouverts), play (minutes de jeu)
+Config.DailyQuests = {
+	count = 3,
+	allDoneBoostSeconds = 300,
+	pool = {
+		{ type = "collect", target = 300, incomeMinutes = 4, minimum = 600 },
+		{ type = "rare", target = 20, incomeMinutes = 4, minimum = 600 },
+		{ type = "combo", target = 15, incomeMinutes = 3, minimum = 500 },
+		{ type = "upgrade", target = 30, incomeMinutes = 3, minimum = 500 },
+		{ type = "hatch", target = 1, incomeMinutes = 3, minimum = 500 },
+		{ type = "play", target = 15, incomeMinutes = 5, minimum = 800 },
+	},
+}
+
 -- Codes promo (en MAJUSCULES). cash = argent fixe, incomeMinutes = minutes de revenu, boostSeconds = boost x3
 Config.Codes = {
 	LANCEMENT = { incomeMinutes = 5, boostSeconds = 300 },

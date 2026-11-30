@@ -75,4 +75,25 @@ function Regles.comboMultiplier(count: number, step: number, max: number): numbe
 	return math.min(max, 1 + math.max(0, count - 1) * step)
 end
 
+-- Quêtes du jour : count numéros différents entre 1 et poolSize, toujours les mêmes pour un jour donné
+function Regles.dailyPick(day: number, poolSize: number, count: number): { number }
+	local indices = {}
+	for i = 1, poolSize do
+		indices[i] = i
+	end
+	-- Mélange avec un générateur simple (Park-Miller), identique sur tous les serveurs
+	local seed = day % 2147483646 + 1
+	for _ = 1, 3 do
+		seed = seed * 48271 % 2147483647
+	end
+	local picked = {}
+	for i = 1, math.min(count, poolSize) do
+		seed = seed * 48271 % 2147483647
+		local j = i + seed % (poolSize - i + 1)
+		indices[i], indices[j] = indices[j], indices[i]
+		picked[i] = indices[i]
+	end
+	return picked
+end
+
 return Regles
