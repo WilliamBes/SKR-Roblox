@@ -18,6 +18,22 @@ function Regles.inviteQuota(day: number, count: number, today: number, maxPerDay
 	return true, today, count + 1
 end
 
+-- Nombre de familiers différents découverts (les familiers ne sont jamais retirés)
+function Regles.discoveredPets(pets: { [string]: number }, order: { string }): number
+	local found = 0
+	for _, key in order do
+		if (pets[key] or 0) > 0 then
+			found += 1
+		end
+	end
+	return found
+end
+
+-- Bonus de gains de l'index, à ajouter à 1
+function Regles.indexBonus(found: number, total: number, bonusPerPet: number, completeBonus: number): number
+	return found * bonusPerPet + (if found >= total then completeBonus else 0)
+end
+
 -- Clés des badges que le joueur mérite d'après sa sauvegarde (rattrape aussi les anciens joueurs)
 function Regles.earnedBadges(data, badges, questCount: number): { string }
 	local earned = {}
@@ -29,6 +45,8 @@ function Regles.earnedBadges(data, badges, questCount: number): { string }
 			ok = (data.pets[badge.pet] or 0) > 0
 		elseif badge.type == "quests" then
 			ok = data.questIndex > questCount
+		elseif badge.type == "index" then
+			ok = Regles.discoveredPets(data.pets, badge.pets) >= #badge.pets
 		end
 		if ok then
 			table.insert(earned, badge.key)

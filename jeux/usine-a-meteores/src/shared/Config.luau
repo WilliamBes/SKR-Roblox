@@ -138,15 +138,21 @@ Config.Pets = {
 	Moonling = { bonus = 0.25, color = Color3.fromRGB(120, 200, 255), size = 1.8 },
 	Nova = { bonus = 0.60, color = Color3.fromRGB(190, 110, 255), size = 2.0 },
 	Phoenix = { bonus = 1.50, color = Color3.fromRGB(255, 80, 60), size = 2.4 },
+	Quasar = { bonus = 2.00, color = Color3.fromRGB(80, 255, 210), size = 2.5 },
+	BlackHole = { bonus = 3.50, color = Color3.fromRGB(110, 40, 200), size = 2.8 },
 }
-Config.PetOrder = { "Comet", "Moonling", "Nova", "Phoenix" }
+Config.PetOrder = { "Comet", "Moonling", "Nova", "Phoenix", "Quasar", "BlackHole" }
+-- Index des familiers : bonus de gains permanent par familier découvert, plus un bonus quand il est complet
+Config.PetIndex = { bonusPerPet = 0.02, completeBonus = 0.10 }
 -- Poids de tirage : plus le nombre est grand, plus le familier est fréquent
 Config.Eggs = {
 	-- Le prix suit le coût du rebirth : Météore = 5 % et Cosmique = 5 fois un rebirth (20K et 2M au départ)
-	Basic = { costFactor = 0.05, weights = { Comet = 70, Moonling = 26, Nova = 4 } },
-	Cosmic = { costFactor = 5, weights = { Moonling = 55, Nova = 38, Phoenix = 7 } },
+	-- rebirths : minimum pour ouvrir l'œuf. announce : familier annoncé à tout le serveur.
+	Basic = { costFactor = 0.05, rebirths = 0, weights = { Comet = 70, Moonling = 26, Nova = 4 } },
+	Cosmic = { costFactor = 5, rebirths = 0, announce = "Phoenix", weights = { Moonling = 55, Nova = 38, Phoenix = 7 } },
+	Galaxy = { costFactor = 25, rebirths = 8, announce = "BlackHole", weights = { Phoenix = 55, Quasar = 38, BlackHole = 7 } },
 }
-Config.EggOrder = { "Basic", "Cosmic" }
+Config.EggOrder = { "Basic", "Cosmic", "Galaxy" }
 
 function Config.eggCost(key: string, rebirths: number): number
 	return math.floor(Config.rebirthCost(rebirths) * Config.Eggs[key].costFactor)
@@ -272,6 +278,7 @@ Config.Badges = {
 	{ key = "Magma", id = 0, type = "rebirths", target = Config.Worlds[3].rebirths },
 	{ key = "Void", id = 0, type = "rebirths", target = Config.Worlds[4].rebirths },
 	{ key = "Phoenix", id = 0, type = "pet", pet = "Phoenix" },
+	{ key = "PetIndex", id = 0, type = "index", pets = Config.PetOrder },
 }
 
 -- Revenu moyen estimé par seconde (sans multiplicateurs), utilisé pour la Pluie d'argent
