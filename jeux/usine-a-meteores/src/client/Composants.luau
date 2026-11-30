@@ -28,6 +28,7 @@ Composants.Colors = {
 local EMOJIS = {
 	shop = "🛒", pets = "🐾", gifts = "🎁", coin = "💰", gem = "💎", bolt = "⚡", factory = "🏭", magnet = "🧲",
 	cashbag = "💰", meteor = "☄️", coins = "✨", clover = "🍀", eggBasic = "🥚", eggCosmic = "🥚", eggGalaxy = "🥚",
+	eggNebula = "🥚", eggSolar = "🥚",
 }
 
 function Composants.make(className: string, props: { [string]: any }, children: { Instance }?): any

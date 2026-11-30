@@ -1,4 +1,4 @@
--- Familiers : ton équipe et ta collection, les œufs, puis l'index de tous les familiers.
+-- Familiers : les œufs, puis ton équipe et ta collection avec la fusion. L'index est dans FenetreIndex.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -6,80 +6,55 @@ local Format = require(ReplicatedStorage.Commun.Format)
 local Regles = require(ReplicatedStorage.Shared.Regles)
 local UI = require(script.Parent.Composants)
 local Fenetres = require(script.Parent.Fenetres)
+local FenetreIndex = require(script.Parent.FenetreIndex)
 
 local FenetreFamiliers = {}
 
 local WIDTH = 600
 local SOFT = Color3.fromRGB(215, 225, 255)
-local EGG_ICONS: { [string]: string } = { Basic = "eggBasic", Cosmic = "eggCosmic", Galaxy = "eggGalaxy" }
+local LOSS = Color3.fromRGB(255, 140, 140)
+local EGG_WIDTH = 176 -- environ trois œufs visibles, les autres en faisant défiler
+local PET_WIDTH, PET_HEIGHT = 270, 86
+local FUSE_WIDTH = 80 -- assez large pour le doigt, même sur téléphone
+local CONFIRM_SECONDS = 4 -- délai pour confirmer une fusion
 
--- Chance de tirer un familier dans un œuf, en pourcentage (nil s'il n'y est pas)
-local function chance(egg, petKey: string): number?
-	local weight = egg.weights[petKey]
-	if not weight then
-		return nil
-	end
-	local total = 0
-	for _, w in egg.weights do
-		total += w
-	end
-	return math.floor(weight / total * 1000 + 0.5) / 10
+-- Bonus d'équipe actuel et après la fusion de key : elle peut le faire baisser
+local function fusionPreview(state, key: string): (number, number)
+	local golden = "Golden" .. key
+	local after = table.clone(state.pets)
+	Regles.fuse(after, key, golden, Config.Fusion.count)
+	local team = if state.petManual
+		then Regles.teamAfterFusion(state.petTeam, after, golden, Config.PetSlots)
+		else Config.equippedPets(after)
+	return Config.teamBonus(state.petTeam), Config.teamBonus(team)
 end
 
-local function percent(bonus: number): string
-	return "+" .. math.floor(bonus * 100 + 0.5) .. "%"
-end
-
-local function page(parent: GuiObject): Frame
-	return UI.make("Frame", {
-		Position = UDim2.fromOffset(0, 90),
-		Size = UDim2.new(1, 0, 1, -90),
-		BackgroundTransparency = 1,
-		Parent = parent,
-	})
-end
-
--- send(action, clé) : « hatch », « equipPet », « unequipPet » ou « bestPets », vérifiés par le serveur
+-- send(action, clé) : « hatch », « equipPet », « unequipPet », « bestPets » ou « fusePet », vérifiés par le serveur
 function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: (string, string?) -> ())
 	local window = fenetres.create(tr("ui_pets"), WIDTH, 450, UI.Colors.purple, true)
-	local index = fenetres.create(tr("ui_index_title"), WIDTH, 450, UI.Colors.purple, true)
+	local index = FenetreIndex.new(fenetres, tr, window)
 
-	local eggPage = page(window.face)
-	local teamPage = page(window.face)
-	local tabs: { Fenetres.Action } = {}
-	local tabNames = { tr("ui_tab_eggs"), tr("ui_tab_mypets") }
-	local function show(number: number)
-		eggPage.Visible = number == 1
-		teamPage.Visible = number == 2
-		for i, tab in tabs do
-			tab.set(tabNames[i], if i == number then UI.Colors.orange else UI.Colors.grey)
-		end
-	end
-	for i = 1, 2 do
-		tabs[i] = Fenetres.action(window.face, UDim2.fromOffset(WIDTH / 2 - 195 + (i - 1) * 200, 40), UDim2.fromOffset(190, 40), UI.Colors.grey, function()
-			show(i)
-		end)
-		tabs[i].button.Name = "Onglet" .. i
-	end
-	show(1)
+	local eggPage = Fenetres.page(window.face)
+	local teamPage = Fenetres.page(window.face)
 
-	-- Les œufs
+	-- Les œufs, côte à côte dans une liste qui défile en largeur
+	local eggList = Fenetres.scroll(eggPage, UDim2.fromOffset(10, 0), UDim2.new(1, -20, 1, 0), Enum.ScrollingDirection.X)
+	eggList.CanvasSize = UDim2.fromOffset(#Config.EggOrder * (EGG_WIDTH + 10), 0)
 	local eggButtons: { [string]: Fenetres.Action } = {}
-	local eggWidth = (WIDTH - 20 - 10 * (#Config.EggOrder - 1)) / #Config.EggOrder
 	for i, key in Config.EggOrder do
 		local egg = Config.Eggs[key]
-		local card = Fenetres.card(eggPage, UDim2.fromOffset(10 + (i - 1) * (eggWidth + 10), 6), UDim2.fromOffset(eggWidth, 340))
-		UI.icon(card, EGG_ICONS[key] or "eggBasic", UDim2.new(0.5, 0, 0, 68), 112)
+		local card = Fenetres.card(eggList, UDim2.fromOffset(4 + (i - 1) * (EGG_WIDTH + 10), 4), UDim2.fromOffset(EGG_WIDTH, 330))
+		Fenetres.eggIcon(card, key, UDim2.new(0.5, 0, 0, 68), 112)
 		UI.text({ Position = UDim2.fromOffset(6, 134), Size = UDim2.new(1, -12, 0, 30), Text = tr("egg_" .. key), TextColor3 = UI.Colors.cash, Parent = card })
 		-- Chances de tirage affichées au joueur
 		local odds = {}
 		for _, petKey in Config.PetOrder do
-			local value = chance(egg, petKey)
+			local value = Fenetres.chance(egg, petKey)
 			if value then
-				table.insert(odds, string.format("%s %g%%", tr("pet_" .. petKey), value))
+				table.insert(odds, string.format("%s %g%%", Fenetres.petName(tr, petKey), value))
 			end
 		end
-		UI.text({ Position = UDim2.fromOffset(8, 176), Size = UDim2.new(1, -16, 0, 84), Text = table.concat(odds, "\n"), TextColor3 = SOFT, Parent = card })
+		UI.text({ Position = UDim2.fromOffset(8, 174), Size = UDim2.new(1, -16, 0, 84), Text = table.concat(odds, "\n"), TextColor3 = SOFT, Parent = card })
 		eggButtons[key] = Fenetres.action(card, UDim2.new(0, 8, 1, -64), UDim2.new(1, -16, 0, 52), UI.Colors.grey, function()
 			send("hatch", key)
 		end)
@@ -111,27 +86,79 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 	best.set(tr("ui_select_best"), UI.Colors.green)
 
 	-- Ta collection : on touche un familier pour l'ajouter à l'équipe
-	local owned = UI.make("Frame", {
-		Position = UDim2.fromOffset(10, 148),
-		Size = UDim2.fromOffset(WIDTH - 20, 196),
-		BackgroundTransparency = 1,
-		Parent = teamPage,
-	}, {
-		UI.make("UIGridLayout", {
-			CellSize = UDim2.fromOffset((WIDTH - 40) / 3, 86),
-			CellPadding = UDim2.fromOffset(10, 8),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
+	local owned = Fenetres.scroll(teamPage, UDim2.fromOffset(10, 142), UDim2.fromOffset(WIDTH - 20, 190), Enum.ScrollingDirection.Y)
+	UI.make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingTop = UDim.new(0, 8), Parent = owned })
+	UI.make("UIGridLayout", {
+		CellSize = UDim2.fromOffset(PET_WIDTH, PET_HEIGHT),
+		CellPadding = UDim2.fromOffset(10, 12),
+		FillDirectionMaxCells = 2,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = owned,
 	})
 	local petCells = {}
-	for order, key in Config.PetOrder do
+	local noPets = UI.text({ Position = UDim2.fromOffset(20, 200), Size = UDim2.new(1, -40, 0, 30), Text = tr("ui_no_pets"), Parent = teamPage })
+	-- Ligne d'aide, remplacée par l'aperçu pendant la confirmation d'une fusion
+	local tip = UI.text({ Position = UDim2.new(0, 16, 1, -26), Size = UDim2.new(1, -32, 0, 24), Text = tr("ui_pets_tip"), TextColor3 = SOFT, Parent = teamPage })
+
+	-- Fusion en deux appuis
+	local lastState: any = nil
+	local confirmKey: string? = nil
+	local confirmRun = 0 -- change à chaque demande, pour ignorer les anciens délais
+
+	local function showFusion()
+		for key, cell in petCells do
+			if cell.fuse then
+				if key == confirmKey then
+					cell.fuse.set(tr("ui_fuse_confirm"), UI.Colors.orange)
+				else
+					cell.fuse.set(tr("ui_fuse"), UI.Colors.gold)
+				end
+			end
+		end
+		if confirmKey then
+			local now, after = fusionPreview(lastState, confirmKey)
+			tip.Text = tr("ui_fuse_preview", { math.floor(now * 100 + 0.5), math.floor(after * 100 + 0.5) })
+			tip.TextColor3 = if after < now then LOSS else UI.Colors.cash
+		else
+			tip.Text = tr("ui_pets_tip")
+			tip.TextColor3 = SOFT
+		end
+	end
+
+	local function cancelFusion()
+		if confirmKey then
+			confirmKey = nil
+			confirmRun += 1
+			showFusion()
+		end
+	end
+
+	local function pressFuse(key: string)
+		if confirmKey == key then
+			cancelFusion()
+			send("fusePet", key)
+			return
+		end
+		confirmKey = key
+		confirmRun += 1
+		local current = confirmRun
+		showFusion()
+		task.delay(CONFIRM_SECONDS, function()
+			if confirmRun == current then
+				cancelFusion()
+			end
+		end)
+	end
+
+	for order, key in Config.AllPetOrder do
 		local info = Config.Pets[key]
-		local button, face = UI.bubbleButton({ Name = key, LayoutOrder = order, Visible = false, Parent = owned }, UI.Colors.card, 16, function()
+		local cell = UI.make("Frame", { Name = key, LayoutOrder = order, BackgroundTransparency = 1, Visible = false, Parent = owned })
+		local button, face = UI.bubbleButton({ Name = "Equiper", Size = UDim2.fromScale(1, 1), Parent = cell }, UI.Colors.card, 16, function()
 			send("equipPet", key)
 		end)
 		Fenetres.petView(face, UDim2.fromOffset(4, 2), UDim2.fromOffset(82, 82), key)
-		UI.text({ Position = UDim2.fromOffset(88, 8), Size = UDim2.new(1, -94, 0, 24), Text = tr("pet_" .. key), TextColor3 = info.color, Parent = face })
-		UI.text({ Position = UDim2.fromOffset(88, 36), Size = UDim2.new(1, -94, 0, 20), Text = percent(info.bonus), Parent = face })
+		UI.text({ Position = UDim2.fromOffset(88, 8), Size = UDim2.new(1, -94, 0, 24), Text = Fenetres.petName(tr, key), TextColor3 = info.color, Parent = face })
+		UI.text({ Position = UDim2.fromOffset(88, 36), Size = UDim2.new(1, -94, 0, 20), Text = Fenetres.percent(info.bonus), Parent = face })
 		local count = UI.text({ Position = UDim2.fromOffset(88, 60), Size = UDim2.new(1, -94, 0, 22), Text = "", TextColor3 = UI.Colors.cash, Parent = face })
 		-- Nombre d'exemplaires déjà dans l'équipe
 		local mark = UI.make("Frame", {
@@ -143,47 +170,31 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 			Parent = face,
 		}, { UI.corner(15), UI.stroke(Color3.new(1, 1, 1), 3) })
 		local markText = UI.text({ Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6), Text = "", Parent = mark })
-		petCells[key] = { button = button, count = count, mark = mark, markText = markText }
-	end
-	local noPets = UI.text({ Position = UDim2.fromOffset(20, 200), Size = UDim2.new(1, -40, 0, 30), Text = tr("ui_no_pets"), Parent = teamPage })
-	local tip = UI.text({ Position = UDim2.new(0, 16, 1, -24), Size = UDim2.new(1, -32, 0, 18), Text = tr("ui_pets_tip"), TextColor3 = SOFT, Parent = teamPage })
-
-	-- Index : tous les familiers, découverts ou non
-	local progress = UI.text({ Position = UDim2.fromOffset(20, 42), Size = UDim2.new(1, -40, 0, 22), Text = "", Parent = index.face })
-	local indexCells: { [string]: { view: ViewportFrame, name: TextLabel } } = {}
-	local cellWidth = (WIDTH - 40) / 3
-	for i, key in Config.PetOrder do
-		local info = Config.Pets[key]
-		local column, row = (i - 1) % 3, (i - 1) // 3
-		local card = Fenetres.card(index.face, UDim2.fromOffset(10 + column * (cellWidth + 10), 76 + row * 188), UDim2.fromOffset(cellWidth, 174))
-		local view = Fenetres.petView(card, UDim2.new(0.5, -42, 0, 2), UDim2.fromOffset(84, 84), key)
-		local name = UI.text({ Position = UDim2.fromOffset(6, 88), Size = UDim2.new(1, -12, 0, 24), Text = "???", Parent = card })
-		UI.text({ Position = UDim2.fromOffset(6, 112), Size = UDim2.new(1, -12, 0, 18), Text = percent(info.bonus), TextColor3 = UI.Colors.cash, Parent = card })
-		-- Œufs qui donnent ce familier, avec la chance de tirage
-		local sources = {}
-		for _, eggKey in Config.EggOrder do
-			local value = chance(Config.Eggs[eggKey], key)
-			if value then
-				table.insert(sources, string.format("%s %g%%", tr("egg_" .. eggKey), value))
-			end
+		-- Bouton de fusion à côté de la case, pour les familiers non dorés
+		local fuse: Fenetres.Action? = nil
+		if not info.golden then
+			local action = Fenetres.action(cell, UDim2.new(1, -FUSE_WIDTH, 0, 0), UDim2.new(0, FUSE_WIDTH, 1, 0), UI.Colors.gold, function()
+				pressFuse(key)
+			end)
+			action.button.Name = "Fusionner"
+			action.button.Visible = false
+			fuse = action
 		end
-		local source = UI.text({ Position = UDim2.fromOffset(6, 134), Size = UDim2.new(1, -12, 0, 36), Text = table.concat(sources, "\n"), TextColor3 = SOFT, Parent = card })
-		UI.make("UITextSizeConstraint", { MaxTextSize = 17, Parent = source })
-		indexCells[key] = { view = view, name = name }
+		petCells[key] = { cell = cell, button = button, count = count, mark = mark, markText = markText, fuse = fuse }
 	end
+
+	Fenetres.tabs(window.face, { tr("ui_tab_eggs"), tr("ui_tab_mypets") }, { eggPage, teamPage }, cancelFusion)
+	window.frame:GetPropertyChangedSignal("Visible"):Connect(cancelFusion)
 
 	local indexButton = Fenetres.action(window.face, UDim2.fromOffset(10, -14), UDim2.fromOffset(110, 40), UI.Colors.orange, function()
-		fenetres.toggle(index)
+		fenetres.toggle(index.window)
 	end)
 	indexButton.set(tr("ui_index"), UI.Colors.orange)
-	local back = Fenetres.action(index.face, UDim2.fromOffset(10, -14), UDim2.fromOffset(110, 40), UI.Colors.orange, function()
-		fenetres.toggle(window)
-	end)
-	back.set("‹ " .. tr("ui_pets"), UI.Colors.orange)
 
 	return {
 		window = window,
 		refresh = function(state)
+			lastState = state
 			local pets = state.pets or {}
 			team = state.petTeam or {}
 
@@ -199,12 +210,12 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 						slot.view = Fenetres.petView(slot.face, UDim2.new(0.5, -38, 0, 2), UDim2.fromOffset(76, 76), key)
 					end
 				end
-				slot.label.Text = if key then tr("pet_" .. key) else tr("ui_slot_empty")
+				slot.label.Text = if key then Fenetres.petName(tr, key) else tr("ui_slot_empty")
 				slot.label.TextColor3 = if key then Config.Pets[key].color else SOFT
 			end
 			teamBonus.Text = tr("ui_pets_active", { math.floor((state.petBonus or 0) * 100 + 0.5) })
 
-			local any = false
+			local shown = 0
 			for key, cell in petCells do
 				local count = pets[key] or 0
 				local used = 0
@@ -213,16 +224,28 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 						used += 1
 					end
 				end
-				cell.button.Visible = count > 0
+				cell.cell.Visible = count > 0
 				cell.count.Text = "x" .. count
 				cell.mark.Visible = used > 0
 				cell.markText.Text = tostring(used)
 				-- Grisé quand on ne peut plus l'ajouter (équipe pleine ou plus d'exemplaire libre)
 				UI.recolor(cell.button, if #team < Config.PetSlots and used < count then UI.Colors.card else UI.Colors.greyPurple)
-				any = any or count > 0
+				if cell.fuse then
+					local ready = count >= Config.Fusion.count
+					cell.fuse.button.Visible = ready
+					cell.button.Size = if ready then UDim2.new(1, -FUSE_WIDTH - 8, 1, 0) else UDim2.fromScale(1, 1)
+				end
+				if count > 0 then
+					shown += 1
+				end
 			end
-			noPets.Visible = not any
-			tip.Visible = any
+			owned.CanvasSize = UDim2.fromOffset(0, 8 + math.ceil(shown / 2) * (PET_HEIGHT + 12))
+			noPets.Visible = shown == 0
+			tip.Visible = shown > 0
+			if confirmKey and (pets[confirmKey] or 0) < Config.Fusion.count then
+				confirmKey = nil
+			end
+			showFusion()
 
 			for key, b in eggButtons do
 				local cost = Config.eggCost(key, state.rebirths)
@@ -234,18 +257,7 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 				end
 			end
 
-			for key, cell in indexCells do
-				local found = (pets[key] or 0) > 0
-				cell.name.Text = if found then tr("pet_" .. key) else "???"
-				cell.name.TextColor3 = if found then Config.Pets[key].color else Color3.new(1, 1, 1)
-				-- Familier pas encore découvert : seulement sa silhouette
-				cell.view.ImageColor3 = if found then Color3.new(1, 1, 1) else Color3.new(0, 0, 0)
-			end
-			progress.Text = tr("ui_index_progress", {
-				Regles.discoveredPets(pets, Config.PetOrder),
-				#Config.PetOrder,
-				math.floor((state.indexBonus or 0) * 100 + 0.5),
-			})
+			index.refresh(state)
 		end,
 	}
 end

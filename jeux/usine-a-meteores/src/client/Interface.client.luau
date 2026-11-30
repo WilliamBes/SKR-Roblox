@@ -201,6 +201,9 @@ side.big(1, "shop", tr("ui_shop"), UI.Colors.gold, function()
 	fenetres.toggle(shop.window)
 end)
 
+-- Teinte de l'écran selon le monde du joueur
+local worldSky = make("ColorCorrectionEffect", { Name = "Monde", Parent = game:GetService("Lighting") })
+
 ------------------------------------------------------------------------------
 -- Mise à jour de l'affichage
 ------------------------------------------------------------------------------
@@ -219,6 +222,7 @@ function refresh()
 	local worldIndex = Config.worldIndex(state.rebirths)
 	local worldName = tr("world_" .. Config.Worlds[worldIndex].key)
 	local nextWorld = Config.Worlds[worldIndex + 1]
+	worldSky.TintColor = Config.Worlds[worldIndex].tint
 	if nextWorld then
 		hud.world.Text = tr("ui_world_next", { worldName, nextWorld.rebirths })
 	else
@@ -301,9 +305,10 @@ end)
 ------------------------------------------------------------------------------
 -- Effets : « +X $ » flottant, impacts, annonces
 ------------------------------------------------------------------------------
-local RARITY_COLORS = {}
+local RARITY_COLORS, RARITY_RINGS = {}, {}
 for _, r in Config.Rarities do
 	RARITY_COLORS[r.key] = r.color
+	RARITY_RINGS[r.key] = r.ring
 end
 
 local effectsFolder = make("Folder", { Name = "EffetsLocaux", Parent = workspace })
@@ -348,7 +353,7 @@ remotes.Impact.OnClientEvent:Connect(function(position: Vector3, rarity: string)
 		CFrame = CFrame.new(position.X, position.Y - 1.5, position.Z) * CFrame.Angles(0, 0, math.rad(90)),
 		Parent = effectsFolder,
 	})
-	local big = rarity == "Légendaire" and 30 or (rarity == "Rare" and 18 or 10)
+	local big = RARITY_RINGS[rarity]
 	TweenService:Create(ring, TweenInfo.new(0.5), { Size = Vector3.new(0.3, big, big), Transparency = 1 }):Play()
 	Debris:AddItem(ring, 0.6)
 	local character0 = player.Character
@@ -675,6 +680,16 @@ end)
 claim.set(tr("ui_claim"), UI.Colors.green)
 local dailyShown = false
 
+-- Gains hors ligne : ajoutés à la récompense quotidienne, sinon dans leur propre fenêtre
+local offline = fenetres.create(tr("ui_offline_title"), 420, 300, UI.Colors.blue)
+UI.icon(offline.face, "cashbag", UDim2.new(0.5, 0, 0, 74), 80)
+local offlineText = UI.text({ Position = UDim2.fromOffset(20, 116), Size = UDim2.new(1, -40, 0, 80), Text = "", TextWrapped = true, Parent = offline.face })
+local offlineOk = Fenetres.action(offline.face, UDim2.new(0, 20, 1, -80), UDim2.new(1, -40, 0, 58), UI.Colors.green, function()
+	fenetres.close()
+end)
+offlineOk.set("OK", UI.Colors.green)
+local offlineShown = false
+
 ------------------------------------------------------------------------------
 -- Mise à jour avec l'état du serveur
 ------------------------------------------------------------------------------
@@ -703,11 +718,20 @@ remotes.State.OnClientEvent:Connect(function(newState)
 	giftsClaimed = newState.giftsClaimed or {}
 	sessionBase = os.clock() - (newState.sessionElapsed or 0)
 
+	local away = if newState.offlineGain and not offlineShown
+		then tr("ui_offline_text", { Format.number(newState.offlineGain) })
+		else nil
+	offlineShown = offlineShown or away ~= nil
+
 	local offer = newState.daily
 	if offer and offer.claimable and not dailyShown then
 		dailyShown = true
-		dailyText.Text = tr("ui_daily_text", { offer.streak, Format.number(offer.reward) })
+		local text = tr("ui_daily_text", { offer.streak, Format.number(offer.reward) })
+		dailyText.Text = if away then text .. "\n" .. away else text
 		fenetres.toggle(daily)
+	elseif away then
+		offlineText.Text = away
+		fenetres.toggle(offline)
 	end
 end)
 

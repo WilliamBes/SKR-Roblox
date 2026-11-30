@@ -1,4 +1,5 @@
 -- Ouverture d'un œuf : il tremble, éclate, puis montre le familier obtenu. Un clic passe à la suite.
+-- Après une fusion (pas d'œuf), le familier doré apparaît directement.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -10,7 +11,6 @@ local Fenetres = require(script.Parent.Fenetres)
 local AnimationOeuf = {}
 
 local WHITE = Color3.new(1, 1, 1)
-local EGG_ICONS: { [string]: string } = { Basic = "eggBasic", Cosmic = "eggCosmic", Galaxy = "eggGalaxy" }
 
 function AnimationOeuf.new(gui: ScreenGui, tr: (string, { any }?) -> string, playSound: (string) -> ())
 	local shade = UI.make("TextButton", {
@@ -81,8 +81,8 @@ function AnimationOeuf.new(gui: ScreenGui, tr: (string, { any }?) -> string, pla
 		for _, scale in { pop, petPop } do
 			TweenService:Create(scale, TweenInfo.new(0.45, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 		end
-		UI.text({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(0, 130), Size = UDim2.fromOffset(460, 62), Text = tr("pet_" .. petKey), TextColor3 = info.color, Parent = stage })
-		UI.text({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(0, 196), Size = UDim2.fromOffset(460, 40), Text = "+" .. math.floor(info.bonus * 100 + 0.5) .. "%", TextColor3 = UI.Colors.cash, Parent = stage })
+		UI.text({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(0, 130), Size = UDim2.fromOffset(460, 62), Text = Fenetres.petName(tr, petKey), TextColor3 = info.color, Parent = stage })
+		UI.text({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(0, 196), Size = UDim2.fromOffset(460, 40), Text = Fenetres.percent(info.bonus), TextColor3 = UI.Colors.cash, Parent = stage })
 		burst(WHITE, 900, 0.5)
 
 		task.delay(Config.HatchAnimation.show, function()
@@ -98,12 +98,17 @@ function AnimationOeuf.new(gui: ScreenGui, tr: (string, { any }?) -> string, pla
 		revealed = false
 		shade.Visible = true
 		stage.Visible = true
+		-- eggKey vide : résultat d'une fusion
+		if eggKey == "" then
+			reveal(petKey, current)
+			return
+		end
 		pending = function()
 			run += 1
 			reveal(petKey, run)
 		end
 
-		local egg = UI.icon(stage, EGG_ICONS[eggKey] or "eggBasic", UDim2.new(), 240)
+		local egg = Fenetres.eggIcon(stage, eggKey, UDim2.new(), 240)
 		playSound("buy")
 		task.spawn(function()
 			local elapsed = 0
