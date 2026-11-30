@@ -18,6 +18,7 @@ local RewardService = require(Services.RewardService)
 local LeaderboardService = require(Services.LeaderboardService)
 local PetService = require(Services.PetService)
 local StatsService = require(Services.StatsService)
+local FriendService = require(Services.FriendService)
 
 -- Remotes (communication serveur <-> client)
 local remotes = Instance.new("Folder")
@@ -43,6 +44,9 @@ local template = {
 	dailyStreak = 0,
 	codesUsed = {},
 	pets = {},
+	referredBy = 0, -- UserId du parrain, une fois la récompense d'invitation donnée
+	inviteDay = 0,
+	inviteCount = 0,
 }
 for key in Config.Upgrades do
 	template.upgrades[key] = 0
@@ -90,6 +94,7 @@ local function onLoaded(player: Player, data)
 	RewardService.setupPlayer(player)
 	PetService.setupPlayer(player, data)
 	EconomyService.setupPlayer(player, data)
+	FriendService.setupPlayer(player, data)
 end
 
 local testMode = RunService:IsStudio()
@@ -105,6 +110,7 @@ MeteorService.init(remotes)
 ShopService.init(store)
 RewardService.init()
 PetService.init(remotes)
+FriendService.init()
 LeaderboardService.init(store, testMode)
 store.Loaded:Connect(onLoaded)
 
