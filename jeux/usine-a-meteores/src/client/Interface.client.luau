@@ -15,6 +15,8 @@ local Regles = require(ReplicatedStorage.Shared.Regles)
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 
 local T = require(ReplicatedStorage.Shared.T)
+local UI = require(script.Parent.Composants)
+local Hud = require(script.Parent.Hud)
 
 local player = Players.LocalPlayer
 
@@ -67,31 +69,7 @@ local boostEndsAt = 0
 ------------------------------------------------------------------------------
 -- Petites fonctions pour construire l'interface
 ------------------------------------------------------------------------------
-local function make(className: string, props: { [string]: any }, children: { Instance }?): any
-	local instance = Instance.new(className)
-	for k, v in props do
-		if k ~= "Parent" then
-			(instance :: any)[k] = v
-		end
-	end
-	for _, child in children or {} do
-		child.Parent = instance
-	end
-	instance.Parent = props.Parent
-	return instance
-end
-
-local function corner(radius: number?)
-	return make("UICorner", { CornerRadius = UDim.new(0, radius or 12) })
-end
-
-local function stroke(color: Color3?, thickness: number?)
-	return make("UIStroke", {
-		Color = color or Color3.new(0, 0, 0),
-		Thickness = thickness or 2,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-	})
-end
+local make, corner, stroke = UI.make, UI.corner, UI.stroke
 
 local function label(props)
 	props.BackgroundTransparency = props.BackgroundTransparency or 1
@@ -137,43 +115,10 @@ end
 camera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
 rescale()
 
--- Argent en haut
-local top = make("Frame", {
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 10),
-	Size = UDim2.fromOffset(380, 142),
-	BackgroundColor3 = COLORS.panel,
-	BackgroundTransparency = 0.15,
-	Parent = gui,
-}, { corner(16), stroke(COLORS.accent, 3) })
-local cashLabel = label({
-	Position = UDim2.fromOffset(12, 6),
-	Size = UDim2.new(1, -24, 0, 48),
-	Text = "0 $",
-	TextColor3 = COLORS.gold,
-	Parent = top,
-})
-local infoLabel = label({
-	Position = UDim2.fromOffset(12, 56),
-	Size = UDim2.new(1, -24, 0, 26),
-	Text = "",
-	Parent = top,
-})
-local worldLabel = label({
-	Position = UDim2.fromOffset(12, 84),
-	Size = UDim2.new(1, -24, 0, 24),
-	Text = "",
-	Font = Enum.Font.Gotham,
-	TextColor3 = Color3.fromRGB(190, 200, 255),
-	Parent = top,
-})
-local stormLabel = label({
-	Position = UDim2.fromOffset(12, 112),
-	Size = UDim2.new(1, -24, 0, 22),
-	Text = "",
-	Font = Enum.Font.Gotham,
-	Parent = top,
-})
+-- Argent en haut et boutons à gauche (construits dans Hud)
+local hud = Hud.top(gui)
+local side = Hud.side(gui)
+local top = hud.frame
 local boostLabel = label({
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 1, 6),
@@ -309,17 +254,9 @@ local rebirthButton = button({
 	remotes.Action:FireServer("rebirth")
 end)
 
--- Boutique à gauche
+-- Boutique
 local shopFrame
-local shopToggle = button({
-	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0, 10, 0.5, 0),
-	Size = UDim2.fromOffset(130, 60),
-	BackgroundColor3 = COLORS.gold,
-	TextColor3 = Color3.fromRGB(40, 30, 0),
-	Text = tr("ui_shop"),
-	Parent = gui,
-}, function()
+local shopToggle = side.big(1, "shop", tr("ui_shop"), UI.Colors.gold, function()
 	shopFrame.Visible = not shopFrame.Visible
 	if shopFrame.Visible then
 		popIn(shopFrame)
@@ -419,23 +356,24 @@ end
 -- Mise à jour de l'affichage
 ------------------------------------------------------------------------------
 function refresh()
-	cashLabel.Text = Format.number(state.cash) .. " $"
-	local info = tr("ui_multiplier", { string.format("%g", math.floor(state.multiplier * 100) / 100) })
+	hud.cash.Text = Format.number(state.cash) .. " $"
+	hud.multiplier.Text = "x" .. string.format("%g", math.floor(state.multiplier * 100) / 100)
+	local info = {}
 	if state.passiveIncome > 0 then
-		info ..= "  ·  " .. tr("ui_income", { Format.number(state.passiveIncome) })
+		table.insert(info, tr("ui_income", { Format.number(state.passiveIncome) }))
 	end
 	if state.friendBonus > 0 then
-		info ..= "  ·  " .. tr("ui_friend_bonus", { math.floor(state.friendBonus * 100 + 0.5) })
+		table.insert(info, tr("ui_friend_bonus", { math.floor(state.friendBonus * 100 + 0.5) }))
 	end
-	infoLabel.Text = info
+	hud.setInfo(table.concat(info, "  ·  "))
 
 	local worldIndex = Config.worldIndex(state.rebirths)
 	local worldName = tr("world_" .. Config.Worlds[worldIndex].key)
 	local nextWorld = Config.Worlds[worldIndex + 1]
 	if nextWorld then
-		worldLabel.Text = tr("ui_world_next", { worldName, nextWorld.rebirths })
+		hud.world.Text = tr("ui_world_next", { worldName, nextWorld.rebirths })
 	else
-		worldLabel.Text = tr("ui_world", { worldName })
+		hud.world.Text = tr("ui_world", { worldName })
 	end
 
 	for key, ui in upgradeButtons do
@@ -496,11 +434,11 @@ task.spawn(function()
 		local left = (ReplicatedStorage:GetAttribute("StormEndsAt") or 0) - now
 		local active = left > 0
 		if active then
-			stormLabel.Text = tr("ui_storm_active", { Format.time(left) })
-			stormLabel.TextColor3 = COLORS.gold
+			hud.storm.Text = tr("ui_storm_active", { Format.time(left) })
+			hud.storm.TextColor3 = COLORS.gold
 		else
-			stormLabel.Text = tr("ui_storm_in", { Format.time(math.max(0, (ReplicatedStorage:GetAttribute("StormNextAt") or now) - now)) })
-			stormLabel.TextColor3 = COLORS.text
+			hud.storm.Text = tr("ui_storm_in", { Format.time(math.max(0, (ReplicatedStorage:GetAttribute("StormNextAt") or now) - now)) })
+			hud.storm.TextColor3 = COLORS.text
 		end
 		if active ~= wasActive then
 			wasActive = active
@@ -760,8 +698,6 @@ end)
 ------------------------------------------------------------------------------
 -- Boutons à gauche : Boutique, Cadeaux, Codes
 ------------------------------------------------------------------------------
-shopToggle.Position = UDim2.new(0, 10, 0.5, -75)
-
 local function panel(title: string, width: number, height: number, color: Color3)
 	local frame = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -808,14 +744,7 @@ local giftsRow = make("Frame", {
 	Parent = giftsFrame,
 }, { make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
 
-local giftButton = button({
-	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0, 10, 0.5, 0),
-	Size = UDim2.fromOffset(130, 60),
-	BackgroundColor3 = COLORS.green,
-	Text = tr("ui_gifts"),
-	Parent = gui,
-}, function()
+local giftButton = side.big(3, "gifts", tr("ui_gifts"), UI.Colors.green, function()
 	toggle(giftsFrame)
 end)
 local giftBadge = label({
@@ -826,6 +755,7 @@ local giftBadge = label({
 	BackgroundColor3 = Color3.fromRGB(230, 40, 60),
 	Text = "",
 	Visible = false,
+	ZIndex = 4,
 	Parent = giftButton,
 })
 make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = giftBadge })
@@ -901,14 +831,7 @@ button({
 		codeBox.Text = ""
 	end
 end)
-local codesButton = button({
-	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0, 10, 0.5, 75),
-	Size = UDim2.fromOffset(130, 60),
-	BackgroundColor3 = COLORS.accent,
-	Text = tr("ui_codes"),
-	Parent = gui,
-}, function()
+side.small(1, tr("ui_codes"), UI.Colors.orange, function()
 	toggle(codesFrame)
 end)
 
@@ -1062,14 +985,7 @@ button({
 	toggle(indexFrame)
 end)
 
-local petsButton = button({
-	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0, 10, 0.5, 150),
-	Size = UDim2.fromOffset(130, 60),
-	BackgroundColor3 = PET_COLOR,
-	Text = tr("ui_pets"),
-	Parent = gui,
-}, function()
+side.big(2, "pets", tr("ui_pets"), UI.Colors.purple, function()
 	toggle(petsFrame)
 end)
 
@@ -1117,14 +1033,7 @@ local function refreshPets(newState)
 end
 
 -- Inviter des amis (fenêtre d'invitation de Roblox)
-local inviteButton = button({
-	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0, 10, 0.5, -150),
-	Size = UDim2.fromOffset(130, 60),
-	BackgroundColor3 = Color3.fromRGB(60, 150, 240),
-	Text = tr("ui_invite"),
-	Parent = gui,
-}, function()
+side.small(2, tr("ui_invite"), UI.Colors.blue, function()
 	local ok, canInvite = pcall(function()
 		return SocialService:CanSendGameInviteAsync(player)
 	end)
@@ -1313,11 +1222,8 @@ if UserInputService.TouchEnabled then
 	upgradesPanel.Size = UDim2.fromOffset(300, 332)
 	upgradesPanel.AnchorPoint = Vector2.new(1, 1)
 
-	local leftButtons = { inviteButton, shopToggle, giftButton, codesButton, petsButton }
-	for _, b in leftButtons do
-		b.AnchorPoint = Vector2.new(0, 1)
-		b.Size = UDim2.fromOffset(130, 48)
-	end
+	side.column.AnchorPoint = Vector2.new(0, 1)
+	side.forTouch()
 
 	local function layoutAboveControls()
 		-- Hauteur occupée par les contrôles tactiles de Roblox (plus grands sur tablette)
@@ -1328,9 +1234,7 @@ if UserInputService.TouchEnabled then
 		upgradesPanel.Position = UDim2.new(1, -10, 1, bottom)
 		-- La boîte d'argent monte dans la barre du haut, libre au centre, pour dégager la vue
 		top.Position = UDim2.new(0.5, 0, 0, (4 - GuiService:GetGuiInset().Y) / uiScale.Scale)
-		for i, b in leftButtons do
-			b.Position = UDim2.new(0, 10, 1, bottom - (#leftButtons - i) * 54)
-		end
+		side.column.Position = UDim2.new(0, 10, 1, bottom)
 	end
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
 		task.defer(layoutAboveControls) -- après la mise à jour de l'échelle
