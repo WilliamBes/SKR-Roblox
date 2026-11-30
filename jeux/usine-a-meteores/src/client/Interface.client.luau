@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 local SoundService = game:GetService("SoundService")
 local SocialService = game:GetService("SocialService")
 local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
 local Debris = game:GetService("Debris")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -1222,6 +1223,8 @@ if UserInputService.TouchEnabled then
 		-- Divisé par l'échelle, car UIScale multiplie aussi les positions en pixels
 		local bottom = -(controls + 6) / uiScale.Scale
 		upgradesPanel.Position = UDim2.new(1, -10, 1, bottom)
+		-- La boîte d'argent monte dans la barre du haut, libre au centre, pour dégager la vue
+		top.Position = UDim2.new(0.5, 0, 0, (4 - GuiService:GetGuiInset().Y) / uiScale.Scale)
 		for i, b in leftButtons do
 			b.Position = UDim2.new(0, 10, 1, bottom - (#leftButtons - i) * 54)
 		end
