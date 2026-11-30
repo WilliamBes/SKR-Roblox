@@ -11,6 +11,18 @@ Config.Studio = { infiniteCash = true, minCash = 0, minRebirths = 0 }
 -- Statistiques du Creator Dashboard. flushSeconds : les revenus fréquents sont cumulés puis envoyés groupés.
 Config.Analytics = { currency = "Cash", flushSeconds = 60 }
 
+-- Bonus de gains par ami présent sur le même serveur
+Config.Friends = { bonusPerFriend = 0.10, maxFriends = 3 }
+
+-- Invitation : récompense unique pour le nouveau joueur invité, et pour son parrain (s'il est sur le serveur),
+-- au maximum maxPerDay fois par jour. joinDataTries : secondes d'attente du nom du parrain.
+Config.Invite = {
+	newPlayer = { incomeMinutes = 5, minimum = 500, boostSeconds = 300 },
+	inviter = { incomeMinutes = 10, minimum = 2000, boostSeconds = 300 },
+	maxPerDay = 5,
+	joinDataTries = 5,
+}
+
 -- Remplace les 0 par les ID créés dans le Creator Dashboard (Monétisation).
 -- Un ID à 0 affiche « Bientôt » dans la boutique.
 Config.GamePasses = {

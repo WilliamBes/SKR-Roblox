@@ -95,6 +95,11 @@ Lang.en = {
 	world_Frost = "Frozen Wastes",
 	world_Magma = "Magma Core",
 	world_Void = "Cosmic Void",
+	ui_invite = "Invite",
+	ui_invite_prompt = "Invite your friends to your meteor factory!",
+	ui_friend_bonus = "Friends +{1}%",
+	msg_invited_welcome = "Welcome! Invite gift: +{1} $ and a boost!",
+	msg_invite_reward = "{1} joined thanks to you: +{2} $ and a boost!",
 }
 
 Lang.de = {
@@ -181,6 +186,11 @@ Lang.de = {
 	ui_world = "Welt: {1}",
 	ui_world_next = "Welt: {1} · Nächste bei {2} Rebirths",
 	msg_world_unlocked = "Neue Welt freigeschaltet: {1}!",
+	ui_invite = "Einladen",
+	ui_invite_prompt = "Lade deine Freunde in deine Meteoriten-Fabrik ein!",
+	ui_friend_bonus = "Freunde +{1}%",
+	msg_invited_welcome = "Willkommen! Einladungsgeschenk: +{1} $ und ein Boost!",
+	msg_invite_reward = "{1} ist dank dir beigetreten: +{2} $ und ein Boost!",
 }
 
 Lang.es = {
@@ -267,6 +277,11 @@ Lang.es = {
 	ui_world = "Mundo: {1}",
 	ui_world_next = "Mundo: {1} · Siguiente con {2} renacimientos",
 	msg_world_unlocked = "¡Nuevo mundo desbloqueado: {1}!",
+	ui_invite = "Invitar",
+	ui_invite_prompt = "¡Invita a tus amigos a tu fábrica de meteoros!",
+	ui_friend_bonus = "Amigos +{1}%",
+	msg_invited_welcome = "¡Bienvenido! Regalo de invitación: +{1} $ y un impulso!",
+	msg_invite_reward = "¡{1} se unió gracias a ti: +{2} $ y un impulso!",
 }
 
 Lang.fr = {
@@ -361,6 +376,11 @@ Lang.fr = {
 	world_Frost = "Terres Glacées",
 	world_Magma = "Cœur de Magma",
 	world_Void = "Vide Cosmique",
+	ui_invite = "Inviter",
+	ui_invite_prompt = "Invite tes amis dans ton usine à météores !",
+	ui_friend_bonus = "Amis +{1}%",
+	msg_invited_welcome = "Bienvenue ! Cadeau d'invitation : +{1} $ et un bonus !",
+	msg_invite_reward = "{1} a rejoint grâce à toi : +{2} $ et un bonus !",
 }
 
 Lang.id = {
@@ -447,6 +467,11 @@ Lang.id = {
 	ui_world = "Dunia: {1}",
 	ui_world_next = "Dunia: {1} · Berikutnya di {2} lahir ulang",
 	msg_world_unlocked = "Dunia baru terbuka: {1}!",
+	ui_invite = "Undang",
+	ui_invite_prompt = "Undang teman-temanmu ke pabrik meteormu!",
+	ui_friend_bonus = "Teman +{1}%",
+	msg_invited_welcome = "Selamat datang! Hadiah undangan: +{1} $ dan boost!",
+	msg_invite_reward = "{1} bergabung berkat kamu: +{2} $ dan boost!",
 }
 
 Lang.it = {
@@ -533,6 +558,11 @@ Lang.it = {
 	ui_world = "Mondo: {1}",
 	ui_world_next = "Mondo: {1} · Prossimo a {2} rinascite",
 	msg_world_unlocked = "Nuovo mondo sbloccato: {1}!",
+	ui_invite = "Invita",
+	ui_invite_prompt = "Invita i tuoi amici nella tua fabbrica di meteore!",
+	ui_friend_bonus = "Amici +{1}%",
+	msg_invited_welcome = "Benvenuto! Regalo d'invito: +{1} $ e un boost!",
+	msg_invite_reward = "{1} si è unito grazie a te: +{2} $ e un boost!",
 }
 
 Lang.ja = {
@@ -619,6 +649,11 @@ Lang.ja = {
 	ui_world = "ワールド：{1}",
 	ui_world_next = "ワールド：{1} · 次はリバース{2}回で解放",
 	msg_world_unlocked = "新しいワールドを解放：{1}！",
+	ui_invite = "招待",
+	ui_invite_prompt = "友達をメテオ工場に招待しよう！",
+	ui_friend_bonus = "フレンド +{1}%",
+	msg_invited_welcome = "ようこそ！招待ボーナス：+{1} $ とブースト！",
+	msg_invite_reward = "{1}さんが招待で参加！ +{2} $ とブースト！",
 }
 
 Lang.ko = {
@@ -705,6 +740,11 @@ Lang.ko = {
 	ui_world = "월드: {1}",
 	ui_world_next = "월드: {1} · 다음은 환생 {2}회",
 	msg_world_unlocked = "새 월드 해금: {1}!",
+	ui_invite = "초대",
+	ui_invite_prompt = "친구를 메테오 공장에 초대하세요!",
+	ui_friend_bonus = "친구 +{1}%",
+	msg_invited_welcome = "환영해요! 초대 선물: +{1} $ 와 부스트!",
+	msg_invite_reward = "{1}님이 초대로 참가! +{2} $ 와 부스트!",
 }
 
 Lang.pl = {
@@ -791,6 +831,11 @@ Lang.pl = {
 	ui_world = "Świat: {1}",
 	ui_world_next = "Świat: {1} · Następny po {2} odrodzeniach",
 	msg_world_unlocked = "Odblokowano nowy świat: {1}!",
+	ui_invite = "Zaproś",
+	ui_invite_prompt = "Zaproś znajomych do swojej fabryki meteorów!",
+	ui_friend_bonus = "Znajomi +{1}%",
+	msg_invited_welcome = "Witaj! Prezent za zaproszenie: +{1} $ i wzmocnienie!",
+	msg_invite_reward = "{1} dołączył dzięki Tobie: +{2} $ i wzmocnienie!",
 }
 
 Lang.pt = {
@@ -877,6 +922,11 @@ Lang.pt = {
 	ui_world = "Mundo: {1}",
 	ui_world_next = "Mundo: {1} · Próximo com {2} renascimentos",
 	msg_world_unlocked = "Novo mundo desbloqueado: {1}!",
+	ui_invite = "Convidar",
+	ui_invite_prompt = "Convide seus amigos para sua fábrica de meteoros!",
+	ui_friend_bonus = "Amigos +{1}%",
+	msg_invited_welcome = "Bem-vindo! Presente de convite: +{1} $ e um boost!",
+	msg_invite_reward = "{1} entrou graças a você: +{2} $ e um boost!",
 }
 
 Lang.ru = {
@@ -963,6 +1013,11 @@ Lang.ru = {
 	ui_world = "Мир: {1}",
 	ui_world_next = "Мир: {1} · Следующий при {2} перерождениях",
 	msg_world_unlocked = "Новый мир открыт: {1}!",
+	ui_invite = "Пригласить",
+	ui_invite_prompt = "Пригласите друзей на свой метеорный завод!",
+	ui_friend_bonus = "Друзья +{1}%",
+	msg_invited_welcome = "Добро пожаловать! Подарок за приглашение: +{1} $ и бустер!",
+	msg_invite_reward = "{1} присоединился благодаря тебе: +{2} $ и бустер!",
 }
 
 Lang.th = {
@@ -1049,6 +1104,11 @@ Lang.th = {
 	ui_world = "โลก: {1}",
 	ui_world_next = "โลก: {1} · ถัดไปที่รีเบิร์ธ {2} ครั้ง",
 	msg_world_unlocked = "ปลดล็อกโลกใหม่: {1}!",
+	ui_invite = "เชิญ",
+	ui_invite_prompt = "ชวนเพื่อนมาที่โรงงานอุกกาบาตของคุณ!",
+	ui_friend_bonus = "เพื่อน +{1}%",
+	msg_invited_welcome = "ยินดีต้อนรับ! ของขวัญชวน: +{1} $ และบูสต์!",
+	msg_invite_reward = "{1} เข้าร่วมเพราะคุณ: +{2} $ และบูสต์!",
 }
 
 Lang.tr = {
@@ -1135,6 +1195,11 @@ Lang.tr = {
 	ui_world = "Dünya: {1}",
 	ui_world_next = "Dünya: {1} · Sonraki: {2} yeniden doğuş",
 	msg_world_unlocked = "Yeni dünya açıldı: {1}!",
+	ui_invite = "Davet et",
+	ui_invite_prompt = "Arkadaşlarını meteor fabrikana davet et!",
+	ui_friend_bonus = "Arkadaşlar +{1}%",
+	msg_invited_welcome = "Hoş geldin! Davet hediyesi: +{1} $ ve bir takviye!",
+	msg_invite_reward = "{1} senin sayende katıldı: +{2} $ ve bir takviye!",
 }
 
 Lang.vi = {
@@ -1221,6 +1286,11 @@ Lang.vi = {
 	ui_world = "Thế giới: {1}",
 	ui_world_next = "Thế giới: {1} · Tiếp theo ở {2} lần tái sinh",
 	msg_world_unlocked = "Mở khóa thế giới mới: {1}!",
+	ui_invite = "Mời",
+	ui_invite_prompt = "Mời bạn bè vào nhà máy thiên thạch của bạn!",
+	ui_friend_bonus = "Bạn bè +{1}%",
+	msg_invited_welcome = "Chào mừng! Quà mời bạn: +{1} $ và tăng tốc!",
+	msg_invite_reward = "{1} đã tham gia nhờ bạn: +{2} $ và tăng tốc!",
 }
 
 Lang.zh = {
@@ -1307,6 +1377,11 @@ Lang.zh = {
 	ui_world = "世界：{1}",
 	ui_world_next = "世界：{1} · 下一个需要转生 {2} 次",
 	msg_world_unlocked = "解锁新世界：{1}！",
+	ui_invite = "邀请",
+	ui_invite_prompt = "邀请好友来你的陨石工厂！",
+	ui_friend_bonus = "好友 +{1}%",
+	msg_invited_welcome = "欢迎！邀请礼物：+{1} $ 和加成！",
+	msg_invite_reward = "{1} 因你而加入：+{2} $ 和加成！",
 }
 
 return Lang

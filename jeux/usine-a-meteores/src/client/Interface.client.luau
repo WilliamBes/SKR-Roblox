@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local SoundService = game:GetService("SoundService")
+local SocialService = game:GetService("SocialService")
 local UserInputService = game:GetService("UserInputService")
 local Debris = game:GetService("Debris")
 
@@ -57,6 +58,7 @@ local state = {
 	multiplier = 1,
 	passiveIncome = 0,
 	passes = {},
+	friendBonus = 0,
 }
 local boostEndsAt = 0
 
@@ -373,6 +375,9 @@ function refresh()
 	local info = tr("ui_multiplier", { string.format("%g", math.floor(state.multiplier * 100) / 100) })
 	if state.passiveIncome > 0 then
 		info ..= "  ·  " .. tr("ui_income", { Format.number(state.passiveIncome) })
+	end
+	if state.friendBonus > 0 then
+		info ..= "  ·  " .. tr("ui_friend_bonus", { math.floor(state.friendBonus * 100 + 0.5) })
 	end
 	infoLabel.Text = info
 
@@ -955,6 +960,27 @@ local function refreshPets(newState)
 	end
 end
 
+-- Inviter des amis (fenêtre d'invitation de Roblox)
+local inviteButton = button({
+	AnchorPoint = Vector2.new(0, 0.5),
+	Position = UDim2.new(0, 10, 0.5, -150),
+	Size = UDim2.fromOffset(130, 60),
+	BackgroundColor3 = Color3.fromRGB(60, 150, 240),
+	Text = tr("ui_invite"),
+	Parent = gui,
+}, function()
+	local ok, canInvite = pcall(function()
+		return SocialService:CanSendGameInviteAsync(player)
+	end)
+	if ok and canInvite then
+		local options = Instance.new("ExperienceInviteOptions")
+		options.PromptMessage = tr("ui_invite_prompt")
+		pcall(function()
+			SocialService:PromptGameInvite(player, options)
+		end)
+	end
+end)
+
 -- La boutique ferme les autres fenêtres
 shopToggle.Activated:Connect(function()
 	for _, other in openPanels do
@@ -1068,7 +1094,7 @@ if UserInputService.TouchEnabled then
 	upgradesPanel.Size = UDim2.fromOffset(300, 332)
 	upgradesPanel.AnchorPoint = Vector2.new(1, 1)
 
-	local leftButtons = { shopToggle, giftButton, codesButton, petsButton }
+	local leftButtons = { inviteButton, shopToggle, giftButton, codesButton, petsButton }
 	for _, b in leftButtons do
 		b.AnchorPoint = Vector2.new(0, 1)
 		b.Size = UDim2.fromOffset(130, 48)

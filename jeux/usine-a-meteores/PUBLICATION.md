@@ -62,6 +62,8 @@ Crée-les dans l'onglet *Monetization* du jeu, puis copie les ID dans `src/share
 
 Les œufs s'achètent avec l'argent du jeu, pas avec des Robux : pas besoin d'afficher de règles de tirage payant, mais les chances sont déjà montrées dans la fenêtre.
 
+Récompenses d'invitation : sur le Creator Dashboard, onglet *Engagement*, *Referral Rewards*, publie une bannière qui décrit exactement la récompense (le nouveau joueur et son parrain reçoivent de l'argent et un boost).
+
 ## 5. Avant de publier
 
 - [ ] Dans `Config.Studio`, mets `infiniteCash = false`, `minCash = 0` et `minRebirths = 0` (nécessaire pour tester la sauvegarde dans Studio)
