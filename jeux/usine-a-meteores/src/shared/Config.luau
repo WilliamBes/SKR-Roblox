@@ -133,8 +133,17 @@ Config.Leaderboard = { refreshSeconds = 120, size = 10 }
 
 -- Familiers : ils restent après un rebirth et donnent un bonus de gains (les meilleurs sont actifs)
 Config.PetSlots = 3
+-- model (facultatif) : mesh 3D du familier ; sans lui, une boule lumineuse. yaw : rotation en degrés
+-- si le modèle ne regarde pas devant lui.
+-- Longueur d'un modèle = size × PetModelScale
+Config.PetModelScale = 1.5
 Config.Pets = {
-	Comet = { bonus = 0.10, color = Color3.fromRGB(255, 150, 60), size = 1.6 },
+	Comet = {
+		bonus = 0.10,
+		color = Color3.fromRGB(255, 150, 60),
+		size = 1.6,
+		model = { mesh = "rbxassetid://119062193143847", texture = "rbxassetid://81663690323015", yaw = 0 },
+	},
 	Moonling = { bonus = 0.25, color = Color3.fromRGB(120, 200, 255), size = 1.8 },
 	Nova = { bonus = 0.60, color = Color3.fromRGB(190, 110, 255), size = 2.0 },
 	Phoenix = { bonus = 1.50, color = Color3.fromRGB(255, 80, 60), size = 2.4 },
