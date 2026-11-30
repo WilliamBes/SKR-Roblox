@@ -6,7 +6,8 @@ Config.DataStoreName = "UsineAMeteores_v1"
 -- Mode test : UNIQUEMENT dans Roblox Studio (jamais dans le vrai jeu), donne de l'argent de départ
 -- et des rebirths pour tester vite les œufs, les mondes et la boutique. Mets 0 pour désactiver.
 -- infiniteCash : argent illimité (remis au maximum après chaque achat). Mets false pour désactiver.
-Config.Studio = { infiniteCash = true, minCash = 0, minRebirths = 0 }
+-- stormInterval : secondes entre deux tempêtes en test (0 = réglage normal).
+Config.Studio = { infiniteCash = true, minCash = 0, minRebirths = 0, stormInterval = 0 }
 
 -- Statistiques du Creator Dashboard. flushSeconds : les revenus fréquents sont cumulés puis envoyés groupés.
 Config.Analytics = { currency = "Cash", flushSeconds = 60 }
@@ -61,6 +62,11 @@ Config.Meteor = {
 	fallHeight = 140,
 	fallTime = 1.1,
 }
+
+-- Tempête de météores pour tout le serveur : toutes les interval secondes, pendant duration secondes,
+-- les météores tombent rateFactor fois plus vite (jamais plus d'un toutes les minInterval secondes)
+-- et les rares et légendaires sont luck fois plus fréquents. Annonce warning secondes avant.
+Config.Storm = { interval = 900, duration = 45, warning = 30, rateFactor = 3, minInterval = 0.2, luck = 2, maxOnPlot = 40 }
 
 -- Raretés : chance de base (sur 1), multiplicateur de valeur, apparence
 Config.Rarities = {

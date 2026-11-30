@@ -20,3 +20,12 @@ local earned = Regles.earnedBadges({ rebirths = 0, pets = {}, questIndex = 8 }, 
 assert(#earned == 0, "rien de mérité au début")
 earned = Regles.earnedBadges({ rebirths = 2, pets = { Phoenix = 1 }, questIndex = 9 }, badges, 8)
 assert(table.concat(earned, ",") == "Quetes,Rebirth,Phenix", "tous les badges mérités")
+
+local active, left = Regles.stormPhase(0, 900, 45)
+assert(not active and left == 900, "pas de tempête au démarrage")
+active, left = Regles.stormPhase(900, 900, 45)
+assert(active and left == 45, "la première tempête commence après un intervalle")
+active, left = Regles.stormPhase(945, 900, 45)
+assert(not active and left == 855, "fin de tempête, puis attente de la suivante")
+active, left = Regles.stormPhase(1810, 900, 45)
+assert(active and left == 35, "la tempête revient à chaque intervalle")

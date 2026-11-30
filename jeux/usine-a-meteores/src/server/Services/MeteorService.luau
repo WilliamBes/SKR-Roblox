@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyService = require(script.Parent.EconomyService)
 local PassService = require(script.Parent.PassService)
 local PlotService = require(script.Parent.PlotService)
+local StormService = require(script.Parent.StormService)
 
 local MeteorService = {}
 
@@ -22,6 +23,9 @@ local function rollRarity(player: Player, forceLegendary: boolean?)
 		return Config.Rarities[#Config.Rarities]
 	end
 	local luck = PassService.owns(player, "LuckyMeteors") and Config.LuckyMultiplier or 1
+	if StormService.active() then
+		luck *= Config.Storm.luck
+	end
 	local roll = random:NextNumber()
 	-- On parcourt du plus rare au plus commun
 	for i = #Config.Rarities, 2, -1 do
@@ -54,7 +58,8 @@ function MeteorService.spawn(plot, forceLegendary: boolean?)
 	if not player then
 		return
 	end
-	if #plot.meteors:GetChildren() >= Config.Meteor.maxOnPlot and not forceLegendary then
+	local maxOnPlot = if StormService.active() then Config.Storm.maxOnPlot else Config.Meteor.maxOnPlot
+	if #plot.meteors:GetChildren() >= maxOnPlot and not forceLegendary then
 		return
 	end
 	local data = EconomyService.data(player)
@@ -153,6 +158,9 @@ function MeteorService.init(remoteFolder: Folder)
 			if data then
 				timers[plot.index] = (timers[plot.index] or 0) + dt
 				local interval = Config.meteorInterval(data.upgrades.SpawnRate)
+				if StormService.active() then
+					interval = math.max(Config.Storm.minInterval, interval / Config.Storm.rateFactor)
+				end
 				if timers[plot.index] >= interval then
 					timers[plot.index] = 0
 					MeteorService.spawn(plot)
