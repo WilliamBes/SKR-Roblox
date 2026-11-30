@@ -210,7 +210,7 @@ function PlotService.init()
 	spawn.Anchored = true
 	spawn.Neutral = true
 	spawn.Size = Vector3.new(14, 1, 14)
-	spawn.Position = Vector3.new(0, 0.5, 0)
+	spawn.Position = Vector3.new(Config.Decor.spawnDistance, 0.5, 0)
 	spawn.Color = Color3.fromRGB(255, 200, 60)
 	spawn.Material = Enum.Material.Neon
 	spawn.Duration = 0

@@ -1,7 +1,6 @@
 -- Décor de la carte (cratère, place centrale, ciel) et ambiance. Purement visuel.
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Relief = require(ReplicatedStorage.Shared.Relief)
@@ -80,15 +79,65 @@ local function buildCrater()
 	end
 end
 
-local function buildPlaza()
-	local decor = Config.Decor
-	for _, tier in decor.tiers do
-		disc(tier.radius, 0, tier.height, decor.stone)
-		-- Liseré lumineux autour de chaque gradin
-		local rim = disc(tier.radius + 0.4, 0, tier.height * 0.6, decor.glow)
-		rim.Material = Enum.Material.Neon
+-- Sol brûlé, lave fissurée, roche éclatée et fissures autour du météore central
+local function buildImpact()
+	local impact = Config.Decor.impact
+	disc(impact.scorchRadius, 0, 0.2, impact.scorch).Material = Enum.Material.Basalt
+	disc(impact.lavaRadius, 0, 0.3, impact.lava).Material = Enum.Material.CrackedLava
+
+	for i = 1, impact.rimRocks do
+		local height = 3 + (i % 3) * 1.5
+		local floor = facingCenter(impact.rimRadius, i / impact.rimRocks * math.pi * 2)
+		-- Les blocs penchent vers l'extérieur, comme soulevés par le choc
+		part({
+			Size = Vector3.new(4 + (i % 2) * 2, height, 2.5),
+			CFrame = floor * CFrame.new(0, height * 0.3, 0) * CFrame.Angles(math.rad(35), 0, math.rad((i % 3 - 1) * 12)),
+			Color = impact.scorch,
+			Material = Enum.Material.Basalt,
+		})
 	end
 
+	-- Une fissure en zigzag entre deux allées
+	for i = 1, Config.Plot.count do
+		local from = facingCenter(impact.rimRadius, plotAngle(i) + math.pi / Config.Plot.count).Position
+		local outward = from.Unit
+		local side = outward:Cross(Vector3.yAxis)
+		for step = 1, 3 do
+			local to = outward * (impact.rimRadius + step * impact.fissureStep) + side * (if step % 2 == 0 then -1.5 else 1.5)
+			part({
+				Size = Vector3.new(1.2 - step * 0.25, 0.25, (to - from).Magnitude),
+				CFrame = CFrame.lookAt((from + to) / 2 + Vector3.new(0, 0.12, 0), to + Vector3.new(0, 0.12, 0)),
+				Color = Config.Decor.glow,
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+			})
+			from = to
+		end
+	end
+
+	local smoker = part({
+		Name = "Fumee",
+		Size = Vector3.new(8, 1, 8),
+		Position = Vector3.new(0, impact.altitude, 0),
+		Transparency = 1,
+		CanCollide = false,
+		CanQuery = false,
+	})
+	local smoke = Instance.new("Smoke")
+	smoke.Color = impact.smoke
+	smoke.Size = 6
+	smoke.RiseVelocity = 6
+	smoke.Opacity = 0.2
+	smoke.Parent = smoker
+	local light = Instance.new("PointLight")
+	light.Color = Config.Decor.glow
+	light.Range = impact.lightRange
+	light.Brightness = 2
+	light.Parent = smoker
+end
+
+local function buildPaths()
+	local decor = Config.Decor
 	local path = decor.path
 	local length = path.to - path.from
 	for i = 1, Config.Plot.count do
@@ -220,30 +269,13 @@ local function buildLamps(template: MeshPart)
 	end
 end
 
--- Météore légendaire géant qui flotte au-dessus de la place
-local function buildMonument(template: MeshPart)
-	local info = Config.Decor.monument
+-- Météore géant planté de biais au centre
+local function buildMeteor(template: MeshPart)
+	local impact = Config.Decor.impact
 	local meteor = template:Clone()
 	meteor.Anchored = true
-	meteor.CanCollide = false
-	meteor.CastShadow = false
-	meteor.Position = Vector3.new(0, info.altitude, 0)
-	local light = Instance.new("PointLight")
-	light.Color = Config.Decor.glow
-	light.Range = info.lightRange
-	light.Brightness = 2
-	light.Parent = meteor
-	local fire = Instance.new("Fire")
-	fire.Color = Config.Decor.glow
-	fire.Size = info.size
-	fire.Heat = 9
-	fire.Parent = meteor
+	meteor.CFrame = CFrame.new(0, impact.altitude, 0) * CFrame.Angles(math.rad(impact.tilt), 0, math.rad(impact.tilt))
 	meteor.Parent = folder
-	TweenService:Create(
-		meteor,
-		TweenInfo.new(info.bobSeconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-		{ Position = meteor.Position + Vector3.new(0, info.bob, 0) }
-	):Play()
 end
 
 local function buildSky()
@@ -325,12 +357,13 @@ function DecorService.init()
 
 	buildSky()
 	buildDust()
-	buildPlaza()
+	buildImpact()
+	buildPaths()
 	buildPlanets()
 	task.spawn(frameBoards)
 	task.spawn(buildCrater)
 
-	-- Le point d'apparition reste là, mais l'estrade le remplace à l'œil
+	-- Le point d'apparition est posé sur une allée : il reste invisible
 	local spawnPoint = (workspace:WaitForChild("Carte") :: Folder):FindFirstChildOfClass("SpawnLocation")
 	if spawnPoint then
 		spawnPoint.Transparency = 1
@@ -339,9 +372,8 @@ function DecorService.init()
 	local models = Config.Decor.models
 	Meshes.load("CrystalRock", models.CrystalRock, 10, buildClusters)
 	Meshes.load("Lamp", models.Lamp, 10, buildLamps)
-	-- Le monument réutilise le mesh du météore le plus rare
-	local legendary = Config.Rarities[#Config.Rarities]
-	Meshes.load("Monument", legendary.model, Config.Decor.monument.size, buildMonument)
+	-- Le météore central réutilise le mesh du météore commun, aux fissures de lave
+	Meshes.load("Impact", Config.Rarities[1].model, Config.Decor.impact.meteorSize, buildMeteor)
 end
 
 return DecorService

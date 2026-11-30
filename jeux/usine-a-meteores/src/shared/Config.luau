@@ -104,16 +104,29 @@ Config.Relief = {
 	},
 }
 
--- Place centrale, allées vers les usines et cristaux. Distances en studs depuis le centre.
+-- Allées vers les usines, impact central et cristaux. Distances en studs depuis le centre.
 Config.Decor = {
-	-- Gradins de l'estrade, du plus large au plus haut
-	tiers = { { radius = 26, height = 0.35 }, { radius = 20, height = 0.7 }, { radius = 14, height = 1 } },
+	-- Météore planté au centre. altitude : hauteur de son milieu (plus bas = plus enfoncé)
+	impact = {
+		meteorSize = 20,
+		altitude = 5,
+		tilt = 22,
+		lavaRadius = 13,
+		scorchRadius = 21,
+		rimRadius = 16,
+		rimRocks = 16,
+		fissureStep = 3,
+		lightRange = 55,
+		scorch = Color3.fromRGB(45, 30, 38),
+		lava = Color3.fromRGB(200, 80, 30),
+		smoke = Color3.fromRGB(120, 90, 110),
+	},
+	-- Point d'apparition : distance au centre, sur la première allée
+	spawnDistance = 32,
 	stone = Color3.fromRGB(70, 60, 96),
 	glow = Color3.fromRGB(255, 160, 60),
-	path = { from = 25, to = 74, width = 10 },
+	path = { from = 22, to = 74, width = 10 },
 	lamps = { radius = 54, side = 8, height = 10, lightRange = 22, lightBrightness = 1.5 },
-	-- Grand météore flottant au-dessus de la place. bob : amplitude du flottement
-	monument = { size = 13, altitude = 27, bob = 1.5, bobSeconds = 3, lightRange = 60 },
 	-- Amas de cristaux : derrière chaque usine, et au pied des éperons. side : décalage latéral
 	clusters = {
 		behindPlot = { radius = 168, crystals = { { side = 0, height = 22 }, { side = -9, height = 11 }, { side = 8, height = 8 } } },
