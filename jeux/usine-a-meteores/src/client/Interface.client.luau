@@ -1,5 +1,4 @@
 -- Interface du joueur : argent, améliorations, rebirth, boutique, annonces et effets.
-local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -11,13 +10,15 @@ local Debris = game:GetService("Debris")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Commun.Format)
-local Regles = require(ReplicatedStorage.Shared.Regles)
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 
 local T = require(ReplicatedStorage.Shared.T)
 local UI = require(script.Parent.Composants)
 local Hud = require(script.Parent.Hud)
 local PanneauAmeliorations = require(script.Parent.PanneauAmeliorations)
+local Fenetres = require(script.Parent.Fenetres)
+local FenetreBoutique = require(script.Parent.FenetreBoutique)
+local FenetreFamiliers = require(script.Parent.FenetreFamiliers)
 
 local player = Players.LocalPlayer
 
@@ -78,16 +79,6 @@ local function label(props)
 	props.TextColor3 = props.TextColor3 or COLORS.text
 	props.TextScaled = if props.TextScaled == nil then true else props.TextScaled
 	return make("TextLabel", props, { make("UIStroke", { Thickness = 1.5, Transparency = 0.3 }) })
-end
-
-local function button(props, onClick: () -> ())
-	props.Font = props.Font or Enum.Font.FredokaOne
-	props.TextColor3 = props.TextColor3 or COLORS.text
-	props.TextScaled = true
-	props.AutoButtonColor = true
-	local b = make("TextButton", props, { corner(10), stroke() })
-	b.Activated:Connect(onClick)
-	return b
 end
 
 local function popIn(frame: GuiObject)
@@ -190,103 +181,15 @@ upgrades.onAmountChanged(function()
 	refresh()
 end)
 
--- Boutique
-local shopFrame
-local shopToggle = side.big(1, "shop", tr("ui_shop"), UI.Colors.gold, function()
-	shopFrame.Visible = not shopFrame.Visible
-	if shopFrame.Visible then
-		popIn(shopFrame)
-	end
+-- Fenêtres et boutique
+local fenetres = Fenetres.new(gui)
+top.ZIndex = 7 -- l'argent reste lisible au-dessus des fenêtres
+local shop = FenetreBoutique.new(fenetres, tr, function(key: string): boolean
+	return state.passes[key] == true
 end)
-
-shopFrame = make("Frame", {
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.55),
-	Size = UDim2.fromOffset(560, 420),
-	BackgroundColor3 = COLORS.panel,
-	Visible = false,
-	Parent = gui,
-}, { corner(18), stroke(COLORS.gold, 3) })
-label({ Size = UDim2.new(1, 0, 0, 44), Position = UDim2.fromOffset(0, 8), Text = tr("ui_shop"), TextColor3 = COLORS.gold, Parent = shopFrame })
-button({
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -10, 0, 10),
-	Size = UDim2.fromOffset(40, 40),
-	BackgroundColor3 = Color3.fromRGB(200, 60, 60),
-	Text = "X",
-	Parent = shopFrame,
-}, function()
-	shopFrame.Visible = false
+side.big(1, "shop", tr("ui_shop"), UI.Colors.gold, function()
+	fenetres.toggle(shop.window)
 end)
-local shopList = make("ScrollingFrame", {
-	Position = UDim2.fromOffset(14, 60),
-	Size = UDim2.new(1, -28, 1, -74),
-	BackgroundTransparency = 1,
-	BorderSizePixel = 0,
-	ScrollBarThickness = 6,
-	AutomaticCanvasSize = Enum.AutomaticSize.Y,
-	CanvasSize = UDim2.new(),
-	Parent = shopFrame,
-}, {
-	make("UIGridLayout", {
-		CellSize = UDim2.new(0.5, -6, 0, 150),
-		CellPadding = UDim2.fromOffset(10, 10),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-	}),
-})
-
-local passButtons = {}
-local function shopItem(order: number, item, isPass: boolean, key: string)
-	local card = make("Frame", { LayoutOrder = order, BackgroundColor3 = COLORS.panelLight, Parent = shopList }, { corner(12) })
-	label({ Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 30), Text = tr((isPass and "pass_" or "product_") .. key), TextColor3 = isPass and COLORS.gold or COLORS.accent, Parent = card })
-	label({
-		Position = UDim2.fromOffset(10, 38),
-		Size = UDim2.new(1, -20, 0, 50),
-		Text = tr((isPass and "pass_" or "product_") .. key .. "_desc"),
-		Font = Enum.Font.Gotham,
-		TextWrapped = true,
-		Parent = card,
-	})
-	local available = item.id ~= 0
-	local price = button({
-		Position = UDim2.new(0, 10, 1, -50),
-		Size = UDim2.new(1, -20, 0, 40),
-		BackgroundColor3 = available and COLORS.green or COLORS.grey,
-		Text = available and tr("ui_buy") or tr("ui_soon"),
-		Parent = card,
-	}, function()
-		if not available then
-			return
-		end
-		if isPass then
-			if not state.passes[key] then
-				MarketplaceService:PromptGamePassPurchase(player, item.id)
-			end
-		else
-			MarketplaceService:PromptProductPurchase(player, item.id)
-		end
-	end)
-	if available then
-		-- Affiche le prix réel en Robux
-		task.spawn(function()
-			local ok, info = pcall(function()
-				return MarketplaceService:GetProductInfo(item.id, isPass and Enum.InfoType.GamePass or Enum.InfoType.Product)
-			end)
-			if ok and info and info.PriceInRobux and not (isPass and state.passes[key]) then
-				price.Text = "R$ " .. info.PriceInRobux
-			end
-		end)
-	end
-	if isPass then
-		passButtons[key] = price
-	end
-end
-for i, key in Config.ProductOrder do
-	shopItem(i, Config.Products[key], false, key)
-end
-for i, key in Config.GamePassOrder do
-	shopItem(100 + i, Config.GamePasses[key], true, key)
-end
 
 ------------------------------------------------------------------------------
 -- Mise à jour de l'affichage
@@ -338,12 +241,7 @@ function refresh()
 		state.cash >= rebirthCost
 	)
 
-	for key, b in passButtons do
-		if state.passes[key] then
-			b.Text = tr("ui_owned")
-			b.BackgroundColor3 = COLORS.grey
-		end
-	end
+	shop.refresh()
 end
 
 remotes.State.OnClientEvent:Connect(function(newState)
@@ -497,6 +395,7 @@ local toastHolder = make("Frame", {
 	Position = UDim2.new(0.5, 0, 1, -118), -- juste au-dessus de l'objectif en cours
 	Size = UDim2.fromOffset(600, 200),
 	BackgroundTransparency = 1,
+	ZIndex = 10, -- par-dessus les fenêtres
 	Parent = gui,
 }, {
 	make("UIListLayout", {
@@ -632,54 +531,11 @@ end)
 ------------------------------------------------------------------------------
 -- Boutons à gauche : Boutique, Cadeaux, Codes
 ------------------------------------------------------------------------------
-local function panel(title: string, width: number, height: number, color: Color3)
-	local frame = make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.55),
-		Size = UDim2.fromOffset(width, height),
-		BackgroundColor3 = COLORS.panel,
-		Visible = false,
-		Parent = gui,
-	}, { corner(18), stroke(color, 3) })
-	label({ Size = UDim2.new(1, 0, 0, 44), Position = UDim2.fromOffset(0, 8), Text = title, TextColor3 = color, Parent = frame })
-	button({
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -10, 0, 10),
-		Size = UDim2.fromOffset(40, 40),
-		BackgroundColor3 = Color3.fromRGB(200, 60, 60),
-		Text = "X",
-		Parent = frame,
-	}, function()
-		frame.Visible = false
-	end)
-	return frame
-end
-
-local openPanels = {}
-local function toggle(frame: GuiObject)
-	local show = not frame.Visible
-	for _, other in openPanels do
-		other.Visible = false
-	end
-	shopFrame.Visible = false
-	frame.Visible = show
-	if show then
-		popIn(frame)
-	end
-end
-
 -- Cadeaux
-local giftsFrame = panel(tr("ui_gifts_title"), 560, 260, COLORS.green)
-table.insert(openPanels, giftsFrame)
-local giftsRow = make("Frame", {
-	Position = UDim2.fromOffset(14, 64),
-	Size = UDim2.new(1, -28, 1, -78),
-	BackgroundTransparency = 1,
-	Parent = giftsFrame,
-}, { make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
+local gifts = fenetres.create(tr("ui_gifts_title"), 600, 270, UI.Colors.green)
 
 local giftButton = side.big(3, "gifts", tr("ui_gifts"), UI.Colors.green, function()
-	toggle(giftsFrame)
+	fenetres.toggle(gifts)
 end)
 local giftBadge = label({
 	AnchorPoint = Vector2.new(0.5, 0.5),
@@ -698,19 +554,13 @@ local giftCells = {}
 local giftsClaimed = {}
 local sessionBase = os.clock()
 for i, gift in Config.Gifts do
-	local cell = make("Frame", { Size = UDim2.new(0.2, -7, 1, 0), BackgroundColor3 = COLORS.panelLight, Parent = giftsRow }, { corner(12) })
-	label({ Position = UDim2.fromOffset(4, 6), Size = UDim2.new(1, -8, 0, 40), Text = "🎁", Parent = cell })
-	label({ Position = UDim2.fromOffset(4, 50), Size = UDim2.new(1, -8, 0, 22), Text = tr("ui_minutes", { gift.minutes }), Parent = cell })
-	local b = button({
-		Position = UDim2.new(0, 6, 1, -50),
-		Size = UDim2.new(1, -12, 0, 42),
-		BackgroundColor3 = COLORS.grey,
-		Text = "",
-		Parent = cell,
-	}, function()
+	local width = (580 - 8 * (#Config.Gifts - 1)) / #Config.Gifts
+	local card = Fenetres.card(gifts.face, UDim2.fromOffset(10 + (i - 1) * (width + 8), 50), UDim2.fromOffset(width, 200))
+	UI.text({ Position = UDim2.fromOffset(6, 12), Size = UDim2.new(1, -12, 0, 70), Text = "🎁", Parent = card })
+	UI.text({ Position = UDim2.fromOffset(6, 92), Size = UDim2.new(1, -12, 0, 28), Text = tr("ui_minutes", { gift.minutes }), Parent = card })
+	giftCells[i] = Fenetres.action(card, UDim2.new(0, 6, 1, -62), UDim2.new(1, -12, 0, 48), UI.Colors.grey, function()
 		remotes.Action:FireServer("claimGift", i)
 	end)
-	giftCells[i] = b
 end
 
 task.spawn(function()
@@ -721,15 +571,12 @@ task.spawn(function()
 			local b = giftCells[i]
 			local remaining = gift.minutes * 60 - elapsed
 			if giftsClaimed[i] then
-				b.Text = tr("ui_opened")
-				b.BackgroundColor3 = COLORS.grey
+				b.set(tr("ui_opened"), UI.Colors.grey)
 			elseif remaining <= 0 then
-				b.Text = tr("ui_open")
-				b.BackgroundColor3 = COLORS.green
+				b.set(tr("ui_open"), UI.Colors.green)
 				ready += 1
 			else
-				b.Text = Format.time(remaining)
-				b.BackgroundColor3 = COLORS.grey
+				b.set(Format.time(remaining), UI.Colors.grey)
 			end
 		end
 		giftBadge.Visible = ready > 0
@@ -739,188 +586,37 @@ task.spawn(function()
 end)
 
 -- Codes
-local codesFrame = panel(tr("ui_codes"), 420, 200, COLORS.accent)
-table.insert(openPanels, codesFrame)
+local codes = fenetres.create(tr("ui_codes"), 420, 210, UI.Colors.orange)
 local codeBox = make("TextBox", {
-	Position = UDim2.fromOffset(20, 64),
-	Size = UDim2.new(1, -40, 0, 50),
-	BackgroundColor3 = COLORS.panelLight,
+	Position = UDim2.fromOffset(20, 50),
+	Size = UDim2.new(1, -40, 0, 56),
+	BackgroundColor3 = UI.Colors.chip,
 	TextColor3 = COLORS.text,
 	PlaceholderText = tr("ui_code_placeholder"),
 	Font = Enum.Font.FredokaOne,
 	TextScaled = true,
 	ClearTextOnFocus = false,
 	Text = "",
-	Parent = codesFrame,
-}, { corner(10) })
-button({
-	Position = UDim2.new(0, 20, 1, -70),
-	Size = UDim2.new(1, -40, 0, 50),
-	BackgroundColor3 = COLORS.green,
-	Text = tr("ui_redeem"),
-	Parent = codesFrame,
-}, function()
+	ZIndex = 2,
+	Parent = codes.face,
+}, { corner(16), stroke(UI.Colors.dark, 3) })
+local redeem = Fenetres.action(codes.face, UDim2.new(0, 20, 1, -80), UDim2.new(1, -40, 0, 56), UI.Colors.green, function()
 	if codeBox.Text ~= "" then
 		remotes.Action:FireServer("code", codeBox.Text)
 		codeBox.Text = ""
 	end
 end)
+redeem.set(tr("ui_redeem"), UI.Colors.green)
 side.small(1, tr("ui_codes"), UI.Colors.orange, function()
-	toggle(codesFrame)
+	fenetres.toggle(codes)
 end)
 
 -- Familiers
-local PET_COLOR = Color3.fromRGB(190, 110, 255)
-local petsFrame = panel(tr("ui_pets"), 580, 440, PET_COLOR)
-table.insert(openPanels, petsFrame)
-local petsHint = label({
-	Position = UDim2.fromOffset(14, 50),
-	Size = UDim2.new(1, -28, 0, 24),
-	Text = "",
-	Font = Enum.Font.Gotham,
-	Parent = petsFrame,
-})
-local eggRow = make("Frame", {
-	Position = UDim2.fromOffset(14, 80),
-	Size = UDim2.new(1, -28, 0, 150),
-	BackgroundTransparency = 1,
-	Parent = petsFrame,
-}, { make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10) }) })
-
-local eggButtons = {}
-for _, key in Config.EggOrder do
-	local egg = Config.Eggs[key]
-	local card = make("Frame", { Size = UDim2.new(1 / #Config.EggOrder, -7, 1, 0), BackgroundColor3 = COLORS.panelLight, Parent = eggRow }, { corner(12) })
-	label({ Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 30), Text = "🥚 " .. tr("egg_" .. key), TextColor3 = PET_COLOR, Parent = card })
-	-- Chances de tirage affichées au joueur
-	local total = 0
-	for _, weight in egg.weights do
-		total += weight
-	end
-	local odds = {}
-	for _, petKey in Config.PetOrder do
-		local weight = egg.weights[petKey]
-		if weight then
-			table.insert(odds, string.format("%s %g%%", tr("pet_" .. petKey), math.floor(weight / total * 1000 + 0.5) / 10))
-		end
-	end
-	label({
-		Position = UDim2.fromOffset(10, 40),
-		Size = UDim2.new(1, -20, 0, 54),
-		Text = table.concat(odds, "\n"),
-		Font = Enum.Font.Gotham,
-		TextWrapped = true,
-		Parent = card,
-	})
-	eggButtons[key] = button({
-		Position = UDim2.new(0, 10, 1, -48),
-		Size = UDim2.new(1, -20, 0, 40),
-		BackgroundColor3 = COLORS.grey,
-		Text = tr("ui_hatch") .. " · " .. Format.number(Config.eggCost(key, 0)) .. " $",
-		Parent = card,
-	}, function()
-		remotes.Action:FireServer("hatch", key)
-	end)
-end
-
-local petList = make("ScrollingFrame", {
-	Position = UDim2.fromOffset(14, 240),
-	Size = UDim2.new(1, -28, 1, -254),
-	BackgroundTransparency = 1,
-	BorderSizePixel = 0,
-	ScrollBarThickness = 6,
-	AutomaticCanvasSize = Enum.AutomaticSize.Y,
-	CanvasSize = UDim2.new(),
-	Parent = petsFrame,
-}, {
-	make("UIGridLayout", {
-		CellSize = UDim2.new(0.25, -8, 0, 70),
-		CellPadding = UDim2.fromOffset(8, 8),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-	}),
-})
-local petCells = {}
-for order, key in Config.PetOrder do
-	local info = Config.Pets[key]
-	local cell = make("Frame", { LayoutOrder = order, BackgroundColor3 = COLORS.panelLight, Visible = false, Parent = petList }, { corner(10), stroke(info.color, 2) })
-	label({ Position = UDim2.fromOffset(6, 4), Size = UDim2.new(1, -12, 0, 24), Text = tr("pet_" .. key), TextColor3 = info.color, Parent = cell })
-	label({ Position = UDim2.fromOffset(6, 30), Size = UDim2.new(1, -12, 0, 16), Text = "+" .. math.floor(info.bonus * 100 + 0.5) .. "%", Font = Enum.Font.Gotham, Parent = cell })
-	petCells[key] = label({ Position = UDim2.fromOffset(6, 48), Size = UDim2.new(1, -12, 0, 18), Text = "", Parent = cell })
-end
-local noPets = label({
-	Position = UDim2.fromOffset(14, 250),
-	Size = UDim2.new(1, -28, 0, 30),
-	Text = tr("ui_no_pets"),
-	Font = Enum.Font.Gotham,
-	Parent = petsFrame,
-})
-
--- Index : tous les familiers, découverts ou non, avec l'œuf qui les donne
-local indexFrame = panel(tr("ui_index_title"), 580, 440, PET_COLOR)
-table.insert(openPanels, indexFrame)
-local indexProgress = label({
-	Position = UDim2.fromOffset(14, 52),
-	Size = UDim2.new(1, -28, 0, 24),
-	Text = "",
-	Font = Enum.Font.Gotham,
-	Parent = indexFrame,
-})
-local indexGrid = make("Frame", {
-	Position = UDim2.fromOffset(14, 86),
-	Size = UDim2.new(1, -28, 1, -100),
-	BackgroundTransparency = 1,
-	Parent = indexFrame,
-}, {
-	make("UIGridLayout", {
-		CellSize = UDim2.new(1 / 3, -7, 0.5, -5),
-		CellPadding = UDim2.fromOffset(10, 10),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-	}),
-})
-local indexCells = {}
-for order, key in Config.PetOrder do
-	local info = Config.Pets[key]
-	local border = stroke(COLORS.grey, 3)
-	local cell = make("Frame", { LayoutOrder = order, BackgroundColor3 = COLORS.panelLight, Parent = indexGrid }, { corner(12), border })
-	local name = label({ Position = UDim2.fromOffset(6, 8), Size = UDim2.new(1, -12, 0, 34), Text = "???", Parent = cell })
-	label({ Position = UDim2.fromOffset(6, 46), Size = UDim2.new(1, -12, 0, 24), Text = "+" .. math.floor(info.bonus * 100 + 0.5) .. "%", Font = Enum.Font.Gotham, Parent = cell })
-	-- Œufs qui donnent ce familier, avec la chance de tirage
-	local sources = {}
-	for _, eggKey in Config.EggOrder do
-		local egg = Config.Eggs[eggKey]
-		local weight = egg.weights[key]
-		if weight then
-			local total = 0
-			for _, w in egg.weights do
-				total += w
-			end
-			table.insert(sources, string.format("%s %g%%", tr("egg_" .. eggKey), math.floor(weight / total * 1000 + 0.5) / 10))
-		end
-	end
-	local sourceLabel = label({
-		Position = UDim2.fromOffset(6, 78),
-		Size = UDim2.new(1, -12, 1, -86),
-		Text = table.concat(sources, "\n"),
-		Font = Enum.Font.Gotham,
-		TextWrapped = true,
-		Parent = cell,
-	})
-	-- Même taille de texte d'une case à l'autre
-	make("UITextSizeConstraint", { MaxTextSize = 18, Parent = sourceLabel })
-	indexCells[key] = { name = name, border = border }
-end
-button({
-	Position = UDim2.fromOffset(10, 10),
-	Size = UDim2.fromOffset(100, 40),
-	BackgroundColor3 = PET_COLOR,
-	Text = tr("ui_index"),
-	Parent = petsFrame,
-}, function()
-	toggle(indexFrame)
+local petsWindow = FenetreFamiliers.new(fenetres, tr, function(key: string)
+	remotes.Action:FireServer("hatch", key)
 end)
-
 side.big(2, "pets", tr("ui_pets"), UI.Colors.purple, function()
-	toggle(petsFrame)
+	fenetres.toggle(petsWindow.window)
 end)
 
 remotes.WorldUnlocked.OnClientEvent:Connect(function(worldKey: string)
@@ -930,41 +626,6 @@ end)
 remotes.Hatched.OnClientEvent:Connect(function(petKey: string)
 	toast(tr("ui_hatched", { tr("pet_" .. petKey) }), "reward")
 end)
-
-local function refreshPets(newState)
-	local pets = newState.pets or {}
-	local any = false
-	for key, cellLabel in petCells do
-		local count = pets[key] or 0
-		cellLabel.Parent.Visible = count > 0
-		cellLabel.Text = "x" .. count
-		any = any or count > 0
-	end
-	noPets.Visible = not any
-	petsHint.Text = tr("ui_pets_hint", { Config.PetSlots, math.floor((newState.petBonus or 0) * 100 + 0.5) })
-	for key, b in eggButtons do
-		local cost = Config.eggCost(key, newState.rebirths)
-		local needed = Config.Eggs[key].rebirths
-		if newState.rebirths < needed then
-			b.Text = tr("ui_egg_locked", { needed })
-			b.BackgroundColor3 = COLORS.grey
-		else
-			b.Text = tr("ui_hatch") .. " · " .. Format.number(cost) .. " $"
-			b.BackgroundColor3 = newState.cash >= cost and COLORS.green or COLORS.grey
-		end
-	end
-	for key, cell in indexCells do
-		local found = (pets[key] or 0) > 0
-		cell.name.Text = if found then tr("pet_" .. key) else "???"
-		cell.name.TextColor3 = if found then Config.Pets[key].color else COLORS.text
-		cell.border.Color = if found then Config.Pets[key].color else COLORS.grey
-	end
-	indexProgress.Text = tr("ui_index_progress", {
-		Regles.discoveredPets(pets, Config.PetOrder),
-		#Config.PetOrder,
-		math.floor((newState.indexBonus or 0) * 100 + 0.5),
-	})
-end
 
 -- Inviter des amis (fenêtre d'invitation de Roblox)
 side.small(2, tr("ui_invite"), UI.Colors.blue, function()
@@ -980,29 +641,17 @@ side.small(2, tr("ui_invite"), UI.Colors.blue, function()
 	end
 end)
 
--- La boutique ferme les autres fenêtres
-shopToggle.Activated:Connect(function()
-	for _, other in openPanels do
-		other.Visible = false
-	end
-end)
-
 ------------------------------------------------------------------------------
 -- Récompense quotidienne (s'ouvre toute seule)
 ------------------------------------------------------------------------------
-local dailyFrame = panel(tr("ui_daily_title"), 420, 240, COLORS.gold)
-table.insert(openPanels, dailyFrame)
-local dailyText = label({ Position = UDim2.fromOffset(20, 60), Size = UDim2.new(1, -40, 0, 80), Text = "", TextWrapped = true, Parent = dailyFrame })
-button({
-	Position = UDim2.new(0, 20, 1, -70),
-	Size = UDim2.new(1, -40, 0, 54),
-	BackgroundColor3 = COLORS.green,
-	Text = tr("ui_claim"),
-	Parent = dailyFrame,
-}, function()
+local daily = fenetres.create(tr("ui_daily_title"), 420, 300, UI.Colors.gold)
+UI.text({ Position = UDim2.fromOffset(20, 38), Size = UDim2.new(1, -40, 0, 70), Text = "🎁", Parent = daily.face })
+local dailyText = UI.text({ Position = UDim2.fromOffset(20, 116), Size = UDim2.new(1, -40, 0, 80), Text = "", TextWrapped = true, Parent = daily.face })
+local claim = Fenetres.action(daily.face, UDim2.new(0, 20, 1, -80), UDim2.new(1, -40, 0, 58), UI.Colors.green, function()
 	remotes.Action:FireServer("claimDaily")
-	dailyFrame.Visible = false
+	fenetres.close()
 end)
+claim.set(tr("ui_claim"), UI.Colors.green)
 local dailyShown = false
 
 ------------------------------------------------------------------------------
@@ -1011,7 +660,7 @@ local dailyShown = false
 remotes.State.OnClientEvent:Connect(function(newState)
 	currentPlot = newState.plotModel
 	currentQuest = newState.quest
-	refreshPets(newState)
+	petsWindow.refresh(newState)
 
 	local quest = newState.quest
 	local dailyQuest = if quest then nil else newState.dailyQuest
@@ -1033,11 +682,11 @@ remotes.State.OnClientEvent:Connect(function(newState)
 	giftsClaimed = newState.giftsClaimed or {}
 	sessionBase = os.clock() - (newState.sessionElapsed or 0)
 
-	local daily = newState.daily
-	if daily and daily.claimable and not dailyShown then
+	local offer = newState.daily
+	if offer and offer.claimable and not dailyShown then
 		dailyShown = true
-		dailyText.Text = tr("ui_daily_text", { daily.streak, Format.number(daily.reward) })
-		toggle(dailyFrame)
+		dailyText.Text = tr("ui_daily_text", { offer.streak, Format.number(offer.reward) })
+		fenetres.toggle(daily)
 	end
 end)
 

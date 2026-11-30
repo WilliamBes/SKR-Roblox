@@ -124,9 +124,16 @@ end
 
 -- Charge les meshes en tâche de fond, puis remplace les boules déjà affichées
 local function loadTemplates()
+	local models = Instance.new("Folder")
+	models.Name = "ModelesFamiliers"
+	models.Parent = ReplicatedStorage
 	for key, info in Config.Pets do
 		Meshes.load(key, info.model, info.size * Config.PetModelScale, function(mesh)
 			templates[key] = mesh
+			-- Copie pour les fenêtres des familiers, côté client
+			local copy = mesh:Clone()
+			copy.Name = key
+			copy.Parent = models
 			for player in followers do
 				rebuildFollowers(player)
 			end
