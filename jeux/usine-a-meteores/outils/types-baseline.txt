@@ -1,0 +1,16 @@
+commun/shared/I18n.luau: TypeError: Expected this to be 'number', but got 'number?'
+src/client/Interface.client.luau: TypeError: Cannot call a value of type {Instance} in union:
+src/server/Services/EconomyService.luau: TypeError: Key 'Action' not found in external type 'Folder'
+src/server/Services/EconomyService.luau: TypeError: Key 'Announce' not found in external type 'Folder'
+src/server/Services/EconomyService.luau: TypeError: Key 'Notify' not found in external type 'Folder'
+src/server/Services/EconomyService.luau: TypeError: Key 'State' not found in external type 'Folder'
+src/server/Services/EconomyService.luau: TypeError: Key 'WorldUnlocked' not found in external type 'Folder'
+src/server/Services/EconomyService.luau: TypeError: Key 'model' is missing from '{|  |}' in the type 'Plot | {|  |}'
+src/server/Services/MeteorService.luau: TypeError: Expected this to be 'number', but got 'number | unknown'
+src/server/Services/MeteorService.luau: TypeError: Key 'Announce' not found in external type 'Folder'
+src/server/Services/MeteorService.luau: TypeError: Key 'Collected' not found in external type 'Folder'
+src/server/Services/MeteorService.luau: TypeError: Key 'Impact' not found in external type 'Folder'
+src/server/Services/PetService.luau: TypeError: Cannot call a value of type {Part} in union:
+src/server/Services/PetService.luau: TypeError: Key 'Announce' not found in external type 'Folder'
+src/server/Services/PetService.luau: TypeError: Key 'Hatched' not found in external type 'Folder'
+src/server/Services/PlotService.luau: TypeError: Expected this to be exactly 'Plot', but got '{| base: BasePart, borders: {Part}, decor: Folder, index: number, label: TextLabel, meteors: Folder, model: Model, owner: Player?, refinery: BasePart |}'
