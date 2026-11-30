@@ -999,7 +999,7 @@ for order, key in Config.PetOrder do
 			table.insert(sources, string.format("%s %g%%", tr("egg_" .. eggKey), math.floor(weight / total * 1000 + 0.5) / 10))
 		end
 	end
-	label({
+	local sourceLabel = label({
 		Position = UDim2.fromOffset(6, 78),
 		Size = UDim2.new(1, -12, 1, -86),
 		Text = table.concat(sources, "\n"),
@@ -1007,6 +1007,8 @@ for order, key in Config.PetOrder do
 		TextWrapped = true,
 		Parent = cell,
 	})
+	-- Même taille de texte d'une case à l'autre
+	make("UITextSizeConstraint", { MaxTextSize = 18, Parent = sourceLabel })
 	indexCells[key] = { name = name, border = border }
 end
 button({
