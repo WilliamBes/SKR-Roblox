@@ -19,6 +19,7 @@ local PanneauAmeliorations = require(script.Parent.PanneauAmeliorations)
 local Fenetres = require(script.Parent.Fenetres)
 local FenetreBoutique = require(script.Parent.FenetreBoutique)
 local FenetreFamiliers = require(script.Parent.FenetreFamiliers)
+local FenetreRebirth = require(script.Parent.FenetreRebirth)
 
 local player = Players.LocalPlayer
 
@@ -162,6 +163,7 @@ end
 
 -- Panneau des améliorations à droite
 local refresh -- défini plus bas
+local openRebirth: () -> () -- défini avec les fenêtres
 local upgradeNames = {}
 for _, key in Config.UpgradeOrder do
 	upgradeNames[key] = tr("upgrade_" .. key)
@@ -174,7 +176,7 @@ local upgrades = PanneauAmeliorations.new(
 		playSound("buy")
 	end,
 	function()
-		remotes.Action:FireServer("rebirth")
+		openRebirth()
 	end
 )
 upgrades.onAmountChanged(function()
@@ -183,6 +185,12 @@ end)
 
 -- Fenêtres et boutique
 local fenetres = Fenetres.new(gui)
+local rebirthWindow = FenetreRebirth.new(fenetres, tr, function()
+	remotes.Action:FireServer("rebirth")
+end)
+function openRebirth()
+	fenetres.toggle(rebirthWindow.window)
+end
 top.ZIndex = 7 -- l'argent reste lisible au-dessus des fenêtres
 local shop = FenetreBoutique.new(fenetres, tr, function(key: string): boolean
 	return state.passes[key] == true
@@ -242,6 +250,7 @@ function refresh()
 	)
 
 	shop.refresh()
+	rebirthWindow.refresh(state)
 end
 
 remotes.State.OnClientEvent:Connect(function(newState)
@@ -401,26 +410,35 @@ local toastHolder = make("Frame", {
 	make("UIListLayout", {
 		VerticalAlignment = Enum.VerticalAlignment.Bottom,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		Padding = UDim.new(0, 6),
+		Padding = UDim.new(0, 10),
 	}),
 })
 
 local TOAST_COLORS = {
-	reward = COLORS.green,
-	error = Color3.fromRGB(200, 60, 60),
-	info = COLORS.panelLight,
+	reward = UI.Colors.green,
+	error = Color3.fromRGB(230, 60, 75),
+	info = UI.Colors.panel,
 }
 
+local shownToasts: { Frame } = {}
+
 local function toast(message: string, kind: string)
-	local frame = make("Frame", {
-		Size = UDim2.fromOffset(520, 44),
-		BackgroundColor3 = TOAST_COLORS[kind] or TOAST_COLORS.info,
-		Parent = toastHolder,
-	}, { corner(12), stroke() })
-	label({ Position = UDim2.fromOffset(10, 4), Size = UDim2.new(1, -20, 1, -8), Text = message, Parent = frame })
+	local frame = make("Frame", { Size = UDim2.fromOffset(520, 46), BackgroundTransparency = 1, Parent = toastHolder })
+	local face = UI.surface(frame, TOAST_COLORS[kind] or TOAST_COLORS.info, 20)
+	UI.text({ Position = UDim2.fromOffset(14, 7), Size = UDim2.new(1, -28, 1, -14), Text = message, Parent = face })
 	popIn(frame)
-	task.delay(3.5, function()
-		frame:Destroy()
+	-- En rafale, les plus anciennes disparaissent pour ne pas couvrir l'écran
+	table.insert(shownToasts, frame)
+	if #shownToasts > Config.Toasts.max then
+		local oldest = table.remove(shownToasts, 1) :: Frame
+		oldest:Destroy()
+	end
+	task.delay(Config.Toasts.seconds, function()
+		local index = table.find(shownToasts, frame)
+		if index then
+			table.remove(shownToasts, index)
+			frame:Destroy()
+		end
 	end)
 	if kind == "reward" then
 		playSound("reward")
@@ -453,19 +471,19 @@ end
 local questFrame = make("Frame", {
 	Name = "Objectif",
 	AnchorPoint = Vector2.new(0.5, 1),
-	Position = UDim2.new(0.5, 0, 1, -10),
-	Size = UDim2.fromOffset(320, 96),
-	ZIndex = 0, -- les fenêtres (boutique, familiers) passent par-dessus
-	BackgroundColor3 = COLORS.panel,
-	BackgroundTransparency = 0.15,
+	Position = UDim2.new(0.5, 0, 1, -14),
+	Size = UDim2.fromOffset(340, 96),
+	ZIndex = 0, -- les fenêtres passent par-dessus
+	BackgroundTransparency = 1,
 	Visible = false,
 	Parent = gui,
-}, { corner(14), stroke(COLORS.green, 3) })
-local questTitle = label({ Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -24, 0, 22), Text = "", TextColor3 = COLORS.green, TextXAlignment = Enum.TextXAlignment.Left, Parent = questFrame })
-local questText = label({ Position = UDim2.fromOffset(12, 30), Size = UDim2.new(1, -24, 0, 30), Text = "", TextXAlignment = Enum.TextXAlignment.Left, Parent = questFrame })
-local barBack = make("Frame", { Position = UDim2.fromOffset(12, 66), Size = UDim2.new(1, -24, 0, 20), BackgroundColor3 = COLORS.panelLight, Parent = questFrame }, { corner(10) })
-local barFill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = COLORS.green, Parent = barBack }, { corner(10) })
-local barText = label({ Size = UDim2.fromScale(1, 1), Text = "", ZIndex = 2, Parent = barBack })
+})
+local questFace = UI.surface(questFrame, UI.Colors.panel, 22, 0.85)
+local questTitle = UI.text({ Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -28, 0, 24), Text = "", TextColor3 = Color3.fromRGB(150, 255, 170), Parent = questFace })
+local questText = UI.text({ Position = UDim2.fromOffset(14, 32), Size = UDim2.new(1, -28, 0, 28), Text = "", Parent = questFace })
+local barBack = make("Frame", { Position = UDim2.fromOffset(14, 66), Size = UDim2.new(1, -28, 0, 22), BackgroundColor3 = UI.Colors.dark, ZIndex = 2, Parent = questFace }, { corner(11) })
+local barFill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = UI.Colors.green, Parent = barBack }, { corner(11) })
+local barText = UI.text({ Position = UDim2.fromOffset(4, 2), Size = UDim2.new(1, -8, 1, -4), Text = "", Parent = barBack })
 
 -- Flèche lumineuse vers le météore le plus proche pendant le premier objectif
 local beam = make("Beam", {

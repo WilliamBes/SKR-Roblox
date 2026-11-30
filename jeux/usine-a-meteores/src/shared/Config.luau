@@ -257,6 +257,9 @@ Config.Codes = {
 
 -- Sons. Les rbxasset:// sont fournis avec Roblox ; tu peux les remplacer par des ID du Creator Store
 -- (onglet Toolbox > Audio) au format "rbxassetid://123456".
+-- Notifications en bas de l’écran : nombre maximum affiché à la fois et durée en secondes
+Config.Toasts = { max = 3, seconds = 3.5 }
+
 -- Icônes de l'interface : id de l'image envoyée sur Roblox (0 = émoji). Dessin : outils/icones.js
 Config.Icons = {
 	shop = 82792160228664, pets = 93394550228449, gifts = 136574245336080, coin = 123524343189952,
