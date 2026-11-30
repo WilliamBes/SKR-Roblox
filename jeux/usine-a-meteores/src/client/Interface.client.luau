@@ -1203,6 +1203,62 @@ end)
 -- Textes du monde 3D (panneaux des usines, classements) traduits dans ta langue
 ------------------------------------------------------------------------------
 local CollectionService = game:GetService("CollectionService")
+------------------------------------------------------------------------------
+-- Météore géant : barre de vie et retour à chaque coup (le serveur compte les coups)
+------------------------------------------------------------------------------
+local function bindGiant(meteor: Instance)
+	if not meteor:IsA("BasePart") then
+		return
+	end
+	local billboard = make("BillboardGui", {
+		Size = UDim2.fromOffset(240, 70),
+		StudsOffset = Vector3.new(0, Config.Giant.size * 0.8, 0),
+		AlwaysOnTop = true,
+		Adornee = meteor,
+		Parent = meteor,
+	})
+	local title = label({ Size = UDim2.new(1, 0, 0, 40), Text = tr("ui_giant"), TextColor3 = COLORS.gold, Parent = billboard })
+	local back = make("Frame", {
+		Position = UDim2.fromOffset(0, 46),
+		Size = UDim2.new(1, 0, 0, 20),
+		BackgroundColor3 = COLORS.panel,
+		Parent = billboard,
+	}, { corner(10) })
+	local fill = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Config.Giant.color, Parent = back }, { corner(10) })
+	local timeText = label({ Size = UDim2.fromScale(1, 1), Text = "", ZIndex = 2, Parent = back })
+
+	local function update()
+		local ratio = math.clamp((meteor:GetAttribute("HP") :: number) / (meteor:GetAttribute("MaxHP") :: number), 0, 1)
+		fill.Size = UDim2.fromScale(ratio, 1)
+		fill.Visible = ratio > 0
+	end
+	meteor:GetAttributeChangedSignal("HP"):Connect(update)
+	update()
+
+	local detector = meteor:WaitForChild("ClickDetector", 5)
+	if detector and detector:IsA("ClickDetector") then
+		detector.MouseClick:Connect(function()
+			playSound("collect")
+			title.TextColor3 = Color3.new(1, 1, 1)
+			task.delay(0.08, function()
+				title.TextColor3 = COLORS.gold
+			end)
+		end)
+	end
+
+	task.spawn(function()
+		while meteor.Parent and CollectionService:HasTag(meteor, "MeteoreGeant") do
+			timeText.Text = Format.time(math.max(0, math.ceil((meteor:GetAttribute("EndsAt") :: number) - workspace:GetServerTimeNow())))
+			task.wait(0.2)
+		end
+		billboard:Destroy()
+	end)
+end
+CollectionService:GetInstanceAddedSignal("MeteoreGeant"):Connect(bindGiant)
+for _, meteor in CollectionService:GetTagged("MeteoreGeant") do
+	task.spawn(bindGiant, meteor)
+end
+
 
 local function bindPlotLabel(textLabel: Instance)
 	if not textLabel:IsA("TextLabel") then

@@ -59,3 +59,9 @@ end
 for index = 1, 6 do
 	assert(seen[index], "chaque quête sort au moins une fois")
 end
+
+assert(Regles.giantHealth(0, 40) == 40, "au moins un joueur")
+assert(Regles.giantHealth(3, 40) == 120, "plus de joueurs, plus de vie")
+assert(Regles.giantShare(0, 20) == 0, "rien sans coup")
+assert(Regles.giantShare(10, 20) == 0.5, "la moitié des coups, la moitié de la récompense")
+assert(Regles.giantShare(50, 20) == 1, "récompense plafonnée")
