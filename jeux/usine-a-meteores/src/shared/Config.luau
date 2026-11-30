@@ -257,6 +257,17 @@ function Config.rebirthMultiplier(rebirths: number): number
 	return (1 + rebirths * Config.Rebirth.bonusPerRebirth) * Config.Worlds[Config.worldIndex(rebirths)].mult
 end
 
+-- Badges Roblox. Remplace les 0 par les ID créés dans le Creator Dashboard (un ID à 0 est ignoré).
+-- type : rebirths (nombre atteint), pet (familier obtenu), quests (tutoriel terminé)
+Config.Badges = {
+	{ key = "TutorialDone", id = 0, type = "quests" },
+	{ key = "FirstRebirth", id = 0, type = "rebirths", target = 1 },
+	{ key = "Frost", id = 0, type = "rebirths", target = Config.Worlds[2].rebirths },
+	{ key = "Magma", id = 0, type = "rebirths", target = Config.Worlds[3].rebirths },
+	{ key = "Void", id = 0, type = "rebirths", target = Config.Worlds[4].rebirths },
+	{ key = "Phoenix", id = 0, type = "pet", pet = "Phoenix" },
+}
+
 -- Revenu moyen estimé par seconde (sans multiplicateurs), utilisé pour la Pluie d'argent
 function Config.estimatedIncome(upgrades): number
 	local meteorsPerSecond = 1 / Config.meteorInterval(upgrades.SpawnRate or 0)

@@ -10,3 +10,13 @@ ok, day, count = Regles.inviteQuota(100, 2, 100, 2)
 assert(not ok and count == 2, "quota du jour atteint")
 ok, day, count = Regles.inviteQuota(100, 2, 101, 2)
 assert(ok and day == 101 and count == 1, "le compteur repart le lendemain")
+
+local badges = {
+	{ key = "Quetes", type = "quests" },
+	{ key = "Rebirth", type = "rebirths", target = 1 },
+	{ key = "Phenix", type = "pet", pet = "Phoenix" },
+}
+local earned = Regles.earnedBadges({ rebirths = 0, pets = {}, questIndex = 8 }, badges, 8)
+assert(#earned == 0, "rien de mérité au début")
+earned = Regles.earnedBadges({ rebirths = 2, pets = { Phoenix = 1 }, questIndex = 9 }, badges, 8)
+assert(table.concat(earned, ",") == "Quetes,Rebirth,Phenix", "tous les badges mérités")

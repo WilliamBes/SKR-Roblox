@@ -11,6 +11,7 @@ Tycoon incrémental : des météores tombent sur ton usine, tu les ramasses en p
 - Rebirth : remet l'argent et les améliorations à zéro, +0,75 de multiplicateur à chaque fois (multiplié ensuite par le bonus du monde).
 - Statistiques dans le Creator Dashboard : entonnoir du tutoriel (arrivée puis 8 objectifs), argent gagné et dépensé, rebirths et œufs ouverts. Rien n’est enregistré depuis Studio, et les graphiques apparaissent environ 24 h après la publication.
 - Amis : +10 % de gains par ami sur le même serveur (+30 % au maximum). Bouton « Inviter » : un nouveau joueur qui arrive par une invitation reçoit de l'argent et un boost, et son parrain aussi s'il est sur le serveur (5 fois par jour au maximum). Réglages dans `Config.Friends` et `Config.Invite`.
+- Badges Roblox : tutoriel terminé, premier rebirth, mondes 2 à 4 et Phénix. Les anciens joueurs les reçoivent à leur retour. ID à renseigner dans `Config.Badges`.
 - Sauvegarde automatique (toutes les 60 s, à la sortie et à l'arrêt du serveur).
 - Boutique : 3 game passes (Argent x2, Ramassage auto, Météores chanceux) et 3 developer products (Boost x3 5 min, Pluie d'argent, Pluie de météores).
 - Interface adaptée aux téléphones, « +X $ » flottants, ondes de choc, secousse de caméra.

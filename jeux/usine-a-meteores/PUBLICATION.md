@@ -64,6 +64,19 @@ Les œufs s'achètent avec l'argent du jeu, pas avec des Robux : pas besoin d'af
 
 Récompenses d'invitation : sur le Creator Dashboard, onglet *Engagement*, *Referral Rewards*, publie une bannière qui décrit exactement la récompense (le nouveau joueur et son parrain reçoivent de l'argent et un boost).
 
+### Badges
+
+Crée-les dans le Creator Dashboard (onglet du jeu, *Engagement*, *Badges*) et copie chaque ID dans `Config.Badges`. Roblox offre 5 badges par jour et par jeu, puis chacun coûte 100 R$ : crée le sixième le lendemain. Un badge ne peut pas être supprimé.
+
+| Clé dans `Config.Badges` | Nom conseillé | Description |
+| --- | --- | --- |
+| `TutorialDone` | Apprentice | Complete all the tutorial quests |
+| `FirstRebirth` | Reborn | Do your first rebirth |
+| `Frost` | Frozen Explorer | Reach the Frozen Wastes |
+| `Magma` | Magma Diver | Reach the Magma Core |
+| `Void` | Void Walker | Reach the Cosmic Void |
+| `Phoenix` | Phoenix Tamer | Hatch the Phoenix |
+
 ## 5. Avant de publier
 
 - [ ] Dans `Config.Studio`, mets `infiniteCash = false`, `minCash = 0` et `minRebirths = 0` (nécessaire pour tester la sauvegarde dans Studio)
