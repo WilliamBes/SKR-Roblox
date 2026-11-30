@@ -71,6 +71,10 @@ Config.Meteor = {
 -- et les rares et légendaires sont luck fois plus fréquents. Annonce warning secondes avant.
 Config.Storm = { interval = 900, duration = 45, warning = 30, rateFactor = 3, minInterval = 0.2, luck = 2, maxOnPlot = 40 }
 
+-- Combo : chaque météore ramassé moins de window secondes après le précédent ajoute step au multiplicateur
+-- des météores, sans dépasser max.
+Config.Combo = { window = 4, step = 0.05, max = 2 }
+
 -- Raretés : chance de base (sur 1), multiplicateur de valeur, apparence
 Config.Rarities = {
 	{ key = "Commun", chance = 0.86, multiplier = 1, color = Color3.fromRGB(255, 120, 40), size = 3,

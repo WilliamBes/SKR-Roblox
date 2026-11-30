@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Regles = require(ReplicatedStorage.Shared.Regles)
 local EconomyService = require(script.Parent.EconomyService)
 local Meshes = require(script.Parent.Meshes)
 local PassService = require(script.Parent.PassService)
@@ -18,6 +19,7 @@ local remotes: Folder
 local timers: { [number]: number } = {}
 local random = Random.new()
 local lastAnnounce: { [Player]: number } = {}
+local combos: { [Player]: { count: number, last: number } } = {}
 local templates: { [string]: MeshPart } = {} -- meshes déjà chargés, par rareté
 
 -- Corps du météore : son mesh s'il est chargé, sinon une boule lumineuse
@@ -64,8 +66,14 @@ local function collect(player: Player, meteor: BasePart)
 	if data then
 		data.meteorsCollected += 1
 	end
-	local earned = EconomyService.earn(player, meteor:GetAttribute("Value") or 0)
-	remotes.Collected:FireClient(player, earned, meteor.Position, meteor:GetAttribute("Rarity"))
+	local now = os.clock()
+	local combo = combos[player] or { count = 0, last = -math.huge }
+	combos[player] = combo
+	combo.count = Regles.combo(combo.count, combo.last, now, Config.Combo.window)
+	combo.last = now
+	local comboMult = Regles.comboMultiplier(combo.count, Config.Combo.step, Config.Combo.max)
+	local earned = EconomyService.earn(player, (meteor:GetAttribute("Value") or 0) * comboMult)
+	remotes.Collected:FireClient(player, earned, meteor.Position, meteor:GetAttribute("Rarity"), comboMult)
 	meteor:Destroy()
 end
 
@@ -168,6 +176,7 @@ function MeteorService.init(remoteFolder: Folder)
 
 	Players.PlayerRemoving:Connect(function(player)
 		lastAnnounce[player] = nil
+		combos[player] = nil
 	end)
 
 	-- Apparition des météores

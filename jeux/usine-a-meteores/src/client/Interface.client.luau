@@ -184,6 +184,45 @@ local boostLabel = label({
 	Parent = top,
 })
 
+-- Combo en cours, sous la boîte d'argent : le multiplicateur et une jauge du temps restant
+local comboLabel = label({
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 1, 40),
+	Size = UDim2.fromOffset(200, 30),
+	Text = "",
+	TextColor3 = COLORS.gold,
+	Visible = false,
+	Parent = top,
+})
+local comboBar = make("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 1, 2),
+	Size = UDim2.fromOffset(120, 6),
+	BackgroundColor3 = COLORS.gold,
+	BorderSizePixel = 0,
+	Parent = comboLabel,
+}, { corner(3) })
+local comboTween: Tween? = nil
+
+local function showCombo(multiplier: number)
+	if comboTween then
+		comboTween:Cancel()
+	end
+	comboLabel.Visible = multiplier > 1
+	comboLabel.Text = tr("ui_combo", { string.format("%.2f", multiplier) })
+	comboBar.Size = UDim2.fromOffset(120, 6)
+	local tween = TweenService:Create(comboBar, TweenInfo.new(Config.Combo.window, Enum.EasingStyle.Linear), {
+		Size = UDim2.fromOffset(0, 6),
+	})
+	tween.Completed:Connect(function(playbackState)
+		if playbackState == Enum.PlaybackState.Completed then
+			comboLabel.Visible = false
+		end
+	end)
+	comboTween = tween
+	tween:Play()
+end
+
 -- Panneau des améliorations à droite
 local upgradesPanel = make("Frame", {
 	AnchorPoint = Vector2.new(1, 0.5),
@@ -484,7 +523,8 @@ end
 
 local effectsFolder = make("Folder", { Name = "EffetsLocaux", Parent = workspace })
 
-remotes.Collected.OnClientEvent:Connect(function(amount: number, position: Vector3, rarity: string)
+remotes.Collected.OnClientEvent:Connect(function(amount: number, position: Vector3, rarity: string, combo: number)
+	showCombo(combo)
 	local anchor = make("Part", {
 		Anchored = true,
 		CanCollide = false,
