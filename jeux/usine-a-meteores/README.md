@@ -7,14 +7,15 @@ Tycoon incrémental : des météores tombent sur ton usine, tu les ramasses en p
 - Carte générée par le code : 6 usines autour d'un spawn, ambiance de nuit.
 - Météores Commun, Rare (x6) et Légendaire (x40), avec annonce à tout le serveur pour les légendaires.
 - 4 améliorations : Valeur, Fréquence, Raffinerie (revenu passif), Aimant (rayon de ramassage).
-- Rebirth : remet l'argent et les améliorations à zéro, +0,5 de multiplicateur à chaque fois.
+- Achat des améliorations par x1, x10 ou Max.
+- Rebirth : remet l'argent et les améliorations à zéro, +0,75 de multiplicateur à chaque fois (multiplié ensuite par le bonus du monde).
 - Sauvegarde automatique (toutes les 60 s, à la sortie et à l'arrêt du serveur).
 - Boutique : 3 game passes (Argent x2, Ramassage auto, Météores chanceux) et 3 developer products (Boost x3 5 min, Pluie d'argent, Pluie de météores).
 - Interface adaptée aux téléphones, « +X $ » flottants, ondes de choc, secousse de caméra.
 - Tutoriel : 8 objectifs récompensés, avec une traînée lumineuse vers les météores au début et le bouton d'amélioration à acheter qui clignote.
 - Cadeaux de temps de jeu (3, 8, 15, 25 et 40 minutes) et récompense quotidienne qui grossit sur 7 jours de suite.
 - Classements globaux au spawn : les plus riches et le plus de rebirths.
-- Codes promo (`LANCEMENT`, `METEORE`) à modifier dans `Config.Codes`.
+- Codes promo (`LANCEMENT`, `LAUNCH`, `METEORE`) à modifier dans `Config.Codes`.
 - Sons de ramassage, d'impact, d'achat et de récompense (modifiables dans `Config.Sounds`).
 - L'usine se construit : cristaux (Valeur), radars (Fréquence), pylônes (Aimant), tapis roulant et cheminées (Raffinerie), et la bordure change de couleur à chaque rebirth.
 

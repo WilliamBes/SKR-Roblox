@@ -71,7 +71,7 @@ local function updateLeaderstats(player: Player, data)
 	if not stats then
 		return
 	end
-	stats.Argent.Value = Format.number(data.cash)
+	stats.Cash.Value = Format.number(data.cash)
 	stats.Rebirths.Value = data.rebirths
 end
 
@@ -130,7 +130,11 @@ function EconomyService.grant(player: Player, amount: number)
 	EconomyService.pushState(player)
 end
 
-function EconomyService.buyUpgrade(player: Player, key: string)
+function EconomyService.buyUpgrade(player: Player, key: string, amount: any)
+	-- La quantité vient du client : seules les valeurs prévues sont acceptées
+	if not table.find(Config.BuyAmounts, amount) then
+		return
+	end
 	local data = EconomyService.data(player)
 	local upgrade = Config.Upgrades[key]
 	if not data or not upgrade then
@@ -140,12 +144,12 @@ function EconomyService.buyUpgrade(player: Player, key: string)
 	if level >= upgrade.max then
 		return
 	end
-	local cost = Config.upgradeCost(key, level)
-	if data.cash < cost then
+	local count, cost = Config.upgradeBulk(key, level, data.cash, amount)
+	if count == 0 or data.cash < cost then
 		return
 	end
 	data.cash -= cost
-	data.upgrades[key] = level + 1
+	data.upgrades[key] = level + count
 	local plot = PlotService.get(player)
 	if plot then
 		PlotService.updateVisuals(plot, data)
@@ -194,7 +198,7 @@ function EconomyService.setupPlayer(player: Player, data)
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
 	local cash = Instance.new("StringValue")
-	cash.Name = "Argent"
+	cash.Name = "Cash"
 	cash.Parent = stats
 	local rebirths = Instance.new("IntValue")
 	rebirths.Name = "Rebirths"
@@ -210,7 +214,7 @@ function EconomyService.init(playerData, remoteFolder: Folder)
 
 	-- Actions envoyées par le client (avec limite anti-spam)
 	local lastActions: { [Player]: { number } } = {}
-	remotes.Action.OnServerEvent:Connect(function(player, action, arg)
+	remotes.Action.OnServerEvent:Connect(function(player, action, arg, amount)
 		local now = os.clock()
 		local history = lastActions[player] or {}
 		lastActions[player] = history
@@ -223,7 +227,7 @@ function EconomyService.init(playerData, remoteFolder: Folder)
 		table.insert(history, now)
 
 		if action == "upgrade" and typeof(arg) == "string" then
-			EconomyService.buyUpgrade(player, arg)
+			EconomyService.buyUpgrade(player, arg, amount)
 		elseif action == "rebirth" then
 			EconomyService.rebirth(player)
 		elseif typeof(action) == "string" and actionHandlers[action] then

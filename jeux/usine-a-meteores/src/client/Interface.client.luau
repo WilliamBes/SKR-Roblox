@@ -176,15 +176,42 @@ local boostLabel = label({
 local upgradesPanel = make("Frame", {
 	AnchorPoint = Vector2.new(1, 0.5),
 	Position = UDim2.new(1, -10, 0.5, 0),
-	Size = UDim2.fromOffset(300, 470),
+	Size = UDim2.fromOffset(300, 510),
 	BackgroundColor3 = COLORS.panel,
 	BackgroundTransparency = 0.15,
 	Parent = gui,
 }, { corner(16), stroke(COLORS.accent, 3) })
 label({ Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 6), Text = tr("ui_upgrades"), Parent = upgradesPanel })
+-- Choix de la quantité achetée à chaque clic : x1, x10 ou Max
+local buyAmount: number | string = Config.BuyAmounts[1]
+local amountButtons = {}
+local refresh -- défini plus bas
+local amountRow = make("Frame", {
+	Position = UDim2.fromOffset(10, 48),
+	Size = UDim2.new(1, -20, 0, 32),
+	BackgroundTransparency = 1,
+	Parent = upgradesPanel,
+}, { make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
+for order, amount in Config.BuyAmounts do
+	amountButtons[amount] = button({
+		Name = "Quantite_" .. amount,
+		LayoutOrder = order,
+		Size = UDim2.new(1 / 3, -6, 1, 0),
+		BackgroundColor3 = if amount == buyAmount then COLORS.accent else COLORS.grey,
+		Text = if amount == "max" then tr("ui_max") else "x" .. amount,
+		Parent = amountRow,
+	}, function()
+		buyAmount = amount
+		for other, b in amountButtons do
+			b.BackgroundColor3 = if other == amount then COLORS.accent else COLORS.grey
+		end
+		refresh()
+	end)
+end
+
 local list = make("Frame", {
-	Position = UDim2.fromOffset(10, 50),
-	Size = UDim2.new(1, -20, 1, -60),
+	Position = UDim2.fromOffset(10, 90),
+	Size = UDim2.new(1, -20, 1, -100),
 	BackgroundTransparency = 1,
 	Parent = upgradesPanel,
 }, { make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
@@ -215,7 +242,7 @@ for order, key in Config.UpgradeOrder do
 		Text = "",
 		Parent = card,
 	}, function()
-		remotes.Action:FireServer("upgrade", key)
+		remotes.Action:FireServer("upgrade", key, buyAmount)
 		playSound("buy")
 	end)
 	upgradeButtons[key] = { title = title, desc = desc, buy = buy }
@@ -340,7 +367,7 @@ end
 ------------------------------------------------------------------------------
 -- Mise à jour de l'affichage
 ------------------------------------------------------------------------------
-local function refresh()
+function refresh()
 	cashLabel.Text = Format.number(state.cash) .. " $"
 	local info = tr("ui_multiplier", { string.format("%g", math.floor(state.multiplier * 100) / 100) })
 	if state.passiveIncome > 0 then
@@ -365,8 +392,13 @@ local function refresh()
 			ui.buy.Text = tr("ui_max")
 			ui.buy.BackgroundColor3 = COLORS.grey
 		else
-			local cost = Config.upgradeCost(key, level)
-			ui.buy.Text = Format.number(cost) .. " $"
+			local count, cost = Config.upgradeBulk(key, level, state.cash, buyAmount)
+			if count == 0 then
+				-- « Max » sans assez d'argent : montre le prix du prochain niveau
+				count, cost = 1, Config.upgradeCost(key, level)
+			end
+			local price = Format.number(cost) .. " $"
+			ui.buy.Text = if buyAmount == 1 then price else "x" .. count .. "\n" .. price
 			ui.buy.BackgroundColor3 = state.cash >= cost and COLORS.green or COLORS.grey
 		end
 	end
@@ -505,7 +537,7 @@ end)
 ------------------------------------------------------------------------------
 local toastHolder = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 1),
-	Position = UDim2.new(0.5, 0, 1, -90),
+	Position = UDim2.new(0.5, 0, 1, -118), -- juste au-dessus de l'objectif en cours
 	Size = UDim2.fromOffset(600, 200),
 	BackgroundTransparency = 1,
 	Parent = gui,
@@ -543,7 +575,7 @@ remotes.Notify.OnClientEvent:Connect(function(key: string, args: { any }, kind: 
 end)
 
 ------------------------------------------------------------------------------
--- Objectif en cours (en haut à gauche)
+-- Objectif en cours (en bas au centre : le haut à gauche est pris par le chat Roblox)
 ------------------------------------------------------------------------------
 local function questDescription(quest): string
 	if quest.type == "collect" then
@@ -563,8 +595,11 @@ local function questDescription(quest): string
 end
 
 local questFrame = make("Frame", {
-	Position = UDim2.fromOffset(10, 10),
+	Name = "Objectif",
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -10),
 	Size = UDim2.fromOffset(320, 96),
+	ZIndex = 0, -- les fenêtres (boutique, familiers) passent par-dessus
 	BackgroundColor3 = COLORS.panel,
 	BackgroundTransparency = 0.15,
 	Visible = false,

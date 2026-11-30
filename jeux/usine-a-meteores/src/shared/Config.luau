@@ -175,6 +175,27 @@ function Config.upgradeCost(key: string, level: number): number
 	return math.floor(u.baseCost * u.growth ^ level)
 end
 
+-- Quantités proposées à l'achat des améliorations
+Config.BuyAmounts = { 1, 10, "max" }
+
+-- Nombre de niveaux achetés d'un coup et prix total.
+-- "max" : autant de niveaux que l'argent le permet (0 si même un seul est trop cher).
+-- Un nombre : ce nombre de niveaux (moins si le niveau max est proche), à payer en entier.
+function Config.upgradeBulk(key: string, level: number, cash: number, amount: number | string): (number, number)
+	local remaining = Config.Upgrades[key].max - level
+	local wanted = if amount == "max" then remaining else math.min(amount :: number, remaining)
+	local count, total = 0, 0
+	while count < wanted do
+		local cost = Config.upgradeCost(key, level + count)
+		if amount == "max" and total + cost > cash then
+			break
+		end
+		total += cost
+		count += 1
+	end
+	return count, total
+end
+
 function Config.meteorInterval(level: number): number
 	return math.max(Config.Meteor.minInterval, Config.Meteor.baseInterval * 0.9 ^ level)
 end
