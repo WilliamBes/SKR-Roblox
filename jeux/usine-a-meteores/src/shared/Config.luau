@@ -83,6 +83,87 @@ Config.MeteorModelScale = 1.2
 
 Config.Plot = { count = 6, size = 72, ringRadius = 110 }
 
+-- Relief : cratère d'impact autour des usines (voir Relief.luau). cell : précision en studs.
+Config.Relief = {
+	inner = 182,
+	rim = 262,
+	outer = 345,
+	height = 85,
+	roughness = 14,
+	step = 9,
+	spurInner = 126,
+	spurWidth = 14,
+	spurHeight = 24,
+	seed = 7,
+	cell = 10,
+	-- Couches de roche, de bas en haut (top : hauteur où la couche s'arrête)
+	layers = {
+		{ top = 28, color = Color3.fromRGB(52, 40, 68) },
+		{ top = 56, color = Color3.fromRGB(88, 62, 104) },
+		{ top = 200, color = Color3.fromRGB(140, 104, 140) },
+	},
+}
+
+-- Allées vers les usines, impact central et cristaux. Distances en studs depuis le centre.
+Config.Decor = {
+	-- Météore planté au centre. altitude : hauteur de son milieu (plus bas = plus enfoncé)
+	impact = {
+		meteorSize = 20,
+		altitude = 5,
+		tilt = 22,
+		lavaRadius = 13,
+		scorchRadius = 21,
+		rimRadius = 16,
+		rimRocks = 16,
+		fissureStep = 3,
+		lightRange = 55,
+		scorch = Color3.fromRGB(45, 30, 38),
+		lava = Color3.fromRGB(200, 80, 30),
+		smoke = Color3.fromRGB(120, 90, 110),
+	},
+	-- Point d'apparition : distance au centre, sur la première allée
+	spawnDistance = 32,
+	stone = Color3.fromRGB(70, 60, 96),
+	glow = Color3.fromRGB(255, 160, 60),
+	path = { from = 22, to = 74, width = 10 },
+	lamps = { radius = 54, side = 8, height = 10, lightRange = 22, lightBrightness = 1.5 },
+	-- Amas de cristaux : derrière chaque usine, et au pied des éperons. side : décalage latéral
+	clusters = {
+		behindPlot = { radius = 168, crystals = { { side = 0, height = 22 }, { side = -9, height = 11 }, { side = 8, height = 8 } } },
+		atSpur = { radius = 123, crystals = { { side = 0, height = 10 }, { side = 5, height = 6 } } },
+	},
+	-- Planètes dans le ciel
+	planets = {
+		{ x = 650, y = 330, z = -620, size = 230, color = Color3.fromRGB(255, 150, 110), ring = true },
+		{ x = -720, y = 420, z = 380, size = 120, color = Color3.fromRGB(120, 200, 255), ring = false },
+	},
+	models = {
+		CrystalRock = { mesh = "rbxassetid://84442926497020", texture = "rbxassetid://109650864394289", yaw = 0 },
+		Lamp = { mesh = "rbxassetid://137488174126526", texture = "rbxassetid://99809752039434", yaw = 0 },
+	},
+}
+
+-- Ambiance : nuit violette, brume légère, halo sur les objets lumineux et poussière d'étoiles
+Config.Ambiance = {
+	clockTime = 20.5,
+	brightness = 1.8,
+	ambient = Color3.fromRGB(90, 80, 120),
+	outdoorAmbient = Color3.fromRGB(115, 100, 150),
+	stars = 5000,
+	atmosphere = {
+		density = 0.25,
+		haze = 1.5,
+		color = Color3.fromRGB(120, 95, 170),
+		decay = Color3.fromRGB(60, 40, 100),
+	},
+	bloom = { intensity = 0.6, size = 24, threshold = 1.2 },
+	colors = { saturation = 0.15, contrast = 0.08 },
+	-- rate : particules par seconde (0 pour désactiver)
+	dust = { rate = 30, width = 260, height = 30, color = Color3.fromRGB(190, 170, 255) },
+	-- Éclats qui défilent sur le tapis roulant. spacing : longueur d'un motif en studs
+	conveyor = { speed = 1.5, spacing = 3, width = 2.5, color = Color3.fromRGB(255, 190, 90) },
+}
+
 -- Modèles 3D de l'usine. height : hauteur en studs (raffinerie au niveau 0, elle grandit ensuite).
 -- width : largeur d'une cheminée (sa hauteur varie). Les cristaux gardent des hauteurs variées.
 Config.PlotModels = {

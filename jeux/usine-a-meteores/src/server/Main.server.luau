@@ -20,6 +20,7 @@ local PetService = require(Services.PetService)
 local StatsService = require(Services.StatsService)
 local FriendService = require(Services.FriendService)
 local BadgeAwardService = require(Services.BadgeAwardService)
+local DecorService = require(Services.DecorService)
 local StormService = require(Services.StormService)
 
 -- Remotes (communication serveur <-> client)
@@ -56,6 +57,7 @@ end
 
 StatsService.init()
 PlotService.init()
+DecorService.init()
 PassService.init()
 
 -- Le jeu doit être prêt avant de charger les joueurs

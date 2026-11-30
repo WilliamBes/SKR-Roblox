@@ -187,6 +187,11 @@ function PlotService.init()
 	if old then
 		old:Destroy()
 	end
+	-- La place vide a aussi son point d'apparition, qui se chevaucherait avec la place centrale
+	local oldSpawn = workspace:FindFirstChildOfClass("SpawnLocation")
+	if oldSpawn then
+		oldSpawn:Destroy()
+	end
 
 	local map = Instance.new("Folder")
 	map.Name = "Carte"
@@ -205,7 +210,7 @@ function PlotService.init()
 	spawn.Anchored = true
 	spawn.Neutral = true
 	spawn.Size = Vector3.new(14, 1, 14)
-	spawn.Position = Vector3.new(0, 0.5, 0)
+	spawn.Position = Vector3.new(Config.Decor.spawnDistance, 0.5, 0)
 	spawn.Color = Color3.fromRGB(255, 200, 60)
 	spawn.Material = Enum.Material.Neon
 	spawn.Duration = 0
@@ -218,13 +223,6 @@ function PlotService.init()
 		table.insert(plots, buildPlot(map, i, center))
 	end
 	loadTemplates()
-
-	-- Ambiance : ciel nocturne pour que les météores brillent
-	local Lighting = game:GetService("Lighting")
-	Lighting.ClockTime = 20.5
-	Lighting.Brightness = 1.5
-	Lighting.Ambient = Color3.fromRGB(90, 80, 120)
-	Lighting.OutdoorAmbient = Color3.fromRGB(110, 100, 140)
 
 	Players.PlayerRemoving:Connect(PlotService.release)
 end
@@ -380,6 +378,29 @@ local function buildConveyor(plot: Plot, chimneys: number)
 		Material = Enum.Material.Fabric,
 	})
 	belt.CFrame = plot.base.CFrame * CFrame.new(0, 0.7, size / 4 - 6)
+
+	-- Éclats qui défilent sur le tapis, vers la raffinerie
+	local flow = Config.Ambiance.conveyor
+	local start = Instance.new("Attachment")
+	start.Position = Vector3.new(0, 0.6, -belt.Size.Z / 2)
+	start.Parent = belt
+	local finish = Instance.new("Attachment")
+	finish.Position = Vector3.new(0, 0.6, belt.Size.Z / 2)
+	finish.Parent = belt
+	local beam = Instance.new("Beam")
+	beam.Attachment0 = start
+	beam.Attachment1 = finish
+	beam.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	beam.TextureMode = Enum.TextureMode.Wrap
+	beam.TextureLength = flow.spacing
+	beam.TextureSpeed = flow.speed
+	beam.Color = ColorSequence.new(flow.color)
+	beam.Transparency = NumberSequence.new(0)
+	beam.Width0 = flow.width
+	beam.Width1 = flow.width
+	beam.LightEmission = 1
+	beam.FaceCamera = true
+	beam.Parent = belt
 	for _, side in { -1, 1 } do
 		local rail = addDecor(plot, {
 			Size = Vector3.new(0.5, 1, size / 2 - 10),
