@@ -21,10 +21,10 @@ Tout ce qu'il faut préparer à la main avant de rendre le jeu public. Compte en
 > Meteors are falling on your factory!
 > Collect them, upgrade your machines and rebirth to unlock new worlds.
 >
-> • Walk over meteors to collect them. Rare and legendary ones are worth a fortune
+> • Walk over meteors to collect them. Epic, legendary and mythic ones are worth a fortune
 > • 4 upgrades, a passive-income refinery and a magnet to grab meteors from afar
-> • Hatch eggs to get pets that boost your earnings
-> • Rebirth to unlock 4 worlds: Meteor Plains, Frozen Wastes, Magma Core, Cosmic Void
+> • Hatch eggs, then fuse your pets into golden ones to boost your earnings
+> • Rebirth to unlock 6 worlds, from the Meteor Plains to the Solar Crown
 > • Daily rewards, playtime gifts and promo codes
 > • Playable in 15 languages
 >
@@ -43,7 +43,7 @@ Roblox demande une icône 512×512 et jusqu'à 10 miniatures 1920×1080. Voici d
 - **Icône** : `Cute cartoon glowing orange meteor with a happy face, falling toward a small factory with a tall chimney, dark purple night sky with stars, bold outlines, bright saturated colors, square composition, game icon, no text`
 - **Miniature 1** : `Wide shot of a colorful low-poly factory on a dark floating island at night, many glowing orange and blue meteors falling from the sky, golden coins flying, playful cartoon style, 16:9, no text`
 - **Miniature 2** : `Three cute glowing pets (a comet, a moon creature, a phoenix) floating next to a Roblox-style character, magical sparkles, purple background, 16:9, no text`
-- **Miniature 3** : `Four world islands side by side: green plains, frozen ice land, volcano with lava, cosmic purple void, cartoon game art, 16:9, no text`
+- **Miniature 3** : `Six world islands side by side: green plains, frozen ice land, volcano with lava, cosmic purple void, pink nebula garden, golden solar crown, cartoon game art, 16:9, no text`
 
 Ajoute le titre `METEOR FACTORY` toi-même avec un éditeur d'image : les générateurs écrivent souvent mal le texte.
 
@@ -66,7 +66,7 @@ Récompenses d'invitation : sur le Creator Dashboard, onglet *Engagement*, *Refe
 
 ### Badges
 
-Crée-les dans le Creator Dashboard (onglet du jeu, *Engagement*, *Badges*) et copie chaque ID dans `Config.Badges`. Roblox offre 5 badges par jour et par jeu, puis chacun coûte 100 R$ : crée les deux derniers le lendemain. Un badge ne peut pas être supprimé.
+Crée-les dans le Creator Dashboard (onglet du jeu, *Engagement*, *Badges*) et copie chaque ID dans `Config.Badges`. Roblox offre 5 badges par jour et par jeu, puis chacun coûte 100 R$ : crée les quatre derniers le lendemain. Un badge ne peut pas être supprimé.
 
 | Clé dans `Config.Badges` | Nom conseillé | Description |
 | --- | --- | --- |
@@ -75,6 +75,8 @@ Crée-les dans le Creator Dashboard (onglet du jeu, *Engagement*, *Badges*) et c
 | `Frost` | Frozen Explorer | Reach the Frozen Wastes |
 | `Magma` | Magma Diver | Reach the Magma Core |
 | `Void` | Void Walker | Reach the Cosmic Void |
+| `Nebula` | Nebula Gardener | Reach the Nebula Garden |
+| `Solar` | Solar Sovereign | Reach the Solar Crown |
 | `Phoenix` | Phoenix Tamer | Hatch the Phoenix |
 | `PetIndex` | Collector | Discover every pet |
 

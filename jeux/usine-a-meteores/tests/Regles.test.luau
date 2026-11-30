@@ -70,3 +70,33 @@ local team = Regles.cleanTeam({ "Comet", "Comet", "Nova" }, { Comet = 1, Nova = 
 assert(table.concat(team, ",") == "Comet,Nova", "pas plus de copies que possédé")
 assert(#Regles.cleanTeam({ "Nova", "Nova", "Nova", "Nova" }, { Nova = 9 }, 3) == 3, "pas plus que les places")
 assert(#Regles.cleanTeam({ "Inconnu" }, { Nova = 1 }, 3) == 0, "familier non possédé ignoré")
+
+assert(Regles.hasPet({ GoldenA = 1 }, "A"), "la version dorée compte comme découverte")
+assert(Regles.discoveredPets({ GoldenA = 1, B = 1 }, order) == 2, "index avec un familier fusionné")
+
+local bag: { [string]: number } = { A = 4 }
+assert(Regles.fuse(bag, "A", "GoldenA", 3) and bag.A == 1 and bag.GoldenA == 1, "fusion de trois exemplaires")
+assert(not Regles.fuse(bag, "A", "GoldenA", 3) and bag.A == 1 and bag.GoldenA == 1, "pas assez d'exemplaires")
+bag = { A = 3 }
+Regles.fuse(bag, "A", "GoldenA", 3)
+assert(bag.A == nil, "plus aucun original")
+
+assert(Regles.offlineMinutes(0, 100000, 10, 8, 1.25) == 0, "première visite")
+assert(Regles.offlineMinutes(1000, 1000 + 599, 10, 8, 1.25) == 0, "absence trop courte")
+assert(Regles.offlineMinutes(1000, 1000 + 3600, 10, 8, 1.25) == 1.25, "une heure d'absence")
+assert(Regles.offlineMinutes(1000, 1000 + 3600 * 24, 10, 8, 1.25) == 10, "plafonné à huit heures")
+
+local after = Regles.teamAfterFusion({ "A", "A", "A" }, { GoldenA = 1, B = 5 }, "GoldenA", 3)
+assert(table.concat(after, ",") == "GoldenA", "le doré remplace les exemplaires consommés")
+after = Regles.teamAfterFusion({ "B", "B", "B" }, { GoldenA = 1, B = 5 }, "GoldenA", 3)
+assert(table.concat(after, ",") == "B,B,B", "équipe pleine et intacte : inchangée")
+
+local tiers = {
+	{ key = "C", chance = 0.8, rebirths = 0 },
+	{ key = "R", chance = 0.15, rebirths = 0 },
+	{ key = "M", chance = 0.05, rebirths = 8 },
+}
+assert(Regles.rollRarity(tiers, 0.01, 1, 8).key == "M", "la plus rare sort en premier")
+assert(Regles.rollRarity(tiers, 0.01, 1, 7).key == "R", "rareté verrouillée ignorée")
+assert(Regles.rollRarity(tiers, 0.5, 1, 8).key == "C", "le reste va à la commune")
+assert(Regles.rollRarity(tiers, 0.3, 2, 8).key == "R", "la chance élargit les tranches rares")

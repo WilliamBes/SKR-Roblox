@@ -7,7 +7,8 @@ Config.DataStoreName = "UsineAMeteores_v1"
 -- et des rebirths pour tester vite les œufs, les mondes et la boutique. Mets 0 pour désactiver.
 -- infiniteCash : argent illimité (remis au maximum après chaque achat). Mets false pour désactiver.
 -- stormInterval : secondes entre deux tempêtes en test (0 = réglage normal).
-Config.Studio = { infiniteCash = true, minCash = 0, minRebirths = 0, stormInterval = 0, giantFirst = 0 }
+-- offlineSeconds : simule une absence de cette durée à l'arrivée, pour tester les gains hors ligne (0 = désactivé).
+Config.Studio = { infiniteCash = true, minCash = 0, minRebirths = 0, stormInterval = 0, giantFirst = 0, offlineSeconds = 0 }
 
 -- Statistiques du Creator Dashboard. flushSeconds : les revenus fréquents sont cumulés puis envoyés groupés.
 Config.Analytics = { currency = "Cash", flushSeconds = 60 }
@@ -29,7 +30,7 @@ Config.Invite = {
 Config.GamePasses = {
 	DoubleCash = { id = 0, name = "Argent x2", description = "Double tout l'argent gagné, pour toujours." },
 	AutoCollect = { id = 0, name = "Ramassage auto", description = "Les météores sont ramassés dès qu'ils touchent le sol." },
-	LuckyMeteors = { id = 0, name = "Météores chanceux", description = "Trois fois plus de météores rares et légendaires." },
+	LuckyMeteors = { id = 0, name = "Météores chanceux", description = "Trois fois plus de météores rares ou meilleurs." },
 }
 Config.GamePassOrder = { "DoubleCash", "AutoCollect", "LuckyMeteors" }
 
@@ -56,7 +57,7 @@ Config.Magnet = { base = 8, perLevel = 2.2 }
 
 -- Prix du rebirth = baseCost × (multiplicateur de rebirth et de monde) ^ multiplierPower × growth ^ rebirths.
 -- Le prix suit ainsi les gains : le temps entre deux rebirths monte doucement au lieu d'exploser.
-Config.Rebirth = { baseCost = 4000000, growth = 1.15, multiplierPower = 1.45, bonusPerRebirth = 0.75 }
+Config.Rebirth = { baseCost = 5200000, growth = 1.15, multiplierPower = 1.45, bonusPerRebirth = 0.75 }
 
 Config.Meteor = {
 	baseInterval = 2.5, -- secondes entre deux météores au niveau 0
@@ -66,6 +67,7 @@ Config.Meteor = {
 	maxOnPlot = 30,
 	fallHeight = 140,
 	fallTime = 1.1,
+	announceCooldown = 60, -- secondes entre deux annonces d'un même joueur pour une même rareté
 }
 
 -- Tempête de météores pour tout le serveur : toutes les interval secondes, pendant duration secondes,
@@ -87,15 +89,41 @@ Config.Giant = {
 -- des météores, sans dépasser max.
 Config.Combo = { window = 4, step = 0.05, max = 2 }
 
--- Raretés : chance de base (sur 1), multiplicateur de valeur, apparence
+-- Raretés, de la plus commune à la plus rare : chance de base (sur 1), multiplicateur de valeur, apparence.
+-- text : clé de traduction (rarity_<text>). ring : taille de l'onde de choc à l'impact.
+-- rebirths : minimum pour qu'elle tombe sur l'usine. announce : message envoyé à tout le serveur.
+-- La chance de la première rareté n'est pas lue : elle prend tout ce que les autres laissent.
 Config.Rarities = {
-	{ key = "Commun", chance = 0.86, multiplier = 1, color = Color3.fromRGB(255, 120, 40), size = 3,
+	{ key = "Commun", text = "Common", chance = 0.853, multiplier = 1, color = Color3.fromRGB(255, 120, 40), size = 3, ring = 10, rebirths = 0,
 		model = { mesh = "rbxassetid://103114980419801", texture = "rbxassetid://89480451619844", yaw = 0 } },
-	{ key = "Rare", chance = 0.12, multiplier = 6, color = Color3.fromRGB(60, 200, 255), size = 4,
+	{ key = "Rare", text = "Rare", chance = 0.10, multiplier = 6, color = Color3.fromRGB(60, 200, 255), size = 4, ring = 18, rebirths = 0,
 		model = { mesh = "rbxassetid://134844456472736", texture = "rbxassetid://130215149802841", yaw = 0 } },
-	{ key = "Légendaire", chance = 0.02, multiplier = 40, color = Color3.fromRGB(255, 220, 50), size = 5.5,
+	{ key = "Épique", text = "Epic", chance = 0.025, multiplier = 15, color = Color3.fromRGB(175, 90, 255), size = 4.8, ring = 22, rebirths = 0,
+		model = { mesh = "rbxassetid://85250477228793", texture = "rbxassetid://76768659019117", yaw = 0 } },
+	{ key = "Légendaire", text = "Legendary", chance = 0.02, multiplier = 40, color = Color3.fromRGB(255, 220, 50), size = 5.5, ring = 30, rebirths = 0,
+		announce = "msg_legendary",
 		model = { mesh = "rbxassetid://91531679437384", texture = "rbxassetid://110357980460665", yaw = 0 } },
+	{ key = "Mythique", text = "Mythic", chance = 0.002, multiplier = 150, color = Color3.fromRGB(255, 50, 85), size = 6.5, ring = 40, rebirths = 8,
+		announce = "msg_mythic",
+		model = { mesh = "rbxassetid://74569686962150", texture = "rbxassetid://140504891973705", yaw = 0 } },
 }
+Config.RarityOrder = {}
+for i, rarity in Config.Rarities do
+	Config.RarityOrder[i] = rarity.key
+end
+
+function Config.rarity(key: string)
+	return Config.Rarities[table.find(Config.RarityOrder, key) :: number]
+end
+
+-- Index des météores : bonus de gains permanent par rareté ramassée, plus un bonus quand il est complet
+Config.MeteorIndex = { bonusPerRarity = 0.02, completeBonus = 0.10 }
+
+-- Gains hors ligne : au retour après au moins minMinutes d'absence, incomeMinutesPerHour minutes de revenu
+-- par heure d'absence, pour maxHours heures au maximum
+-- refreshSeconds : fréquence à laquelle l'heure de dernière visite est mise à jour pendant la partie.
+Config.Offline = { minMinutes = 10, maxHours = 8, incomeMinutesPerHour = 1.25, refreshSeconds = 10 }
+
 Config.LuckyMultiplier = 3
 -- Plus grande dimension d'un météore en 3D = size × MeteorModelScale
 Config.MeteorModelScale = 1.2
@@ -160,6 +188,26 @@ Config.Decor = {
 		CrystalRock = { mesh = "rbxassetid://84442926497020", texture = "rbxassetid://109650864394289", yaw = 0 },
 		Lamp = { mesh = "rbxassetid://137488174126526", texture = "rbxassetid://99809752039434", yaw = 0 },
 	},
+}
+
+-- Décor de monde autour de chaque usine (voir WorldDecor.luau). Distances en studs, couleurs dans Config.Worlds.
+-- offset : écart entre la bordure et les éléments. jitter : écart aléatoire. margin : distance gardée avec la voisine.
+-- maxEmitters et maxLights : limites par usine, pour les téléphones. Rester vers 40 parts au plus par monde.
+-- rate : particules par seconde et par émetteur (0 pour désactiver).
+Config.WorldDecor = {
+	offset = 4.5,
+	jitter = 1.2,
+	margin = 3,
+	pathHalfWidth = 9,
+	maxEmitters = 6,
+	maxLights = 3,
+	light = { range = 18, brightness = 1.5 },
+	Plains = { rocks = 14, rockSize = 3.5, shards = 10, shardHeight = 2.8 },
+	Frost = { spikes = 16, height = 9, snowRate = 6, snowHeight = 15 },
+	Magma = { rocks = 18, rockHeight = 5, pools = 6, poolSize = 6, emberRate = 4 },
+	Void = { crystals = 16, crystalHeight = 4.5, floatHeight = 5, orbs = 6, orbSize = 2, particleRate = 4 },
+	Nebula = { mushrooms = 6, flowers = 5, height = 8, petalSize = 3.2, mistRate = 1.5 },
+	Solar = { pillars = 6, height = 11, flameRate = 12, sunHeight = 26, sunSize = 7 },
 }
 
 -- Ambiance : nuit violette, brume légère, halo sur les objets lumineux et poussière d'étoiles
@@ -269,6 +317,7 @@ Config.Icons = {
 	gem = 104690012053611, bolt = 137593798894559, factory = 111095205361462, magnet = 81747885530889,
 	cashbag = 98150155333833, meteor = 119981095087603, coins = 134946382339227, clover = 102275227709175,
 	eggBasic = 70563314093201, eggCosmic = 116486745244295, eggGalaxy = 105902950127923,
+	eggNebula = 104825277163747, eggSolar = 116678676924434,
 }
 
 Config.Sounds = {
@@ -335,19 +384,80 @@ Config.Pets = {
 		size = 2.8,
 		model = { mesh = "rbxassetid://94708604287165", texture = "rbxassetid://99514337539712", yaw = 0 },
 	},
+	StarJelly = {
+		bonus = 3.00,
+		color = Color3.fromRGB(255, 130, 220),
+		size = 2.1,
+		model = { mesh = "rbxassetid://121931214584036", texture = "rbxassetid://106498427521444", yaw = 0 },
+	},
+	Pulsar = {
+		bonus = 5.00,
+		color = Color3.fromRGB(90, 230, 255),
+		size = 2.2,
+		model = { mesh = "rbxassetid://115022669945918", texture = "rbxassetid://137943743556433", yaw = 0 },
+	},
+	CosmicWhale = {
+		bonus = 8.00,
+		color = Color3.fromRGB(110, 140, 255),
+		size = 2.7,
+		model = { mesh = "rbxassetid://123295062762239", texture = "rbxassetid://105071267681048", yaw = 0 },
+	},
+	SunSpark = {
+		bonus = 7.00,
+		color = Color3.fromRGB(255, 210, 70),
+		size = 2.1,
+		model = { mesh = "rbxassetid://89307990178642", texture = "rbxassetid://87388609605937", yaw = 0 },
+	},
+	Eclipse = {
+		bonus = 11.00,
+		color = Color3.fromRGB(255, 120, 40),
+		size = 2.3,
+		model = { mesh = "rbxassetid://134109228360388", texture = "rbxassetid://81375515401288", yaw = 0 },
+	},
+	SunDragon = {
+		bonus = 18.00,
+		color = Color3.fromRGB(255, 90, 30),
+		size = 2.8,
+		model = { mesh = "rbxassetid://121167519741594", texture = "rbxassetid://103920434319174", yaw = 0 },
+	},
 }
-Config.PetOrder = { "Comet", "Moonling", "Nova", "Phoenix", "Quasar", "BlackHole" }
+Config.PetOrder = {
+	"Comet", "Moonling", "Nova", "Phoenix", "Quasar", "BlackHole",
+	"StarJelly", "Pulsar", "CosmicWhale", "SunSpark", "Eclipse", "SunDragon",
+}
+
+-- Fusion : count familiers identiques donnent une version dorée, au bonus multiplié par bonusMultiplier.
+-- Les versions dorées sont des familiers à part (clé « Golden » + clé d'origine), créés ci-dessous.
+Config.Fusion = { count = 3, bonusMultiplier = 2, sizeMultiplier = 1.15, color = Color3.fromRGB(255, 205, 40) }
+-- Tous les familiers possibles : chaque familier suivi de sa version dorée
+Config.AllPetOrder = {}
+for _, key in Config.PetOrder do
+	local pet = Config.Pets[key]
+	local golden = "Golden" .. key
+	Config.Pets[golden] = {
+		bonus = pet.bonus * Config.Fusion.bonusMultiplier,
+		color = Config.Fusion.color,
+		size = pet.size * Config.Fusion.sizeMultiplier,
+		model = pet.model,
+		golden = true,
+		base = key,
+	}
+	table.insert(Config.AllPetOrder, key)
+	table.insert(Config.AllPetOrder, golden)
+end
 -- Index des familiers : bonus de gains permanent par familier découvert, plus un bonus quand il est complet
 Config.PetIndex = { bonusPerPet = 0.02, completeBonus = 0.10 }
 -- Poids de tirage : plus le nombre est grand, plus le familier est fréquent
 Config.Eggs = {
-	-- Le prix suit le coût du rebirth : Météore = 5 % et Cosmique = 5 fois un rebirth (20K et 2M au départ)
+	-- Le prix suit le coût du rebirth : Météore = 0,42 % et Cosmique = 42 % d'un rebirth (22K et 2,2M au départ)
 	-- rebirths : minimum pour ouvrir l'œuf. announce : familier annoncé à tout le serveur.
-	Basic = { costFactor = 0.005, rebirths = 0, weights = { Comet = 70, Moonling = 26, Nova = 4 } },
-	Cosmic = { costFactor = 0.5, rebirths = 0, announce = "Phoenix", weights = { Moonling = 55, Nova = 38, Phoenix = 7 } },
-	Galaxy = { costFactor = 2.5, rebirths = 8, announce = "BlackHole", weights = { Phoenix = 55, Quasar = 38, BlackHole = 7 } },
+	Basic = { costFactor = 0.0042, rebirths = 0, weights = { Comet = 70, Moonling = 26, Nova = 4 } },
+	Cosmic = { costFactor = 0.42, rebirths = 0, announce = "Phoenix", weights = { Moonling = 55, Nova = 38, Phoenix = 7 } },
+	Galaxy = { costFactor = 2.1, rebirths = 8, announce = "BlackHole", weights = { Phoenix = 55, Quasar = 38, BlackHole = 7 } },
+	Nebula = { costFactor = 4.2, rebirths = 16, announce = "CosmicWhale", weights = { StarJelly = 55, Pulsar = 38, CosmicWhale = 7 } },
+	Solar = { costFactor = 6.7, rebirths = 20, announce = "SunDragon", weights = { SunSpark = 55, Eclipse = 38, SunDragon = 7 } },
 }
-Config.EggOrder = { "Basic", "Cosmic", "Galaxy" }
+Config.EggOrder = { "Basic", "Cosmic", "Galaxy", "Nebula", "Solar" }
 
 function Config.eggCost(key: string, rebirths: number): number
 	return math.floor(Config.rebirthCost(rebirths) * Config.Eggs[key].costFactor)
@@ -433,11 +543,21 @@ end
 
 -- Mondes : le monde le plus avancé débloqué grâce aux rebirths est actif automatiquement.
 -- Chaque monde multiplie tous les gains et change l'apparence de l'usine.
+-- main et accent : couleurs du décor posé autour de l'usine (voir WorldDecor.luau).
+-- tint : teinte de l'écran du joueur qui est dans ce monde.
 Config.Worlds = {
-	{ key = "Plains", rebirths = 0, mult = 1, base = Color3.fromRGB(45, 42, 58), material = Enum.Material.Slate },
-	{ key = "Frost", rebirths = 4, mult = 2, base = Color3.fromRGB(150, 205, 235), material = Enum.Material.Ice },
-	{ key = "Magma", rebirths = 8, mult = 3.5, base = Color3.fromRGB(95, 32, 22), material = Enum.Material.Basalt },
-	{ key = "Void", rebirths = 12, mult = 6, base = Color3.fromRGB(28, 16, 55), material = Enum.Material.SmoothPlastic },
+	{ key = "Plains", rebirths = 0, mult = 1, base = Color3.fromRGB(45, 42, 58), material = Enum.Material.Slate,
+		main = Color3.fromRGB(110, 90, 130), accent = Color3.fromRGB(255, 150, 60), tint = Color3.fromRGB(255, 255, 255) },
+	{ key = "Frost", rebirths = 4, mult = 2, base = Color3.fromRGB(150, 205, 235), material = Enum.Material.Ice,
+		main = Color3.fromRGB(180, 230, 255), accent = Color3.fromRGB(255, 255, 255), tint = Color3.fromRGB(225, 240, 255) },
+	{ key = "Magma", rebirths = 8, mult = 3.5, base = Color3.fromRGB(95, 32, 22), material = Enum.Material.Basalt,
+		main = Color3.fromRGB(60, 40, 40), accent = Color3.fromRGB(255, 100, 30), tint = Color3.fromRGB(255, 232, 222) },
+	{ key = "Void", rebirths = 12, mult = 6, base = Color3.fromRGB(28, 16, 55), material = Enum.Material.SmoothPlastic,
+		main = Color3.fromRGB(50, 25, 90), accent = Color3.fromRGB(180, 90, 255), tint = Color3.fromRGB(232, 222, 255) },
+	{ key = "Nebula", rebirths = 16, mult = 10, base = Color3.fromRGB(140, 70, 150), material = Enum.Material.Grass,
+		main = Color3.fromRGB(255, 120, 210), accent = Color3.fromRGB(80, 240, 230), tint = Color3.fromRGB(255, 228, 248) },
+	{ key = "Solar", rebirths = 20, mult = 16, base = Color3.fromRGB(205, 140, 45), material = Enum.Material.Sandstone,
+		main = Color3.fromRGB(255, 190, 40), accent = Color3.fromRGB(255, 110, 30), tint = Color3.fromRGB(255, 242, 215) },
 }
 
 function Config.worldIndex(rebirths: number): number
@@ -462,24 +582,34 @@ Config.Badges = {
 	{ key = "Frost", id = 0, type = "rebirths", target = Config.Worlds[2].rebirths },
 	{ key = "Magma", id = 0, type = "rebirths", target = Config.Worlds[3].rebirths },
 	{ key = "Void", id = 0, type = "rebirths", target = Config.Worlds[4].rebirths },
+	{ key = "Nebula", id = 0, type = "rebirths", target = Config.Worlds[5].rebirths },
+	{ key = "Solar", id = 0, type = "rebirths", target = Config.Worlds[6].rebirths },
 	{ key = "Phoenix", id = 0, type = "pet", pet = "Phoenix" },
 	{ key = "PetIndex", id = 0, type = "index", pets = Config.PetOrder },
 }
 
--- Revenu moyen estimé par seconde (sans multiplicateurs), utilisé pour la Pluie d'argent
-function Config.estimatedIncome(upgrades): number
-	local meteorsPerSecond = 1 / Config.meteorInterval(upgrades.SpawnRate or 0)
-	local averageRarity = 0
-	for _, r in Config.Rarities do
-		averageRarity += r.chance * r.multiplier
+-- Valeur moyenne d'un météore (en multiples d'un commun), avec les raretés débloquées
+function Config.averageRarity(rebirths: number): number
+	local average, rest = 0, 1
+	for i, r in Config.Rarities do
+		if i > 1 and rebirths >= r.rebirths then
+			average += r.chance * r.multiplier
+			rest -= r.chance
+		end
 	end
-	return Config.meteorValue(upgrades.MeteorValue or 0) * averageRarity * meteorsPerSecond
+	return average + rest * Config.Rarities[1].multiplier
+end
+
+-- Revenu moyen estimé par seconde (sans multiplicateurs), utilisé pour la Pluie d'argent
+function Config.estimatedIncome(upgrades, rebirths: number): number
+	local meteorsPerSecond = 1 / Config.meteorInterval(upgrades.SpawnRate or 0)
+	return Config.meteorValue(upgrades.MeteorValue or 0) * Config.averageRarity(rebirths) * meteorsPerSecond
 		+ Config.refineryIncome(upgrades.Refinery or 0)
 end
 
 -- Récompense = X minutes de revenu estimé (avec le bonus de rebirth), avec un minimum
 function Config.incomeReward(data, minutes: number, minimum: number): number
-	local perSecond = Config.estimatedIncome(data.upgrades) * Config.rebirthMultiplier(data.rebirths)
+	local perSecond = Config.estimatedIncome(data.upgrades, data.rebirths) * Config.rebirthMultiplier(data.rebirths)
 	return math.floor(math.max(minimum, perSecond * 60 * minutes))
 end
 

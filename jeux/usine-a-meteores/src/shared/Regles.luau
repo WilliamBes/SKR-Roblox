@@ -18,11 +18,16 @@ function Regles.inviteQuota(day: number, count: number, today: number, maxPerDay
 	return true, today, count + 1
 end
 
--- Nombre de familiers différents découverts (les familiers ne sont jamais retirés)
+-- Un familier est découvert s'il est possédé, ou sa version dorée (la fusion consomme les originaux)
+function Regles.hasPet(pets: { [string]: number }, key: string): boolean
+	return (pets[key] or 0) > 0 or (pets["Golden" .. key] or 0) > 0
+end
+
+-- Nombre de familiers différents découverts
 function Regles.discoveredPets(pets: { [string]: number }, order: { string }): number
 	local found = 0
 	for _, key in order do
-		if (pets[key] or 0) > 0 then
+		if Regles.hasPet(pets, key) then
 			found += 1
 		end
 	end
@@ -42,7 +47,7 @@ function Regles.earnedBadges(data, badges, questCount: number): { string }
 		if badge.type == "rebirths" then
 			ok = data.rebirths >= badge.target
 		elseif badge.type == "pet" then
-			ok = (data.pets[badge.pet] or 0) > 0
+			ok = Regles.hasPet(data.pets, badge.pet)
 		elseif badge.type == "quests" then
 			ok = data.questIndex > questCount
 		elseif badge.type == "index" then
@@ -121,6 +126,52 @@ function Regles.cleanTeam(team: { string }, pets: { [string]: number }, slots: n
 		end
 	end
 	return clean
+end
+
+-- Fusion : retire count exemplaires de key et ajoute un golden. Renvoie false (sans rien changer) s'il en manque.
+function Regles.fuse(pets: { [string]: number }, key: string, golden: string, count: number): boolean
+	local owned = pets[key] or 0
+	if owned < count then
+		return false
+	end
+	pets[key] = if owned > count then owned - count else nil
+	pets[golden] = (pets[golden] or 0) + 1
+	return true
+end
+
+-- Gains hors ligne : minutes de revenu à verser (0 si l'absence est trop courte ou la dernière visite inconnue)
+function Regles.offlineMinutes(lastSeen: number, now: number, minMinutes: number, maxHours: number, perHour: number): number
+	local away = now - lastSeen
+	if lastSeen <= 0 or away < minMinutes * 60 then
+		return 0
+	end
+	return math.min(away, maxHours * 3600) / 3600 * perHour
+end
+
+-- Équipe choisie à la main après une fusion : retire les exemplaires consommés, puis ajoute le doré s'il reste une place
+function Regles.teamAfterFusion(team: { string }, petsAfter: { [string]: number }, golden: string, slots: number): { string }
+	local clean = Regles.cleanTeam(team, petsAfter, slots)
+	if #clean < slots then
+		table.insert(clean, golden)
+		clean = Regles.cleanTeam(clean, petsAfter, slots)
+	end
+	return clean
+end
+
+-- Tirage d'une rareté : roll entre 0 et 1, des plus rares aux plus communes, en ignorant les verrouillées.
+-- rarities est rangée de la plus commune (qui prend tout le reste) à la plus rare.
+function Regles.rollRarity<T>(rarities: { T }, roll: number, luck: number, rebirths: number): T
+	for i = #rarities, 2, -1 do
+		local rarity = rarities[i] :: any
+		if rebirths >= rarity.rebirths then
+			local chance = rarity.chance * luck
+			if roll < chance then
+				return rarities[i]
+			end
+			roll -= chance
+		end
+	end
+	return rarities[1]
 end
 
 return Regles

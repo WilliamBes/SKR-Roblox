@@ -104,7 +104,7 @@ local function run()
 
 	detector:Destroy()
 	if meteor:GetAttribute("HP") <= 0 then
-		remotes.Impact:FireAllClients(landing, Config.Rarities[#Config.Rarities].key)
+		remotes.Impact:FireAllClients(landing, Config.rarity("Légendaire").key)
 		remotes.Announce:FireAllClients("msg_giant_destroyed", {}, "legendary")
 		meteor:Destroy()
 		reward(hits)
@@ -122,7 +122,7 @@ end
 function GiantService.init(remoteFolder: any)
 	remotes = remoteFolder
 	local settings = Config.Giant
-	Meshes.load("Géant", Config.Rarities[#Config.Rarities].model, settings.size, function(mesh)
+	Meshes.load("Géant", Config.rarity("Légendaire").model, settings.size, function(mesh)
 		template = mesh
 	end)
 

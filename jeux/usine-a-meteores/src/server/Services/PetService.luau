@@ -173,18 +173,56 @@ local function selectBest(player: Player)
 	end
 end
 
+-- Fusionne des exemplaires identiques en une version dorée
+local function fuse(player: Player, key: any)
+	local data = EconomyService.data(player)
+	local info = typeof(key) == "string" and Config.Pets[key]
+	if not data or not info or info.golden then
+		return
+	end
+	local golden = "Golden" .. key
+	if not Regles.fuse(data.pets, key, golden, Config.Fusion.count) then
+		return
+	end
+	StatsService.event(player, "PetFused", 1, key)
+	remotes.Hatched:FireClient(player, golden, "") -- sans œuf : montre directement le familier
+	if data.petManual then
+		saveTeam(player, data, true, Regles.teamAfterFusion(data.petTeam, data.pets, golden, Config.PetSlots))
+	else
+		saveTeam(player, data, false, {})
+	end
+end
+
+-- Version dorée d'un mesh : plus grande, sans texture, en métal doré
+local function goldenTemplate(mesh: MeshPart): MeshPart
+	local golden = mesh:Clone()
+	golden.Size *= Config.Fusion.sizeMultiplier
+	golden.TextureID = ""
+	golden.Color = Config.Fusion.color
+	golden.Material = Enum.Material.Foil
+	return golden
+end
+
 -- Charge les meshes en tâche de fond, puis remplace les boules déjà affichées
 local function loadTemplates()
 	local models = Instance.new("Folder")
 	models.Name = "ModelesFamiliers"
 	models.Parent = ReplicatedStorage
-	for key, info in Config.Pets do
+	local function add(key: string, mesh: MeshPart)
+		templates[key] = mesh
+		-- Copie pour les fenêtres des familiers, côté client
+		local copy = mesh:Clone()
+		copy.Name = key
+		copy.Parent = models
+	end
+	for _, key in Config.PetOrder do
+		local info = Config.Pets[key]
+		if info.model.mesh == "" then
+			continue
+		end
 		Meshes.load(key, info.model, info.size * Config.PetModelScale, function(mesh)
-			templates[key] = mesh
-			-- Copie pour les fenêtres des familiers, côté client
-			local copy = mesh:Clone()
-			copy.Name = key
-			copy.Parent = models
+			add(key, mesh)
+			add("Golden" .. key, goldenTemplate(mesh))
 			for player in followers do
 				rebuildFollowers(player)
 			end
@@ -203,12 +241,14 @@ function PetService.init(remoteFolder: Folder)
 	EconomyService.registerAction("equipPet", equip)
 	EconomyService.registerAction("unequipPet", unequip)
 	EconomyService.registerAction("bestPets", selectBest)
+	EconomyService.registerAction("fusePet", fuse)
 	EconomyService.registerMultiplier(function(_player, data)
 		return (1 + Config.teamBonus(activePets(data))) * (1 + indexBonus(data.pets))
 	end)
 	EconomyService.registerStateExtra(function(_player, data, state)
 		state.pets = data.pets
 		state.petTeam = activePets(data)
+		state.petManual = data.petManual
 		state.petBonus = Config.teamBonus(state.petTeam)
 		state.indexBonus = indexBonus(data.pets)
 	end)

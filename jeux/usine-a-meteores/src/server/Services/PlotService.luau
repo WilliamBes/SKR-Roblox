@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Meshes = require(script.Parent.Meshes)
+local WorldDecor = require(script.Parent.WorldDecor)
 
 export type Plot = {
 	index: number,
@@ -444,6 +445,7 @@ function PlotService.updateVisuals(plot: Plot, data)
 	local world = Config.Worlds[Config.worldIndex(rebirths)]
 	plot.base.Color = world.base
 	plot.base.Material = world.material
+	WorldDecor.apply(plot, world)
 
 	PlotService.updateRefinery(plot, upgrades.Refinery or 0)
 	local borderColor = Config.RebirthColors[(rebirths % #Config.RebirthColors) + 1]

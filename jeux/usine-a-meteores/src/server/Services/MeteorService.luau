@@ -18,9 +18,14 @@ local MeteorService = {}
 local remotes: Folder
 local timers: { [number]: number } = {}
 local random = Random.new()
-local lastAnnounce: { [Player]: number } = {}
+local lastAnnounce: { [Player]: { [string]: number } } = {}
 local combos: { [Player]: { count: number, last: number } } = {}
 local templates: { [string]: MeshPart } = {} -- meshes déjà chargés, par rareté
+
+local function indexBonus(found: { [string]: number }): number
+	local count = Regles.discoveredPets(found, Config.RarityOrder) -- compte les clés présentes
+	return Regles.indexBonus(count, #Config.RarityOrder, Config.MeteorIndex.bonusPerRarity, Config.MeteorIndex.completeBonus)
+end
 
 -- Corps du météore : son mesh s'il est chargé, sinon une boule lumineuse
 local function meteorBody(rarity): BasePart
@@ -36,25 +41,15 @@ local function meteorBody(rarity): BasePart
 	return ball
 end
 
-local function rollRarity(player: Player, forceLegendary: boolean?)
+local function rollRarity(player: Player, rebirths: number, forceLegendary: boolean?)
 	if forceLegendary then
-		return Config.Rarities[#Config.Rarities]
+		return Config.rarity("Légendaire")
 	end
 	local luck = PassService.owns(player, "LuckyMeteors") and Config.LuckyMultiplier or 1
 	if StormService.active() then
 		luck *= Config.Storm.luck
 	end
-	local roll = random:NextNumber()
-	-- On parcourt du plus rare au plus commun
-	for i = #Config.Rarities, 2, -1 do
-		local rarity = Config.Rarities[i]
-		local chance = rarity.chance * luck
-		if roll < chance then
-			return rarity
-		end
-		roll -= chance
-	end
-	return Config.Rarities[1]
+	return Regles.rollRarity(Config.Rarities, random:NextNumber(), luck, rebirths)
 end
 
 local function collect(player: Player, meteor: BasePart)
@@ -65,6 +60,8 @@ local function collect(player: Player, meteor: BasePart)
 	local data = EconomyService.data(player)
 	if data then
 		data.meteorsCollected += 1
+		local rarity = meteor:GetAttribute("Rarity")
+		data.meteorsFound[rarity] = (data.meteorsFound[rarity] or 0) + 1
 	end
 	local now = os.clock()
 	local combo = combos[player] or { count = 0, last = -math.huge }
@@ -96,7 +93,7 @@ function MeteorService.spawn(plot, forceLegendary: boolean?)
 		return
 	end
 
-	local rarity = rollRarity(player, forceLegendary)
+	local rarity = rollRarity(player, data.rebirths, forceLegendary)
 	local half = Config.Plot.size / 2 - 6
 	local landing = (plot.base.CFrame * CFrame.new(random:NextNumber(-half, half), 0, random:NextNumber(-half, half))).Position
 	landing += Vector3.new(0, 0.5 + rarity.size / 2, 0)
@@ -139,10 +136,12 @@ function MeteorService.spawn(plot, forceLegendary: boolean?)
 		fire.Enabled = false
 		meteor:SetAttribute("Landed", true)
 		remotes.Impact:FireAllClients(landing, rarity.key)
-		-- Une annonce par joueur et par minute au maximum, pour ne pas spammer le serveur
-		if rarity.key == "Légendaire" and os.clock() - (lastAnnounce[player] or -math.huge) >= 60 then
-			lastAnnounce[player] = os.clock()
-			remotes.Announce:FireAllClients("msg_legendary", { player.DisplayName }, "legendary")
+		-- Limite par joueur et par rareté, pour ne pas spammer le serveur
+		local announced = lastAnnounce[player] or {}
+		lastAnnounce[player] = announced
+		if rarity.announce and os.clock() - (announced[rarity.key] or -math.huge) >= Config.Meteor.announceCooldown then
+			announced[rarity.key] = os.clock()
+			remotes.Announce:FireAllClients(rarity.announce, { player.DisplayName }, "legendary")
 		end
 		if PassService.owns(player, "AutoCollect") then
 			task.delay(0.4, function()
@@ -173,11 +172,29 @@ end
 function MeteorService.init(remoteFolder: Folder)
 	remotes = remoteFolder
 
+	-- Copies des meshes pour l'index des météores, côté client
+	local models = Instance.new("Folder")
+	models.Name = "ModelesMeteores"
+	models.Parent = ReplicatedStorage
 	for _, rarity in Config.Rarities do
+		if rarity.model.mesh == "" then
+			continue
+		end
 		Meshes.load(rarity.key, rarity.model, rarity.size * Config.MeteorModelScale, function(mesh)
 			templates[rarity.key] = mesh
+			local copy = mesh:Clone()
+			copy.Name = rarity.key
+			copy.Parent = models
 		end)
 	end
+
+	EconomyService.registerMultiplier(function(_player, data)
+		return 1 + indexBonus(data.meteorsFound)
+	end)
+	EconomyService.registerStateExtra(function(_player, data, state)
+		state.meteorsFound = data.meteorsFound
+		state.meteorIndexBonus = indexBonus(data.meteorsFound)
+	end)
 
 	Players.PlayerRemoving:Connect(function(player)
 		lastAnnounce[player] = nil

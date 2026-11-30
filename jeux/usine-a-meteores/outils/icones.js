@@ -155,6 +155,20 @@ Object.assign(ICONS, {
 		onEgg(union(spark(52, 46, 11), spark(80, 56, 7), spark(52, 102, 8)), [255, 235, 150]),
 		shine(46, 62, 5),
 	],
+	eggNebula: [
+		layer(egg(), [235, 95, 195]),
+		onEgg(union(circle(46, 82, 20), circle(70, 92, 17), circle(86, 74, 12)), [80, 230, 225]),
+		onEgg(union(circle(52, 88, 9), circle(72, 98, 7)), [200, 255, 245]),
+		onEgg(union(spark(78, 48, 11), spark(52, 40, 7), spark(90, 100, 6)), [255, 245, 255]),
+		shine(46, 54, 6),
+	],
+	eggSolar: [
+		layer(egg(), [255, 150, 35]),
+		onEgg(union(circle(64, 74, 19), spark(64, 74, 36)), [255, 225, 70]),
+		onEgg(circle(64, 74, 11), [255, 250, 190]),
+		onEgg(union(circle(40, 106, 12), circle(66, 114, 13), circle(92, 104, 11)), [235, 80, 30]),
+		shine(46, 46, 6),
+	],
 });
 
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);

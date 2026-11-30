@@ -11,7 +11,7 @@ local function simulate(rebirthsTarget, collectRatio)
 	local start = 0
 	while rebirths < rebirthsTarget and t < 3600*20 do
 		local mult = Config.rebirthMultiplier(rebirths)
-		local income = Config.estimatedIncome(upgrades) * mult
+		local income = Config.estimatedIncome(upgrades, rebirths) * mult
 		-- ramassage partiel sans aimant
 		local rate = (income - Config.refineryIncome(upgrades.Refinery) * mult) * Config.Combo.max
 		income = Config.refineryIncome(upgrades.Refinery) * mult + rate * (collectRatio + (1-collectRatio) * math.min(1, upgrades.Magnet/6))
@@ -27,9 +27,9 @@ local function simulate(rebirthsTarget, collectRatio)
 				if lvl < u.max then
 					local cost = Config.upgradeCost(key, lvl)
 					if cost <= cash then
-						local before = Config.estimatedIncome(upgrades)
+						local before = Config.estimatedIncome(upgrades, rebirths)
 						upgrades[key] += 1
-						local after = Config.estimatedIncome(upgrades)
+						local after = Config.estimatedIncome(upgrades, rebirths)
 						upgrades[key] -= 1
 						local score = (after - before) / cost + (key == "Magnet" and 0.0005 or 0)
 						if not bestScore or score > bestScore then bestKey, bestScore = key, score end
