@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Regles = require(ReplicatedStorage.Shared.Regles)
 local EconomyService = require(script.Parent.EconomyService)
+local Meshes = require(script.Parent.Meshes)
 local StatsService = require(script.Parent.StatsService)
 
 local PetService = {}
@@ -13,7 +14,8 @@ local PetService = {}
 local remotes: Folder
 local random = Random.new()
 local folder: Folder
-local followers: { [Player]: { Part } } = {}
+local followers: { [Player]: { BasePart } } = {}
+local templates: { [string]: MeshPart } = {} -- meshes déjà chargés, par familier
 
 local function rollPet(egg): string
 	local total = 0
@@ -40,8 +42,23 @@ local function indexBonus(pets): number
 	return Regles.indexBonus(found, total, Config.PetIndex.bonusPerPet, Config.PetIndex.completeBonus)
 end
 
+-- Corps du familier : son mesh s'il est chargé, sinon une boule lumineuse
+local function petBody(key: string): BasePart
+	local info = Config.Pets[key]
+	local template = templates[key]
+	if template then
+		return template:Clone()
+	end
+	local ball = Instance.new("Part")
+	ball.Shape = Enum.PartType.Ball
+	ball.Size = Vector3.one * info.size
+	ball.Color = info.color
+	ball.Material = Enum.Material.Neon
+	return ball
+end
+
 local function rebuildFollowers(player: Player)
-	for _, part in followers[player] or {} do
+	for _, part in ipairs(followers[player] or {}) do
 		part:Destroy()
 	end
 	local list = {}
@@ -49,12 +66,8 @@ local function rebuildFollowers(player: Player)
 	if data then
 		for _, key in Config.equippedPets(data.pets) do
 			local info = Config.Pets[key]
-			local pet = Instance.new("Part")
+			local pet = petBody(key)
 			pet.Name = "Familier_" .. key
-			pet.Shape = Enum.PartType.Ball
-			pet.Size = Vector3.one * info.size
-			pet.Color = info.color
-			pet.Material = Enum.Material.Neon
 			pet.Anchored = true
 			pet.CanCollide = false
 			pet.CanQuery = false
@@ -73,7 +86,7 @@ local function rebuildFollowers(player: Player)
 			trail.Parent = pet
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 			if root then
-				pet.CFrame = root.CFrame
+				pet:PivotTo(root.CFrame)
 			else
 				pet.Position = Vector3.new(0, -500, 0) -- caché sous la carte jusqu'à l'arrivée du personnage
 			end
@@ -108,11 +121,24 @@ function PetService.setupPlayer(player: Player, _data)
 	rebuildFollowers(player)
 end
 
+-- Charge les meshes en tâche de fond, puis remplace les boules déjà affichées
+local function loadTemplates()
+	for key, info in Config.Pets do
+		Meshes.load(key, info.model, info.size * Config.PetModelScale, function(mesh)
+			templates[key] = mesh
+			for player in followers do
+				rebuildFollowers(player)
+			end
+		end)
+	end
+end
+
 function PetService.init(remoteFolder: Folder)
 	remotes = remoteFolder
 	folder = Instance.new("Folder")
 	folder.Name = "Familiers"
 	folder.Parent = workspace
+	loadTemplates()
 
 	EconomyService.registerAction("hatch", hatch)
 	EconomyService.registerMultiplier(function(_player, data)
@@ -125,7 +151,7 @@ function PetService.init(remoteFolder: Folder)
 	end)
 
 	Players.PlayerRemoving:Connect(function(player)
-		for _, part in followers[player] or {} do
+		for _, part in ipairs(followers[player] or {}) do
 			part:Destroy()
 		end
 		followers[player] = nil
@@ -139,9 +165,9 @@ function PetService.init(remoteFolder: Folder)
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 			if root then
 				for i, pet in list do
-					local side = (i - (#list + 1) / 2) * 3.2
+					local side = (i - (#list + 1) / 2) * Config.PetSpacing
 					local target = root.CFrame * CFrame.new(side, 1.5 + math.sin(t * 2 + i) * 0.4, 3.5)
-					pet.CFrame = pet.CFrame:Lerp(target, alpha)
+					pet:PivotTo(pet:GetPivot():Lerp(target, alpha))
 				end
 			end
 		end

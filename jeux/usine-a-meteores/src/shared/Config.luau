@@ -70,11 +70,16 @@ Config.Storm = { interval = 900, duration = 45, warning = 30, rateFactor = 3, mi
 
 -- Raretés : chance de base (sur 1), multiplicateur de valeur, apparence
 Config.Rarities = {
-	{ key = "Commun", chance = 0.86, multiplier = 1, color = Color3.fromRGB(255, 120, 40), size = 3 },
-	{ key = "Rare", chance = 0.12, multiplier = 6, color = Color3.fromRGB(60, 200, 255), size = 4 },
-	{ key = "Légendaire", chance = 0.02, multiplier = 40, color = Color3.fromRGB(255, 220, 50), size = 5.5 },
+	{ key = "Commun", chance = 0.86, multiplier = 1, color = Color3.fromRGB(255, 120, 40), size = 3,
+		model = { mesh = "rbxassetid://103114980419801", texture = "rbxassetid://89480451619844", yaw = 0 } },
+	{ key = "Rare", chance = 0.12, multiplier = 6, color = Color3.fromRGB(60, 200, 255), size = 4,
+		model = { mesh = "rbxassetid://134844456472736", texture = "rbxassetid://130215149802841", yaw = 0 } },
+	{ key = "Légendaire", chance = 0.02, multiplier = 40, color = Color3.fromRGB(255, 220, 50), size = 5.5,
+		model = { mesh = "rbxassetid://91531679437384", texture = "rbxassetid://110357980460665", yaw = 0 } },
 }
 Config.LuckyMultiplier = 3
+-- Plus grande dimension d'un météore en 3D = size × MeteorModelScale
+Config.MeteorModelScale = 1.2
 
 Config.Plot = { count = 6, size = 72, ringRadius = 110 }
 
@@ -133,13 +138,49 @@ Config.Leaderboard = { refreshSeconds = 120, size = 10 }
 
 -- Familiers : ils restent après un rebirth et donnent un bonus de gains (les meilleurs sont actifs)
 Config.PetSlots = 3
+-- model (facultatif) : mesh 3D du familier ; sans lui, une boule lumineuse. yaw : rotation en degrés
+-- si le modèle ne regarde pas devant lui.
+-- Longueur d'un modèle = size × PetModelScale
+Config.PetModelScale = 1.5
+-- Écart en studs entre deux familiers qui suivent le joueur
+Config.PetSpacing = 4.5
 Config.Pets = {
-	Comet = { bonus = 0.10, color = Color3.fromRGB(255, 150, 60), size = 1.6 },
-	Moonling = { bonus = 0.25, color = Color3.fromRGB(120, 200, 255), size = 1.8 },
-	Nova = { bonus = 0.60, color = Color3.fromRGB(190, 110, 255), size = 2.0 },
-	Phoenix = { bonus = 1.50, color = Color3.fromRGB(255, 80, 60), size = 2.4 },
-	Quasar = { bonus = 2.00, color = Color3.fromRGB(80, 255, 210), size = 2.5 },
-	BlackHole = { bonus = 3.50, color = Color3.fromRGB(110, 40, 200), size = 2.8 },
+	Comet = {
+		bonus = 0.10,
+		color = Color3.fromRGB(255, 150, 60),
+		size = 1.6,
+		model = { mesh = "rbxassetid://119062193143847", texture = "rbxassetid://81663690323015", yaw = 0 },
+	},
+	Moonling = {
+		bonus = 0.25,
+		color = Color3.fromRGB(120, 200, 255),
+		size = 1.8,
+		model = { mesh = "rbxassetid://138517878802574", texture = "rbxassetid://95271380552183", yaw = 0 },
+	},
+	Nova = {
+		bonus = 0.60,
+		color = Color3.fromRGB(190, 110, 255),
+		size = 2.0,
+		model = { mesh = "rbxassetid://94039106497458", texture = "rbxassetid://117815823973142", yaw = 0 },
+	},
+	Phoenix = {
+		bonus = 1.50,
+		color = Color3.fromRGB(255, 80, 60),
+		size = 2.4,
+		model = { mesh = "rbxassetid://98357014593540", texture = "rbxassetid://138547622251974", yaw = 0 },
+	},
+	Quasar = {
+		bonus = 2.00,
+		color = Color3.fromRGB(80, 255, 210),
+		size = 2.5,
+		model = { mesh = "rbxassetid://109351158700626", texture = "rbxassetid://129908534349106", yaw = 0 },
+	},
+	BlackHole = {
+		bonus = 3.50,
+		color = Color3.fromRGB(110, 40, 200),
+		size = 2.8,
+		model = { mesh = "rbxassetid://94708604287165", texture = "rbxassetid://99514337539712", yaw = 0 },
+	},
 }
 Config.PetOrder = { "Comet", "Moonling", "Nova", "Phoenix", "Quasar", "BlackHole" }
 -- Index des familiers : bonus de gains permanent par familier découvert, plus un bonus quand il est complet
