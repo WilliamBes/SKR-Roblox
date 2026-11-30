@@ -54,7 +54,9 @@ Config.UpgradeOrder = { "MeteorValue", "SpawnRate", "Refinery", "Magnet" }
 -- Portée de ramassage en studs : base au niveau 0, puis perLevel par niveau d'aimant (30 au maximum)
 Config.Magnet = { base = 8, perLevel = 2.2 }
 
-Config.Rebirth = { baseCost = 10000000, growth = 2.5, bonusPerRebirth = 0.75 }
+-- Prix du rebirth = baseCost × (multiplicateur de rebirth et de monde) ^ multiplierPower × growth ^ rebirths.
+-- Le prix suit ainsi les gains : le temps entre deux rebirths monte doucement au lieu d'exploser.
+Config.Rebirth = { baseCost = 4000000, growth = 1.15, multiplierPower = 1.45, bonusPerRebirth = 0.75 }
 
 Config.Meteor = {
 	baseInterval = 2.5, -- secondes entre deux météores au niveau 0
@@ -327,9 +329,9 @@ Config.PetIndex = { bonusPerPet = 0.02, completeBonus = 0.10 }
 Config.Eggs = {
 	-- Le prix suit le coût du rebirth : Météore = 5 % et Cosmique = 5 fois un rebirth (20K et 2M au départ)
 	-- rebirths : minimum pour ouvrir l'œuf. announce : familier annoncé à tout le serveur.
-	Basic = { costFactor = 0.002, rebirths = 0, weights = { Comet = 70, Moonling = 26, Nova = 4 } },
-	Cosmic = { costFactor = 0.2, rebirths = 0, announce = "Phoenix", weights = { Moonling = 55, Nova = 38, Phoenix = 7 } },
-	Galaxy = { costFactor = 1, rebirths = 8, announce = "BlackHole", weights = { Phoenix = 55, Quasar = 38, BlackHole = 7 } },
+	Basic = { costFactor = 0.005, rebirths = 0, weights = { Comet = 70, Moonling = 26, Nova = 4 } },
+	Cosmic = { costFactor = 0.5, rebirths = 0, announce = "Phoenix", weights = { Moonling = 55, Nova = 38, Phoenix = 7 } },
+	Galaxy = { costFactor = 2.5, rebirths = 8, announce = "BlackHole", weights = { Phoenix = 55, Quasar = 38, BlackHole = 7 } },
 }
 Config.EggOrder = { "Basic", "Cosmic", "Galaxy" }
 
@@ -422,7 +424,8 @@ function Config.magnetRadius(level: number): number
 end
 
 function Config.rebirthCost(rebirths: number): number
-	return math.floor(Config.Rebirth.baseCost * Config.Rebirth.growth ^ rebirths)
+	local mult = Config.rebirthMultiplier(rebirths)
+	return math.floor(Config.Rebirth.baseCost * mult ^ Config.Rebirth.multiplierPower * Config.Rebirth.growth ^ rebirths)
 end
 
 -- Mondes : le monde le plus avancé débloqué grâce aux rebirths est actif automatiquement.
