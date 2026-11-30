@@ -54,7 +54,7 @@ for jeu in "${JEUX[@]}"; do
 		continue
 	fi
 	[ -f "$base" ] || touch "$base"
-	nouvelles=$(comm -23 <(printf '%s\n' "$actuel" | sed '/^$/d') <(sort -u "$base"))
+	nouvelles=$(comm -23 <(printf '%s\n' "$actuel" | sed '/^$/d') <(tr -d '\r' <"$base" | sort -u))
 	if [ -n "$nouvelles" ]; then
 		echo "[$jeu] nouvelles erreurs de types :"
 		echo "$nouvelles"
