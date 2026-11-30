@@ -7,7 +7,7 @@ Config.DataStoreName = "UsineAMeteores_v1"
 -- et des rebirths pour tester vite les œufs, les mondes et la boutique. Mets 0 pour désactiver.
 -- infiniteCash : argent illimité (remis au maximum après chaque achat). Mets false pour désactiver.
 -- stormInterval : secondes entre deux tempêtes en test (0 = réglage normal).
-Config.Studio = { infiniteCash = true, minCash = 0, minRebirths = 0, stormInterval = 0 }
+Config.Studio = { infiniteCash = true, minCash = 0, minRebirths = 0, stormInterval = 0, giantFirst = 0 }
 
 -- Statistiques du Creator Dashboard. flushSeconds : les revenus fréquents sont cumulés puis envoyés groupés.
 Config.Analytics = { currency = "Cash", flushSeconds = 60 }
@@ -70,6 +70,16 @@ Config.Meteor = {
 -- les météores tombent rateFactor fois plus vite (jamais plus d'un toutes les minInterval secondes)
 -- et les rares et légendaires sont luck fois plus fréquents. Annonce warning secondes avant.
 Config.Storm = { interval = 900, duration = 45, warning = 30, rateFactor = 3, minInterval = 0.2, luck = 2, maxOnPlot = 40 }
+-- Météore géant au centre de la carte : le premier après first secondes, puis interval secondes après la fin
+-- du précédent. Annonce warning secondes avant. Il reste duration secondes. Points de vie = hitsPerPlayer coups
+-- par joueur du serveur, un coup par cooldown secondes à moins de range studs. S'il est détruit, chacun gagne
+-- incomeMinutes minutes de son revenu (au moins minimum), en proportion de ses coups jusqu'à fullHits.
+Config.Giant = {
+	first = 180, interval = 600, warning = 15, duration = 60, fallTime = 2,
+	hitsPerPlayer = 40, cooldown = 0.25, range = 55, size = 14, height = 28,
+	fullHits = 20, incomeMinutes = 8, minimum = 1000, color = Color3.fromRGB(255, 90, 200),
+}
+
 
 -- Combo : chaque météore ramassé moins de window secondes après le précédent ajoute step au multiplicateur
 -- des météores, sans dépasser max.

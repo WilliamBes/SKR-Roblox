@@ -122,6 +122,12 @@ Lang.en = {
 	msg_storm_soon = "A meteor storm arrives in {1} seconds!",
 	msg_storm_start = "METEOR STORM! Grab them all!",
 	msg_storm_end = "The storm is over. See you next time!",
+	ui_giant = "Giant meteor: tap it!",
+	msg_giant_soon = "A giant meteor arrives in {1}s!",
+	msg_giant = "A giant meteor is at the center! Break it together!",
+	msg_giant_destroyed = "Giant meteor destroyed!",
+	msg_giant_gone = "The giant meteor got away...",
+	msg_giant_reward = "Giant meteor: +{1} $",
 }
 
 Lang.de = {
@@ -233,6 +239,12 @@ Lang.de = {
 	msg_storm_soon = "Ein Meteoritensturm kommt in {1} Sekunden!",
 	msg_storm_start = "METEORITENSTURM! Schnapp sie dir alle!",
 	msg_storm_end = "Der Sturm ist vorbei. Bis zum nächsten Mal!",
+	ui_giant = "Riesenmeteor: tippen!",
+	msg_giant_soon = "Ein Riesenmeteor kommt in {1} Sekunden!",
+	msg_giant = "Ein Riesenmeteor ist in der Mitte! Gemeinsam zerstören!",
+	msg_giant_destroyed = "Riesenmeteor zerstört!",
+	msg_giant_gone = "Der Riesenmeteor ist entwischt...",
+	msg_giant_reward = "Riesenmeteor: +{1} $",
 }
 
 Lang.es = {
@@ -344,6 +356,12 @@ Lang.es = {
 	msg_storm_soon = "¡Una tormenta de meteoritos llega en {1} segundos!",
 	msg_storm_start = "¡TORMENTA DE METEORITOS! ¡Atrápalos todos!",
 	msg_storm_end = "La tormenta terminó. ¡Hasta la próxima!",
+	ui_giant = "Meteorito gigante: ¡tócalo!",
+	msg_giant_soon = "¡Un meteorito gigante llega en {1} s!",
+	msg_giant = "¡Un meteorito gigante está en el centro! ¡Rómpelo juntos!",
+	msg_giant_destroyed = "¡Meteorito gigante destruido!",
+	msg_giant_gone = "El meteorito gigante se escapó...",
+	msg_giant_reward = "Meteorito gigante: +{1} $",
 }
 
 Lang.fr = {
@@ -465,6 +483,12 @@ Lang.fr = {
 	msg_storm_soon = "Une pluie de météores arrive dans {1} secondes !",
 	msg_storm_start = "PLUIE DE MÉTÉORES ! Attrapez-les tous !",
 	msg_storm_end = "La pluie est finie. À bientôt !",
+	ui_giant = "Météore géant : tapez-le !",
+	msg_giant_soon = "Un météore géant arrive dans {1} s !",
+	msg_giant = "Un météore géant est au centre ! Brisez-le ensemble !",
+	msg_giant_destroyed = "Météore géant détruit !",
+	msg_giant_gone = "Le météore géant s'est échappé...",
+	msg_giant_reward = "Météore géant : +{1} $",
 }
 
 Lang.id = {
@@ -576,6 +600,12 @@ Lang.id = {
 	msg_storm_soon = "Badai meteor datang dalam {1} detik!",
 	msg_storm_start = "BADAI METEOR! Ambil semuanya!",
 	msg_storm_end = "Badainya sudah berakhir. Sampai jumpa lagi!",
+	ui_giant = "Meteor raksasa: ketuk!",
+	msg_giant_soon = "Meteor raksasa datang dalam {1} detik!",
+	msg_giant = "Meteor raksasa ada di tengah! Hancurkan bersama!",
+	msg_giant_destroyed = "Meteor raksasa hancur!",
+	msg_giant_gone = "Meteor raksasa kabur...",
+	msg_giant_reward = "Meteor raksasa: +{1} $",
 }
 
 Lang.it = {
@@ -687,6 +717,12 @@ Lang.it = {
 	msg_storm_soon = "Una tempesta di meteoriti arriva tra {1} secondi!",
 	msg_storm_start = "TEMPESTA DI METEORITI! Prendili tutti!",
 	msg_storm_end = "La tempesta è finita. Ci vediamo alla prossima!",
+	ui_giant = "Meteorite gigante: tocca!",
+	msg_giant_soon = "Un meteorite gigante arriva tra {1} secondi!",
+	msg_giant = "Un meteorite gigante è al centro! Distruggilo insieme!",
+	msg_giant_destroyed = "Meteorite gigante distrutto!",
+	msg_giant_gone = "Il meteorite gigante è scappato...",
+	msg_giant_reward = "Meteorite gigante: +{1} $",
 }
 
 Lang.ja = {
@@ -798,6 +834,12 @@ Lang.ja = {
 	msg_storm_soon = "{1}秒後に流星群が来るよ！",
 	msg_storm_start = "流星群！全部つかまえよう！",
 	msg_storm_end = "流星群は終わったよ。またね！",
+	ui_giant = "巨大隕石：タップ！",
+	msg_giant_soon = "{1}秒後に巨大隕石が来るよ！",
+	msg_giant = "中央に巨大隕石！みんなで壊そう！",
+	msg_giant_destroyed = "巨大隕石をこわしたよ！",
+	msg_giant_gone = "巨大隕石がにげちゃった…",
+	msg_giant_reward = "巨大隕石：+{1} $",
 }
 
 Lang.ko = {
@@ -909,6 +951,12 @@ Lang.ko = {
 	msg_storm_soon = "{1}초 후에 유성우가 와요!",
 	msg_storm_start = "유성우! 다 잡아요!",
 	msg_storm_end = "유성우가 끝났어요. 다음에 또 만나요!",
+	ui_giant = "거대 유성: 탭!",
+	msg_giant_soon = "{1}초 후에 거대 유성이 와요!",
+	msg_giant = "가운데에 거대 유성! 다같이 깨요!",
+	msg_giant_destroyed = "거대 유성을 부쉈어요!",
+	msg_giant_gone = "거대 유성이 도망갔어요...",
+	msg_giant_reward = "거대 유성: +{1} $",
 }
 
 Lang.pl = {
@@ -1020,6 +1068,12 @@ Lang.pl = {
 	msg_storm_soon = "Deszcz meteorytów nadciąga za {1} sekund!",
 	msg_storm_start = "DESZCZ METEORYTÓW! Łap je wszystkie!",
 	msg_storm_end = "Deszcz się skończył. Do zobaczenia następnym razem!",
+	ui_giant = "Gigantyczny meteoryt: stuknij!",
+	msg_giant_soon = "Gigantyczny meteoryt nadciąga za {1} sekund!",
+	msg_giant = "Gigantyczny meteoryt jest na środku! Zniszczcie go razem!",
+	msg_giant_destroyed = "Gigantyczny meteoryt zniszczony!",
+	msg_giant_gone = "Gigantyczny meteoryt uciekł...",
+	msg_giant_reward = "Gigantyczny meteoryt: +{1} $",
 }
 
 Lang.pt = {
@@ -1131,6 +1185,12 @@ Lang.pt = {
 	msg_storm_soon = "Uma chuva de meteoros chega em {1} segundos!",
 	msg_storm_start = "CHUVA DE METEOROS! Pegue todos!",
 	msg_storm_end = "A chuva acabou. Até a próxima!",
+	ui_giant = "Meteoro gigante: toque!",
+	msg_giant_soon = "Um meteoro gigante chega em {1} segundos!",
+	msg_giant = "Um meteoro gigante está no centro! Quebrem juntos!",
+	msg_giant_destroyed = "Meteoro gigante destruído!",
+	msg_giant_gone = "O meteoro gigante escapou...",
+	msg_giant_reward = "Meteoro gigante: +{1} $",
 }
 
 Lang.ru = {
@@ -1242,6 +1302,12 @@ Lang.ru = {
 	msg_storm_soon = "Метеоритный дождь начнётся через {1} сек!",
 	msg_storm_start = "МЕТЕОРИТНЫЙ ДОЖДЬ! Ловите их все!",
 	msg_storm_end = "Дождь закончился. До встречи!",
+	ui_giant = "Гигантский метеорит: тапни!",
+	msg_giant_soon = "Гигантский метеорит появится через {1} сек!",
+	msg_giant = "Гигантский метеорит в центре! Разбейте его вместе!",
+	msg_giant_destroyed = "Гигантский метеорит разбит!",
+	msg_giant_gone = "Гигантский метеорит ускользнул...",
+	msg_giant_reward = "Гигантский метеорит: +{1} $",
 }
 
 Lang.th = {
@@ -1353,6 +1419,12 @@ Lang.th = {
 	msg_storm_soon = "ฝนดาวตกจะมาในอีก {1} วินาที!",
 	msg_storm_start = "ฝนดาวตก! คว้ามาให้หมด!",
 	msg_storm_end = "ฝนดาวตกจบแล้ว แล้วเจอกันใหม่นะ!",
+	ui_giant = "อุกกาบาตยักษ์: แตะเลย!",
+	msg_giant_soon = "อุกกาบาตยักษ์จะมาในอีก {1} วินาที!",
+	msg_giant = "อุกกาบาตยักษ์อยู่ตรงกลาง! ช่วยกันทุบเลย!",
+	msg_giant_destroyed = "อุกกาบาตยักษ์แตกแล้ว!",
+	msg_giant_gone = "อุกกาบาตยักษ์หนีไปแล้ว...",
+	msg_giant_reward = "อุกกาบาตยักษ์: +{1} $",
 }
 
 Lang.tr = {
@@ -1464,6 +1536,12 @@ Lang.tr = {
 	msg_storm_soon = "{1} saniye sonra bir meteor fırtınası geliyor!",
 	msg_storm_start = "METEOR FIRTINASI! Hepsini kap!",
 	msg_storm_end = "Fırtına bitti. Bir dahaki sefere görüşürüz!",
+	ui_giant = "Dev meteor: dokun!",
+	msg_giant_soon = "Dev bir meteor {1} saniye sonra geliyor!",
+	msg_giant = "Dev meteor ortada! Birlikte kırın!",
+	msg_giant_destroyed = "Dev meteor yok edildi!",
+	msg_giant_gone = "Dev meteor kaçtı...",
+	msg_giant_reward = "Dev meteor: +{1} $",
 }
 
 Lang.vi = {
@@ -1575,6 +1653,12 @@ Lang.vi = {
 	msg_storm_soon = "Mưa sao băng sẽ đến sau {1} giây nữa!",
 	msg_storm_start = "MƯA SAO BĂNG! Hứng hết nhé!",
 	msg_storm_end = "Mưa sao băng đã kết thúc. Hẹn gặp lại!",
+	ui_giant = "Sao băng khổng lồ: chạm đi!",
+	msg_giant_soon = "Sao băng khổng lồ đến sau {1} giây nữa!",
+	msg_giant = "Sao băng khổng lồ ở giữa! Cùng nhau phá nhé!",
+	msg_giant_destroyed = "Đã phá sao băng khổng lồ!",
+	msg_giant_gone = "Sao băng khổng lồ đã trốn mất...",
+	msg_giant_reward = "Sao băng khổng lồ: +{1} $",
 }
 
 Lang.zh = {
@@ -1686,6 +1770,12 @@ Lang.zh = {
 	msg_storm_soon = "{1} 秒后流星雨来袭！",
 	msg_storm_start = "流星雨！全部抓住！",
 	msg_storm_end = "流星雨结束了，下次再见！",
+	ui_giant = "巨型流星：点击！",
+	msg_giant_soon = "{1}秒后巨型流星来袭！",
+	msg_giant = "巨型流星在中间！大家一起打破它！",
+	msg_giant_destroyed = "巨型流星已摧毁！",
+	msg_giant_gone = "巨型流星跑掉了……",
+	msg_giant_reward = "巨型流星：+{1} $",
 }
 
 return Lang

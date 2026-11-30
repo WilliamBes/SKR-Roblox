@@ -96,4 +96,14 @@ function Regles.dailyPick(day: number, poolSize: number, count: number): { numbe
 	return picked
 end
 
+-- Points de vie du météore géant : un nombre de coups par joueur présent
+function Regles.giantHealth(players: number, hitsPerPlayer: number): number
+	return math.max(1, players) * hitsPerPlayer
+end
+
+-- Part de la récompense du météore géant, de 0 à 1 : complète à partir de fullHits coups
+function Regles.giantShare(hits: number, fullHits: number): number
+	return math.clamp(hits / fullHits, 0, 1)
+end
+
 return Regles
