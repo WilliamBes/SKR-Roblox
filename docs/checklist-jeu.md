@@ -61,6 +61,7 @@ La section « Recommended for You » de l'Accueil utilise surtout ces signaux.
 - [ ] Tous les nombres réglables sont dans `Config`.
 - [ ] Sauvegarde testée : jouer, quitter, revenir.
 - [ ] Achats : `ProcessReceipt` ne confirme qu'après avoir donné et sauvegardé l'achat, jamais deux fois pour le même reçu.
+- [ ] Un achat est livré en entier même dans les cas limites (usine ou inventaire plein, plafond atteint).
 - [ ] Interface testée sur téléphone, tablette et ordinateur. Console seulement si la manette est gérée.
 - [ ] Fluide sur un téléphone modeste.
 - [ ] Tous les textes passent par `Lang`, dans toutes les langues du jeu.

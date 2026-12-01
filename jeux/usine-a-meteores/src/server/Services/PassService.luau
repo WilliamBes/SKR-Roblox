@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local RestrictionService = require(script.Parent.RestrictionService)
 
 local PassService = {}
 
@@ -30,9 +31,10 @@ function PassService.load(player: Player)
 	end
 end
 
+-- Vrai si le pass doit avoir son effet : possédé, et pas coupé pour ce joueur
 function PassService.owns(player: Player, key: string): boolean
 	local passes = owned[player]
-	return passes ~= nil and passes[key] == true
+	return passes ~= nil and passes[key] == true and not RestrictionService.blocks(player, key)
 end
 
 function PassService.all(player: Player): { [string]: boolean }

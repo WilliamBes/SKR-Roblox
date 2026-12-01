@@ -100,3 +100,33 @@ assert(Regles.rollRarity(tiers, 0.01, 1, 8).key == "M", "la plus rare sort en pr
 assert(Regles.rollRarity(tiers, 0.01, 1, 7).key == "R", "rareté verrouillée ignorée")
 assert(Regles.rollRarity(tiers, 0.5, 1, 8).key == "C", "le reste va à la commune")
 assert(Regles.rollRarity(tiers, 0.3, 2, 8).key == "R", "la chance élargit les tranches rares")
+
+local function near(a: number, b: number): boolean
+	return math.abs(a - b) < 1e-9
+end
+local odds = Regles.rarityOdds(tiers, 1, 8)
+assert(near(odds[1], 0.8) and near(odds[2], 0.15) and near(odds[3], 0.05), "chances de base")
+odds = Regles.rarityOdds(tiers, 1, 7)
+assert(near(odds[1], 0.85) and odds[3] == 0, "la part d'une rareté verrouillée revient à la commune")
+odds = Regles.rarityOdds(tiers, 10, 8)
+assert(near(odds[3], 0.5) and near(odds[2], 0.5) and near(odds[1], 0), "le total ne dépasse jamais 100 %")
+
+-- Les chances affichées sont bien celles du tirage
+odds = Regles.rarityOdds(tiers, 3, 8)
+local drawn: { [string]: number } = { C = 0, R = 0, M = 0 }
+for i = 0, 999 do
+	local key = Regles.rollRarity(tiers, (i + 0.5) / 1000, 3, 8).key
+	drawn[key] += 1
+end
+for i, tier in tiers do
+	assert(near(drawn[tier.key] / 1000, odds[i]), "chance affichée différente du tirage : " .. tier.key)
+end
+
+assert(Regles.meteorLuck(false, false, 3, 2) == 1, "aucun bonus")
+assert(Regles.meteorLuck(true, false, 3, 2) == 3, "pass seul")
+assert(Regles.meteorLuck(true, true, 3, 2) == 6, "pass et tempête se cumulent")
+
+assert(Regles.percent(0.853) == "85.3%", "une décimale")
+assert(Regles.percent(0.002) == "0.2%", "petite chance")
+assert(Regles.percent(1 - 0.441) == "55.9%", "les restes de calcul sont arrondis")
+assert(Regles.percent(0) == "0%", "rareté verrouillée")

@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local UI = require(script.Parent.Composants)
 local Fenetres = require(script.Parent.Fenetres)
+local FenetreChances = require(script.Parent.FenetreChances)
 
 local FenetreBoutique = {}
 
@@ -19,18 +20,46 @@ local ICONS: { [string]: string } = {
 	LuckyMeteors = "clover",
 }
 
-function FenetreBoutique.new(fenetres, tr: (string, { any }?) -> string, isOwned: (string) -> boolean)
+type Entry = { button: Fenetres.Action, isPass: boolean, available: boolean, price: string? }
+
+-- getState : dernier état reçu du serveur (passes, rebirths, randomRestricted)
+function FenetreBoutique.new(fenetres, tr: (string, { any }?) -> string, getState: () -> any)
 	local player = Players.LocalPlayer
 	local window = fenetres.create(tr("ui_shop"), WIDTH, 390, UI.Colors.gold)
-	local passButtons: { [string]: Fenetres.Action } = {}
+	local entries: { [string]: Entry } = {}
 
 	local pages: { Frame } = {}
 	local tabs: { Fenetres.Action } = {}
 	local tabNames = { tr("ui_tab_boosts"), tr("ui_tab_passes") }
+	local currentTab = 1
 	local function show(index: number)
+		currentTab = index
 		for i, page in pages do
 			page.Visible = i == index
 			tabs[i].set(tabNames[i], if i == index then UI.Colors.orange else UI.Colors.grey)
+			tabs[i].button.Visible = true
+		end
+	end
+
+	local chances = FenetreChances.new(window.face, tr, getState, function()
+		show(currentTab)
+	end)
+
+	-- Achat coupé pour ce joueur (tirages aléatoires payants, voir Config.RandomItems)
+	local function blocked(key: string): boolean
+		return Config.RandomItems.blocked[key] == true and getState().randomRestricted ~= false
+	end
+
+	local function paint(key: string)
+		local entry = entries[key]
+		if not entry.available then
+			entry.button.set(tr("ui_soon"), UI.Colors.grey)
+		elseif blocked(key) then
+			entry.button.set(tr("ui_unavailable"), UI.Colors.grey)
+		elseif entry.isPass and getState().passes[key] then
+			entry.button.set(tr("ui_owned"), UI.Colors.grey)
+		else
+			entry.button.set(entry.price or tr("ui_buy"), UI.Colors.green)
 		end
 	end
 
@@ -46,12 +75,13 @@ function FenetreBoutique.new(fenetres, tr: (string, { any }?) -> string, isOwned
 		for i, key in keys do
 			local item = catalog[key]
 			local prefix = if isPass then "pass_" else "product_"
+			local hasOdds = Config.RandomItems.odds[key] == true
 			local card = Fenetres.card(frame, UDim2.fromOffset(10 + (i - 1) * (width + 10), 0), UDim2.fromOffset(width, 280))
 			UI.icon(card, ICONS[key] or "gifts", UDim2.new(0.5, 0, 0, 38), 62)
 			UI.text({ Position = UDim2.fromOffset(8, 70), Size = UDim2.new(1, -16, 0, 28), Text = tr(prefix .. key), TextColor3 = UI.Colors.cash, Parent = card })
 			local desc = UI.text({
 				Position = UDim2.fromOffset(10, 104),
-				Size = UDim2.new(1, -20, 0, 102),
+				Size = UDim2.new(1, -20, 0, if hasOdds then 60 else 102),
 				Text = tr(prefix .. key .. "_desc"),
 				TextWrapped = true,
 				Parent = card,
@@ -61,33 +91,45 @@ function FenetreBoutique.new(fenetres, tr: (string, { any }?) -> string, isOwned
 			local outline = desc:FindFirstChildOfClass("UIStroke") :: UIStroke
 			outline.Thickness = 1.5
 
+			if hasOdds then
+				local odds = Fenetres.action(card, UDim2.fromOffset(10, 166), UDim2.new(1, -20, 0, 40), UI.Colors.blue, function()
+					for j, other in pages do
+						other.Visible = false
+						tabs[j].button.Visible = false
+					end
+					chances.open(key, tr(prefix .. key))
+				end)
+				odds.button.Name = "Chances" .. key
+				odds.set(tr("ui_odds"), UI.Colors.blue)
+			end
+
 			local available = item.id ~= 0
 			local buy = Fenetres.action(card, UDim2.new(0, 10, 1, -60), UDim2.new(1, -20, 0, 46), UI.Colors.grey, function()
-				if not available then
+				if not available or blocked(key) then
 					return
 				end
 				if isPass then
-					if not isOwned(key) then
+					if not getState().passes[key] then
 						MarketplaceService:PromptGamePassPurchase(player, item.id)
 					end
 				else
 					MarketplaceService:PromptProductPurchase(player, item.id)
 				end
 			end)
-			buy.set(if available then tr("ui_buy") else tr("ui_soon"), if available then UI.Colors.green else UI.Colors.grey)
+			buy.button.Name = "Acheter" .. key
+			entries[key] = { button = buy, isPass = isPass, available = available, price = nil }
+			paint(key)
 			if available then
 				-- Affiche le prix réel en Robux
 				task.spawn(function()
 					local ok, info = pcall(function()
 						return MarketplaceService:GetProductInfo(item.id, if isPass then Enum.InfoType.GamePass else Enum.InfoType.Product)
 					end)
-					if ok and info and info.PriceInRobux and not (isPass and isOwned(key)) then
-						buy.set("R$ " .. info.PriceInRobux, UI.Colors.green)
+					if ok and info and info.PriceInRobux then
+						entries[key].price = "R$ " .. info.PriceInRobux
+						paint(key)
 					end
 				end)
-			end
-			if isPass then
-				passButtons[key] = buy
 			end
 		end
 	end
@@ -102,14 +144,21 @@ function FenetreBoutique.new(fenetres, tr: (string, { any }?) -> string, isOwned
 	end
 	show(1)
 
+	-- La boutique se rouvre toujours sur ses articles
+	window.frame:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not window.frame.Visible then
+			chances.close()
+			show(currentTab)
+		end
+	end)
+
 	return {
 		window = window,
 		refresh = function()
-			for key, b in passButtons do
-				if isOwned(key) then
-					b.set(tr("ui_owned"), UI.Colors.grey)
-				end
+			for key in entries do
+				paint(key)
 			end
+			chances.refresh()
 		end,
 	}
 end

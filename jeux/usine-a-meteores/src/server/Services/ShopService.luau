@@ -18,7 +18,7 @@ local handlers: { [string]: (Player, any) -> () } = {
 		EconomyService.grant(player, math.max(1000, perSecond * 60 * Config.CashPackMinutes), "IAP", "CashPack")
 	end,
 	MeteorShower = function(player)
-		MeteorService.shower(player, 30, 3)
+		MeteorService.shower(player, Config.MeteorShower.count, Config.MeteorShower.legendaries)
 	end,
 }
 
