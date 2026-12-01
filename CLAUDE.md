@@ -8,6 +8,7 @@ Jeux Roblox en Luau, synchronisés avec Studio par Rojo. Code, commentaires, com
 - `jeux/<jeu>/default.project.json` : arbre Rojo du jeu. Il inclut `commun/`.
 - `jeux/usine-a-meteores/` : tycoon de météores.
 - Détails propres à un jeu : `jeux/<jeu>/CLAUDE.md`. Y mettre tout ce qui ne concerne qu'un jeu.
+- `docs/checklist-jeu.md` : à relire avant de concevoir, publier ou mettre à jour un jeu.
 
 ## Règles de code
 
