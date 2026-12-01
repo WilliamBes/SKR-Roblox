@@ -11,6 +11,7 @@ local T = require(ReplicatedStorage.Shared.T)
 local Services = script.Parent.Services
 local PlotService = require(Services.PlotService)
 local PassService = require(Services.PassService)
+local RestrictionService = require(Services.RestrictionService)
 local EconomyService = require(Services.EconomyService)
 local MeteorService = require(Services.MeteorService)
 local ShopService = require(Services.ShopService)
@@ -67,6 +68,7 @@ StatsService.init()
 PlotService.init()
 DecorService.init()
 PassService.init()
+RestrictionService.init()
 
 -- Le jeu doit être prêt avant de charger les joueurs
 local store
@@ -76,6 +78,8 @@ local function onLoaded(player: Player, data)
 		data.cash = math.max(data.cash, Config.Studio.minCash)
 		data.rebirths = math.max(data.rebirths, Config.Studio.minRebirths)
 	end
+	-- Avant tout gain : les effets des passes en dépendent
+	RestrictionService.load(player)
 	PassService.load(player)
 	if player.Parent == nil then
 		return

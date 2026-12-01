@@ -68,6 +68,7 @@ local state = {
 	passiveIncome = 0,
 	passes = {},
 	friendBonus = 0,
+	randomRestricted = true, -- tant que le serveur n'a pas répondu
 }
 local boostEndsAt = 0
 
@@ -194,8 +195,8 @@ function openRebirth()
 	fenetres.toggle(rebirthWindow.window)
 end
 top.ZIndex = 7 -- l'argent reste lisible au-dessus des fenêtres
-local shop = FenetreBoutique.new(fenetres, tr, function(key: string): boolean
-	return state.passes[key] == true
+local shop = FenetreBoutique.new(fenetres, tr, function()
+	return state
 end)
 side.big(1, "shop", tr("ui_shop"), UI.Colors.gold, function()
 	fenetres.toggle(shop.window)

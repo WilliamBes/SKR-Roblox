@@ -45,10 +45,8 @@ local function rollRarity(player: Player, rebirths: number, forceLegendary: bool
 	if forceLegendary then
 		return Config.rarity("Légendaire")
 	end
-	local luck = PassService.owns(player, "LuckyMeteors") and Config.LuckyMultiplier or 1
-	if StormService.active() then
-		luck *= Config.Storm.luck
-	end
+	local lucky = PassService.owns(player, "LuckyMeteors")
+	local luck = Regles.meteorLuck(lucky, StormService.active(), Config.LuckyMultiplier, Config.Storm.luck)
 	return Regles.rollRarity(Config.Rarities, random:NextNumber(), luck, rebirths)
 end
 

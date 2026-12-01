@@ -174,4 +174,30 @@ function Regles.rollRarity<T>(rarities: { T }, roll: number, luck: number, rebir
 	return rarities[1]
 end
 
+-- Chances réelles de chaque rareté (même ordre que rarities, total 1), avec les mêmes règles que rollRarity.
+-- Elles sont affichées au joueur avant l'achat (règle Roblox sur les tirages aléatoires payants).
+function Regles.rarityOdds<T>(rarities: { T }, luck: number, rebirths: number): { number }
+	local odds = table.create(#rarities, 0)
+	local rest = 1
+	for i = #rarities, 2, -1 do
+		local rarity = rarities[i] :: any
+		if rebirths >= rarity.rebirths then
+			odds[i] = math.min(rarity.chance * luck, rest)
+			rest -= odds[i]
+		end
+	end
+	odds[1] = rest
+	return odds
+end
+
+-- Chance des météores rares : le pass « Météores chanceux » et la tempête se multiplient
+function Regles.meteorLuck(lucky: boolean, storm: boolean, passLuck: number, stormLuck: number): number
+	return (if lucky then passLuck else 1) * (if storm then stormLuck else 1)
+end
+
+-- Probabilité entre 0 et 1 écrite en pourcentage, à 4 décimales au plus
+function Regles.percent(value: number): string
+	return string.format("%g%%", math.floor(value * 1000000 + 0.5) / 10000)
+end
+
 return Regles

@@ -8,7 +8,16 @@ Config.DataStoreName = "UsineAMeteores_v1"
 -- infiniteCash : argent illimité (remis au maximum après chaque achat). Mets false pour désactiver.
 -- stormInterval : secondes entre deux tempêtes en test (0 = réglage normal).
 -- offlineSeconds : simule une absence de cette durée à l'arrivée, pour tester les gains hors ligne (0 = désactivé).
-Config.Studio = { infiniteCash = true, minCash = 0, minRebirths = 0, stormInterval = 0, giantFirst = 0, offlineSeconds = 0 }
+-- randomRestricted : simule un joueur privé de tirages aléatoires payants (voir Config.RandomItems).
+Config.Studio = {
+	infiniteCash = true,
+	minCash = 0,
+	minRebirths = 0,
+	stormInterval = 0,
+	giantFirst = 0,
+	offlineSeconds = 0,
+	randomRestricted = false,
+}
 
 -- Statistiques du Creator Dashboard. flushSeconds : les revenus fréquents sont cumulés puis envoyés groupés.
 Config.Analytics = { currency = "Cash", flushSeconds = 60 }
@@ -43,6 +52,18 @@ Config.ProductOrder = { "Boost", "CashPack", "MeteorShower" }
 
 Config.Boost = { multiplier = 3, duration = 300 }
 Config.CashPackMinutes = 15
+-- Pluie de météores : nombre de météores, dont les premiers sont des légendaires garantis
+Config.MeteorShower = { count = 30, legendaries = 3 }
+
+-- Tirages aléatoires payants (règle Roblox). La pluie et les météores chanceux en sont, et les œufs aussi
+-- dès que l'argent qui les paie peut venir d'achats en Robux. Pour les joueurs que PolicyService restreint,
+-- les achats de blocked sont refusés et leurs effets coupés : leurs œufs ne coûtent alors que de l'argent gagné.
+-- odds : achats avec un bouton « Chances » dans la boutique. retrySeconds : délai avant de redemander à Roblox.
+Config.RandomItems = {
+	blocked = { Boost = true, CashPack = true, MeteorShower = true, DoubleCash = true, LuckyMeteors = true },
+	odds = { MeteorShower = true, LuckyMeteors = true },
+	retrySeconds = 5,
+}
 
 Config.Upgrades = {
 	SpawnRate = { name = "Fréquence", description = "Les météores tombent plus souvent.", baseCost = 40, growth = 1.55, max = 20 },

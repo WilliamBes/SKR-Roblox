@@ -7,6 +7,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Commun.Format)
 local PassService = require(script.Parent.PassService)
 local PlotService = require(script.Parent.PlotService)
+local RestrictionService = require(script.Parent.RestrictionService)
 local StatsService = require(script.Parent.StatsService)
 
 local EconomyService = {}
@@ -110,6 +111,7 @@ local function sendState(player: Player)
 		multiplier = EconomyService.multiplier(player),
 		passiveIncome = Config.refineryIncome(data.upgrades.Refinery) * EconomyService.multiplier(player),
 		passes = PassService.all(player),
+		randomRestricted = RestrictionService.isRestricted(player),
 		plotModel = (PlotService.get(player) or {}).model,
 	}
 	for _, extra in stateExtras do
@@ -260,6 +262,9 @@ function EconomyService.init(playerData, remoteFolder: Folder)
 	end)
 
 	PassService.Changed:Connect(function(player)
+		EconomyService.pushState(player)
+	end)
+	RestrictionService.Changed:Connect(function(player)
 		EconomyService.pushState(player)
 	end)
 
