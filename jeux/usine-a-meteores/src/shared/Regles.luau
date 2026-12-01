@@ -177,6 +177,31 @@ function Regles.offlineMinutes(lastSeen: number, now: number, minMinutes: number
 	return math.min(away, maxHours * 3600) / 3600 * perHour
 end
 
+-- Rappel à programmer quand le joueur quitte : « offline » (revenus hors ligne au maximum) ou « streak »
+-- (récompense du lendemain prête, pour une série déjà commencée). Un seul rappel, le plus proche.
+-- Renvoie le type et l'heure d'envoi (os.time), ou nil si rien ne s'applique.
+function Regles.pickNotification(
+	data: { totalEarned: number, lastDaily: number, dailyStreak: number },
+	now: number,
+	minEarned: number,
+	offlineSeconds: number,
+	streakMin: number,
+	streakOffsetSeconds: number
+): (string?, number)
+	local kind, due = nil, 0
+	if data.totalEarned >= minEarned then
+		kind, due = "offline", now + offlineSeconds
+	end
+	local day = now // 86400
+	if data.lastDaily == day and data.dailyStreak >= streakMin then
+		local streakDue = (day + 1) * 86400 + streakOffsetSeconds
+		if kind == nil or streakDue < due then
+			kind, due = "streak", streakDue
+		end
+	end
+	return kind, due
+end
+
 -- Équipe choisie à la main après une fusion : retire les exemplaires consommés, puis ajoute le doré s'il reste une place
 function Regles.teamAfterFusion(team: { string }, petsAfter: { [string]: number }, golden: string, slots: number): { string }
 	local clean = Regles.cleanTeam(team, petsAfter, slots)

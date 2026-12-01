@@ -180,3 +180,22 @@ assert(Regles.nextMilestone(0, milestones, 30) == 7, "premier jour clé")
 assert(Regles.nextMilestone(7, milestones, 30) == 14, "le jour clé du jour est déjà passé")
 assert(Regles.nextMilestone(14, milestones, 30) == 30, "dernier jour clé")
 assert(Regles.nextMilestone(30, milestones, 30) == nil, "plus de jour clé après le dernier")
+
+-- Rappels : le plus proche des deux, rien pour un joueur qui n'a encore rien gagné
+local rappelJour = 20000
+local rappelMaintenant = rappelJour * 86400 + 3600 -- 01:00 UTC
+local rappel, rappelHeure =
+	Regles.pickNotification({ totalEarned = 0, lastDaily = 0, dailyStreak = 0 }, rappelMaintenant, 1000, 28800, 3, 3600)
+assert(rappel == nil, "pas de rappel pour un joueur qui n'a rien gagné")
+rappel, rappelHeure =
+	Regles.pickNotification({ totalEarned = 5000, lastDaily = 0, dailyStreak = 0 }, rappelMaintenant, 1000, 28800, 3, 3600)
+assert(rappel == "offline" and rappelHeure == rappelMaintenant + 28800, "revenus hors ligne au maximum")
+rappel = Regles.pickNotification({ totalEarned = 5000, lastDaily = rappelJour, dailyStreak = 2 }, rappelMaintenant, 1000, 28800, 3, 3600)
+assert(rappel == "offline", "série trop courte : pas de rappel de série")
+rappel = Regles.pickNotification({ totalEarned = 5000, lastDaily = rappelJour, dailyStreak = 5 }, rappelMaintenant, 1000, 28800, 3, 3600)
+assert(rappel == "offline", "départ à 01:00 : les revenus hors ligne (09:00) passent avant 01:00 le lendemain")
+rappel, rappelHeure =
+	Regles.pickNotification({ totalEarned = 5000, lastDaily = rappelJour, dailyStreak = 5 }, rappelJour * 86400 + 80000, 1000, 28800, 3, 3600)
+assert(rappel == "streak" and rappelHeure == (rappelJour + 1) * 86400 + 3600, "départ tard le soir : la récompense du lendemain passe avant")
+rappel = Regles.pickNotification({ totalEarned = 5000, lastDaily = rappelJour - 1, dailyStreak = 5 }, rappelMaintenant, 1000, 28800, 3, 3600)
+assert(rappel == "offline", "récompense du jour pas encore prise : pas de rappel de série")
