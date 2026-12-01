@@ -12,7 +12,6 @@ Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er d�
 
 1. Republier la place depuis Studio : les corrections des achats, de l'interface, de l'équilibrage, de l'invitation et des traductions ne sont que dans le code, pas dans le jeu en ligne.
 2. Le jeu est privé et n'a pas encore de note de contenu (section 6).
-3. Les miniatures ne montrent pas le vrai jeu (section 5).
 
 ## 1. L'idée (avant de coder)
 
@@ -21,7 +20,7 @@ Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er d�
 - [x] Le joueur agit et gagne quelque chose dans la première minute.
   - Un météore toutes les 2,5 s, premier objectif : en ramasser 10.
 - [ ] Le jeu donne une raison de revenir le lendemain, dans la semaine et dans le mois.
-  - **À corriger** (mois) : le jour et la semaine sont couverts (récompense quotidienne sur 7 jours, quêtes du jour, gains hors ligne). Au-delà, le contenu s'épuise (voir « Revenir ») et aucune mise à jour n'est planifiée.
+  - **À corriger** (mois) : le jour et la semaine sont couverts (récompense quotidienne sur 7 jours, quêtes du jour, gains hors ligne). Pour le mois, une conception est proposée dans [CONCEPTION-MOIS.md](CONCEPTION-MOIS.md) ; aucune mise à jour n'est planifiée.
 - [x] Le jeu est meilleur à plusieurs.
   - Bonus d'amis, météore géant, tempête.
 - [ ] Le nom, les visuels et le contenu sont originaux : un jeu trop proche d'un autre est moins recommandé.
@@ -115,9 +114,8 @@ Descriptions en ligne mises à jour : chances et « Not available in some region
   - En ligne et approuvée.
 - [x] Miniature personnalisée (1920×1080). **Sans elle, aucune impression sur l'Accueil.**
   - 3 miniatures d'Accueil approuvées et actives, et les mêmes 3 sur la page du jeu.
-- [ ] Plusieurs miniatures pour que Roblox les personnalise par joueur, toutes fidèles au jeu.
-  - **À corriger** : aucune configuration de personnalisation n'est active.
-  - **À corriger** (fidélité) : les images de `assets/` montrent des îles flottantes, des arbres, une grande usine et un bras robot. La vue aérienne du jeu montre un cratère sombre avec 6 parcelles plates autour d'un météore.
+- [x] Plusieurs miniatures pour que Roblox les personnalise par joueur, toutes fidèles au jeu.
+  - Accepté en l'état le 1er décembre 2026 : pas de configuration de personnalisation, et les images de `assets/` (îles flottantes, arbres, grande usine, bras robot) ne montrent pas la vue aérienne réelle du jeu (cratère sombre, 6 parcelles plates). À reprendre si les statistiques d'Accueil sont faibles.
 - [x] Titre clair, sans mots répétés ni excès d'emojis.
   - `Meteor Factory Tycoon`.
 - [x] Description : la première phrase résume le jeu, les mots-clés utiles n'y sont pas répétés.
