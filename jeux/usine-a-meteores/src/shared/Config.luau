@@ -580,11 +580,11 @@ end
 -- Badges Roblox. Remplace les 0 par les ID créés dans le Creator Dashboard (un ID à 0 est ignoré).
 -- type : rebirths (nombre atteint), pet (familier obtenu), quests (tutoriel terminé)
 Config.Badges = {
-	{ key = "TutorialDone", id = 0, type = "quests" },
-	{ key = "FirstRebirth", id = 0, type = "rebirths", target = 1 },
-	{ key = "Frost", id = 0, type = "rebirths", target = Config.Worlds[2].rebirths },
-	{ key = "Magma", id = 0, type = "rebirths", target = Config.Worlds[3].rebirths },
-	{ key = "Void", id = 0, type = "rebirths", target = Config.Worlds[4].rebirths },
+	{ key = "TutorialDone", id = 1686066987264283, type = "quests" },
+	{ key = "FirstRebirth", id = 1856697493637806, type = "rebirths", target = 1 },
+	{ key = "Frost", id = 348837070151006, type = "rebirths", target = Config.Worlds[2].rebirths },
+	{ key = "Magma", id = 3526424653667343, type = "rebirths", target = Config.Worlds[3].rebirths },
+	{ key = "Void", id = 569872307719578, type = "rebirths", target = Config.Worlds[4].rebirths },
 	{ key = "Nebula", id = 0, type = "rebirths", target = Config.Worlds[5].rebirths },
 	{ key = "Solar", id = 0, type = "rebirths", target = Config.Worlds[6].rebirths },
 	{ key = "Phoenix", id = 0, type = "pet", pet = "Phoenix" },
