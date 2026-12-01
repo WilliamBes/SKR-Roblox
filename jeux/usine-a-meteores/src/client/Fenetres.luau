@@ -58,7 +58,7 @@ function Fenetres.tabs(parent: GuiObject, names: { string }, pages: { Frame }, o
 		end
 	end
 	for i in pages do
-		buttons[i] = Fenetres.action(parent, UDim2.new(0.5, -195 + (i - 1) * 200, 0, 40), UDim2.fromOffset(190, 40), UI.Colors.grey, function()
+		buttons[i] = Fenetres.action(parent, UDim2.new(0.5, -(#pages * 200 - 10) / 2 + (i - 1) * 200, 0, 40), UDim2.fromOffset(190, 40), UI.Colors.grey, function()
 			show(i)
 			if onChange then
 				onChange()

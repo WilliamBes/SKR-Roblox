@@ -44,10 +44,11 @@ end
 
 -- Familiers actifs : les meilleurs, sauf si le joueur a composé son équipe
 local function activePets(data): { string }
+	local free = Regles.availablePets(data.pets, data.expeditions)
 	if data.petManual then
-		return Regles.cleanTeam(data.petTeam, data.pets, Config.PetSlots)
+		return Regles.cleanTeam(data.petTeam, free, Config.PetSlots)
 	end
-	return Config.equippedPets(data.pets)
+	return Config.equippedPets(free)
 end
 
 -- Corps du familier : son mesh s'il est chargé, sinon une boule lumineuse
@@ -130,6 +131,12 @@ function PetService.setupPlayer(player: Player, _data)
 	rebuildFollowers(player)
 end
 
+-- Après un départ ou un retour d'expédition : l'équipe change, donc les familiers affichés aussi
+function PetService.refresh(player: Player)
+	rebuildFollowers(player)
+	EconomyService.pushState(player)
+end
+
 local function saveTeam(player: Player, data, manual: boolean, team: { string })
 	data.petManual = manual
 	data.petTeam = team
@@ -145,7 +152,7 @@ local function equip(player: Player, key: any)
 	local team = activePets(data)
 	local wanted = table.clone(team)
 	table.insert(wanted, key)
-	local clean = Regles.cleanTeam(wanted, data.pets, Config.PetSlots)
+	local clean = Regles.cleanTeam(wanted, Regles.availablePets(data.pets, data.expeditions), Config.PetSlots)
 	-- Refusé si les places sont prises ou si toutes les copies sont déjà dans l'équipe
 	if #clean > #team then
 		saveTeam(player, data, true, clean)
@@ -181,13 +188,18 @@ local function fuse(player: Player, key: any)
 		return
 	end
 	local golden = "Golden" .. key
+	-- Un familier en expédition ne peut pas être fusionné
+	if (Regles.availablePets(data.pets, data.expeditions)[key] or 0) < Config.Fusion.count then
+		return
+	end
 	if not Regles.fuse(data.pets, key, golden, Config.Fusion.count) then
 		return
 	end
 	StatsService.event(player, "PetFused", 1, key)
 	remotes.Hatched:FireClient(player, golden, "") -- sans œuf : montre directement le familier
 	if data.petManual then
-		saveTeam(player, data, true, Regles.teamAfterFusion(data.petTeam, data.pets, golden, Config.PetSlots))
+		local free = Regles.availablePets(data.pets, data.expeditions)
+		saveTeam(player, data, true, Regles.teamAfterFusion(data.petTeam, free, golden, Config.PetSlots))
 	else
 		saveTeam(player, data, false, {})
 	end
@@ -247,6 +259,7 @@ function PetService.init(remoteFolder: Folder)
 	end)
 	EconomyService.registerStateExtra(function(_player, data, state)
 		state.pets = data.pets
+		state.petsFree = Regles.availablePets(data.pets, data.expeditions)
 		state.petTeam = activePets(data)
 		state.petManual = data.petManual
 		state.petBonus = Config.teamBonus(state.petTeam)
