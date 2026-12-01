@@ -47,6 +47,7 @@ local template = {
 	questIndex = 1,
 	lastDaily = 0,
 	dailyStreak = 0,
+	dailyGrace = Config.Daily.graceMax, -- jours de grâce : manquer un jour sans perdre la série
 	codesUsed = {},
 	questDay = 0, -- jour des quêtes en cours
 	questCounts = {},

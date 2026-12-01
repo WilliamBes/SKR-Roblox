@@ -82,15 +82,21 @@ end
 ------------------------------------------------------------------------------
 -- Récompense quotidienne
 ------------------------------------------------------------------------------
-local function nextStreak(data): number
-	if data.lastDaily == today() - 1 then
-		return math.min(data.dailyStreak + 1, Config.Daily.maxStreak)
-	end
-	return 1
+-- Série, jours de grâce restants et jour de grâce utilisé si le joueur récupère sa récompense maintenant
+local function nextStreak(data): (number, number, boolean)
+	local daily = Config.Daily
+	return Regles.nextDailyStreak(data.lastDaily, today(), data.dailyStreak, data.dailyGrace, daily.maxStreak, daily.graceMax, daily.graceEvery)
 end
 
 local function dailyReward(data, streak: number): number
-	return Config.incomeReward(data, Config.Daily.incomeMinutesPerDay * streak, Config.Daily.minimum * streak)
+	local days = math.min(streak, Config.Daily.rewardStreakCap)
+	return Config.incomeReward(data, Config.Daily.incomeMinutesPerDay * days, Config.Daily.minimum * days)
+end
+
+-- Bonus du jour clé (en plus de la récompense du jour) : argent, ou 0 s'il n'y en a pas
+local function milestoneReward(data, streak: number): number
+	local milestone = Config.Daily.milestones[streak]
+	return if milestone then Config.incomeReward(data, milestone.incomeMinutes, milestone.minimum) else 0
 end
 
 local function claimDaily(player: Player)
@@ -98,12 +104,22 @@ local function claimDaily(player: Player)
 	if not data or data.lastDaily >= today() then
 		return
 	end
-	local streak = nextStreak(data)
+	local streak, grace, saved = nextStreak(data)
 	local cash = dailyReward(data, streak)
+	local bonus = milestoneReward(data, streak)
 	data.dailyStreak = streak
+	data.dailyGrace = grace
 	data.lastDaily = today()
 	EconomyService.grant(player, cash, "TimedReward", "Daily" .. streak)
 	EconomyService.notify(player, "msg_daily", { streak, Format.number(cash) }, "reward")
+	if saved then
+		EconomyService.notify(player, "msg_daily_saved", { streak }, "reward")
+	end
+	if bonus > 0 then
+		EconomyService.grant(player, bonus, "TimedReward", "DailyBonus" .. streak)
+		EconomyService.addBoost(player, Config.Daily.milestones[streak].boostSeconds)
+		EconomyService.notify(player, "msg_daily_bonus", { streak, Format.number(bonus) }, "reward")
+	end
 end
 
 ------------------------------------------------------------------------------
@@ -285,10 +301,18 @@ function RewardService.init()
 		state.sessionElapsed = os.time() - (sessionStart[player] or os.time())
 
 		local claimable = data.lastDaily < today()
+		local streak, grace, saved = data.dailyStreak, data.dailyGrace, false
+		if claimable then
+			streak, grace, saved = nextStreak(data)
+		end
 		state.daily = {
 			claimable = claimable,
-			streak = claimable and nextStreak(data) or data.dailyStreak,
-			reward = claimable and dailyReward(data, nextStreak(data)) or 0,
+			streak = streak,
+			reward = claimable and dailyReward(data, streak) or 0,
+			bonus = claimable and milestoneReward(data, streak) or 0,
+			nextBonusDay = Regles.nextMilestone(streak, Config.Daily.milestones, Config.Daily.maxStreak) or 0,
+			grace = grace,
+			saved = saved,
 		}
 	end)
 

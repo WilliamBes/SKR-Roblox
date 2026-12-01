@@ -306,8 +306,25 @@ Config.Gifts = {
 }
 Config.GiftMinimum = 150
 
--- Récompense quotidienne : minutes de revenu par jour de série (le jour 7 et plus donne le maximum)
-Config.Daily = { incomeMinutesPerDay = 3, maxStreak = 7, minimum = 300 }
+-- Récompense quotidienne : série de maxStreak jours, puis le calendrier recommence au jour 1.
+-- Minutes de revenu par jour de série, plafonnées à rewardStreakCap jours (le jour 7 et plus donne le maximum).
+-- Jour de grâce : manquer un seul jour ne coupe pas la série. Le joueur en a graceMax au départ, et en regagne un
+-- (jusqu'à graceMax) tous les graceEvery jours de série.
+-- milestones : bonus des jours clés, en plus de la récompense du jour (minutes de revenu, au moins minimum, et boost).
+Config.Daily = {
+	incomeMinutesPerDay = 3,
+	rewardStreakCap = 7,
+	maxStreak = 30,
+	minimum = 300,
+	graceMax = 1,
+	graceEvery = 7,
+	milestones = {
+		[7] = { incomeMinutes = 10, minimum = 3000, boostSeconds = 600 },
+		[14] = { incomeMinutes = 20, minimum = 6000, boostSeconds = 900 },
+		[21] = { incomeMinutes = 30, minimum = 9000, boostSeconds = 1200 },
+		[30] = { incomeMinutes = 60, minimum = 20000, boostSeconds = 1800 },
+	},
+}
 
 -- Quêtes du jour : count quêtes tirées au sort dans pool, les mêmes pour tout le monde, nouvelles à minuit UTC.
 -- Récompense : incomeMinutes minutes de revenu (au moins minimum). Les terminer toutes donne un boost.

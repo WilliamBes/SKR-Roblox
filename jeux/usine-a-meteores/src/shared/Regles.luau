@@ -80,6 +80,35 @@ function Regles.comboMultiplier(count: number, step: number, max: number): numbe
 	return math.min(max, 1 + math.max(0, count - 1) * step)
 end
 
+-- Série quotidienne. lastDay et today : numéros de jour. Renvoie la nouvelle série, les jours de grâce restants
+-- et true si un jour de grâce a sauvé la série (un seul jour manqué). Après maxStreak, le calendrier recommence à 1.
+-- Une série cassée repart à 1 avec graceMax jours de grâce. graceEvery jours de série en redonnent un (jusqu'à graceMax).
+function Regles.nextDailyStreak(lastDay: number, today: number, streak: number, grace: number, maxStreak: number, graceMax: number, graceEvery: number): (number, number, boolean)
+	local gap = today - lastDay
+	local newStreak, newGrace, saved = 1, graceMax, false
+	if lastDay > 0 and gap == 1 then
+		newStreak, newGrace = streak + 1, grace
+	elseif lastDay > 0 and gap == 2 and grace > 0 then
+		newStreak, newGrace, saved = streak + 1, grace - 1, true
+	end
+	if newStreak > maxStreak then
+		newStreak = 1
+	elseif newStreak > 1 and newStreak % graceEvery == 0 then
+		newGrace = math.min(newGrace + 1, graceMax)
+	end
+	return newStreak, newGrace, saved
+end
+
+-- Prochain jour clé strictement après streak (nil s'il n'en reste pas dans le calendrier)
+function Regles.nextMilestone(streak: number, milestones: { [number]: any }, maxStreak: number): number?
+	for day = streak + 1, maxStreak do
+		if milestones[day] then
+			return day
+		end
+	end
+	return nil
+end
+
 -- Quêtes du jour : count numéros différents entre 1 et poolSize, toujours les mêmes pour un jour donné
 function Regles.dailyPick(day: number, poolSize: number, count: number): { number }
 	local indices = {}
