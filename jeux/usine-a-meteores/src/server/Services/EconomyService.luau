@@ -251,7 +251,7 @@ function EconomyService.init(playerData, remoteFolder: Folder)
 		while history[1] and now - history[1] > 1 do
 			table.remove(history, 1)
 		end
-		if #history >= 15 then
+		if #history >= Config.ActionLimit.maxPerSecond then
 			return
 		end
 		table.insert(history, now)

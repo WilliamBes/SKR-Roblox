@@ -10,12 +10,11 @@ Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er d�
 
 ## Bloquant avant d'ouvrir
 
-1. Un achat peut être confirmé sans avoir été sauvegardé (section 3).
-2. Une Pluie de météores achetée peut être perdue en partie ou en entier (section 3).
-3. `Config.Studio.infiniteCash = true` est encore actif (section 6).
-4. Le jeu est privé et n'a pas encore de note de contenu (section 6).
-5. La VR est cochée sans avoir été testée (section 6).
-6. Les descriptions des passes et des produits n'annoncent ni les chances ni les régions exclues (section 4).
+1. Republier la place depuis Studio : les corrections des achats et de l'interface ne sont que dans le code, pas dans le jeu en ligne.
+2. `Config.Studio.infiniteCash = true` est encore actif (section 6).
+3. Le jeu est privé et n'a pas encore de note de contenu (section 6).
+4. La VR est cochée sans avoir été testée (section 6).
+5. Les miniatures ne montrent pas le vrai jeu (section 5).
 
 ## 1. L'idée (avant de coder)
 
@@ -68,23 +67,21 @@ Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er d�
 
 - [x] Serveur autoritaire : le client demande, le serveur vérifie.
   - Améliorations, rebirth, œufs, équipe, fusion, codes, cadeaux et météore géant sont vérifiés côté serveur, avec une limite anti-spam.
-- [ ] Tous les nombres réglables sont dans `Config`.
-  - **À corriger** : minimum de 1 000 $ de la Pluie d'argent (`ShopService.luau:18`), délais de 0,4 s et 0,12 s (`MeteorService.luau:146` et `:166`), limite de 15 actions par seconde (`EconomyService.luau:246`).
+- [x] Tous les nombres réglables sont dans `Config`.
+  - Corrigé : minimum de la Pluie d'argent, délais du ramassage auto et de la pluie, limite d'actions par seconde.
 - [x] Sauvegarde testée : jouer, quitter, revenir.
   - Dans Studio, avec `infiniteCash = false` le temps du test : l'Aimant acheté et l'argent sont revenus après sortie et retour.
-- [ ] Achats : `ProcessReceipt` ne confirme qu'après avoir donné et sauvegardé l'achat, jamais deux fois pour le même reçu.
-  - **À corriger** : `PlayerData:saveNow` ne dit pas si la sauvegarde a réussi (`commun/server/PlayerData.luau:157`). `ShopService` confirme donc l'achat même après un échec (`ShopService.luau:57-58`). Lu dans le code, non reproduit.
-- [ ] Un achat est livré en entier même dans les cas limites (usine ou inventaire plein, plafond atteint).
-  - **À corriger** : l'usine pleine est gérée, mais pas ces deux cas, lus dans le code et non reproduits.
-    - Un reçu traité entre le chargement des données et l'attribution de l'usine ne fait rien tomber, et l'achat est confirmé (`MeteorService.luau:159-162`).
-    - Un rebirth pendant la Pluie de météores détruit ceux qui sont au sol (`EconomyService.luau:201`).
-  - À noter aussi : un météore acheté non ramassé disparaît après 25 s.
+- [x] Achats : `ProcessReceipt` ne confirme qu'après avoir donné et sauvegardé l'achat, jamais deux fois pour le même reçu.
+  - Corrigé : `saveNow` renvoie la réussite, `Regles.processReceipt` (testée) décide de la confirmation.
+- [x] Un achat est livré en entier même dans les cas limites (usine ou inventaire plein, plafond atteint).
+  - Corrigé : le reçu attend l'usine du joueur (30 s au plus) et les météores achetés survivent à un rebirth (vérifié en jeu). Le cas d'une sauvegarde en échec est couvert par le test, pas rejoué en jeu.
+  - Inchangé : un météore acheté non ramassé disparaît après 25 s, et la pluie s'arrête si le joueur part.
 - [ ] Interface testée sur téléphone, tablette et ordinateur. Console seulement si la manette est gérée.
-  - **À corriger** : testé au simulateur (Galaxy A06 en paysage et en portrait, iPad A16, ordinateur). Tablette et ordinateur : HUD correct. Téléphone :
-    - le texte « Combo » passe par-dessus le titre des fenêtres ;
-    - « Needs 8 rebirths » est coupé en plein mot sur le bouton de l'œuf Galaxie ;
-    - en portrait, l'annonce d'un météore légendaire dépasse de l'écran ;
-    - petites cibles tactiles : Codes et Inviter (42×26), x1, x10 et MAX (47×18), achat d'amélioration (52×24).
+  - **À confirmer** sur un vrai appareil. Testé au simulateur (Galaxy A06 en paysage et en portrait, iPad A16, ordinateur), HUD correct partout après corrections :
+    - « Combo » et boost passent derrière les fenêtres ;
+    - l'annonce légendaire tient en portrait ;
+    - cibles tactiles sur le Galaxy A06 : Codes et Inviter 48×56 (avant 42×26), x1, x10 et MAX 47×30 (47×18), carte d'amélioration entière 152×33 (52×24), croix 40×38 (28×27).
+  - Faux constat retiré : « Needs 8 rebirths » n'était pas coupé, seulement mal rendu en petite taille.
 - [ ] Fluide sur un téléphone modeste.
   - **À confirmer** sur un vrai appareil. La scène est légère (335 parts, 76 meshes, 32 lumières, relevé client), mais les images par seconde d'un téléphone ne se mesurent pas dans Studio.
 - [ ] Tous les textes passent par `Lang`, dans toutes les langues du jeu.
@@ -110,14 +107,14 @@ Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er d�
 - [ ] La rétention est bonne avant de travailler la monétisation.
   - **À confirmer** : aucune donnée, le jeu est privé.
 
-**À corriger en plus** : les textes prévus dans `PUBLICATION.md` (section 4) ne sont pas dans les descriptions en ligne. Météores chanceux dit seulement « 3x more rare meteors and better. », et aucune description ne mentionne « Not available in some regions. ».
+Descriptions en ligne mises à jour : chances et « Not available in some regions. » sur les 3 produits et les 2 passes concernés, en anglais, et en plus dans les 14 langues des 2 passes. Les traductions des 3 produits n'ont pas la mention (un joueur restreint ne peut pas les acheter dans le jeu).
 
 ## 5. La page du jeu
 
 - [x] Icône personnalisée (512×512).
   - En ligne et approuvée.
 - [x] Miniature personnalisée (1920×1080). **Sans elle, aucune impression sur l'Accueil.**
-  - 3 miniatures d'Accueil approuvées et actives. La liste des miniatures de la **page du jeu** est vide : à ajouter.
+  - 3 miniatures d'Accueil approuvées et actives, et les mêmes 3 sur la page du jeu.
 - [ ] Plusieurs miniatures pour que Roblox les personnalise par joueur, toutes fidèles au jeu.
   - **À corriger** : aucune configuration de personnalisation n'est active.
   - **À corriger** (fidélité) : les images de `assets/` montrent des îles flottantes, des arbres, une grande usine et un bras robot. La vue aérienne du jeu montre un cratère sombre avec 6 parcelles plates autour d'un météore.
@@ -129,7 +126,7 @@ Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er d�
 - [x] Aucune promesse d'argent ou de cadeau en tête du titre, de la description ou des visuels.
   - Le code `LAUNCH` n'est cité qu'en fin de description.
 - [ ] Titre, description, passes et produits traduits (onglet *Localization*).
-  - **À confirmer** : les 15 langues sont ajoutées et la traduction automatique est désactivée partout. Le français est en place (titre, description, passes ; noms de produits dans la fenêtre d'achat). Les autres langues n'ont pas pu être lues. Le titre français « Magnat de l'usine de météorites » est maladroit.
+  - **À confirmer** : les 15 langues sont ajoutées. Passes et produits sont traduits dans les 14 langues (lu par l'API). Titre et description du jeu : lus seulement en français, où le titre « Magnat de l'usine de météorites » est maladroit.
 
 ## 6. Compte et publication
 

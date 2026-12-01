@@ -56,7 +56,10 @@ Config.CashPackMinimum = 1000
 -- Reçu arrivé à la connexion : attente maximale (secondes) que l'usine du joueur soit prête
 Config.Receipt = { readySeconds = 30, pollSeconds = 0.2 }
 -- Pluie de météores : nombre de météores, dont les premiers sont des légendaires garantis
-Config.MeteorShower = { count = 30, legendaries = 3 }
+-- interval : secondes entre deux météores de la pluie
+Config.MeteorShower = { count = 30, legendaries = 3, interval = 0.12 }
+-- Actions envoyées par le client (achats, rebirth…) : au plus maxPerSecond par seconde et par joueur
+Config.ActionLimit = { maxPerSecond = 15 }
 
 -- Tirages aléatoires payants (règle Roblox). La pluie et les météores chanceux en sont, et les œufs aussi
 -- dès que l'argent qui les paie peut venir d'achats en Robux. Pour les joueurs que PolicyService restreint,
@@ -93,6 +96,7 @@ Config.Meteor = {
 	fallHeight = 140,
 	fallTime = 1.1,
 	announceCooldown = 60, -- secondes entre deux annonces d'un même joueur pour une même rareté
+	autoCollectDelay = 0.4, -- secondes entre l'impact et le ramassage du pass Ramassage auto
 }
 
 -- Tempête de météores pour tout le serveur : toutes les interval secondes, pendant duration secondes,
