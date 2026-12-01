@@ -106,6 +106,20 @@ local function rebuildFollowers(player: Player)
 	followers[player] = list
 end
 
+-- Tire un familier dans l'œuf, l'ajoute au joueur et lance l'animation d'ouverture (œuf acheté ou offert)
+function PetService.giveEgg(player: Player, data, eggKey: string)
+	local egg = Config.Eggs[eggKey]
+	local petKey = rollPet(egg)
+	data.pets[petKey] = (data.pets[petKey] or 0) + 1
+	StatsService.event(player, "PetHatched", 1, petKey, eggKey)
+	remotes.Hatched:FireClient(player, petKey, eggKey)
+	if petKey == egg.announce then
+		remotes.Announce:FireAllClients("msg_pet_rare", { player.DisplayName }, "legendary")
+	end
+	rebuildFollowers(player)
+	EconomyService.pushState(player)
+end
+
 local function hatch(player: Player, eggKey: any)
 	local data = EconomyService.data(player)
 	local egg = typeof(eggKey) == "string" and Config.Eggs[eggKey]
@@ -114,17 +128,9 @@ local function hatch(player: Player, eggKey: any)
 		return
 	end
 	data.cash -= cost
-	local petKey = rollPet(egg)
-	data.pets[petKey] = (data.pets[petKey] or 0) + 1
 	EconomyService.progress(player, "hatch", 1)
 	StatsService.sink(player, cost, data.cash, "Shop", eggKey .. "Egg")
-	StatsService.event(player, "PetHatched", 1, petKey, eggKey)
-	remotes.Hatched:FireClient(player, petKey, eggKey)
-	if petKey == egg.announce then
-		remotes.Announce:FireAllClients("msg_pet_rare", { player.DisplayName }, "legendary")
-	end
-	rebuildFollowers(player)
-	EconomyService.pushState(player)
+	PetService.giveEgg(player, data, eggKey)
 end
 
 function PetService.setupPlayer(player: Player, _data)

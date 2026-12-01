@@ -28,7 +28,7 @@ local function active(): boolean
 		return false
 	end
 	local templates = Config.Notifications.templates
-	return templates.offline ~= 0 or templates.streak ~= 0
+	return templates.offline ~= 0 or templates.streak ~= 0 or templates.expedition ~= 0
 end
 
 -- Retour par une notification : le lancement contient « notif:<type> »
@@ -98,7 +98,8 @@ local function schedule(player: Player)
 		if templates.offline ~= 0 then settings.minEarned else math.huge,
 		settings.offlineHours * 3600,
 		if templates.streak ~= 0 then settings.streakMin else math.huge,
-		settings.streakOffsetHours * 3600
+		settings.streakOffsetHours * 3600,
+		templates.expedition ~= 0
 	)
 	if not kind then
 		return

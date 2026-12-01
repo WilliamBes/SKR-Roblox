@@ -31,6 +31,12 @@ function PageExpeditions.new(parent: GuiObject, tr: (string, { any }?) -> string
 	local refreshPanel: () -> ()
 	local tick: () -> ()
 
+	-- « Odyssey · 8:00:00 », suivi d'un œuf quand la mission peut en rapporter un
+	local function missionLabel(info): string
+		local text = tr("mission_" .. info.key) .. " · " .. clock(info.minutes * 60)
+		return if info.egg then text .. " · 🥚" else text
+	end
+
 	local title = UI.text({ Position = UDim2.fromOffset(16, 0), Size = UDim2.new(1, -32, 0, 24), Text = "", Parent = page })
 	local list = Fenetres.scroll(page, UDim2.fromOffset(10, 30), UDim2.new(1, -20, 1, -34), Enum.ScrollingDirection.Y)
 	local places = #Config.Expedition.slotRebirths
@@ -39,7 +45,9 @@ function PageExpeditions.new(parent: GuiObject, tr: (string, { any }?) -> string
 	------------------------------------------------------------------------
 	-- Panneau de départ : mission en haut, familiers libres dessous
 	------------------------------------------------------------------------
-	local panel = UI.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, Parent = page })
+	page.Name = "PageExpeditions"
+	list.Name = "ListeExpeditions"
+	local panel = UI.make("Frame", { Name = "PanneauEnvoi", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, Parent = page })
 	local missionButtons: { Fenetres.Action } = {}
 	local buttonWidth = (600 - 20 - 16) / #Config.Expedition.missions
 	for i, info in Config.Expedition.missions do
@@ -56,10 +64,11 @@ function PageExpeditions.new(parent: GuiObject, tr: (string, { any }?) -> string
 			end
 		)
 		missionButtons[i].button.Name = "Mission" .. i
-		missionButtons[i].set(tr("mission_" .. info.key) .. " · " .. clock(info.minutes * 60), UI.Colors.grey)
+		missionButtons[i].set(missionLabel(info), UI.Colors.grey)
 	end
-	local pickHint = UI.text({ Position = UDim2.fromOffset(16, 58), Size = UDim2.new(1, -32, 0, 22), Text = tr("exp_pick"), TextColor3 = SOFT, Parent = panel })
+	local pickHint = UI.text({ Name = "AideEnvoi", Position = UDim2.fromOffset(16, 58), Size = UDim2.new(1, -32, 0, 22), Text = tr("exp_pick"), TextColor3 = SOFT, Parent = panel })
 	local grid = Fenetres.scroll(panel, UDim2.fromOffset(10, 84), UDim2.new(1, -20, 1, -144), Enum.ScrollingDirection.Y)
+	grid.Name = "GrilleEnvoi"
 	UI.make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingTop = UDim.new(0, 6), Parent = grid })
 	UI.make("UIGridLayout", {
 		CellSize = UDim2.fromOffset(PET_WIDTH, PET_HEIGHT),
@@ -68,7 +77,7 @@ function PageExpeditions.new(parent: GuiObject, tr: (string, { any }?) -> string
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Parent = grid,
 	})
-	local noPets = UI.text({ Position = UDim2.fromOffset(20, 150), Size = UDim2.new(1, -40, 0, 30), Text = tr("exp_no_pets"), Parent = panel })
+	local noPets = UI.text({ Name = "AucunFamilier", Position = UDim2.fromOffset(20, 150), Size = UDim2.new(1, -40, 0, 30), Text = tr("exp_no_pets"), Parent = panel })
 	local back = Fenetres.action(panel, UDim2.new(0.5, -90, 1, -56), UDim2.fromOffset(180, 48), UI.Colors.orange, function()
 		panel.Visible = false
 		list.Visible = true
@@ -98,7 +107,7 @@ function PageExpeditions.new(parent: GuiObject, tr: (string, { any }?) -> string
 		local missionKey = Config.Expedition.missions[mission].key
 		for i, button in missionButtons do
 			local info = Config.Expedition.missions[i]
-			button.set(tr("mission_" .. info.key) .. " · " .. clock(info.minutes * 60), if i == mission then UI.Colors.green else UI.Colors.grey)
+			button.set(missionLabel(info), if i == mission then UI.Colors.green else UI.Colors.grey)
 		end
 		local shown = 0
 		for key, cell in petCells do
@@ -112,6 +121,8 @@ function PageExpeditions.new(parent: GuiObject, tr: (string, { any }?) -> string
 		grid.CanvasSize = UDim2.fromOffset(0, 6 + math.ceil(shown / 2) * (PET_HEIGHT + 10))
 		noPets.Visible = shown == 0
 		pickHint.Visible = shown > 0
+		local egg = Config.Expedition.missions[mission].egg
+		pickHint.Text = if egg then tr("exp_egg_chance", { math.floor(egg * 100 + 0.5) }) else tr("exp_pick")
 	end
 
 	------------------------------------------------------------------------

@@ -214,3 +214,23 @@ assert(libres.Comet == 1, "sans expédition, tout est libre")
 local original = { Comet = 1 }
 Regles.availablePets(original, { { pet = "Comet" } })
 assert(original.Comet == 1, "les familiers possédés ne sont pas modifiés")
+
+-- Rappel d'expédition : le retour le plus proche, prioritaire sur les revenus hors ligne à égalité ou avant
+local voyage = { totalEarned = 5000, lastDaily = 0, dailyStreak = 0, expeditions = { { endsAt = rappelMaintenant + 900 }, { endsAt = rappelMaintenant + 7200 } } }
+rappel, rappelHeure = Regles.pickNotification(voyage, rappelMaintenant, 1000, 28800, 3, 3600, true)
+assert(rappel == "expedition" and rappelHeure == rappelMaintenant + 900, "retour d'expédition le plus proche")
+rappel = Regles.pickNotification(voyage, rappelMaintenant, 1000, 28800, 3, 3600, false)
+assert(rappel == "offline", "rappel d'expédition désactivé : retour au rappel hors ligne")
+voyage.expeditions = { { endsAt = rappelMaintenant + 28800 } }
+rappel = Regles.pickNotification(voyage, rappelMaintenant, 1000, 28800, 3, 3600, true)
+assert(rappel == "expedition", "à égalité avec le hors ligne, l'expédition passe devant")
+voyage.expeditions = { { endsAt = rappelMaintenant + 40000 } }
+rappel = Regles.pickNotification(voyage, rappelMaintenant, 1000, 28800, 3, 3600, true)
+assert(rappel == "offline", "expédition plus tardive que le hors ligne : hors ligne d'abord")
+voyage.expeditions = { { endsAt = rappelMaintenant - 10 } }
+rappel = Regles.pickNotification(voyage, rappelMaintenant, 1000, 28800, 3, 3600, true)
+assert(rappel == "offline", "expédition déjà terminée : pas de rappel d'expédition")
+voyage.totalEarned = 0
+voyage.expeditions = { { endsAt = rappelMaintenant + 900 } }
+rappel = Regles.pickNotification(voyage, rappelMaintenant, 1000, 28800, 3, 3600, true)
+assert(rappel == "expedition", "l'expédition seule suffit, même sans revenu hors ligne")
