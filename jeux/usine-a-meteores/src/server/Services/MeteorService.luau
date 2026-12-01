@@ -79,13 +79,14 @@ local function collect(player: Player, meteor: BasePart)
 	meteor:Destroy()
 end
 
-function MeteorService.spawn(plot, forceLegendary: boolean?)
+-- ignoreLimit : tombe même si l'usine est pleine (les météores achetés doivent tous arriver)
+function MeteorService.spawn(plot, forceLegendary: boolean?, ignoreLimit: boolean?)
 	local player = plot.owner
 	if not player then
 		return
 	end
 	local maxOnPlot = if StormService.active() then Config.Storm.maxOnPlot else Config.Meteor.maxOnPlot
-	if #plot.meteors:GetChildren() >= maxOnPlot and not forceLegendary then
+	if #plot.meteors:GetChildren() >= maxOnPlot and not forceLegendary and not ignoreLimit then
 		return
 	end
 	local data = EconomyService.data(player)
@@ -163,7 +164,7 @@ function MeteorService.shower(player: Player, count: number, legendaries: number
 	end
 	task.spawn(function()
 		for i = 1, count do
-			MeteorService.spawn(plot, i <= legendaries)
+			MeteorService.spawn(plot, i <= legendaries, true)
 			task.wait(0.12)
 		end
 	end)
