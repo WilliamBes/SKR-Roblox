@@ -2,7 +2,7 @@
 
 Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er décembre 2026. Les règles Roblox et les [sources](../../docs/checklist-jeu.md#sources) sont dans l'original.
 
-**Une case n'est cochée que si c'est vérifié** : dans le code, avec `./outils/verifier.sh` ou la simulation, ou sur Roblox en lecture seule (Open Cloud). Aucun playtest n'a été lancé. Les autres cases portent une mention :
+**Une case n'est cochée que si c'est vérifié** : dans le code, avec `./outils/verifier.sh` ou la simulation, sur Roblox en lecture seule (Open Cloud), ou par un playtest dans Studio (appareils simulés, pas de vrai téléphone). Les autres cases portent une mention :
 
 - **À corriger** : un problème a été trouvé.
 - **À faire** : rien n'est en place.
@@ -12,7 +12,7 @@ Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er d�
 
 1. Un achat peut être confirmé sans avoir été sauvegardé (section 3).
 2. Une Pluie de météores achetée peut être perdue en partie ou en entier (section 3).
-3. `Config.Studio.infiniteCash = true`, ce qui empêche aussi de tester la sauvegarde (sections 3 et 6).
+3. `Config.Studio.infiniteCash = true` est encore actif (section 6).
 4. Le jeu est privé et n'a pas encore de note de contenu (section 6).
 5. La VR est cochée sans avoir été testée (section 6).
 6. Les descriptions des passes et des produits n'annoncent ni les chances ni les régions exclues (section 4).
@@ -28,7 +28,7 @@ Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er d�
 - [x] Le jeu est meilleur à plusieurs.
   - Bonus d'amis, météore géant, tempête.
 - [ ] Le nom, les visuels et le contenu sont originaux : un jeu trop proche d'un autre est moins recommandé.
-  - **À confirmer** : aucune comparaison avec les jeux existants.
+  - **À confirmer** : une recherche web n'a trouvé aucun jeu nommé `Meteor Factory Tycoon`. Les plus proches : « Collect an Asteroid » et « Space Factory Tycoon ». Contenu et visuels non comparés.
 - [ ] Le public visé est choisi : il fixe la note de contenu et les démarches de publication.
   - **À confirmer** : 16 ans et plus seulement, ou aussi les moins de 16 ans ?
 
@@ -70,8 +70,8 @@ Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er d�
   - Améliorations, rebirth, œufs, équipe, fusion, codes, cadeaux et météore géant sont vérifiés côté serveur, avec une limite anti-spam.
 - [ ] Tous les nombres réglables sont dans `Config`.
   - **À corriger** : minimum de 1 000 $ de la Pluie d'argent (`ShopService.luau:18`), délais de 0,4 s et 0,12 s (`MeteorService.luau:146` et `:166`), limite de 15 actions par seconde (`EconomyService.luau:246`).
-- [ ] Sauvegarde testée : jouer, quitter, revenir.
-  - **À faire** : mettre d'abord `Config.Studio.infiniteCash = false`.
+- [x] Sauvegarde testée : jouer, quitter, revenir.
+  - Dans Studio, avec `infiniteCash = false` le temps du test : l'Aimant acheté et l'argent sont revenus après sortie et retour.
 - [ ] Achats : `ProcessReceipt` ne confirme qu'après avoir donné et sauvegardé l'achat, jamais deux fois pour le même reçu.
   - **À corriger** : `PlayerData:saveNow` ne dit pas si la sauvegarde a réussi (`commun/server/PlayerData.luau:157`). `ShopService` confirme donc l'achat même après un échec (`ShopService.luau:57-58`). Lu dans le code, non reproduit.
 - [ ] Un achat est livré en entier même dans les cas limites (usine ou inventaire plein, plafond atteint).
@@ -80,9 +80,13 @@ Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er d�
     - Un rebirth pendant la Pluie de météores détruit ceux qui sont au sol (`EconomyService.luau:201`).
   - À noter aussi : un météore acheté non ramassé disparaît après 25 s.
 - [ ] Interface testée sur téléphone, tablette et ordinateur. Console seulement si la manette est gérée.
-  - **À confirmer** : le code s'adapte au tactile, la console est décochée.
+  - **À corriger** : testé au simulateur (Galaxy A06 en paysage et en portrait, iPad A16, ordinateur). Tablette et ordinateur : HUD correct. Téléphone :
+    - le texte « Combo » passe par-dessus le titre des fenêtres ;
+    - « Needs 8 rebirths » est coupé en plein mot sur le bouton de l'œuf Galaxie ;
+    - en portrait, l'annonce d'un météore légendaire dépasse de l'écran ;
+    - petites cibles tactiles : Codes et Inviter (42×26), x1, x10 et MAX (47×18), achat d'amélioration (52×24).
 - [ ] Fluide sur un téléphone modeste.
-  - **À confirmer** : non mesuré.
+  - **À confirmer** sur un vrai appareil. La scène est légère (335 parts, 76 meshes, 32 lumières, relevé client), mais les images par seconde d'un téléphone ne se mesurent pas dans Studio.
 - [ ] Tous les textes passent par `Lang`, dans toutes les langues du jeu.
   - **À corriger** ou à accepter : les 16 noms de familiers (`pet_*`) manquent dans 13 langues, qui affichent l'anglais. Les autres des 171 clés sont complètes.
 - [x] Statistiques branchées : entonnoir, économie, événements.
@@ -91,7 +95,9 @@ Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er d�
 ## 4. Monétisation et conformité
 
 - [ ] Passes et developer products créés, ID dans `Config`, achats testés.
-  - **À faire** (tests) : les 3 passes (199, 149 et 249 R$, soit environ 2,29 €, 1,71 € et 2,86 €) et les 3 produits (29, 49 et 79 R$, soit environ 0,33 €, 0,56 € et 0,91 €) sont en vente, avec les bons ID.
+  - **À faire** (passes) : les 3 passes (199, 149 et 249 R$, soit environ 2,29 €, 1,71 € et 2,86 €) et les 3 produits (29, 49 et 79 R$, soit environ 0,33 €, 0,56 € et 0,91 €) sont en vente, avec les bons ID.
+  - Les 3 produits ont été achetés en mode test dans Studio (sans débit). Le Boost et la Pluie de météores ont été vus livrés ; pour la Pluie d'argent, seul le message d'achat réussi a été vu (argent illimité).
+  - Les passes sont à tester avec un autre compte : celui du créateur les possède déjà.
 - [x] Liste des **tirages aléatoires payants** faite. Elle comprend tout tirage payé en Robux ou avec une monnaie achetable en Robux (œufs, roues, coffres), et tout bonus payant qui modifie les chances.
   - `PUBLICATION.md`, section 4.
 - [x] Tous les résultats et leurs chances en % (total 100 %) sont visibles avant l'achat, derrière un bouton portant un mot (une icône « i » seule ne suffit pas).
@@ -114,36 +120,36 @@ Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er d�
   - 3 miniatures d'Accueil approuvées et actives. La liste des miniatures de la **page du jeu** est vide : à ajouter.
 - [ ] Plusieurs miniatures pour que Roblox les personnalise par joueur, toutes fidèles au jeu.
   - **À corriger** : aucune configuration de personnalisation n'est active.
-  - **À confirmer** (fidélité) : les images de `assets/` montrent des îles flottantes, des arbres et un bras robot, alors que le jeu se passe au fond d'un cratère.
+  - **À corriger** (fidélité) : les images de `assets/` montrent des îles flottantes, des arbres, une grande usine et un bras robot. La vue aérienne du jeu montre un cratère sombre avec 6 parcelles plates autour d'un météore.
 - [x] Titre clair, sans mots répétés ni excès d'emojis.
   - `Meteor Factory Tycoon`.
 - [x] Description : la première phrase résume le jeu, les mots-clés utiles n'y sont pas répétés.
 - [ ] Genre et sous-genre exacts.
-  - **À confirmer** : Tycoon est prévu.
+  - **À confirmer** : Tycoon est prévu. Illisible par l'API tant que le jeu est privé.
 - [x] Aucune promesse d'argent ou de cadeau en tête du titre, de la description ou des visuels.
   - Le code `LAUNCH` n'est cité qu'en fin de description.
 - [ ] Titre, description, passes et produits traduits (onglet *Localization*).
-  - **À confirmer** : les 15 langues sont ajoutées et la traduction automatique est désactivée partout. Les textes traduits n'ont pas pu être lus.
+  - **À confirmer** : les 15 langues sont ajoutées et la traduction automatique est désactivée partout. Le français est en place (titre, description, passes ; noms de produits dans la fenêtre d'achat). Les autres langues n'ont pas pu être lues. Le titre français « Magnat de l'usine de météorites » est maladroit.
 
 ## 6. Compte et publication
 
 ### Pour les 16 ans et plus
 
 - [ ] Compte en règle, âgé d'au moins 2 jours, avec l'âge vérifié.
-  - **À confirmer**.
+  - **À confirmer** (« en règle » seulement) : le compte date de 2019 et son identité est vérifiée. Les sanctions éventuelles ne sont pas lisibles par l'API.
 - [ ] Question sur le contenu réservé aux adultes remplie.
   - **À confirmer**.
 
 ### En plus, pour les moins de 16 ans (comptes Kids et Select)
 
-- [ ] Identité vérifiée : estimation faciale avant 18 ans, pièce d'identité à partir de 18 ans.
-  - **À confirmer**.
+- [x] Identité vérifiée : estimation faciale avant 18 ans, pièce d'identité à partir de 18 ans.
+  - `idVerified` vaut `true` sur le compte.
 - [ ] Double authentification activée.
   - **À confirmer**.
 - [ ] Questionnaire de contenu complet, y compris les tirages aléatoires. Note obtenue : Minimal ou Mild (Kids), jusqu'à Moderate (Select).
   - **À faire** : Roblox renvoie `AGE_RATING_UNSPECIFIED`.
 - [ ] Frais uniques remboursables de 1 000 R$ (≈ 11,50 €) par jeu, **ou** Roblox Plus / Premium actif depuis 2 mois. Lire les conditions de remboursement avant de payer : les deux pages officielles ne les décrivent pas pareil.
-  - **À confirmer**.
+  - **À confirmer** : le compte ne semble pas avoir Roblox Plus (la fenêtre d'achat le propose).
 - [ ] Évaluation réussie : 100 parties uniques en 60 jours par des joueurs de 16 ans et plus « très engagés ». Compteur dans *Publish Settings* → *Manage Audience*.
   - **À faire** : après publication.
 
@@ -186,3 +192,4 @@ Une revue accélérée existe (50 000 R$, ≈ 575 €). Elle ne dispense d'aucun
 ## Hors checklist
 
 - 4 badges ont encore l'ID `0` dans `Config.Badges` : `Nebula`, `Solar`, `Phoenix`, `PetIndex`.
+- Le compte du créateur possède les 3 passes : ses playtests ne reflètent pas le rythme d'un nouveau joueur.
