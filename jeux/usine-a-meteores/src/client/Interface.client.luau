@@ -694,7 +694,7 @@ side.small(2, tr("ui_invite"), UI.Colors.blue, function()
 	end)
 	if ok and canInvite then
 		local options = Instance.new("ExperienceInviteOptions")
-		options.PromptMessage = tr("ui_invite_prompt")
+		options.PromptMessage = tr("ui_invite_prompt", { Config.Invite.inviter.incomeMinutes, Config.Invite.maxPerDay })
 		pcall(function()
 			SocialService:PromptGameInvite(player, options)
 		end)
