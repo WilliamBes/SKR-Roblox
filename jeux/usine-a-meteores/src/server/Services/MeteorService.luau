@@ -77,14 +77,14 @@ local function collect(player: Player, meteor: BasePart)
 	meteor:Destroy()
 end
 
--- ignoreLimit : tombe même si l'usine est pleine (les météores achetés doivent tous arriver)
-function MeteorService.spawn(plot, forceLegendary: boolean?, ignoreLimit: boolean?)
+-- purchased : météore acheté. Il tombe même si l'usine est pleine et survit à un rebirth.
+function MeteorService.spawn(plot, forceLegendary: boolean?, purchased: boolean?)
 	local player = plot.owner
 	if not player then
 		return
 	end
 	local maxOnPlot = if StormService.active() then Config.Storm.maxOnPlot else Config.Meteor.maxOnPlot
-	if #plot.meteors:GetChildren() >= maxOnPlot and not forceLegendary and not ignoreLimit then
+	if #plot.meteors:GetChildren() >= maxOnPlot and not forceLegendary and not purchased then
 		return
 	end
 	local data = EconomyService.data(player)
@@ -108,6 +108,7 @@ function MeteorService.spawn(plot, forceLegendary: boolean?, ignoreLimit: boolea
 	meteor.CFrame = CFrame.new(start) * CFrame.Angles(0, random:NextNumber(0, math.pi * 2), 0)
 	meteor:SetAttribute("Value", Config.meteorValue(data.upgrades.MeteorValue) * rarity.multiplier)
 	meteor:SetAttribute("Rarity", rarity.key)
+	meteor:SetAttribute("Purchased", purchased == true)
 	meteor:SetAttribute("Landed", false)
 
 	local fire = Instance.new("Fire")
@@ -154,18 +155,23 @@ function MeteorService.spawn(plot, forceLegendary: boolean?, ignoreLimit: boolea
 	Debris:AddItem(meteor, Config.Meteor.fallTime + Config.Meteor.lifetime)
 end
 
--- Pluie de météores (produit Robux)
-function MeteorService.shower(player: Player, count: number, legendaries: number)
+-- Pluie de météores (produit Robux). Renvoie false si elle ne peut pas tomber.
+function MeteorService.shower(player: Player, count: number, legendaries: number): boolean
 	local plot = PlotService.get(player)
-	if not plot then
-		return
+	if not plot or not EconomyService.data(player) then
+		return false
 	end
 	task.spawn(function()
 		for i = 1, count do
+			-- Le joueur est parti : l'usine peut déjà être à un autre
+			if plot.owner ~= player then
+				break
+			end
 			MeteorService.spawn(plot, i <= legendaries, true)
 			task.wait(0.12)
 		end
 	end)
+	return true
 end
 
 function MeteorService.init(remoteFolder: Folder)

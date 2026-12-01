@@ -198,7 +198,15 @@ function EconomyService.rebirth(player: Player)
 	local plot = PlotService.get(player)
 	if plot then
 		PlotService.updateVisuals(plot, data)
-		plot.meteors:ClearAllChildren()
+		-- Les météores achetés restent, à la valeur d'après le rebirth
+		for _, meteor in plot.meteors:GetChildren() do
+			if meteor:GetAttribute("Purchased") then
+				local rarity = Config.rarity(meteor:GetAttribute("Rarity"))
+				meteor:SetAttribute("Value", Config.meteorValue(data.upgrades.MeteorValue) * rarity.multiplier)
+			else
+				meteor:Destroy()
+			end
+		end
 	end
 	remotes.Announce:FireAllClients("msg_rebirth", { player.DisplayName, data.rebirths }, "rebirth")
 	if worldAfter ~= worldBefore then

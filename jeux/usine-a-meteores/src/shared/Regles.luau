@@ -195,6 +195,25 @@ function Regles.meteorLuck(lucky: boolean, storm: boolean, passLuck: number, sto
 	return (if lucky then passLuck else 1) * (if storm then stormLuck else 1)
 end
 
+-- Reçu d'un developer product. purchases note les reçus déjà donnés (id -> heure).
+-- give donne l'achat et renvoie false s'il n'a rien pu donner ; save renvoie false si la sauvegarde a échoué.
+-- Renvoie true seulement quand l'achat est donné ET sauvegardé : sinon Roblox redemandera, sans second don.
+function Regles.processReceipt(
+	purchases: { [string]: number },
+	id: string,
+	time: number,
+	give: () -> boolean,
+	save: () -> boolean
+): boolean
+	if purchases[id] == nil then
+		if not give() then
+			return false
+		end
+		purchases[id] = time
+	end
+	return save()
+end
+
 -- Probabilité entre 0 et 1 écrite en pourcentage, à 4 décimales au plus
 function Regles.percent(value: number): string
 	return string.format("%g%%", math.floor(value * 1000000 + 0.5) / 10000)

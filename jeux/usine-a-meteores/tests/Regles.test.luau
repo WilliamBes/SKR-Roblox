@@ -130,3 +130,27 @@ assert(Regles.percent(0.853) == "85.3%", "une décimale")
 assert(Regles.percent(0.002) == "0.2%", "petite chance")
 assert(Regles.percent(1 - 0.441) == "55.9%", "les restes de calcul sont arrondis")
 assert(Regles.percent(0) == "0%", "rareté verrouillée")
+
+-- Reçus Robux : donner une seule fois, confirmer seulement quand c'est sauvegardé
+local purchases: { [string]: number } = {}
+local given, saveWorks = 0, false
+local function give()
+	given += 1
+	return true
+end
+local function save()
+	return saveWorks
+end
+assert(not Regles.processReceipt(purchases, "a", 10, give, save), "sauvegarde en échec : pas de confirmation")
+assert(given == 1 and purchases.a == 10, "achat donné et noté")
+assert(not Regles.processReceipt(purchases, "a", 20, give, save), "toujours pas sauvegardé")
+saveWorks = true
+assert(Regles.processReceipt(purchases, "a", 30, give, save), "confirmé une fois sauvegardé")
+assert(given == 1 and purchases.a == 10, "jamais donné deux fois")
+assert(
+	not Regles.processReceipt(purchases, "b", 40, function()
+		return false
+	end, save),
+	"rien de donné : pas de confirmation"
+)
+assert(purchases.b == nil, "un achat non donné reste à donner")
