@@ -9,6 +9,7 @@ Config.DataStoreName = "UsineAMeteores_v1"
 -- stormInterval : secondes entre deux tempêtes en test (0 = réglage normal).
 -- offlineSeconds : simule une absence de cette durée à l'arrivée, pour tester les gains hors ligne (0 = désactivé).
 -- randomRestricted : simule un joueur privé de tirages aléatoires payants (voir Config.RandomItems).
+-- notifications : true = programme et envoie vraiment les rappels depuis Studio (sinon rien n'est programmé).
 Config.Studio = {
 	infiniteCash = false,
 	minCash = 0,
@@ -17,6 +18,7 @@ Config.Studio = {
 	giantFirst = 0,
 	offlineSeconds = 0,
 	randomRestricted = false,
+	notifications = false,
 }
 
 -- Statistiques du Creator Dashboard. flushSeconds : les revenus fréquents sont cumulés puis envoyés groupés.
@@ -324,6 +326,27 @@ Config.Daily = {
 		[21] = { incomeMinutes = 30, minimum = 9000, boostSeconds = 1200 },
 		[30] = { incomeMinutes = 60, minimum = 20000, boostSeconds = 1800 },
 	},
+}
+
+-- Rappels envoyés à un joueur absent (notifications d'expérience Roblox), un seul par départ.
+-- templates : ID des modèles créés dans le Creator Dashboard (Notifications), 0 = ce rappel est désactivé.
+--   offline : « tes revenus hors ligne sont au maximum » (envoyé offlineHours après le départ)
+--   streak : « la récompense du jour est prête » (envoyé streakOffsetHours après minuit UTC, série d'au moins streakMin jours)
+-- secretName : nom du secret (clé Open Cloud, droit user.user-notification:write) dans le Creator Dashboard.
+-- minEarned : argent gagné minimum avant le premier rappel. promptAfterSeconds : délai avant la demande d'autorisation
+-- dans le jeu, une fois le tutoriel fini. pollSeconds : fréquence à laquelle chaque serveur envoie les rappels échus.
+Config.Notifications = {
+	templates = { offline = 0, streak = 0 },
+	secretName = "NOTIF_KEY",
+	queueName = "NotifQueue_v1",
+	minEarned = 5000,
+	offlineHours = Config.Offline.maxHours,
+	streakMin = 3,
+	streakOffsetHours = 1,
+	promptAfterSeconds = 180,
+	pollSeconds = 60,
+	batch = 50,
+	maxDelayDays = 40,
 }
 
 -- Quêtes du jour : count quêtes tirées au sort dans pool, les mêmes pour tout le monde, nouvelles à minuit UTC.
