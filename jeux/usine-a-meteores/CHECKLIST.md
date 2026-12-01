@@ -10,11 +10,9 @@ Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er d�
 
 ## Bloquant avant d'ouvrir
 
-1. Republier la place depuis Studio : les corrections des achats et de l'interface ne sont que dans le code, pas dans le jeu en ligne.
-2. `Config.Studio.infiniteCash = true` est encore actif (section 6).
-3. Le jeu est privé et n'a pas encore de note de contenu (section 6).
-4. La VR est cochée sans avoir été testée (section 6).
-5. Les miniatures ne montrent pas le vrai jeu (section 5).
+1. Republier la place depuis Studio : les corrections des achats, de l'interface, de l'équilibrage, de l'invitation et des traductions ne sont que dans le code, pas dans le jeu en ligne.
+2. Le jeu est privé et n'a pas encore de note de contenu (section 6).
+3. Les miniatures ne montrent pas le vrai jeu (section 5).
 
 ## 1. L'idée (avant de coder)
 
@@ -45,8 +43,9 @@ Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er d�
 ### Revenir
 
 - [x] Il y a des objectifs à court, moyen et long terme.
-- [ ] La durée du contenu est mesurée (simulation) : un joueur moyen ne voit pas tout en quelques heures.
-  - **À corriger** : mesurée, mais courte. Le 6e et dernier monde (20 rebirths) arrive en 75 minutes pour le joueur parfait, soit environ 3 heures pour un joueur moyen (x2,5). Le 24e rebirth : 99 minutes, environ 4 heures.
+- [x] La durée du contenu est mesurée (simulation) : un joueur moyen ne voit pas tout en quelques heures.
+  - Corrigé : `Config.Rebirth.growth` passe de 1,15 à 1,30. Le 6e et dernier monde (20 rebirths) arrive en 182 minutes pour le joueur parfait, soit environ 7 h 30 pour un joueur moyen (x2,5). Le premier rebirth ne change pas (5,8 minutes).
+  - Le mois reste couvert seulement par de nouvelles mises à jour (voir « Le jeu donne une raison de revenir »).
 - [x] Récompense quotidienne, quêtes du jour, gains hors ligne.
   - Les quêtes du jour apparaissent après le tutoriel.
 - [ ] Événements d'expérience : le joueur s'inscrit et Roblox le prévient au début.
@@ -58,8 +57,9 @@ Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er d�
 
 ### Jouer ensemble
 
-- [ ] Invitation d'amis, avec une récompense décrite exactement.
-  - **À corriger** : bouton et récompense codés, mais le joueur ne voit la récompense nulle part avant d'inviter. La bannière *Referral Rewards* est à confirmer.
+- [x] Invitation d'amis, avec une récompense décrite exactement.
+  - Corrigé : le message de la fenêtre d'invitation donne la récompense (10 minutes de revenus et un boost, 5 invitations par jour au maximum), dans les 15 langues. Longueur du message acceptée par Roblox non vérifiée en jeu.
+  - À confirmer : la bannière *Referral Rewards*.
 - [x] Au moins une activité commune à tout le serveur.
   - Météore géant et tempête de météores.
 
@@ -84,8 +84,8 @@ Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er d�
   - Faux constat retiré : « Needs 8 rebirths » n'était pas coupé, seulement mal rendu en petite taille.
 - [ ] Fluide sur un téléphone modeste.
   - **À confirmer** sur un vrai appareil. La scène est légère (335 parts, 76 meshes, 32 lumières, relevé client), mais les images par seconde d'un téléphone ne se mesurent pas dans Studio.
-- [ ] Tous les textes passent par `Lang`, dans toutes les langues du jeu.
-  - **À corriger** ou à accepter : les 16 noms de familiers (`pet_*`) manquent dans 13 langues, qui affichent l'anglais. Les autres des 171 clés sont complètes.
+- [x] Tous les textes passent par `Lang`, dans toutes les langues du jeu.
+  - Corrigé : les 12 noms de familiers manquants sont ajoutés dans 13 langues. Les traductions japonaise, coréenne, thaï et vietnamienne sont à relire par une personne qui parle la langue.
 - [x] Statistiques branchées : entonnoir, économie, événements.
 - [x] `./outils/verifier.sh` affiche `OK`.
 
@@ -156,10 +156,10 @@ Une revue accélérée existe (50 000 R$, ≈ 575 €). Elle ne dispense d'aucun
 
 - [x] Nombre maximal de joueurs cohérent avec la carte.
   - 6 joueurs sur Roblox, pour 6 usines.
-- [ ] Seuls les appareils testés sont cochés.
-  - **À corriger** : ordinateur, téléphone, tablette et **VR** sont cochés. Décocher la VR.
-- [ ] Réglages de test désactivés.
-  - **À corriger** : `infiniteCash = true` (`Config.luau:13`). Sans effet dans le jeu publié, mais à couper pour les derniers tests.
+- [x] Seuls les appareils testés sont cochés.
+  - Corrigé le 1er décembre 2026 par Open Cloud : `vrEnabled` vaut `false`. Restent cochés : ordinateur, téléphone, tablette.
+- [x] Réglages de test désactivés.
+  - Corrigé : `infiniteCash = false` dans `Config.luau`.
 - [ ] Jeu public, et « Exclude from recommendations » désactivé.
   - **À faire** : le jeu est privé. Le second réglage est à confirmer.
 
