@@ -12,6 +12,8 @@ local StatsService = require(script.Parent.StatsService)
 
 local ExpeditionService = {}
 
+local random = Random.new()
+
 local function slotCount(data): number
 	return Regles.expeditionSlots(data.rebirths, Config.Expedition.slotRebirths)
 end
@@ -47,6 +49,12 @@ local function claim(player: Player, index: any)
 	EconomyService.grant(player, cash, "TimedReward", "Expedition_" .. trip.mission)
 	StatsService.event(player, "ExpeditionClaimed", cash, trip.pet, trip.mission)
 	EconomyService.notify(player, "exp_returned", { Format.number(cash) }, "reward")
+	local mission = Config.expeditionMission(trip.mission)
+	if mission and mission.egg and random:NextNumber() < mission.egg then
+		EconomyService.notify(player, "exp_egg", nil, "reward")
+		StatsService.event(player, "ExpeditionEgg", 1, trip.pet, trip.mission)
+		PetService.giveEgg(player, data, Config.bestEgg(data.rebirths))
+	end
 	PetService.refresh(player)
 end
 

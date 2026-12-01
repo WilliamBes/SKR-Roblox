@@ -332,11 +332,12 @@ Config.Daily = {
 -- templates : ID des modèles créés dans le Creator Dashboard (Notifications), 0 = ce rappel est désactivé.
 --   offline : « tes revenus hors ligne sont au maximum » (envoyé offlineHours après le départ)
 --   streak : « la récompense du jour est prête » (envoyé streakOffsetHours après minuit UTC, série d'au moins streakMin jours)
+--   expedition : « ton familier est rentré » (envoyé à la fin de la première expédition en cours)
 -- secretName : nom du secret (clé Open Cloud, droit user.user-notification:write) dans le Creator Dashboard.
 -- minEarned : argent gagné minimum avant le premier rappel. promptAfterSeconds : délai avant la demande d'autorisation
 -- dans le jeu, une fois le tutoriel fini. pollSeconds : fréquence à laquelle chaque serveur envoie les rappels échus.
 Config.Notifications = {
-	templates = { offline = 0, streak = 0 },
+	templates = { offline = 0, streak = 0, expedition = 0 },
 	secretName = "NOTIF_KEY",
 	queueName = "NotifQueue_v1",
 	minEarned = 5000,
@@ -524,6 +525,7 @@ Config.PetIndex = { bonusPerPet = 0.02, completeBonus = 0.10 }
 -- slotRebirths : rebirths nécessaires pour chaque place (5 au maximum).
 -- missions : minutes de voyage et récompense en minutes de revenu (avec minimum), dans l'ordre d'affichage.
 -- La récompense est multipliée par 1 + bonus du familier × perBonus, au plus maxMultiplier.
+-- egg (facultatif) : chance (0 à 1) de rapporter aussi un œuf gratuit, le meilleur que le joueur peut ouvrir.
 Config.Expedition = {
 	slotRebirths = { 0, 2, 5, 9, 14 },
 	perBonus = 0.05,
@@ -531,7 +533,7 @@ Config.Expedition = {
 	missions = {
 		{ key = "Scout", minutes = 15, incomeMinutes = 1, minimum = 200 },
 		{ key = "Voyage", minutes = 120, incomeMinutes = 8, minimum = 1500 },
-		{ key = "Odyssey", minutes = 480, incomeMinutes = 40, minimum = 8000 },
+		{ key = "Odyssey", minutes = 480, incomeMinutes = 40, minimum = 8000, egg = 0.08 },
 	},
 }
 
@@ -557,6 +559,17 @@ Config.EggOrder = { "Basic", "Cosmic", "Galaxy", "Nebula", "Solar" }
 
 function Config.eggCost(key: string, rebirths: number): number
 	return math.floor(Config.rebirthCost(rebirths) * Config.Eggs[key].costFactor)
+end
+
+-- Le meilleur œuf que le joueur peut ouvrir avec ses rebirths
+function Config.bestEgg(rebirths: number): string
+	local best = Config.EggOrder[1]
+	for _, key in Config.EggOrder do
+		if rebirths >= Config.Eggs[key].rebirths then
+			best = key
+		end
+	end
+	return best
 end
 
 -- Bonus de gains d'une équipe de familiers

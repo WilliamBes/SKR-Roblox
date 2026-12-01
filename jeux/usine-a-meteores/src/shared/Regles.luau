@@ -197,16 +197,17 @@ function Regles.availablePets(pets: { [string]: number }, trips: { { pet: string
 	return free
 end
 
--- Rappel à programmer quand le joueur quitte : « offline » (revenus hors ligne au maximum) ou « streak »
+-- Rappel à programmer quand le joueur quitte : « expedition » (un familier rentre), « offline » (revenus hors ligne au maximum) ou « streak »
 -- (récompense du lendemain prête, pour une série déjà commencée). Un seul rappel, le plus proche.
 -- Renvoie le type et l'heure d'envoi (os.time), ou nil si rien ne s'applique.
 function Regles.pickNotification(
-	data: { totalEarned: number, lastDaily: number, dailyStreak: number },
+	data: { totalEarned: number, lastDaily: number, dailyStreak: number, expeditions: { { endsAt: number } }? },
 	now: number,
 	minEarned: number,
 	offlineSeconds: number,
 	streakMin: number,
-	streakOffsetSeconds: number
+	streakOffsetSeconds: number,
+	expeditionsOn: boolean?
 ): (string?, number)
 	local kind, due = nil, 0
 	if data.totalEarned >= minEarned then
@@ -217,6 +218,18 @@ function Regles.pickNotification(
 		local streakDue = (day + 1) * 86400 + streakOffsetSeconds
 		if kind == nil or streakDue < due then
 			kind, due = "streak", streakDue
+		end
+	end
+	-- Expédition en cours : rappel à son retour (le plus proche), prioritaire à égalité
+	if expeditionsOn then
+		local soonest = nil
+		for _, trip in ipairs(data.expeditions or {}) do
+			if trip.endsAt > now and (soonest == nil or trip.endsAt < soonest) then
+				soonest = trip.endsAt
+			end
+		end
+		if soonest and (kind == nil or soonest <= due) then
+			kind, due = "expedition", soonest
 		end
 	end
 	return kind, due

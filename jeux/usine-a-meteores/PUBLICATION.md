@@ -118,8 +118,8 @@ Crée-les dans le Creator Dashboard (onglet du jeu, *Engagement*, *Badges*) et c
 Sans ces étapes le code ne fait rien (tous les ID sont à `0`). Prérequis Roblox : jeu public, au moins 100 visites.
 
 - [ ] *Game Settings, Security* : active **Allow HTTP Requests**.
-- [ ] Creator Dashboard, *Notifications, Create* : crée deux modèles de 99 caractères au plus, avec des traductions. Propositions : `Your factory is full! 8 hours of income are waiting for you.` et `Day {streak} of your streak: today's reward is ready!`. Le texte doit être honnête (pas de fausse urgence, pas de cadeau conditionné).
-- [ ] Copie l'ID de chaque modèle dans `Config.Notifications.templates` (`offline` et `streak`).
+- [ ] Creator Dashboard, *Notifications, Create* : crée trois modèles de 99 caractères au plus, avec des traductions. Propositions : `Your factory is full! 8 hours of income are waiting for you.`, `Day {streak} of your streak: today's reward is ready!` et `Your pet is back from its expedition! Collect your reward.` Le texte doit être honnête (pas de fausse urgence, pas de cadeau conditionné).
+- [ ] Copie l'ID de chaque modèle dans `Config.Notifications.templates` (`offline`, `streak` et `expedition`).
 - [ ] Creator Dashboard, *Open Cloud, API Keys* : clé avec le droit `user.user-notification:write` sur cette expérience.
 - [ ] Creator Dashboard, *Secrets* : enregistre la clé sous le nom `NOTIF_KEY` (ou change `Config.Notifications.secretName`). Ne la mets jamais dans un fichier du dépôt.
 - [ ] Test : `Config.Studio.notifications = true`, `Config.Notifications.offlineHours` très petit (par exemple `0.005`), quitte puis regarde sur ton téléphone. Remets les valeurs ensuite.
