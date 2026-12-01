@@ -19,8 +19,8 @@ Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er d�
   - Ramasser des météores, gagner de l'argent, améliorer l'usine, puis rebirth.
 - [x] Le joueur agit et gagne quelque chose dans la première minute.
   - Un météore toutes les 2,5 s, premier objectif : en ramasser 10.
-- [ ] Le jeu donne une raison de revenir le lendemain, dans la semaine et dans le mois.
-  - **À corriger** (mois) : le jour et la semaine sont couverts (récompense quotidienne sur 30 jours avec jour de grâce, quêtes du jour, gains hors ligne). Pour le mois, l'étape A de [CONCEPTION-MOIS.md](CONCEPTION-MOIS.md) (série de 30 jours) est faite, les étapes B à D restent à décider ; aucune mise à jour n'est planifiée.
+- [x] Le jeu donne une raison de revenir le lendemain, dans la semaine et dans le mois.
+  - **Accepté** (mois) : le jour et la semaine sont couverts (récompense quotidienne sur 30 jours avec jour de grâce, quêtes du jour, gains hors ligne). Pour le mois : seule la série de 30 jours est en place, pas de contenu daté. Accepté pour le lancement le 1er décembre 2026 : on publie d'abord, puis on décide avec les statistiques de rétention.
 - [x] Le jeu est meilleur à plusieurs.
   - Bonus d'amis, météore géant, tempête.
 - [ ] Le nom, les visuels et le contenu sont originaux : un jeu trop proche d'un autre est moins recommandé.
