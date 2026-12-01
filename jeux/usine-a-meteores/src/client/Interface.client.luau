@@ -704,9 +704,9 @@ end)
 ------------------------------------------------------------------------------
 -- Récompense quotidienne (s'ouvre toute seule)
 ------------------------------------------------------------------------------
-local daily = fenetres.create(tr("ui_daily_title"), 420, 300, UI.Colors.gold)
+local daily = fenetres.create(tr("ui_daily_title"), 420, 350, UI.Colors.gold)
 UI.icon(daily.face, "gifts", UDim2.new(0.5, 0, 0, 74), 80)
-local dailyText = UI.text({ Position = UDim2.fromOffset(20, 116), Size = UDim2.new(1, -40, 0, 80), Text = "", TextWrapped = true, Parent = daily.face })
+local dailyText = UI.text({ Position = UDim2.fromOffset(20, 116), Size = UDim2.new(1, -40, 0, 130), Text = "", TextWrapped = true, Parent = daily.face })
 local claim = Fenetres.action(daily.face, UDim2.new(0, 20, 1, -80), UDim2.new(1, -40, 0, 58), UI.Colors.green, function()
 	remotes.Action:FireServer("claimDaily")
 	fenetres.close()
@@ -761,6 +761,16 @@ remotes.State.OnClientEvent:Connect(function(newState)
 	if offer and offer.claimable and not dailyShown then
 		dailyShown = true
 		local text = tr("ui_daily_text", { offer.streak, Format.number(offer.reward) })
+		if offer.bonus > 0 then
+			text ..= "\n" .. tr("ui_daily_bonus", { Format.number(offer.bonus) })
+		elseif offer.nextBonusDay > 0 then
+			text ..= "\n" .. tr("ui_daily_next", { offer.nextBonusDay })
+		end
+		if offer.saved then
+			text ..= "\n" .. tr("ui_daily_saved")
+		elseif offer.grace > 0 then
+			text ..= "\n" .. tr("ui_daily_grace")
+		end
 		dailyText.Text = if away then text .. "\n" .. away else text
 		fenetres.toggle(daily)
 	elseif away then
