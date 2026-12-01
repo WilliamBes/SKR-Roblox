@@ -49,7 +49,9 @@ Ajoute le titre `METEOR FACTORY` toi-même avec un éditeur d'image : les géné
 
 ## 4. Achats Robux (Monetization)
 
-Crée-les dans l'onglet *Monetization* du jeu, puis copie les ID dans `src/shared/Config.luau`.
+**Déjà fait** : les 3 game passes et les 3 developer products sont créés et leurs ID sont dans `Config.luau`. Le tableau sert de référence pour les prix.
+
+Ils se gèrent dans l'onglet *Monetization* du jeu.
 
 | Objet | Type | Prix de départ | ID à copier dans |
 | --- | --- | --- | --- |
@@ -86,7 +88,7 @@ Crée-les dans le Creator Dashboard (onglet du jeu, *Engagement*, *Badges*) et c
 - [ ] Joue environ 15 minutes jusqu’au premier rebirth, sur ordinateur puis sur téléphone (*Test*, *Device* dans Studio)
 - [ ] Teste un achat avec un faux compte ou en mode test de Roblox
 - [ ] Vérifie que la sauvegarde marche : joue, quitte, reviens
-- [ ] Mets les ID des achats dans `Config.luau` et republie
+- [ ] Republie la place (*File*, *Publish to Roblox*) pour que la boutique en ligne propose les achats
 - [ ] Rends le jeu public (*Game Settings, Permissions*)
 
 ## 6. Après la publication

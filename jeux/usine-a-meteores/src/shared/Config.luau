@@ -28,16 +28,16 @@ Config.Invite = {
 -- Remplace les 0 par les ID créés dans le Creator Dashboard (Monétisation).
 -- Un ID à 0 affiche « Bientôt » dans la boutique.
 Config.GamePasses = {
-	DoubleCash = { id = 0, name = "Argent x2", description = "Double tout l'argent gagné, pour toujours." },
-	AutoCollect = { id = 0, name = "Ramassage auto", description = "Les météores sont ramassés dès qu'ils touchent le sol." },
-	LuckyMeteors = { id = 0, name = "Météores chanceux", description = "Trois fois plus de météores rares ou meilleurs." },
+	DoubleCash = { id = 2105008353, name = "Argent x2", description = "Double tout l'argent gagné, pour toujours." },
+	AutoCollect = { id = 2104552358, name = "Ramassage auto", description = "Les météores sont ramassés dès qu'ils touchent le sol." },
+	LuckyMeteors = { id = 2105134335, name = "Météores chanceux", description = "Trois fois plus de météores rares ou meilleurs." },
 }
 Config.GamePassOrder = { "DoubleCash", "AutoCollect", "LuckyMeteors" }
 
 Config.Products = {
-	Boost = { id = 0, name = "Boost x3 (5 min)", description = "Triple tes gains pendant 5 minutes. Se cumule." },
-	CashPack = { id = 0, name = "Pluie d'argent", description = "Reçois l'équivalent de 15 minutes de revenus." },
-	MeteorShower = { id = 0, name = "Pluie de météores", description = "Fait tomber 30 météores dont au moins 3 légendaires sur ton usine." },
+	Boost = { id = 3737983761, name = "Boost x3 (5 min)", description = "Triple tes gains pendant 5 minutes. Se cumule." },
+	CashPack = { id = 3737983766, name = "Pluie d'argent", description = "Reçois l'équivalent de 15 minutes de revenus." },
+	MeteorShower = { id = 3737983787, name = "Pluie de météores", description = "Fait tomber 30 météores dont au moins 3 légendaires sur ton usine." },
 }
 Config.ProductOrder = { "Boost", "CashPack", "MeteorShower" }
 
