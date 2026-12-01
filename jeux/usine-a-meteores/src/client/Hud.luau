@@ -110,12 +110,13 @@ function Hud.side(gui: ScreenGui)
 		return b
 	end
 
-	-- Téléphone : les petits boutons passent à droite des grands, assez larges pour le doigt
+	-- Téléphone : les petits boutons passent à droite des grands, assez hauts et larges pour le doigt
+	-- même quand tout est réduit (écran de 360 px de haut)
 	local function forTouch()
-		column.Size = UDim2.fromOffset(204, 364)
+		column.Size = UDim2.fromOffset(214, 364)
 		for i, b in smalls do
-			b.Position = UDim2.fromOffset(120, 246 + (i - 1) * 60)
-			b.Size = UDim2.fromOffset(84, 52)
+			b.Position = UDim2.fromOffset(120, i * 124)
+			b.Size = UDim2.fromOffset(94, 110)
 		end
 	end
 

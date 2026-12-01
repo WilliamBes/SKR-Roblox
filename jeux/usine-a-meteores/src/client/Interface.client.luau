@@ -115,6 +115,18 @@ rescale()
 local hud = Hud.top(gui)
 local side = Hud.side(gui)
 local top = hud.frame
+-- Boost et combo : posés sous l'argent, mais derrière les fenêtres (l'argent, lui, reste devant)
+local underTop = make("Frame", {
+	AnchorPoint = top.AnchorPoint,
+	Position = top.Position,
+	Size = top.Size,
+	BackgroundTransparency = 1,
+	ZIndex = 0,
+	Parent = gui,
+})
+top:GetPropertyChangedSignal("Position"):Connect(function()
+	underTop.Position = top.Position
+end)
 local boostLabel = label({
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 1, 6),
@@ -122,7 +134,7 @@ local boostLabel = label({
 	Text = "",
 	TextColor3 = COLORS.accent,
 	Visible = false,
-	Parent = top,
+	Parent = underTop,
 })
 
 -- Combo en cours, sous la boîte d'argent : le multiplicateur et une jauge du temps restant
@@ -133,7 +145,7 @@ local comboLabel = label({
 	Text = "",
 	TextColor3 = COLORS.gold,
 	Visible = false,
-	Parent = top,
+	Parent = underTop,
 })
 local comboBar = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0),
@@ -388,6 +400,14 @@ local banner = label({
 	Visible = false,
 	Parent = gui,
 })
+-- Jamais plus large que l'écran (téléphone tenu à la verticale)
+local function fitBanner()
+	banner.Size = UDim2.fromOffset(math.min(700, (camera.ViewportSize.X - 16) / uiScale.Scale), 50)
+end
+camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+	task.defer(fitBanner) -- après la mise à jour de l'échelle
+end)
+fitBanner()
 local bannerToken = 0
 remotes.Announce.OnClientEvent:Connect(function(key: string, args: { any }, kind: string)
 	bannerToken += 1
