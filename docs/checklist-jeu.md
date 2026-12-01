@@ -1,0 +1,142 @@
+# Checklist d'un jeu Roblox
+
+À relire pour chaque jeu : avant de le concevoir, avant de le publier, puis chaque semaine. Pour suivre un jeu, copiez ce fichier dans `jeux/<jeu>/CHECKLIST.md` et cochez la copie.
+
+Tout cocher ne garantit pas la mise en avant : Roblox classe les jeux d'après le comportement réel des joueurs.
+
+**Règles Roblox vérifiées le 1er décembre 2026.** Elles changent souvent : relisez les [sources](#sources) avant chaque publication.
+
+## Comment Roblox classe un jeu
+
+La section « Recommended for You » de l'Accueil utilise surtout ces signaux.
+
+| Priorité | Signal |
+| --- | --- |
+| Majeur | Taux de clic quand le jeu est affiché |
+| Majeur | Départs rapides, avant 60 s puis entre 61 et 180 s (signal négatif) |
+| Majeur | Jours de jeu par joueur : jour 1, jours 2 à 7, jours 8 à 28 |
+| Majeur | Temps de jeu par joueur (compté jusqu'à 60 min par jour) |
+| Important | Jours joués avec des amis |
+| Important | Sessions qualifiées par joueur |
+| Important | Jours avec une dépense, puis Robux dépensés |
+
+- Le classement ne mesure que les joueurs venus naturellement de cette section. Ceux venus d'une pub, d'un ami, de la recherche ou d'un réseau social aident le jeu à être repéré, sans compter dans ces signaux.
+- Les signaux sont des moyennes par joueur : un petit jeu n'est pas désavantagé.
+- Un mauvais départ se rattrape : les signaux portent sur une période glissante.
+
+## 1. L'idée (avant de coder)
+
+- [ ] La boucle de jeu tient en une phrase : action, récompense, amélioration.
+- [ ] Le joueur agit et gagne quelque chose dans la première minute.
+- [ ] Le jeu donne une raison de revenir le lendemain, dans la semaine et dans le mois.
+- [ ] Le jeu est meilleur à plusieurs.
+- [ ] Le nom, les visuels et le contenu sont originaux : un jeu trop proche d'un autre est moins recommandé.
+- [ ] Le public visé est choisi : il fixe la note de contenu et les démarches de publication.
+
+## 2. Le jeu
+
+### Première session
+
+- [ ] Le joueur comprend quoi faire sans lire un long texte (traînée, flèche, bouton qui clignote).
+- [ ] Le tutoriel est court, récompensé et mesuré par un entonnoir (`AnalyticsService`).
+- [ ] Aucune fenêtre d'achat ne s'impose à l'arrivée.
+
+### Revenir
+
+- [ ] Il y a des objectifs à court, moyen et long terme.
+- [ ] La durée du contenu est mesurée (simulation) : un joueur moyen ne voit pas tout en quelques heures.
+- [ ] Récompense quotidienne, quêtes du jour, gains hors ligne.
+- [ ] Événements d'expérience : le joueur s'inscrit et Roblox le prévient au début.
+- [ ] Notifications, avec une demande d'autorisation dans le jeu.
+- [ ] Un calendrier de mises à jour existe (une par semaine au début).
+
+### Jouer ensemble
+
+- [ ] Invitation d'amis, avec une récompense décrite exactement.
+- [ ] Au moins une activité commune à tout le serveur.
+
+## 3. La technique
+
+- [ ] Serveur autoritaire : le client demande, le serveur vérifie.
+- [ ] Tous les nombres réglables sont dans `Config`.
+- [ ] Sauvegarde testée : jouer, quitter, revenir.
+- [ ] Achats : `ProcessReceipt` ne confirme qu'après avoir donné et sauvegardé l'achat, jamais deux fois pour le même reçu.
+- [ ] Interface testée sur téléphone, tablette et ordinateur. Console seulement si la manette est gérée.
+- [ ] Fluide sur un téléphone modeste.
+- [ ] Tous les textes passent par `Lang`, dans toutes les langues du jeu.
+- [ ] Statistiques branchées : entonnoir, économie, événements.
+- [ ] `./outils/verifier.sh` affiche `OK`.
+
+## 4. Monétisation et conformité
+
+- [ ] Passes et developer products créés, ID dans `Config`, achats testés.
+- [ ] Liste des **tirages aléatoires payants** faite. Elle comprend tout tirage payé en Robux ou avec une monnaie achetable en Robux (œufs, roues, coffres), et tout bonus payant qui modifie les chances.
+- [ ] Tous les résultats et leurs chances en % (total 100 %) sont visibles avant l'achat, derrière un bouton portant un mot (une icône « i » seule ne suffit pas).
+- [ ] Les chances affichées changent quand un bonus payant est actif.
+- [ ] `PolicyService:GetPolicyInfoForPlayerAsync()` : si `ArePaidRandomItemsRestricted` est vrai, le joueur n'a accès à aucun tirage payant. Par prudence, traiter le joueur comme restreint tant que l'appel n'a pas réussi.
+- [ ] En cas d'échange d'objets entre joueurs : respecter `IsPaidItemTradingAllowed`.
+- [ ] La rétention est bonne avant de travailler la monétisation.
+
+## 5. La page du jeu
+
+- [ ] Icône personnalisée (512×512).
+- [ ] Miniature personnalisée (1920×1080). **Sans elle, aucune impression sur l'Accueil.**
+- [ ] Plusieurs miniatures pour que Roblox les personnalise par joueur, toutes fidèles au jeu.
+- [ ] Titre clair, sans mots répétés ni excès d'emojis.
+- [ ] Description : la première phrase résume le jeu, les mots-clés utiles n'y sont pas répétés.
+- [ ] Genre et sous-genre exacts.
+- [ ] Aucune promesse d'argent ou de cadeau en tête du titre, de la description ou des visuels.
+- [ ] Titre, description, passes et produits traduits (onglet *Localization*).
+
+## 6. Compte et publication
+
+### Pour les 16 ans et plus
+
+- [ ] Compte en règle, âgé d'au moins 2 jours, avec l'âge vérifié.
+- [ ] Question sur le contenu réservé aux adultes remplie.
+
+### En plus, pour les moins de 16 ans (comptes Kids et Select)
+
+- [ ] Identité vérifiée : estimation faciale avant 18 ans, pièce d'identité à partir de 18 ans.
+- [ ] Double authentification activée.
+- [ ] Questionnaire de contenu complet, y compris les tirages aléatoires. Note obtenue : Minimal ou Mild (Kids), jusqu'à Moderate (Select).
+- [ ] Frais uniques remboursables de 1 000 R$ (≈ 11,50 €) par jeu, **ou** Roblox Plus / Premium actif depuis 2 mois. Lire les conditions de remboursement avant de payer : les deux pages officielles ne les décrivent pas pareil.
+- [ ] Évaluation réussie : 100 parties uniques en 60 jours par des joueurs de 16 ans et plus « très engagés ». Compteur dans *Publish Settings* → *Manage Audience*.
+
+Une revue accélérée existe (50 000 R$, ≈ 575 €). Elle ne dispense d'aucune règle.
+
+### Réglages
+
+- [ ] Nombre maximal de joueurs cohérent avec la carte.
+- [ ] Seuls les appareils testés sont cochés.
+- [ ] Réglages de test désactivés.
+- [ ] Jeu public, et « Exclude from recommendations » désactivé.
+
+## 7. Avant d'ouvrir
+
+- [ ] Cinq personnes jouent sans aide. Observer la première minute, puis les trois premières.
+- [ ] Un achat de chaque type testé.
+- [ ] Sauvegarde et téléphone retestés sur la version publiée.
+
+## 8. Lancement
+
+- [ ] Premiers joueurs de 16 ans et plus : amis, communauté (groupe Roblox, Discord), clips courts.
+- [ ] Petite campagne *Sponsored* pour mesurer le coût d'un joueur. Paiement par carte (18 ans et plus) ou en crédits publicitaires achetés en Robux (13 ans et plus).
+- [ ] Événement de lancement avec inscription.
+
+## 9. Chaque semaine
+
+- [ ] Lire *Analytics* → *Acquisition* → *Home Recommendations*.
+- [ ] Corriger d'abord le signal majeur le plus faible.
+- [ ] Publier la mise à jour avant le week-end : le trafic culmine souvent le samedi.
+- [ ] Vérifier qu'aucune bannière de qualité n'apparaît dans le Creator Dashboard.
+- [ ] Suivre l'évaluation tant qu'elle n'est pas réussie.
+
+## Sources
+
+- [Discovery](https://create.roblox.com/docs/discovery) et [Discovery FAQ](https://create.roblox.com/docs/discovery-faq)
+- [Publier un jeu](https://create.roblox.com/docs/production/publishing/publish-games-and-places)
+- [Roblox Kids and Select](https://create.roblox.com/docs/production/publishing/kids-and-select)
+- [Note de contenu](https://create.roblox.com/docs/production/promotion/content-ratings)
+- [Tirages aléatoires payants](https://create.roblox.com/docs/production/monetization/paid-random-items)
+- [Ads Manager](https://create.roblox.com/docs/production/promotion/ads-manager)

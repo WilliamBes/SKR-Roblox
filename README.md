@@ -8,6 +8,8 @@ commun/                 code partagé par tous les jeux
   server/PlayerData.luau  sauvegarde des joueurs (DataStore)
 jeux/
   usine-a-meteores/     premier jeu : tycoon de météores
+docs/
+  checklist-jeu.md      à relire pour chaque jeu
 ```
 
 Chaque jeu a son propre `default.project.json` qui inclut le dossier `commun/`.
