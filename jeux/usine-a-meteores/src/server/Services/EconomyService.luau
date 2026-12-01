@@ -18,7 +18,7 @@ local infiniteCash = RunService:IsStudio() and Config.Studio.infiniteCash
 local store -- PlayerData
 local remotes: Folder
 local dirty: { [Player]: boolean } = {}
-local actionHandlers: { [string]: (Player, any) -> () } = {}
+local actionHandlers: { [string]: (Player, any, any) -> () } = {}
 local stateExtras: { (Player, any, { [string]: any }) -> () } = {}
 local multipliers: { (Player, any) -> number } = {}
 local progressListeners: { (Player, string, number) -> () } = {}
@@ -29,7 +29,7 @@ function EconomyService.registerMultiplier(fn: (Player, any) -> number)
 end
 
 -- Permet aux autres services d'ajouter des actions client (ex : "claimGift")
-function EconomyService.registerAction(name: string, handler: (Player, any) -> ())
+function EconomyService.registerAction(name: string, handler: (Player, any, any) -> ())
 	actionHandlers[name] = handler
 end
 
@@ -261,7 +261,7 @@ function EconomyService.init(playerData, remoteFolder: Folder)
 		elseif action == "rebirth" then
 			EconomyService.rebirth(player)
 		elseif typeof(action) == "string" and actionHandlers[action] then
-			actionHandlers[action](player, arg)
+			actionHandlers[action](player, arg, amount)
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)

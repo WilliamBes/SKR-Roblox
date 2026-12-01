@@ -518,6 +518,31 @@ for _, key in Config.PetOrder do
 end
 -- Index des familiers : bonus de gains permanent par familier découvert, plus un bonus quand il est complet
 Config.PetIndex = { bonusPerPet = 0.02, completeBonus = 0.10 }
+
+-- Expéditions : un familier part pour une durée choisie (même hors ligne) et rapporte de l'argent à son retour.
+-- Pendant l'expédition il quitte l'équipe, donc son bonus de gains est perdu.
+-- slotRebirths : rebirths nécessaires pour chaque place (5 au maximum).
+-- missions : minutes de voyage et récompense en minutes de revenu (avec minimum), dans l'ordre d'affichage.
+-- La récompense est multipliée par 1 + bonus du familier × perBonus, au plus maxMultiplier.
+Config.Expedition = {
+	slotRebirths = { 0, 2, 5, 9, 14 },
+	perBonus = 0.05,
+	maxMultiplier = 2,
+	missions = {
+		{ key = "Scout", minutes = 15, incomeMinutes = 1, minimum = 200 },
+		{ key = "Voyage", minutes = 120, incomeMinutes = 8, minimum = 1500 },
+		{ key = "Odyssey", minutes = 480, incomeMinutes = 40, minimum = 8000 },
+	},
+}
+
+function Config.expeditionMission(key: string)
+	for _, mission in Config.Expedition.missions do
+		if mission.key == key then
+			return mission
+		end
+	end
+	return nil
+end
 -- Poids de tirage : plus le nombre est grand, plus le familier est fréquent
 Config.Eggs = {
 	-- Le prix suit le coût du rebirth : Météore = 0,42 % et Cosmique = 42 % d'un rebirth (63K et 6,3M au départ)
@@ -682,6 +707,17 @@ end
 function Config.incomeReward(data, minutes: number, minimum: number): number
 	local perSecond = Config.estimatedIncome(data.upgrades, data.rebirths) * Config.rebirthMultiplier(data.rebirths)
 	return math.floor(math.max(minimum, perSecond * 60 * minutes))
+end
+
+-- Argent rapporté par une expédition (avec le bonus du familier envoyé)
+function Config.expeditionReward(data, petKey: string, missionKey: string): number
+	local mission = Config.expeditionMission(missionKey)
+	local settings = Config.Expedition
+	if not mission or not Config.Pets[petKey] then
+		return 0
+	end
+	local factor = math.min(settings.maxMultiplier, 1 + Config.Pets[petKey].bonus * settings.perBonus)
+	return Config.incomeReward(data, mission.incomeMinutes * factor, mission.minimum)
 end
 
 return Config

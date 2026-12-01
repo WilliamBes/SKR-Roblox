@@ -177,6 +177,26 @@ function Regles.offlineMinutes(lastSeen: number, now: number, minMinutes: number
 	return math.min(away, maxHours * 3600) / 3600 * perHour
 end
 
+-- Expéditions : nombre de places débloquées selon les rebirths (thresholds : rebirths requis, place par place)
+function Regles.expeditionSlots(rebirths: number, thresholds: { number }): number
+	local count = 0
+	for _, needed in thresholds do
+		if rebirths >= needed then
+			count += 1
+		end
+	end
+	return count
+end
+
+-- Familiers libres : ceux possédés moins ceux partis en expédition (une entrée par familier parti)
+function Regles.availablePets(pets: { [string]: number }, trips: { { pet: string } }?): { [string]: number }
+	local free = table.clone(pets)
+	for _, trip in ipairs(trips or {}) do
+		free[trip.pet] = math.max(0, (free[trip.pet] or 0) - 1)
+	end
+	return free
+end
+
 -- Rappel à programmer quand le joueur quitte : « offline » (revenus hors ligne au maximum) ou « streak »
 -- (récompense du lendemain prête, pour une série déjà commencée). Un seul rappel, le plus proche.
 -- Renvoie le type et l'heure d'envoi (os.time), ou nil si rien ne s'applique.

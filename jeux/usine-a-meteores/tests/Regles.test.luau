@@ -199,3 +199,18 @@ rappel, rappelHeure =
 assert(rappel == "streak" and rappelHeure == (rappelJour + 1) * 86400 + 3600, "départ tard le soir : la récompense du lendemain passe avant")
 rappel = Regles.pickNotification({ totalEarned = 5000, lastDaily = rappelJour - 1, dailyStreak = 5 }, rappelMaintenant, 1000, 28800, 3, 3600)
 assert(rappel == "offline", "récompense du jour pas encore prise : pas de rappel de série")
+
+-- Expéditions : places selon les rebirths, familiers libres
+local places = { 0, 2, 5, 9, 14 }
+assert(Regles.expeditionSlots(0, places) == 1, "une place dès le départ")
+assert(Regles.expeditionSlots(2, places) == 2, "deuxième place à 2 rebirths")
+assert(Regles.expeditionSlots(8, places) == 3, "troisième place, pas encore la quatrième")
+assert(Regles.expeditionSlots(14, places) == 5, "cinq places au maximum")
+assert(Regles.expeditionSlots(99, places) == 5, "jamais plus de cinq places")
+local libres = Regles.availablePets({ Comet = 2, Nova = 1 }, { { pet = "Comet" }, { pet = "Nova" } })
+assert(libres.Comet == 1 and libres.Nova == 0, "chaque expédition retire un exemplaire")
+libres = Regles.availablePets({ Comet = 1 }, nil)
+assert(libres.Comet == 1, "sans expédition, tout est libre")
+local original = { Comet = 1 }
+Regles.availablePets(original, { { pet = "Comet" } })
+assert(original.Comet == 1, "les familiers possédés ne sont pas modifiés")

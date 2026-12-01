@@ -25,6 +25,7 @@ local DecorService = require(Services.DecorService)
 local StormService = require(Services.StormService)
 local GiantService = require(Services.GiantService)
 local NotificationService = require(Services.NotificationService)
+local ExpeditionService = require(Services.ExpeditionService)
 
 -- Remotes (communication serveur <-> client)
 local remotes = Instance.new("Folder")
@@ -58,6 +59,7 @@ local template = {
 	lastSeen = 0, -- heure de la dernière visite, pour les gains hors ligne
 	petManual = false, -- true quand le joueur a composé son équipe
 	petTeam = {},
+	expeditions = {}, -- familiers en expédition (voir ExpeditionService)
 	referredBy = 0, -- UserId du parrain, une fois la récompense d'invitation donnée
 	inviteDay = 0,
 	inviteCount = 0,
@@ -131,6 +133,7 @@ GiantService.init(remotes)
 ShopService.init(store)
 RewardService.init()
 PetService.init(remotes)
+ExpeditionService.init()
 FriendService.init()
 NotificationService.init()
 BadgeAwardService.init(testMode)

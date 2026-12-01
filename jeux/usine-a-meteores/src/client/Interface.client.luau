@@ -660,8 +660,11 @@ side.small(1, tr("ui_codes"), UI.Colors.orange, function()
 end)
 
 -- Familiers
-local petsWindow = FenetreFamiliers.new(fenetres, tr, function(action: string, key: string?)
-	remotes.Action:FireServer(action, key)
+local lastExpeditionSlots: number? = nil
+local petsWindow = FenetreFamiliers.new(fenetres, tr, function(action: string, key: any?, amount: any?)
+	remotes.Action:FireServer(action, key, amount)
+end, function()
+	toast(tr("exp_ready"), "reward")
 end)
 local petsButton = side.big(2, "pets", tr("ui_pets"), UI.Colors.purple, function()
 	fenetres.toggle(petsWindow.window)
@@ -731,6 +734,11 @@ remotes.State.OnClientEvent:Connect(function(newState)
 	currentPlot = newState.plotModel
 	currentQuest = newState.quest
 	petsWindow.refresh(newState)
+	local expeditionSlots = if newState.expedition then newState.expedition.slots else 0
+	if lastExpeditionSlots and expeditionSlots > lastExpeditionSlots then
+		toast(tr("exp_slot_new"), "reward")
+	end
+	lastExpeditionSlots = expeditionSlots
 
 	local quest = newState.quest
 	local dailyQuest = if quest then nil else newState.dailyQuest

@@ -7,6 +7,7 @@ local Regles = require(ReplicatedStorage.Shared.Regles)
 local UI = require(script.Parent.Composants)
 local Fenetres = require(script.Parent.Fenetres)
 local FenetreIndex = require(script.Parent.FenetreIndex)
+local PageExpeditions = require(script.Parent.PageExpeditions)
 
 local FenetreFamiliers = {}
 
@@ -21,7 +22,7 @@ local CONFIRM_SECONDS = 4 -- délai pour confirmer une fusion
 -- Bonus d'équipe actuel et après la fusion de key : elle peut le faire baisser
 local function fusionPreview(state, key: string): (number, number)
 	local golden = "Golden" .. key
-	local after = table.clone(state.pets)
+	local after = table.clone(state.petsFree or state.pets)
 	Regles.fuse(after, key, golden, Config.Fusion.count)
 	local team = if state.petManual
 		then Regles.teamAfterFusion(state.petTeam, after, golden, Config.PetSlots)
@@ -30,7 +31,7 @@ local function fusionPreview(state, key: string): (number, number)
 end
 
 -- send(action, clé) : « hatch », « equipPet », « unequipPet », « bestPets » ou « fusePet », vérifiés par le serveur
-function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: (string, string?) -> ())
+function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: (string, any?, any?) -> (), onReady: () -> ())
 	local window = fenetres.create(tr("ui_pets"), WIDTH, 450, UI.Colors.purple, true)
 	local index = FenetreIndex.new(fenetres, tr, window)
 
@@ -183,7 +184,8 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 		petCells[key] = { cell = cell, button = button, count = count, mark = mark, markText = markText, fuse = fuse }
 	end
 
-	Fenetres.tabs(window.face, { tr("ui_tab_eggs"), tr("ui_tab_mypets") }, { eggPage, teamPage }, cancelFusion)
+	local expeditions = PageExpeditions.new(window.face, tr, send, onReady)
+	Fenetres.tabs(window.face, { tr("ui_tab_eggs"), tr("ui_tab_mypets"), tr("ui_tab_expeditions") }, { eggPage, teamPage, expeditions.page }, cancelFusion)
 	window.frame:GetPropertyChangedSignal("Visible"):Connect(cancelFusion)
 
 	local indexButton = Fenetres.action(window.face, UDim2.fromOffset(10, -14), UDim2.fromOffset(110, 40), UI.Colors.orange, function()
@@ -196,6 +198,7 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 		refresh = function(state)
 			lastState = state
 			local pets = state.pets or {}
+			local free = state.petsFree or pets
 			team = state.petTeam or {}
 
 			for i, slot in slots do
@@ -218,6 +221,8 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 			local shown = 0
 			for key, cell in petCells do
 				local count = pets[key] or 0
+				local freeCount = free[key] or 0
+				local away = count - freeCount
 				local used = 0
 				for _, member in team do
 					if member == key then
@@ -225,13 +230,13 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 					end
 				end
 				cell.cell.Visible = count > 0
-				cell.count.Text = "x" .. count
+				cell.count.Text = "x" .. count .. (if away > 0 then " · " .. tr("exp_away", { away }) else "")
 				cell.mark.Visible = used > 0
 				cell.markText.Text = tostring(used)
 				-- Grisé quand on ne peut plus l'ajouter (équipe pleine ou plus d'exemplaire libre)
-				UI.recolor(cell.button, if #team < Config.PetSlots and used < count then UI.Colors.card else UI.Colors.greyPurple)
+				UI.recolor(cell.button, if #team < Config.PetSlots and used < freeCount then UI.Colors.card else UI.Colors.greyPurple)
 				if cell.fuse then
-					local ready = count >= Config.Fusion.count
+					local ready = freeCount >= Config.Fusion.count
 					cell.fuse.button.Visible = ready
 					cell.button.Size = if ready then UDim2.new(1, -FUSE_WIDTH - 8, 1, 0) else UDim2.fromScale(1, 1)
 				end
@@ -242,7 +247,7 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 			owned.CanvasSize = UDim2.fromOffset(0, 8 + math.ceil(shown / 2) * (PET_HEIGHT + 12))
 			noPets.Visible = shown == 0
 			tip.Visible = shown > 0
-			if confirmKey and (pets[confirmKey] or 0) < Config.Fusion.count then
+			if confirmKey and (free[confirmKey] or 0) < Config.Fusion.count then
 				confirmKey = nil
 			end
 			showFusion()
@@ -258,6 +263,7 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 			end
 
 			index.refresh(state)
+			expeditions.refresh(state)
 		end,
 	}
 end
