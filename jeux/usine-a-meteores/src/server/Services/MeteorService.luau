@@ -144,7 +144,7 @@ function MeteorService.spawn(plot, forceLegendary: boolean?, purchased: boolean?
 			remotes.Announce:FireAllClients(rarity.announce, { player.DisplayName }, "legendary")
 		end
 		if PassService.owns(player, "AutoCollect") then
-			task.delay(0.4, function()
+			task.delay(Config.Meteor.autoCollectDelay, function()
 				if meteor.Parent and plot.owner == player then
 					collect(player, meteor)
 				end
@@ -168,7 +168,7 @@ function MeteorService.shower(player: Player, count: number, legendaries: number
 				break
 			end
 			MeteorService.spawn(plot, i <= legendaries, true)
-			task.wait(0.12)
+			task.wait(Config.MeteorShower.interval)
 		end
 	end)
 	return true
