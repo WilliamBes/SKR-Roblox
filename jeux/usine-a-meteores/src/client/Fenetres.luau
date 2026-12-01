@@ -15,6 +15,8 @@ export type Window = { frame: Frame, face: Frame }
 
 -- Haut d'une fenêtre « haute » : sous l'argent sur ordinateur, tout en haut sur téléphone
 local HIGH_TOP = if UserInputService.TouchEnabled then 44 else 156
+-- Croix de fermeture, plus grande au doigt
+local CROSS_SIZE = if UserInputService.TouchEnabled then UDim2.fromOffset(72, 70) else UDim2.fromOffset(52, 50)
 export type Action = { button: TextButton, set: (string, Color3) -> () }
 
 -- Bouton bombé avec un texte, dont on peut changer le texte et la couleur
@@ -237,7 +239,7 @@ function Fenetres.new(gui: ScreenGui)
 			Name = "Fermer",
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, 14, 0, -18),
-			Size = UDim2.fromOffset(52, 50),
+			Size = CROSS_SIZE,
 			ZIndex = 4,
 			Parent = face,
 		}, RED, 18, close)

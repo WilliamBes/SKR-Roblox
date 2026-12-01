@@ -103,7 +103,21 @@ function PanneauAmeliorations.new(
 			onBuy(key, amount)
 		end)
 		local price = UI.text({ Position = UDim2.fromOffset(5, 5), Size = UDim2.new(1, -10, 1, -10), Text = "", Parent = buyFace })
+		-- Téléphone : toute la carte achète (le bouton du prix seul est trop petit pour le doigt)
+		local tap = UI.make("TextButton", {
+			Name = "Toucher_" .. key,
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Text = "",
+			Visible = false,
+			ZIndex = 1,
+			Parent = cardFace,
+		})
+		tap.Activated:Connect(function()
+			onBuy(key, amount)
+		end)
 		cards[key] = {
+			tap = tap,
 			frame = card,
 			icon = icon,
 			name = name,
@@ -187,11 +201,17 @@ function PanneauAmeliorations.new(
 		local top = if compact then 8 else 46
 		title.Visible = not compact
 		amountRow.Position = UDim2.fromOffset(0, top)
-		local first = top + 46
+		-- Sur téléphone, les boutons de quantité sont plus hauts, pour le doigt
+		local amountHeight = if compact then 54 else 34
+		for _, button in amountButtons do
+			button.Size = UDim2.fromOffset(86, amountHeight)
+		end
+		local first = top + amountHeight + 12
 		local height = if compact then 60 else 68
 		local step = height + (if compact then 6 else 8)
 		for i, key in Config.UpgradeOrder do
 			local card = cards[key]
+			card.tap.Visible = compact
 			card.frame.Position = UDim2.fromOffset(12, first + (i - 1) * step)
 			card.frame.Size = UDim2.fromOffset(WIDTH - 24, height)
 			card.level.Position = UDim2.fromOffset(58, height - 28)
