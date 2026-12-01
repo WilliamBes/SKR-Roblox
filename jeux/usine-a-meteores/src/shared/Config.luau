@@ -85,7 +85,7 @@ Config.Magnet = { base = 8, perLevel = 2.2 }
 -- Prix du rebirth = baseCost × (multiplicateur de rebirth et de monde) ^ multiplierPower × growth ^ rebirths.
 -- Le prix suit ainsi les gains : le temps entre deux rebirths monte doucement au lieu d'exploser.
 -- Objectif : premier rebirth vers 15 minutes pour un joueur moyen, familiers compris (outils/simulation.sh).
-Config.Rebirth = { baseCost = 15000000, growth = 1.15, multiplierPower = 1.45, bonusPerRebirth = 0.75 }
+Config.Rebirth = { baseCost = 15000000, growth = 1.30, multiplierPower = 1.45, bonusPerRebirth = 0.75 }
 
 Config.Meteor = {
 	baseInterval = 2.5, -- secondes entre deux météores au niveau 0
