@@ -149,23 +149,31 @@ function PlayerData:_load(player: Player)
 	self._loadedEvent:Fire(player)
 end
 
-function PlayerData:_save(player: Player)
+-- Renvoie false si les données n'ont pas été écrites. En mode noSave, rien n'est à écrire : true.
+function PlayerData:_save(player: Player): boolean
 	local data = self._profiles[player]
-	if not data or self._offline or self._noSave then
-		return
+	if not data then
+		return false
 	end
-	withRetries("Sauvegarde", function()
+	if self._noSave then
+		return true
+	end
+	if self._offline then
+		return false
+	end
+	local ok = withRetries("Sauvegarde", function()
 		self._store:SetAsync(self:_key(player), data, { player.UserId })
 	end)
+	return ok
 end
 
 function PlayerData:get(player: Player)
 	return self._profiles[player]
 end
 
--- Sauvegarde immédiate (après un achat Robux par exemple)
-function PlayerData:saveNow(player: Player)
-	self:_save(player)
+-- Sauvegarde immédiate (après un achat Robux par exemple). Renvoie false si elle a échoué.
+function PlayerData:saveNow(player: Player): boolean
+	return self:_save(player)
 end
 
 return PlayerData

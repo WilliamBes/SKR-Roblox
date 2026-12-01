@@ -52,6 +52,9 @@ Config.ProductOrder = { "Boost", "CashPack", "MeteorShower" }
 
 Config.Boost = { multiplier = 3, duration = 300 }
 Config.CashPackMinutes = 15
+Config.CashPackMinimum = 1000
+-- Reçu arrivé à la connexion : attente maximale (secondes) que l'usine du joueur soit prête
+Config.Receipt = { readySeconds = 30, pollSeconds = 0.2 }
 -- Pluie de météores : nombre de météores, dont les premiers sont des légendaires garantis
 Config.MeteorShower = { count = 30, legendaries = 3 }
 
