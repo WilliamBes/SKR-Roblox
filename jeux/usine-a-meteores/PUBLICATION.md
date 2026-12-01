@@ -113,6 +113,18 @@ Crée-les dans le Creator Dashboard (onglet du jeu, *Engagement*, *Badges*) et c
 | `Phoenix` | Phoenix Tamer | Hatch the Phoenix |
 | `PetIndex` | Collector | Discover every pet |
 
+## 4 bis. Rappels (notifications)
+
+Sans ces étapes le code ne fait rien (tous les ID sont à `0`). Prérequis Roblox : jeu public, au moins 100 visites.
+
+- [ ] *Game Settings, Security* : active **Allow HTTP Requests**.
+- [ ] Creator Dashboard, *Notifications, Create* : crée deux modèles de 99 caractères au plus, avec des traductions. Propositions : `Your factory is full! 8 hours of income are waiting for you.` et `Day {streak} of your streak: today's reward is ready!`. Le texte doit être honnête (pas de fausse urgence, pas de cadeau conditionné).
+- [ ] Copie l'ID de chaque modèle dans `Config.Notifications.templates` (`offline` et `streak`).
+- [ ] Creator Dashboard, *Open Cloud, API Keys* : clé avec le droit `user.user-notification:write` sur cette expérience.
+- [ ] Creator Dashboard, *Secrets* : enregistre la clé sous le nom `NOTIF_KEY` (ou change `Config.Notifications.secretName`). Ne la mets jamais dans un fichier du dépôt.
+- [ ] Test : `Config.Studio.notifications = true`, `Config.Notifications.offlineHours` très petit (par exemple `0.005`), quitte puis regarde sur ton téléphone. Remets les valeurs ensuite.
+- [ ] Suivi : l'événement `notif_return` (précision : type du rappel) compte les retours par notification. *Analytics, Engagement* donne les taux de livraison et de clic.
+
 ## 5. Avant de publier
 
 - [ ] Dans `Config.Studio`, mets `infiniteCash = false`, `minCash = 0` et `minRebirths = 0` (nécessaire pour tester la sauvegarde dans Studio)

@@ -49,7 +49,7 @@ Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er d�
   - Les quêtes du jour apparaissent après le tutoriel.
 - [ ] Événements d'expérience : le joueur s'inscrit et Roblox le prévient au début.
   - **À faire**.
-- [ ] Notifications, avec une demande d'autorisation dans le jeu.
+- [x] Notifications, avec une demande d'autorisation dans le jeu (code prêt, voir PUBLICATION.md 4 bis).
   - **À faire** : aucun code pour cela.
 - [ ] Un calendrier de mises à jour existe (une par semaine au début).
   - **À faire**, d'autant que la description promet « Updates every week! ».
