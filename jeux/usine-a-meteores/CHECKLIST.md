@@ -20,7 +20,7 @@ Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er d�
 - [x] Le joueur agit et gagne quelque chose dans la première minute.
   - Un météore toutes les 2,5 s, premier objectif : en ramasser 10.
 - [ ] Le jeu donne une raison de revenir le lendemain, dans la semaine et dans le mois.
-  - **À corriger** (mois) : le jour et la semaine sont couverts (récompense quotidienne sur 7 jours, quêtes du jour, gains hors ligne). Pour le mois, une conception est proposée dans [CONCEPTION-MOIS.md](CONCEPTION-MOIS.md) ; aucune mise à jour n'est planifiée.
+  - **À corriger** (mois) : le jour et la semaine sont couverts (récompense quotidienne sur 30 jours avec jour de grâce, quêtes du jour, gains hors ligne). Pour le mois, l'étape A de [CONCEPTION-MOIS.md](CONCEPTION-MOIS.md) (série de 30 jours) est faite, les étapes B à D restent à décider ; aucune mise à jour n'est planifiée.
 - [x] Le jeu est meilleur à plusieurs.
   - Bonus d'amis, météore géant, tempête.
 - [ ] Le nom, les visuels et le contenu sont originaux : un jeu trop proche d'un autre est moins recommandé.

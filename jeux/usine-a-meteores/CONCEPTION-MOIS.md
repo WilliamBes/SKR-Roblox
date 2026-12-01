@@ -49,7 +49,7 @@ Une saison suit le mois civil UTC. Elle apporte quatre choses, de la plus simple
 
 | Étape | Contenu | Taille |
 | --- | --- | --- |
-| A | Calendrier de 30 jours avec jour de grâce | petite |
+| A | Calendrier de 30 jours avec jour de grâce | petite, faite |
 | B | Quêtes de la semaine et coffre du mois | moyenne |
 | C | Piste de saison et familier exclusif | grande |
 | D | Classement du mois et titres | moyenne |
