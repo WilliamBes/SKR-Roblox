@@ -10,7 +10,7 @@ Config.DataStoreName = "UsineAMeteores_v1"
 -- offlineSeconds : simule une absence de cette durée à l'arrivée, pour tester les gains hors ligne (0 = désactivé).
 -- randomRestricted : simule un joueur privé de tirages aléatoires payants (voir Config.RandomItems).
 Config.Studio = {
-	infiniteCash = true,
+	infiniteCash = false,
 	minCash = 0,
 	minRebirths = 0,
 	stormInterval = 0,
