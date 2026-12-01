@@ -32,10 +32,10 @@
       "mcp__Roblox_Studio__user_mouse_input",
       "mcp__Roblox_Studio__wait_job_finished",
       "mcp__Roblox_Studio__http_get",
-      "mcp__Roblox_Studio__search_asset"
+      "mcp__Roblox_Studio__search_asset",
+      "mcp__Roblox_Studio__open_cloud_invoke"
     ],
     "ask": [
-      "mcp__Roblox_Studio__open_cloud_invoke",
       "mcp__Roblox_Studio__save_place",
       "mcp__Roblox_Studio__multi_edit",
       "mcp__Roblox_Studio__insert_asset",
