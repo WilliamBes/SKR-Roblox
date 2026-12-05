@@ -106,7 +106,7 @@ Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er d�
 - [ ] La rétention est bonne avant de travailler la monétisation.
   - **À confirmer** : aucune donnée, le jeu est privé.
 
-Descriptions en ligne mises à jour : chances et « Not available in some regions. » sur les 3 produits et les 2 passes concernés, en anglais, et en plus dans les 14 langues des 2 passes. Les traductions des 3 produits n'ont pas la mention (un joueur restreint ne peut pas les acheter dans le jeu).
+Descriptions en ligne mises à jour : chances et « Not available in some regions. » sur les 3 produits et les 2 passes concernés, en anglais. La mention régionale est aussi dans les 14 autres langues des 2 passes et, depuis le 5 décembre 2026, des 3 produits (Open Cloud). Le détail des chances de la Pluie de météores n'est décrit qu'en anglais ; en jeu, le bouton « Chances » les affiche.
 
 ## 5. La page du jeu
 
@@ -124,7 +124,7 @@ Descriptions en ligne mises à jour : chances et « Not available in some region
 - [x] Aucune promesse d'argent ou de cadeau en tête du titre, de la description ou des visuels.
   - Le code `LAUNCH` n'est cité qu'en fin de description.
 - [ ] Titre, description, passes et produits traduits (onglet *Localization*).
-  - **À confirmer** : les 15 langues sont ajoutées. Passes et produits sont traduits dans les 14 langues (lu par l'API). Titre et description du jeu : lus seulement en français, où le titre « Magnat de l'usine de météorites » est maladroit.
+  - **À confirmer** : les 15 langues sont ajoutées. Passes et produits sont traduits dans les 14 langues (lu par l'API). Titre et description du jeu : vérifiés en français seulement (5 décembre 2026, titre `Meteor Factory Tycoon`, code `LANCEMENT` présent dans `Config`). Les 13 autres langues ne sont pas relues.
 
 ## 6. Compte et publication
 
