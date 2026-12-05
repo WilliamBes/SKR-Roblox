@@ -2,7 +2,7 @@
 
 Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er décembre 2026. Les règles Roblox et les [sources](../../docs/checklist-jeu.md#sources) sont dans l'original.
 
-**Une case n'est cochée que si c'est vérifié** : dans le code, avec `./outils/verifier.sh` ou la simulation, sur Roblox en lecture seule (Open Cloud), ou par un playtest dans Studio (appareils simulés, pas de vrai téléphone). Les autres cases portent une mention :
+**Une case n'est cochée que si c'est vérifié** : dans le code, avec `./outils/verifier.sh` ou la simulation, sur Roblox en lecture seule (Open Cloud), ou par un playtest dans Studio (appareils simulés, pas de vrai téléphone). Exception : une case marquée « Validé par le propriétaire » repose sur sa seule déclaration. Les autres cases portent une mention :
 
 - **À corriger** : un problème a été trouvé.
 - **À faire** : rien n'est en place.
@@ -23,8 +23,8 @@ Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er d�
   - **Accepté** (mois) : le jour et la semaine sont couverts (récompense quotidienne sur 30 jours avec jour de grâce, quêtes du jour, gains hors ligne). Pour le mois : seule la série de 30 jours est en place, pas de contenu daté. Accepté pour le lancement le 1er décembre 2026 : on publie d'abord, puis on décide avec les statistiques de rétention.
 - [x] Le jeu est meilleur à plusieurs.
   - Bonus d'amis, météore géant, tempête.
-- [ ] Le nom, les visuels et le contenu sont originaux : un jeu trop proche d'un autre est moins recommandé.
-  - **À confirmer** : une recherche web n'a trouvé aucun jeu nommé `Meteor Factory Tycoon`. Les plus proches : « Collect an Asteroid » et « Space Factory Tycoon ». Contenu et visuels non comparés.
+- [x] Le nom, les visuels et le contenu sont originaux : un jeu trop proche d'un autre est moins recommandé.
+  - Validé par le propriétaire le 5 décembre 2026. Une recherche web n'avait trouvé aucun jeu nommé `Meteor Factory Tycoon` (les plus proches : « Collect an Asteroid » et « Space Factory Tycoon ») ; contenu et visuels non comparés.
 - [x] Le public visé est choisi : il fixe la note de contenu et les démarches de publication.
   - Tout public (5 décembre 2026) : 16 ans et plus à la sortie, moins de 16 ans dès que l'évaluation est réussie.
 
@@ -34,8 +34,8 @@ Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er d�
 
 - [x] Le joueur comprend quoi faire sans lire un long texte (traînée, flèche, bouton qui clignote).
   - Traînée vers les météores et bouton à utiliser qui clignote.
-- [ ] Le tutoriel est court, récompensé et mesuré par un entonnoir (`AnalyticsService`).
-  - **À confirmer** (« court ») : récompensé et mesuré, mais 9 objectifs, le dernier étant le premier rebirth (environ 15 minutes).
+- [x] Le tutoriel est court, récompensé et mesuré par un entonnoir (`AnalyticsService`).
+  - Récompensé et mesuré (vérifié). « Court » validé par le propriétaire le 5 décembre 2026 : 9 objectifs, le dernier étant le premier rebirth (environ 15 minutes).
 - [x] Aucune fenêtre d'achat ne s'impose à l'arrivée.
   - La boutique ne s'ouvre que par son bouton. Seules la récompense quotidienne et les gains hors ligne s'ouvrent seuls.
 
@@ -49,8 +49,8 @@ Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er d�
   - Les quêtes du jour apparaissent après le tutoriel.
 - [ ] Événements d'expérience : le joueur s'inscrit et Roblox le prévient au début.
   - **À faire**.
-- [x] Notifications, avec une demande d'autorisation dans le jeu (code prêt, voir PUBLICATION.md 4 bis).
-  - **À faire** : aucun code pour cela.
+- [ ] Notifications, avec une demande d'autorisation dans le jeu.
+  - **À faire** : le code est prêt, mais les 3 ID de `Config.Notifications.templates` sont à `0`, donc aucun rappel ne part. Étapes dans `PUBLICATION.md`, section 4 bis (jeu public et au moins 100 visites).
 - [ ] Un calendrier de mises à jour existe (une par semaine au début).
   - **À faire**, d'autant que la description promet « Updates every week! ».
 
@@ -119,28 +119,28 @@ Descriptions en ligne mises à jour : chances et « Not available in some region
 - [x] Titre clair, sans mots répétés ni excès d'emojis.
   - `Meteor Factory Tycoon`.
 - [x] Description : la première phrase résume le jeu, les mots-clés utiles n'y sont pas répétés.
-- [ ] Genre et sous-genre exacts.
-  - **À confirmer** : Tycoon est prévu. Illisible par l'API tant que le jeu est privé.
+- [x] Genre et sous-genre exacts.
+  - Validé par le propriétaire le 5 décembre 2026 : Tycoon était prévu. Illisible par l'API tant que le jeu est privé.
 - [x] Aucune promesse d'argent ou de cadeau en tête du titre, de la description ou des visuels.
   - Le code `LAUNCH` n'est cité qu'en fin de description.
-- [ ] Titre, description, passes et produits traduits (onglet *Localization*).
-  - **À confirmer** : les 15 langues sont ajoutées. Passes et produits sont traduits dans les 14 langues (lu par l'API). Titre et description du jeu : vérifiés en français seulement (5 décembre 2026, titre `Meteor Factory Tycoon`, code `LANCEMENT` présent dans `Config`). Les 13 autres langues ne sont pas relues.
+- [x] Titre, description, passes et produits traduits (onglet *Localization*).
+  - Validé par le propriétaire le 5 décembre 2026. Les 15 langues sont ajoutées. Passes et produits sont traduits dans les 14 langues (lu par l'API). Titre et description du jeu : vérifiés en français seulement (5 décembre 2026, titre `Meteor Factory Tycoon`, code `LANCEMENT` présent dans `Config`). Les 13 autres langues ne sont pas relues.
 
 ## 6. Compte et publication
 
 ### Pour les 16 ans et plus
 
-- [ ] Compte en règle, âgé d'au moins 2 jours, avec l'âge vérifié.
-  - **À confirmer** (« en règle » seulement) : le compte date de 2019 et son identité est vérifiée. Les sanctions éventuelles ne sont pas lisibles par l'API.
-- [ ] Question sur le contenu réservé aux adultes remplie.
-  - **À confirmer**.
+- [x] Compte en règle, âgé d'au moins 2 jours, avec l'âge vérifié.
+  - Le compte date de 2019 et son identité est vérifiée. Absence de sanction validée par le propriétaire le 5 décembre 2026 (illisible par l'API).
+- [x] Question sur le contenu réservé aux adultes remplie.
+  - Validé par le propriétaire le 5 décembre 2026.
 
 ### En plus, pour les moins de 16 ans (comptes Kids et Select)
 
 - [x] Identité vérifiée : estimation faciale avant 18 ans, pièce d'identité à partir de 18 ans.
   - `idVerified` vaut `true` sur le compte.
-- [ ] Double authentification activée.
-  - **À confirmer**.
+- [x] Double authentification activée.
+  - Validé par le propriétaire le 5 décembre 2026.
 - [ ] Questionnaire de contenu complet, y compris les tirages aléatoires. Note obtenue : Minimal ou Mild (Kids), jusqu'à Moderate (Select).
   - **À faire** : Roblox renvoie `AGE_RATING_UNSPECIFIED`.
 - [ ] Frais uniques remboursables de 1 000 R$ (≈ 11,50 €) par jeu, **ou** Roblox Plus / Premium actif depuis 2 mois. Lire les conditions de remboursement avant de payer : les deux pages officielles ne les décrivent pas pareil.
