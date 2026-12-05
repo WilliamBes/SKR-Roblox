@@ -691,10 +691,10 @@ Config.Badges = {
 	{ key = "Frost", id = 348837070151006, type = "rebirths", target = Config.Worlds[2].rebirths },
 	{ key = "Magma", id = 3526424653667343, type = "rebirths", target = Config.Worlds[3].rebirths },
 	{ key = "Void", id = 569872307719578, type = "rebirths", target = Config.Worlds[4].rebirths },
-	{ key = "Nebula", id = 0, type = "rebirths", target = Config.Worlds[5].rebirths },
-	{ key = "Solar", id = 0, type = "rebirths", target = Config.Worlds[6].rebirths },
-	{ key = "Phoenix", id = 0, type = "pet", pet = "Phoenix" },
-	{ key = "PetIndex", id = 0, type = "index", pets = Config.PetOrder },
+	{ key = "Nebula", id = 1582821886131673, type = "rebirths", target = Config.Worlds[5].rebirths },
+	{ key = "Solar", id = 2630046468731169, type = "rebirths", target = Config.Worlds[6].rebirths },
+	{ key = "Phoenix", id = 1958912107328512, type = "pet", pet = "Phoenix" },
+	{ key = "PetIndex", id = 4374210237657108, type = "index", pets = Config.PetOrder },
 }
 
 -- Valeur moyenne d'un météore (en multiples d'un commun), avec les raretés débloquées

@@ -99,7 +99,9 @@ Récompenses d'invitation : sur le Creator Dashboard, onglet *Engagement*, *Refe
 
 ### Badges
 
-Crée-les dans le Creator Dashboard (onglet du jeu, *Engagement*, *Badges*) et copie chaque ID dans `Config.Badges`. Roblox offre 5 badges par jour et par jeu, puis chacun coûte 100 R$ (≈ 1,15 €) : crée les quatre derniers le lendemain. Un badge ne peut pas être supprimé.
+**Déjà fait** : les 9 badges sont créés et leurs ID sont dans `Config.Badges` (les 4 derniers le 5 décembre 2026). Dans Studio, un badge activé n'est jamais réellement donné : vérifie l'attribution sur le jeu publié.
+
+Pour en ajouter un : Creator Dashboard (onglet du jeu, *Engagement*, *Badges*), puis copie son ID dans `Config.Badges`. Roblox offre 5 badges par jour et par jeu, puis chacun coûte 100 R$ (≈ 1,15 €). Un badge ne peut pas être supprimé.
 
 | Clé dans `Config.Badges` | Nom conseillé | Description |
 | --- | --- | --- |
@@ -112,6 +114,17 @@ Crée-les dans le Creator Dashboard (onglet du jeu, *Engagement*, *Badges*) et c
 | `Solar` | Solar Sovereign | Reach the Solar Crown |
 | `Phoenix` | Phoenix Tamer | Hatch the Phoenix |
 | `PetIndex` | Collector | Discover every pet |
+
+**Icônes des 4 derniers badges** (512 × 512, déjà dessinées) : [`outils/badges/`](outils/badges/). Elles sont générées par `BADGES=1 node outils/icones.js`, donc modifiables dans `outils/icones.js` (`badgeNebula`, `badgeSolar`, `badgePhoenix`, `badgePetIndex`).
+
+| Badge | Fichier d'icône |
+| --- | --- |
+| `Nebula` | `outils/badges/badgeNebula.png` |
+| `Solar` | `outils/badges/badgeSolar.png` |
+| `Phoenix` | `outils/badges/badgePhoenix.png` |
+| `PetIndex` | `outils/badges/badgePetIndex.png` |
+
+Pour chaque badge : *Creator Dashboard, ton jeu, Engagement, Badges, Create a Badge*, importe l'icône, copie le nom et la description du tableau, laisse « activé », puis copie le numéro du badge (dans l'adresse de sa page) dans `Config.Badges`, à la place du `0` de la même clé. Ces numéros sont des identifiants publics, sans danger dans le dépôt.
 
 ## 4 bis. Rappels (notifications)
 
@@ -136,6 +149,8 @@ Sans ces étapes le code ne fait rien (tous les ID sont à `0`). Prérequis Robl
 - [ ] Rends le jeu public (*Game Settings, Permissions*)
 
 ### Qui peut jouer
+
+Choix du 5 décembre 2026 : **tout public**. Les 16 ans et plus à la sortie, puis les moins de 16 ans dès que l'évaluation est réussie.
 
 **16 ans et plus** (le minimum pour publier) :
 
