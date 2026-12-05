@@ -5,7 +5,9 @@ const fs = require("fs");
 const path = require("path");
 const zlib = require("zlib");
 
-const SIZE = 256;
+// BADGES=1 node outils/icones.js : dessine seulement les médaillons des badges, en 512 x 512 (taille demandée par Roblox) dans outils/badges/
+const BADGES = process.env.BADGES === "1";
+const SIZE = BADGES ? 512 : 256;
 const OUTLINE = 6; // épaisseur du contour, en unités
 const DARK = [45, 25, 60];
 const WHITE = [255, 255, 255];
@@ -171,6 +173,44 @@ Object.assign(ICONS, {
 	],
 });
 
+
+// Médaillons de badges Roblox (rond, symbole au centre)
+const medal = (color, inner) => [layer(circle(64, 64, 56), color), layer(circle(64, 64, 45), inner, false)];
+const flame = poly(5, [64, 26], [82, 48], [92, 70], [85, 92], [64, 102], [43, 92], [36, 70], [47, 50], [53, 62]);
+Object.assign(ICONS, {
+	badgeNebula: [
+		...medal([235, 95, 195], [120, 50, 150]),
+		layer(union(circle(48, 78, 19), circle(72, 86, 16), circle(84, 66, 12)), [80, 230, 225], false),
+		layer(union(circle(54, 84, 9), circle(74, 92, 7)), [200, 255, 245], false),
+		layer(union(spark(80, 44, 14), spark(46, 42, 9), spark(94, 90, 7)), [255, 245, 255], false),
+		shine(36, 40, 6),
+	],
+	badgeSolar: [
+		...medal([255, 150, 35], [150, 50, 30]),
+		layer(union(circle(64, 78, 14), spark(64, 78, 30)), [255, 225, 70], false),
+		layer(circle(64, 78, 8), [255, 250, 190], false),
+		layer(poly(2, [44, 54], [49, 38], [57, 47], [64, 32], [71, 47], [79, 38], [84, 54]), [255, 215, 90]),
+		shine(36, 40, 6),
+	],
+	badgePhoenix: [
+		...medal([240, 70, 60], [120, 30, 45]),
+		layer(flame, [255, 150, 40]),
+		layer(poly(4, [64, 46], [74, 64], [78, 78], [64, 94], [50, 78], [54, 64]), [255, 225, 80], false),
+		layer(poly(3, [64, 68], [69, 80], [64, 90], [59, 80]), [255, 250, 200], false),
+		shine(38, 38, 6),
+	],
+	badgePetIndex: [
+		...medal([190, 130, 255], [70, 45, 130]),
+		layer(union(circle(64, 84, 18), circle(50, 90, 13), circle(78, 90, 13)), [255, 240, 150], false),
+		layer(circle(36, 66, 9), [255, 240, 150], false),
+		layer(circle(52, 46, 10), [255, 240, 150], false),
+		layer(circle(76, 46, 10), [255, 240, 150], false),
+		layer(circle(92, 66, 9), [255, 240, 150], false),
+		layer(spark(98, 30, 12), [255, 255, 255], false),
+		shine(36, 36, 6),
+	],
+});
+
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const clamp = (v) => Math.min(1, Math.max(0, v));
 
@@ -232,9 +272,9 @@ function png(width, height, rgba) {
 	]);
 }
 
-const out = path.join(__dirname, "icones");
+const out = path.join(__dirname, BADGES ? "badges" : "icones");
 fs.mkdirSync(out, { recursive: true });
-const names = Object.keys(ICONS);
+const names = Object.keys(ICONS).filter((name) => name.startsWith("badge") === BADGES);
 // Troisième argument facultatif : les seules icônes à mettre sur la planche, séparées par des virgules
 const wanted = process.argv[3] ? process.argv[3].split(",") : names;
 const images = names.map((name) => {

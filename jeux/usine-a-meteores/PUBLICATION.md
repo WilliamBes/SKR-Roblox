@@ -113,6 +113,17 @@ Crée-les dans le Creator Dashboard (onglet du jeu, *Engagement*, *Badges*) et c
 | `Phoenix` | Phoenix Tamer | Hatch the Phoenix |
 | `PetIndex` | Collector | Discover every pet |
 
+**Icônes des 4 derniers badges** (512 × 512, déjà dessinées) : [`outils/badges/`](outils/badges/). Elles sont générées par `BADGES=1 node outils/icones.js`, donc modifiables dans `outils/icones.js` (`badgeNebula`, `badgeSolar`, `badgePhoenix`, `badgePetIndex`).
+
+| Badge | Fichier d'icône |
+| --- | --- |
+| `Nebula` | `outils/badges/badgeNebula.png` |
+| `Solar` | `outils/badges/badgeSolar.png` |
+| `Phoenix` | `outils/badges/badgePhoenix.png` |
+| `PetIndex` | `outils/badges/badgePetIndex.png` |
+
+Pour chaque badge : *Creator Dashboard, ton jeu, Engagement, Badges, Create a Badge*, importe l'icône, copie le nom et la description du tableau, laisse « activé », puis copie le numéro du badge (dans l'adresse de sa page) dans `Config.Badges`, à la place du `0` de la même clé. Ces numéros sont des identifiants publics, sans danger dans le dépôt.
+
 ## 4 bis. Rappels (notifications)
 
 Sans ces étapes le code ne fait rien (tous les ID sont à `0`). Prérequis Roblox : jeu public, au moins 100 visites.
