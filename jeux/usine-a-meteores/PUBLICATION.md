@@ -99,7 +99,9 @@ Récompenses d'invitation : sur le Creator Dashboard, onglet *Engagement*, *Refe
 
 ### Badges
 
-Crée-les dans le Creator Dashboard (onglet du jeu, *Engagement*, *Badges*) et copie chaque ID dans `Config.Badges`. Roblox offre 5 badges par jour et par jeu, puis chacun coûte 100 R$ (≈ 1,15 €) : crée les quatre derniers le lendemain. Un badge ne peut pas être supprimé.
+**Déjà fait** : les 9 badges sont créés et leurs ID sont dans `Config.Badges` (les 4 derniers le 5 décembre 2026). Dans Studio, un badge activé n'est jamais réellement donné : vérifie l'attribution sur le jeu publié.
+
+Pour en ajouter un : Creator Dashboard (onglet du jeu, *Engagement*, *Badges*), puis copie son ID dans `Config.Badges`. Roblox offre 5 badges par jour et par jeu, puis chacun coûte 100 R$ (≈ 1,15 €). Un badge ne peut pas être supprimé.
 
 | Clé dans `Config.Badges` | Nom conseillé | Description |
 | --- | --- | --- |
@@ -147,6 +149,8 @@ Sans ces étapes le code ne fait rien (tous les ID sont à `0`). Prérequis Robl
 - [ ] Rends le jeu public (*Game Settings, Permissions*)
 
 ### Qui peut jouer
+
+Choix du 5 décembre 2026 : **tout public**. Les 16 ans et plus à la sortie, puis les moins de 16 ans dès que l'évaluation est réussie.
 
 **16 ans et plus** (le minimum pour publier) :
 

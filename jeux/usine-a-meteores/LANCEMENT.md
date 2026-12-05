@@ -12,8 +12,9 @@ Rien ici n'est une promesse de résultat : un jeu sans audience au départ en re
 
 - [ ] Place republiée depuis Studio, avec les derniers correctifs en ligne.
 - [ ] Note de contenu remplie, jeu rendu public.
-- [ ] **Public visé choisi** : 16 ans et plus uniquement (rapide), ou aussi les moins de 16 ans (frais de 1 000 R$ ou Premium, évaluation de 100 parties uniques : voir `PUBLICATION.md` section 5). Ce plan suppose **16 ans et plus** pour le lancement.
-- [ ] Les 4 derniers badges créés (voir `PUBLICATION.md`, section Badges).
+- [x] **Public visé choisi** (5 décembre 2026) : **tout public**. La sortie se fait d'abord pour les 16 ans et plus, car l'évaluation exigée pour les plus jeunes (100 parties uniques) demande un jeu déjà publié. Les moins de 16 ans sont ouverts dès qu'elle est réussie.
+- [ ] Démarches pour les moins de 16 ans lancées dès la sortie : double authentification, note Minimal, Mild ou Moderate, frais de 1 000 R$ (≈ 11,50 €) ou Roblox Plus / Premium depuis 2 mois (voir `PUBLICATION.md` section 5).
+- [x] Les 9 badges créés (voir `PUBLICATION.md`, section Badges).
 - [ ] Test public passé (partie 2) et ses bugs corrigés.
 
 ### J-7 à J-1 : préparer

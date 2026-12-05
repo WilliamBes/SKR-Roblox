@@ -25,8 +25,8 @@ Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er d�
   - Bonus d'amis, météore géant, tempête.
 - [ ] Le nom, les visuels et le contenu sont originaux : un jeu trop proche d'un autre est moins recommandé.
   - **À confirmer** : une recherche web n'a trouvé aucun jeu nommé `Meteor Factory Tycoon`. Les plus proches : « Collect an Asteroid » et « Space Factory Tycoon ». Contenu et visuels non comparés.
-- [ ] Le public visé est choisi : il fixe la note de contenu et les démarches de publication.
-  - **À confirmer** : 16 ans et plus seulement, ou aussi les moins de 16 ans ?
+- [x] Le public visé est choisi : il fixe la note de contenu et les démarches de publication.
+  - Tout public (5 décembre 2026) : 16 ans et plus à la sortie, moins de 16 ans dès que l'évaluation est réussie.
 
 ## 2. Le jeu
 
@@ -186,5 +186,5 @@ Une revue accélérée existe (50 000 R$, ≈ 575 €). Elle ne dispense d'aucun
 
 ## Hors checklist
 
-- 4 badges ont encore l'ID `0` dans `Config.Badges` : `Nebula`, `Solar`, `Phoenix`, `PetIndex`.
+- Les 9 badges ont leur ID dans `Config.Badges`. Leur attribution réelle reste à vérifier sur le jeu publié.
 - Le compte du créateur possède les 3 passes : ses playtests ne reflètent pas le rythme d'un nouveau joueur.
