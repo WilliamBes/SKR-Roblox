@@ -127,16 +127,22 @@ Config.Giant = {
 
 -- Météores spéciaux, sur l'usine de chaque joueur : toutes les minSeconds à maxSeconds, l'un des trois tombe.
 -- Le joueur doit réagir au lieu de marcher au hasard. Valeur = météore moyen × valueFactor.
--- Filant : traverse l'usine en seconds, à attraper avec l'aimant. Instable : disparaît après seconds.
+-- Filant : traverse l'usine en seconds (temps passé au-dessus de l'usine), à attraper avec l'aimant. Il part et finit
+-- à margin studs hors de l'usine, pour qu'on le voie arriver. Instable : disparaît après seconds.
 -- Cristal : se casse en hits coups (un par cooldown secondes, à moins de range studs), sinon disparaît après seconds.
+-- size : taille de son modèle 3D en studs (plus grande dimension). model : mesh, texture, yaw comme Config.Rarities.
+-- Sans mesh, le client dessine une forme simple. color : lueur et traînée.
 -- rarity : rareté dont il prend la couleur et l'onde de choc (il ne compte pas dans l'index des météores).
 Config.Special = {
 	minSeconds = 10, maxSeconds = 30,
 	order = { "Filant", "Cristal", "Instable" },
 	types = {
-		Filant = { weight = 4, valueFactor = 10, seconds = 6, size = 3.5, height = 4, color = Color3.fromRGB(80, 220, 255), rarity = "Rare" },
-		Cristal = { weight = 3, valueFactor = 20, seconds = 25, hits = 5, cooldown = 0.25, range = 45, size = 5, color = Color3.fromRGB(255, 110, 230), rarity = "Épique" },
-		Instable = { weight = 4, valueFactor = 10, seconds = 3, size = 3.5, nearPlayer = 20, color = Color3.fromRGB(255, 70, 40), rarity = "Légendaire" },
+		Filant = { weight = 4, valueFactor = 10, seconds = 6, margin = 30, size = 6, height = 4, color = Color3.fromRGB(80, 220, 255), rarity = "Rare",
+			model = { mesh = "rbxassetid://89946300199317", texture = "rbxassetid://73007498077668", yaw = 90 } },
+		Cristal = { weight = 3, valueFactor = 20, seconds = 25, hits = 5, cooldown = 0.25, range = 45, size = 6, color = Color3.fromRGB(255, 110, 230), rarity = "Épique",
+			model = { mesh = "rbxassetid://130679346496282", texture = "rbxassetid://73051675370726", yaw = 0 } },
+		Instable = { weight = 4, valueFactor = 10, seconds = 3, size = 4.5, nearPlayer = 20, color = Color3.fromRGB(255, 70, 40), rarity = "Légendaire",
+			model = { mesh = "rbxassetid://129546685908979", texture = "rbxassetid://100547551363354", yaw = 0 } },
 	},
 }
 
@@ -170,9 +176,6 @@ end
 function Config.rarity(key: string)
 	return Config.Rarities[table.find(Config.RarityOrder, key) :: number]
 end
-
--- Index des météores : bonus de gains permanent par rareté ramassée, plus un bonus quand il est complet
-Config.MeteorIndex = { bonusPerRarity = 0.02, completeBonus = 0.10 }
 
 -- Gains hors ligne : au retour après au moins minMinutes d'absence, incomeMinutesPerHour minutes de revenu
 -- par heure d'absence, pour maxHours heures au maximum

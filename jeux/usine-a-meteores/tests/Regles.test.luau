@@ -73,6 +73,8 @@ assert(Regles.pickWeighted(specialOrder, specialWeights, 0.3) == "B", "le poids 
 assert(Regles.pickWeighted(specialOrder, specialWeights, 0.99) == "C", "tirage au plus haut : le dernier")
 assert(Regles.specialDelay(10, 30, 0) == 10 and Regles.specialDelay(10, 30, 1) == 30, "délai entre min et max")
 assert(Regles.specialDelay(10, 30, 0.5) == 20, "délai au milieu")
+assert(Regles.shootingDuration(72, 30, 6) == 11, "6 s sur l'usine plus le trajet hors de l'usine, à vitesse constante")
+assert(Regles.shootingDuration(72, 0, 6) == 6, "sans marge, la durée est le temps de traversée")
 
 local team = Regles.cleanTeam({ "Comet", "Comet", "Nova" }, { Comet = 1, Nova = 2 }, 3)
 assert(table.concat(team, ",") == "Comet,Nova", "pas plus de copies que possédé")

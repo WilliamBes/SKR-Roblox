@@ -161,6 +161,12 @@ function Regles.specialDelay(min: number, max: number, roll: number): number
 	return min + (max - min) * math.clamp(roll, 0, 1)
 end
 
+-- Durée totale du trajet d'un météore filant : il met crossSeconds à franchir l'usine (plotSize studs) et part et
+-- finit margin studs hors de l'usine de chaque côté, à la même vitesse
+function Regles.shootingDuration(plotSize: number, margin: number, crossSeconds: number): number
+	return (plotSize + 2 * margin) / (plotSize / crossSeconds)
+end
+
 -- Équipe choisie à la main : ne garde que les familiers possédés, sans dépasser leur nombre ni les places
 function Regles.cleanTeam(team: { string }, pets: { [string]: number }, slots: number): { string }
 	local used: { [string]: number } = {}

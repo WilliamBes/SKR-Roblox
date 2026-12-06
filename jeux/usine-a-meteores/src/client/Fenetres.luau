@@ -167,7 +167,8 @@ end
 
 -- Météore d'une rareté : un rond de sa couleur tient la place tant que le modèle n'est pas arrivé.
 -- Renvoie la fonction qui l'affiche en couleurs (trouvé) ou en silhouette noire.
-function Fenetres.meteorView(parent: GuiObject, position: UDim2, size: UDim2, rarity): (boolean) -> ()
+-- Un météore spécial s'affiche pareil : rarity porte alors sa clé et sa couleur, et folderName vaut « ModelesSpeciaux ».
+function Fenetres.meteorView(parent: GuiObject, position: UDim2, size: UDim2, rarity, folderName: string?): (boolean) -> ()
 	local ball = UI.make("Frame", {
 		Position = position,
 		Size = size,
@@ -175,7 +176,7 @@ function Fenetres.meteorView(parent: GuiObject, position: UDim2, size: UDim2, ra
 		ZIndex = 2,
 		Parent = parent,
 	}, { UI.corner(1000) })
-	local view = modelView(parent, position, size, "ModelesMeteores", rarity.key, function()
+	local view = modelView(parent, position, size, folderName or "ModelesMeteores", rarity.key, function()
 		ball.Visible = false
 	end)
 	return function(found: boolean)

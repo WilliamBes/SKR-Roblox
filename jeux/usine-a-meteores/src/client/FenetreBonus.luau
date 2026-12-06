@@ -14,7 +14,7 @@ local ROW, GAP = 44, 6
 local TOTAL_HEIGHT = 56
 
 -- Une ligne par source de bonus, dans l'ordre d'affichage : clé de texte (bonus_<clé>)
-local SOURCES = { "rebirth", "pass", "boost", "pets", "pet_index", "meteor_index", "friends" }
+local SOURCES = { "rebirth", "pass", "boost", "pets", "pet_index", "friends" }
 
 -- Texte « ×2.5 » d'un multiplicateur
 local function times(value: number): string
@@ -30,7 +30,6 @@ local function values(state): { [string]: string? }
 		boost = if (state.boostRemaining or 0) > 0 then times(Config.Boost.multiplier) else nil,
 		pets = if (state.petBonus or 0) > 0 then Fenetres.percent(state.petBonus) else nil,
 		pet_index = if (state.indexBonus or 0) > 0 then Fenetres.percent(state.indexBonus) else nil,
-		meteor_index = if (state.meteorIndexBonus or 0) > 0 then Fenetres.percent(state.meteorIndexBonus) else nil,
 		friends = if (state.friendBonus or 0) > 0 then Fenetres.percent(state.friendBonus) else nil,
 	}
 end
