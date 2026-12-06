@@ -125,6 +125,21 @@ Config.Giant = {
 }
 
 
+-- Météores spéciaux, sur l'usine de chaque joueur : toutes les minSeconds à maxSeconds, l'un des trois tombe.
+-- Le joueur doit réagir au lieu de marcher au hasard. Valeur = météore moyen × valueFactor.
+-- Filant : traverse l'usine en seconds, à attraper avec l'aimant. Instable : disparaît après seconds.
+-- Cristal : se casse en hits coups (un par cooldown secondes, à moins de range studs), sinon disparaît après seconds.
+-- rarity : rareté dont il prend la couleur et l'onde de choc (il ne compte pas dans l'index des météores).
+Config.Special = {
+	minSeconds = 10, maxSeconds = 30,
+	order = { "Filant", "Cristal", "Instable" },
+	types = {
+		Filant = { weight = 4, valueFactor = 10, seconds = 6, size = 3.5, height = 4, color = Color3.fromRGB(80, 220, 255), rarity = "Rare" },
+		Cristal = { weight = 3, valueFactor = 20, seconds = 25, hits = 5, cooldown = 0.25, range = 45, size = 5, color = Color3.fromRGB(255, 110, 230), rarity = "Épique" },
+		Instable = { weight = 4, valueFactor = 10, seconds = 3, size = 3.5, nearPlayer = 20, color = Color3.fromRGB(255, 70, 40), rarity = "Légendaire" },
+	},
+}
+
 -- Combo : chaque météore ramassé moins de window secondes après le précédent ajoute step au multiplicateur
 -- des météores, sans dépasser max.
 Config.Combo = { window = 4, step = 0.05, max = 2 }

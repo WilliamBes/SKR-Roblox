@@ -140,6 +140,27 @@ function Regles.giantShare(hits: number, fullHits: number): number
 	return math.clamp(hits / fullHits, 0, 1)
 end
 
+-- Tire une clé de order selon ses poids (weights) : roll va de 0 (inclus) à 1 (exclu)
+function Regles.pickWeighted(order: { string }, weights: { [string]: number }, roll: number): string
+	local total = 0
+	for _, key in order do
+		total += weights[key]
+	end
+	local target = roll * total
+	for _, key in order do
+		target -= weights[key]
+		if target < 0 then
+			return key
+		end
+	end
+	return order[#order]
+end
+
+-- Délai avant le prochain météore spécial : roll (0 à 1) place le délai entre min et max secondes
+function Regles.specialDelay(min: number, max: number, roll: number): number
+	return min + (max - min) * math.clamp(roll, 0, 1)
+end
+
 -- Équipe choisie à la main : ne garde que les familiers possédés, sans dépasser leur nombre ni les places
 function Regles.cleanTeam(team: { string }, pets: { [string]: number }, slots: number): { string }
 	local used: { [string]: number } = {}

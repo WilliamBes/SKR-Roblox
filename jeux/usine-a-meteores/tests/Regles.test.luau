@@ -66,6 +66,14 @@ assert(Regles.giantShare(0, 20) == 0, "rien sans coup")
 assert(Regles.giantShare(10, 20) == 0.5, "la moitié des coups, la moitié de la récompense")
 assert(Regles.giantShare(50, 20) == 1, "récompense plafonnée")
 
+local specialOrder = { "A", "B", "C" }
+local specialWeights = { A = 1, B = 2, C = 1 }
+assert(Regles.pickWeighted(specialOrder, specialWeights, 0) == "A", "tirage au plus bas : le premier")
+assert(Regles.pickWeighted(specialOrder, specialWeights, 0.3) == "B", "le poids double la part de B")
+assert(Regles.pickWeighted(specialOrder, specialWeights, 0.99) == "C", "tirage au plus haut : le dernier")
+assert(Regles.specialDelay(10, 30, 0) == 10 and Regles.specialDelay(10, 30, 1) == 30, "délai entre min et max")
+assert(Regles.specialDelay(10, 30, 0.5) == 20, "délai au milieu")
+
 local team = Regles.cleanTeam({ "Comet", "Comet", "Nova" }, { Comet = 1, Nova = 2 }, 3)
 assert(table.concat(team, ",") == "Comet,Nova", "pas plus de copies que possédé")
 assert(#Regles.cleanTeam({ "Nova", "Nova", "Nova", "Nova" }, { Nova = 9 }, 3) == 3, "pas plus que les places")
