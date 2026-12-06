@@ -201,6 +201,11 @@ Lang.en = {
 	ui_meteor_count = "Collected: {1}",
 	ui_offline_title = "Welcome back!",
 	ui_offline_text = "While you were away:\n+{1} $",
+	pass_FastWalk = "Speed x2",
+	pass_FastWalk_desc = "Run twice as fast, forever. You can turn it on or off whenever you want.",
+	ui_quest_speed = "Quest {1}/{2} · Speed x{3} for {4}",
+	msg_quest_speed = "Quest complete! Speed x{1} for {2}",
+	msg_speed_state = "Speed x{1}: {2}",
 }
 
 Lang.de = {
@@ -219,14 +224,14 @@ Lang.de = {
 	ui_rebirth_confirm = "Rebirth!",
 	ui_rebirth_need = "Du brauchst {1} $",
 	ui_shop = "Shop",
-	ui_tab_boosts = "Boosts",
+	ui_tab_boosts = "Schub",
 	ui_tab_passes = "Pässe",
 	ui_soon = "Bald",
 	ui_buy = "Kaufen",
 	ui_owned = "Gekauft",
 	ui_multiplier = "x{1} Einnahmen",
 	ui_income = "+{1} $/s",
-	ui_boost = "BOOST x{1}: {2}",
+	ui_boost = "SCHUB x{1}: {2}",
 	ui_combo = "Combo x{1}",
 	ui_quest = "Quest {1}/{2} · +{3} $",
 	ui_gifts = "Geschenke",
@@ -397,6 +402,11 @@ Lang.de = {
 	ui_meteor_count = "Gesammelt: {1}",
 	ui_offline_title = "Willkommen zurück!",
 	ui_offline_text = "Während du weg warst:\n+{1} $",
+	pass_FastWalk = "Tempo x2",
+	pass_FastWalk_desc = "Immer doppelt so schnell laufen. Du kannst es jederzeit an- oder ausschalten.",
+	ui_quest_speed = "Quest {1}/{2} · Tempo x{3} für {4}",
+	msg_quest_speed = "Quest geschafft! Tempo x{1} für {2}",
+	msg_speed_state = "Tempo x{1}: {2}",
 }
 
 Lang.es = {
@@ -422,7 +432,7 @@ Lang.es = {
 	ui_owned = "Comprado",
 	ui_multiplier = "x{1} ganancias",
 	ui_income = "+{1} $/s",
-	ui_boost = "BOOST x{1}: {2}",
+	ui_boost = "POTENCIADOR x{1}: {2}",
 	ui_combo = "Combo x{1}",
 	ui_quest = "Misión {1}/{2} · +{3} $",
 	ui_gifts = "Regalos",
@@ -593,6 +603,11 @@ Lang.es = {
 	ui_meteor_count = "Recogidos: {1}",
 	ui_offline_title = "¡Bienvenido de nuevo!",
 	ui_offline_text = "Mientras no estabas:\n+{1} $",
+	pass_FastWalk = "Velocidad x2",
+	pass_FastWalk_desc = "Corre el doble de rápido, para siempre. Puedes activarlo o desactivarlo cuando quieras.",
+	ui_quest_speed = "Misión {1}/{2} · Velocidad x{3} durante {4}",
+	msg_quest_speed = "¡Misión completada! Velocidad x{1} durante {2}",
+	msg_speed_state = "Velocidad x{1}: {2}",
 }
 
 Lang.fr = {
@@ -611,14 +626,14 @@ Lang.fr = {
 	ui_rebirth_confirm = "Rebirth !",
 	ui_rebirth_need = "Il te faut {1} $",
 	ui_shop = "Boutique",
-	ui_tab_boosts = "Boosts",
-	ui_tab_passes = "Pass",
+	ui_tab_boosts = "Bonus",
+	ui_tab_passes = "Passes de jeu",
 	ui_soon = "Bientôt",
 	ui_buy = "Acheter",
 	ui_owned = "Possédé",
 	ui_multiplier = "x{1} gains",
 	ui_income = "+{1} $/s",
-	ui_boost = "BOOST x{1} : {2}",
+	ui_boost = "BONUS x{1} : {2}",
 	ui_combo = "Combo x{1}",
 	ui_quest = "Objectif {1}/{2} · +{3} $",
 	ui_gifts = "Cadeaux",
@@ -793,6 +808,11 @@ Lang.fr = {
 	ui_meteor_count = "Collectés : {1}",
 	ui_offline_title = "Bon retour !",
 	ui_offline_text = "Pendant ton absence :\n+{1} $",
+	pass_FastWalk = "Vitesse x2",
+	pass_FastWalk_desc = "Cours deux fois plus vite, pour toujours. Tu peux l'activer ou le désactiver quand tu veux.",
+	ui_quest_speed = "Quête {1}/{2} · Vitesse x{3} pendant {4}",
+	msg_quest_speed = "Quête terminée ! Vitesse x{1} pendant {2}",
+	msg_speed_state = "Vitesse x{1} : {2}",
 }
 
 Lang.id = {
@@ -818,7 +838,7 @@ Lang.id = {
 	ui_owned = "Dimiliki",
 	ui_multiplier = "x{1} penghasilan",
 	ui_income = "+{1} $/dtk",
-	ui_boost = "BOOST x{1}: {2}",
+	ui_boost = "BONUS x{1}: {2}",
 	ui_combo = "Combo x{1}",
 	ui_quest = "Misi {1}/{2} · +{3} $",
 	ui_gifts = "Hadiah",
@@ -989,6 +1009,11 @@ Lang.id = {
 	ui_meteor_count = "Terkumpul: {1}",
 	ui_offline_title = "Selamat datang kembali!",
 	ui_offline_text = "Selagi kamu pergi:\n+{1} $",
+	pass_FastWalk = "Kecepatan x2",
+	pass_FastWalk_desc = "Lari dua kali lebih cepat, selamanya. Kamu bisa menyalakan atau mematikannya kapan saja.",
+	ui_quest_speed = "Misi {1}/{2} · Kecepatan x{3} selama {4}",
+	msg_quest_speed = "Misi selesai! Kecepatan x{1} selama {2}",
+	msg_speed_state = "Kecepatan x{1}: {2}",
 }
 
 Lang.it = {
@@ -1014,7 +1039,7 @@ Lang.it = {
 	ui_owned = "Posseduto",
 	ui_multiplier = "x{1} guadagni",
 	ui_income = "+{1} $/s",
-	ui_boost = "BOOST x{1}: {2}",
+	ui_boost = "POTENZIATORE x{1}: {2}",
 	ui_combo = "Combo x{1}",
 	ui_quest = "Missione {1}/{2} · +{3} $",
 	ui_gifts = "Regali",
@@ -1185,6 +1210,11 @@ Lang.it = {
 	ui_meteor_count = "Raccolti: {1}",
 	ui_offline_title = "Bentornato!",
 	ui_offline_text = "Mentre eri via:\n+{1} $",
+	pass_FastWalk = "Velocità x2",
+	pass_FastWalk_desc = "Corri il doppio più veloce, per sempre. Puoi attivarlo o disattivarlo quando vuoi.",
+	ui_quest_speed = "Missione {1}/{2} · Velocità x{3} per {4}",
+	msg_quest_speed = "Missione completata! Velocità x{1} per {2}",
+	msg_speed_state = "Velocità x{1}: {2}",
 }
 
 Lang.ja = {
@@ -1381,6 +1411,11 @@ Lang.ja = {
 	ui_meteor_count = "集めた数：{1}",
 	ui_offline_title = "おかえり！",
 	ui_offline_text = "留守の間：\n+{1} $",
+	pass_FastWalk = "スピード x2",
+	pass_FastWalk_desc = "ずっと2倍の速さで走れる。いつでもオンとオフを切り替えられる。",
+	ui_quest_speed = "クエスト {1}/{2} · スピード x{3}（{4}）",
+	msg_quest_speed = "クエスト達成！スピード x{1}（{2}）",
+	msg_speed_state = "スピード x{1}: {2}",
 }
 
 Lang.ko = {
@@ -1577,6 +1612,11 @@ Lang.ko = {
 	ui_meteor_count = "모은 수: {1}",
 	ui_offline_title = "돌아온 걸 환영해요!",
 	ui_offline_text = "자리를 비운 사이:\n+{1} $",
+	pass_FastWalk = "속도 x2",
+	pass_FastWalk_desc = "영원히 2배 빠르게 달려요. 언제든지 켜고 끌 수 있어요.",
+	ui_quest_speed = "퀘스트 {1}/{2} · 속도 x{3} ({4})",
+	msg_quest_speed = "퀘스트 완료! 속도 x{1} ({2})",
+	msg_speed_state = "속도 x{1}: {2}",
 }
 
 Lang.pl = {
@@ -1602,7 +1642,7 @@ Lang.pl = {
 	ui_owned = "Posiadane",
 	ui_multiplier = "x{1} zarobków",
 	ui_income = "+{1} $/s",
-	ui_boost = "BOOST x{1}: {2}",
+	ui_boost = "WZMOCNIENIE x{1}: {2}",
 	ui_combo = "Combo x{1}",
 	ui_quest = "Zadanie {1}/{2} · +{3} $",
 	ui_gifts = "Prezenty",
@@ -1773,6 +1813,11 @@ Lang.pl = {
 	ui_meteor_count = "Zebrano: {1}",
 	ui_offline_title = "Witaj z powrotem!",
 	ui_offline_text = "Podczas twojej nieobecności:\n+{1} $",
+	pass_FastWalk = "Prędkość x2",
+	pass_FastWalk_desc = "Biegaj dwa razy szybciej, na zawsze. Możesz to włączać i wyłączać, kiedy chcesz.",
+	ui_quest_speed = "Zadanie {1}/{2} · Prędkość x{3} przez {4}",
+	msg_quest_speed = "Zadanie ukończone! Prędkość x{1} przez {2}",
+	msg_speed_state = "Prędkość x{1}: {2}",
 }
 
 Lang.pt = {
@@ -1792,13 +1837,13 @@ Lang.pt = {
 	ui_rebirth_need = "Você precisa de {1} $",
 	ui_shop = "Loja",
 	ui_tab_boosts = "Impulsos",
-	ui_tab_passes = "Passes",
+	ui_tab_passes = "Passes de jogo",
 	ui_soon = "Em breve",
 	ui_buy = "Comprar",
 	ui_owned = "Comprado",
 	ui_multiplier = "x{1} ganhos",
 	ui_income = "+{1} $/s",
-	ui_boost = "BOOST x{1}: {2}",
+	ui_boost = "IMPULSO x{1}: {2}",
 	ui_combo = "Combo x{1}",
 	ui_quest = "Missão {1}/{2} · +{3} $",
 	ui_gifts = "Presentes",
@@ -1969,6 +2014,11 @@ Lang.pt = {
 	ui_meteor_count = "Coletados: {1}",
 	ui_offline_title = "Bem-vindo de volta!",
 	ui_offline_text = "Enquanto você estava fora:\n+{1} $",
+	pass_FastWalk = "Velocidade x2",
+	pass_FastWalk_desc = "Corra duas vezes mais rápido, para sempre. Você pode ligar ou desligar quando quiser.",
+	ui_quest_speed = "Missão {1}/{2} · Velocidade x{3} por {4}",
+	msg_quest_speed = "Missão concluída! Velocidade x{1} por {2}",
+	msg_speed_state = "Velocidade x{1}: {2}",
 }
 
 Lang.ru = {
@@ -2165,6 +2215,11 @@ Lang.ru = {
 	ui_meteor_count = "Собрано: {1}",
 	ui_offline_title = "С возвращением!",
 	ui_offline_text = "Пока тебя не было:\n+{1} $",
+	pass_FastWalk = "Скорость x2",
+	pass_FastWalk_desc = "Бегай в 2 раза быстрее, навсегда. Включать и выключать можно в любой момент.",
+	ui_quest_speed = "Задание {1}/{2} · Скорость x{3} на {4}",
+	msg_quest_speed = "Задание выполнено! Скорость x{1} на {2}",
+	msg_speed_state = "Скорость x{1}: {2}",
 }
 
 Lang.th = {
@@ -2361,6 +2416,11 @@ Lang.th = {
 	ui_meteor_count = "เก็บแล้ว: {1}",
 	ui_offline_title = "ยินดีต้อนรับกลับ!",
 	ui_offline_text = "ขณะที่คุณไม่อยู่:\n+{1} $",
+	pass_FastWalk = "ความเร็ว x2",
+	pass_FastWalk_desc = "วิ่งเร็วขึ้นเป็น 2 เท่าตลอดไป เปิดหรือปิดได้ตลอดเวลา",
+	ui_quest_speed = "เควสต์ {1}/{2} · ความเร็ว x{3} นาน {4}",
+	msg_quest_speed = "เควสต์สำเร็จ! ความเร็ว x{1} นาน {2}",
+	msg_speed_state = "ความเร็ว x{1}: {2}",
 }
 
 Lang.tr = {
@@ -2386,7 +2446,7 @@ Lang.tr = {
 	ui_owned = "Sahipsin",
 	ui_multiplier = "x{1} kazanç",
 	ui_income = "+{1} $/sn",
-	ui_boost = "BOOST x{1}: {2}",
+	ui_boost = "GÜÇLENDİRME x{1}: {2}",
 	ui_combo = "Combo x{1}",
 	ui_quest = "Görev {1}/{2} · +{3} $",
 	ui_gifts = "Hediyeler",
@@ -2557,6 +2617,11 @@ Lang.tr = {
 	ui_meteor_count = "Toplanan: {1}",
 	ui_offline_title = "Tekrar hoş geldin!",
 	ui_offline_text = "Sen yokken:\n+{1} $",
+	pass_FastWalk = "Hız x2",
+	pass_FastWalk_desc = "Sonsuza dek 2 kat hızlı koş. İstediğin zaman açıp kapatabilirsin.",
+	ui_quest_speed = "Görev {1}/{2} · Hız x{3} ({4})",
+	msg_quest_speed = "Görev tamamlandı! Hız x{1} ({2})",
+	msg_speed_state = "Hız x{1}: {2}",
 }
 
 Lang.vi = {
@@ -2582,7 +2647,7 @@ Lang.vi = {
 	ui_owned = "Đã sở hữu",
 	ui_multiplier = "x{1} thu nhập",
 	ui_income = "+{1} $/giây",
-	ui_boost = "BOOST x{1}: {2}",
+	ui_boost = "TĂNG CƯỜNG x{1}: {2}",
 	ui_combo = "Combo x{1}",
 	ui_quest = "Nhiệm vụ {1}/{2} · +{3} $",
 	ui_gifts = "Quà tặng",
@@ -2753,6 +2818,11 @@ Lang.vi = {
 	ui_meteor_count = "Đã thu: {1}",
 	ui_offline_title = "Chào mừng trở lại!",
 	ui_offline_text = "Trong lúc bạn vắng:\n+{1} $",
+	pass_FastWalk = "Tốc độ x2",
+	pass_FastWalk_desc = "Chạy nhanh gấp đôi, vĩnh viễn. Bạn có thể bật hoặc tắt bất cứ lúc nào.",
+	ui_quest_speed = "Nhiệm vụ {1}/{2} · Tốc độ x{3} trong {4}",
+	msg_quest_speed = "Hoàn thành nhiệm vụ! Tốc độ x{1} trong {2}",
+	msg_speed_state = "Tốc độ x{1}: {2}",
 }
 
 Lang.zh = {
@@ -2949,6 +3019,11 @@ Lang.zh = {
 	ui_meteor_count = "已收集：{1}",
 	ui_offline_title = "欢迎回来！",
 	ui_offline_text = "你不在时：\n+{1} $",
+	pass_FastWalk = "速度 x2",
+	pass_FastWalk_desc = "永久让你跑得快两倍。随时可以开启或关闭。",
+	ui_quest_speed = "任务 {1}/{2} · 速度 x{3}，持续 {4}",
+	msg_quest_speed = "任务完成！速度 x{1}，持续 {2}",
+	msg_speed_state = "速度 x{1}：{2}",
 }
 
 return Lang

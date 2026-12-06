@@ -10,7 +10,7 @@ local FenetreChances = require(script.Parent.FenetreChances)
 
 local FenetreBoutique = {}
 
-local WIDTH = 600
+local WIDTH = 660
 local ICONS: { [string]: string } = {
 	Boost = "bolt",
 	CashPack = "cashbag",
@@ -18,6 +18,7 @@ local ICONS: { [string]: string } = {
 	DoubleCash = "coins",
 	AutoCollect = "magnet",
 	LuckyMeteors = "clover",
+	FastWalk = "speed",
 }
 
 type Entry = { button: Fenetres.Action, isPass: boolean, available: boolean, price: string? }

@@ -746,7 +746,11 @@ remotes.State.OnClientEvent:Connect(function(newState)
 	questFrame.Visible = shown ~= nil
 	if shown then
 		if quest then
-			questTitle.Text = tr("ui_quest", { quest.number, quest.total, Format.number(quest.reward) })
+			if quest.speedSeconds then
+				questTitle.Text = tr("ui_quest_speed", { quest.number, quest.total, Config.Speed.boostMultiplier, Format.time(quest.speedSeconds) })
+			else
+				questTitle.Text = tr("ui_quest", { quest.number, quest.total, Format.number(quest.reward) })
+			end
 			questText.Text = questDescription(quest)
 		else
 			questTitle.Text = tr("ui_dailyquest", { dailyQuest.number, dailyQuest.total, Format.number(dailyQuest.reward) })

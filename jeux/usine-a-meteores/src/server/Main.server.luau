@@ -26,6 +26,8 @@ local StormService = require(Services.StormService)
 local GiantService = require(Services.GiantService)
 local NotificationService = require(Services.NotificationService)
 local ExpeditionService = require(Services.ExpeditionService)
+local SpeedService = require(Services.SpeedService)
+local HomeService = require(Services.HomeService)
 
 -- Remotes (communication serveur <-> client)
 local remotes = Instance.new("Folder")
@@ -43,6 +45,8 @@ local template = {
 	rebirths = 0,
 	upgrades = {},
 	boostUntil = 0,
+	speedUntil = 0, -- fin du boost de vitesse de marche
+	speedPassOn = true, -- le pass Vitesse est activé (quand le joueur le possède)
 	purchases = {},
 	robuxSpent = 0,
 	meteorsCollected = 0,
@@ -116,6 +120,7 @@ local function onLoaded(player: Player, data)
 	EconomyService.setupPlayer(player, data)
 	FriendService.setupPlayer(player, data)
 	NotificationService.setupPlayer(player, data)
+	SpeedService.setupPlayer(player, data)
 end
 
 local testMode = RunService:IsStudio()
@@ -134,6 +139,8 @@ ShopService.init(store)
 RewardService.init()
 PetService.init(remotes)
 ExpeditionService.init()
+SpeedService.init()
+HomeService.init()
 FriendService.init()
 NotificationService.init()
 BadgeAwardService.init(testMode)
