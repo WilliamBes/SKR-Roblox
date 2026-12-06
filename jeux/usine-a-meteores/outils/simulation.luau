@@ -6,6 +6,8 @@
 
 -- Facteur retenu pour estimer un joueur moyen à partir du joueur parfait (à vérifier avec les statistiques)
 local averageFactor = 2.5
+-- Portée d'aimant (studs) à partir de laquelle le joueur ramasse tous les météores
+local fullRadius = 21
 
 -- Multiplicateur de gains apporté par les familiers : équipe active et index
 local function petMultiplier(pets)
@@ -70,6 +72,7 @@ local function simulate(rebirthsTarget, collectRatio, eggBudget)
 	local upgrades = {SpawnRate=0, MeteorValue=0, Refinery=0, Magnet=0}
 	local cash, dt = 0, 1
 	local start = 0
+	local maxedAt = {} -- minute de la manche où chaque amélioration atteint son niveau max
 	local pets, bonus = {}, 1
 	-- credit : ce qu'il reste à dépenser en œufs, en multiples du prix du rebirth
 	local credit = eggBudget
@@ -79,7 +82,9 @@ local function simulate(rebirthsTarget, collectRatio, eggBudget)
 		local income = Config.estimatedIncome(upgrades, rebirths) * mult
 		-- ramassage partiel sans aimant
 		local rate = (income - Config.refineryIncome(upgrades.Refinery) * mult) * Config.Combo.max
-		income = Config.refineryIncome(upgrades.Refinery) * mult + rate * (collectRatio + (1-collectRatio) * math.min(1, upgrades.Magnet/6))
+		-- l'aimant ramasse tout à partir de fullRadius studs de portée
+		local magnetShare = math.min(1, (Config.magnetRadius(upgrades.Magnet) - Config.Magnet.base) / (fullRadius - Config.Magnet.base))
+		income = Config.refineryIncome(upgrades.Refinery) * mult + rate * (collectRatio + (1-collectRatio) * magnetShare)
 		cash += income * dt
 		t += dt
 		-- ouvre les œufs que le budget et l'argent permettent
@@ -98,7 +103,7 @@ local function simulate(rebirthsTarget, collectRatio, eggBudget)
 			for key, u in Config.Upgrades do
 				local lvl = upgrades[key]
 				if lvl < u.max then
-					local cost = Config.upgradeCost(key, lvl)
+					local cost = Config.upgradeCost(key, lvl, rebirths)
 					if cost <= cash then
 						local before = Config.estimatedIncome(upgrades, rebirths)
 						upgrades[key] += 1
@@ -110,13 +115,15 @@ local function simulate(rebirthsTarget, collectRatio, eggBudget)
 				end
 			end
 			if bestKey then
-				cash -= Config.upgradeCost(bestKey, upgrades[bestKey]); upgrades[bestKey] += 1; bought = true
+				cash -= Config.upgradeCost(bestKey, upgrades[bestKey], rebirths); upgrades[bestKey] += 1; bought = true
+				if upgrades[bestKey] >= Config.Upgrades[bestKey].max and not maxedAt[bestKey] then maxedAt[bestKey] = (t - start) / 60 end
 			end
 		end
 		-- le rebirth attend que les œufs prévus soient ouverts
 		if cash >= Config.rebirthCost(rebirths) and not (egg and credit >= egg.costFactor) then
 			rebirths += 1
-			table.insert(log, { minutes = (t - start)/60, bonus = bonus })
+			table.insert(log, { minutes = (t - start)/60, bonus = bonus, magnet = maxedAt.Magnet or math.huge, spawn = maxedAt.SpawnRate or math.huge })
+			maxedAt = {}
 			start = t
 			cash = 0
 			for k in upgrades do upgrades[k] = 0 end
@@ -127,6 +134,10 @@ local function simulate(rebirthsTarget, collectRatio, eggBudget)
 		end
 	end
 	return log
+end
+
+local function maxText(minutes)
+	return if minutes == math.huge then "jamais" else string.format("%.1f min", minutes)
 end
 
 local function median(values)
@@ -151,11 +162,13 @@ print(string.format("Œufs : %.0f%% du prix de chaque rebirth ; médiane de %d p
 local plainTotal, petTotal = 0, 0
 local first = 0
 for i = 1, count do
-	local minutes, bonuses = {}, {}
+	local minutes, bonuses, magnets, spawns = {}, {}, {}, {}
 	for _, log in withPets do
 		if log[i] then
 			table.insert(minutes, log[i].minutes)
 			table.insert(bonuses, log[i].bonus)
+			table.insert(magnets, log[i].magnet)
+			table.insert(spawns, log[i].spawn)
 		end
 	end
 	if not plain[i] or #minutes == 0 then
@@ -167,7 +180,8 @@ for i = 1, count do
 	end
 	plainTotal += plain[i].minutes
 	petTotal += m
-	print(string.format("rebirth %2d : sans familiers %5.1f min | avec %5.1f min (familiers x%.1f)", i, plain[i].minutes, m, median(bonuses)))
+	print(string.format("rebirth %2d : sans familiers %5.1f min | avec %5.1f min (familiers x%.1f) | maxés après : aimant %s, fréquence %s",
+		i, plain[i].minutes, m, median(bonuses), maxText(median(magnets)), maxText(median(spawns))))
 end
 print(string.format("total : sans familiers %.0f min | avec %.0f min", plainTotal, petTotal))
 print(string.format("Joueur moyen (estimation x%.1f) : premier rebirth vers %.1f min (objectif : 15 min).", averageFactor, first * averageFactor))

@@ -74,15 +74,15 @@ Config.RandomItems = {
 }
 
 Config.Upgrades = {
-	SpawnRate = { name = "Fréquence", description = "Les météores tombent plus souvent.", baseCost = 40, growth = 1.55, max = 20 },
+	SpawnRate = { name = "Fréquence", description = "Les météores tombent plus souvent.", baseCost = 40, growth = 1.7, max = 20, rebirthScale = 1 },
 	MeteorValue = { name = "Valeur", description = "Chaque météore rapporte plus.", baseCost = 25, growth = 1.45, max = 100 },
 	Refinery = { name = "Raffinerie", description = "Revenu passif chaque seconde.", baseCost = 150, growth = 1.6, max = 100 },
-	Magnet = { name = "Aimant", description = "Ramasse les météores de plus loin.", baseCost = 300, growth = 2.2, max = 10 },
+	Magnet = { name = "Aimant", description = "Ramasse les météores de plus loin.", baseCost = 1500, growth = 1.6, max = 20, rebirthScale = 1 },
 }
 Config.UpgradeOrder = { "MeteorValue", "SpawnRate", "Refinery", "Magnet" }
 
--- Portée de ramassage en studs : base au niveau 0, puis perLevel par niveau d'aimant (30 au maximum)
-Config.Magnet = { base = 8, perLevel = 2.2 }
+-- Portée de ramassage en studs : base au niveau 0, puis perLevel par niveau d’aimant (26 au maximum, 20 niveaux)
+Config.Magnet = { base = 8, perLevel = 0.9 }
 
 -- Prix du rebirth = baseCost × (multiplicateur de rebirth et de monde) ^ multiplierPower × growth ^ rebirths.
 -- Le prix suit ainsi les gains : le temps entre deux rebirths monte doucement au lieu d'exploser.
@@ -600,9 +600,16 @@ function Config.equippedPets(pets: { [string]: number }): { string }
 	return list
 end
 
-function Config.upgradeCost(key: string, level: number): number
+-- Prix du niveau suivant : baseCost × growth ^ niveau. Avec rebirthScale (exposant, 0 par défaut), le prix suit
+-- aussi celui du rebirth : × (prix du rebirth ÷ prix du premier rebirth) ^ rebirthScale. Sans cela, les gains
+-- (rebirths, familiers) montent et une amélioration à prix fixe est maxée en quelques secondes après un rebirth.
+function Config.upgradeCost(key: string, level: number, rebirths: number?): number
 	local u = Config.Upgrades[key]
-	return math.floor(u.baseCost * u.growth ^ level)
+	local scale = 1
+	if u.rebirthScale and rebirths and rebirths > 0 then
+		scale = (Config.rebirthCost(rebirths) / Config.rebirthCost(0)) ^ u.rebirthScale
+	end
+	return math.floor(u.baseCost * u.growth ^ level * scale)
 end
 
 -- Quantités proposées à l'achat des améliorations
@@ -611,12 +618,12 @@ Config.BuyAmounts = { 1, 10, "max" }
 -- Nombre de niveaux achetés d'un coup et prix total.
 -- "max" : autant de niveaux que l'argent le permet (0 si même un seul est trop cher).
 -- Un nombre : ce nombre de niveaux (moins si le niveau max est proche), à payer en entier.
-function Config.upgradeBulk(key: string, level: number, cash: number, amount: number | string): (number, number)
+function Config.upgradeBulk(key: string, level: number, cash: number, amount: number | string, rebirths: number?): (number, number)
 	local remaining = Config.Upgrades[key].max - level
 	local wanted = if amount == "max" then remaining else math.min(amount :: number, remaining)
 	local count, total = 0, 0
 	while count < wanted do
-		local cost = Config.upgradeCost(key, level + count)
+		local cost = Config.upgradeCost(key, level + count, rebirths)
 		if amount == "max" and total + cost > cash then
 			break
 		end
@@ -634,11 +641,14 @@ function Config.meteorValue(level: number): number
 	return math.floor(Config.Meteor.baseValue * (1 + level) * 1.12 ^ level)
 end
 
+-- Raffinerie : revenu passif par seconde = incomeFactor × 2 × niveau × 1,17 ^ niveau
+Config.Refinery = { incomeFactor = 3 }
+
 function Config.refineryIncome(level: number): number
 	if level <= 0 then
 		return 0
 	end
-	return math.floor(2 * level * 1.17 ^ level)
+	return math.floor(Config.Refinery.incomeFactor * 2 * level * 1.17 ^ level)
 end
 
 function Config.magnetRadius(level: number): number

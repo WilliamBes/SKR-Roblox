@@ -8,7 +8,7 @@ Tycoon incrémental : des météores tombent sur ton usine, tu les ramasses en p
 - Météores Commun, Rare (x6), Épique (x15), Légendaire (x40) et Mythique (x150, à partir de 8 rebirths), avec annonce à tout le serveur pour les légendaires et les mythiques (`Config.Rarities`).
 - **Index des météores** (onglet « Météores » de l'index) : +2 % de gains par rareté déjà ramassée, +10 % de plus quand il est complet (`Config.MeteorIndex`).
 - **Gains hors ligne** : après au moins 10 minutes d'absence, 1,25 minute de revenu par heure d'absence, 8 heures au maximum, versées à l'arrivée (`Config.Offline`).
-- 4 améliorations : Valeur, Fréquence, Raffinerie (revenu passif), Aimant (rayon de ramassage, 30 studs au maximum, réglé dans `Config.Magnet`).
+- 4 améliorations : Valeur, Fréquence, Raffinerie (revenu passif), Aimant (rayon de ramassage, 26 studs au maximum en 20 niveaux, réglé dans `Config.Magnet`). Raffinerie ×3 depuis le playtest (`Config.Refinery`). Fréquence et Aimant renchérissent avec le prix du rebirth (`rebirthScale` dans `Config.Upgrades`), pour ne pas être maxés en quelques minutes après chaque rebirth (la simulation affiche en combien de temps).
 - Combo : ramasser des météores à moins de 4 secondes d’intervalle fait monter leur valeur, jusqu’à x2 (`Config.Combo`).
 - Achat des améliorations par x1, x10 ou Max.
 - Rebirth : remet l'argent et les améliorations à zéro, +0,75 de multiplicateur à chaque fois (multiplié ensuite par le bonus du monde).
