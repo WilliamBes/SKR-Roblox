@@ -8,20 +8,24 @@ local Fenetres = require(script.Parent.Fenetres)
 
 local FenetreBonus = {}
 
-local WIDTH, HEIGHT = 520, 500
+local WIDTH = 520
 local TOP = 42
 local ROW, GAP = 44, 6
 local TOTAL_HEIGHT = 56
+local INACTIVE = Color3.fromRGB(185, 175, 205) -- ligne de bonus qui ne joue pas
 
 -- Une ligne par source de bonus, dans l'ordre d'affichage : clé de texte (bonus_<clé>)
 local SOURCES = { "rebirth", "pass", "boost", "pets", "pet_index", "friends" }
+
+-- Toutes les lignes sont toujours affichées : la fenêtre a donc une hauteur fixe
+local HEIGHT = TOP + #SOURCES * (ROW + GAP) + 6 + TOTAL_HEIGHT + 22
 
 -- Texte « ×2.5 » d'un multiplicateur
 local function times(value: number): string
 	return "×" .. string.format("%g", math.floor(value * 100 + 0.5) / 100)
 end
 
--- Valeur de chaque source dans l'état : nil quand elle ne joue pas (la ligne est alors cachée)
+-- Valeur de chaque source dans l'état : nil quand elle ne joue pas (la ligne reste affichée, grisée, avec « — »)
 local function values(state): { [string]: string? }
 	local passes = state.passes or {}
 	return {
@@ -37,9 +41,9 @@ end
 function FenetreBonus.new(fenetres, tr: (string, { any }?) -> string)
 	local window = fenetres.create(tr("ui_bonus_title"), WIDTH, HEIGHT, UI.Colors.green)
 
-	local rows: { [string]: { holder: GuiObject, value: TextLabel } } = {}
-	for _, key in SOURCES do
-		local face = Fenetres.card(window.face, UDim2.fromOffset(10, TOP), UDim2.new(1, -20, 0, ROW))
+	local rows: { [string]: { name: TextLabel, value: TextLabel } } = {}
+	for i, key in SOURCES do
+		local face = Fenetres.card(window.face, UDim2.fromOffset(10, TOP + (i - 1) * (ROW + GAP)), UDim2.new(1, -20, 0, ROW))
 		face.Parent.Name = "Bonus_" .. key
 		local name = UI.text({ Position = UDim2.fromOffset(14, 6), Size = UDim2.new(0.6, -14, 1, -12), Text = tr("bonus_" .. key), Parent = face })
 		name.TextXAlignment = Enum.TextXAlignment.Left
@@ -51,11 +55,17 @@ function FenetreBonus.new(fenetres, tr: (string, { any }?) -> string)
 			Parent = face,
 		})
 		value.TextXAlignment = Enum.TextXAlignment.Right
-		rows[key] = { holder = face.Parent :: GuiObject, value = value }
+		rows[key] = { name = name, value = value }
 	end
 
 	-- Total en bas, sur fond vert
-	local totalHolder = UI.make("Frame", { Name = "Bonus_total", Size = UDim2.new(1, -20, 0, TOTAL_HEIGHT), BackgroundTransparency = 1, Parent = window.face })
+	local totalHolder = UI.make("Frame", {
+		Name = "Bonus_total",
+		Position = UDim2.fromOffset(10, TOP + #SOURCES * (ROW + GAP) + 6),
+		Size = UDim2.new(1, -20, 0, TOTAL_HEIGHT),
+		BackgroundTransparency = 1,
+		Parent = window.face,
+	})
 	local totalFace = UI.surface(totalHolder, UI.Colors.green, 18)
 	local totalName = UI.text({ Position = UDim2.fromOffset(16, 8), Size = UDim2.new(0.5, -16, 1, -16), Text = tr("bonus_total"), Parent = totalFace })
 	totalName.TextXAlignment = Enum.TextXAlignment.Left
@@ -66,21 +76,15 @@ function FenetreBonus.new(fenetres, tr: (string, { any }?) -> string)
 		window = window,
 		refresh = function(state)
 			local shown = values(state)
-			local y = TOP
 			for _, key in SOURCES do
 				local row = rows[key]
 				local text = shown[key]
-				row.holder.Visible = text ~= nil
-				if text then
-					row.value.Text = text
-					row.holder.Position = UDim2.fromOffset(10, y)
-					y += ROW + GAP
-				end
+				-- Toutes les lignes restent visibles : celles qui ne jouent pas sont grisées
+				row.value.Text = text or "—"
+				row.value.TextColor3 = if text then UI.Colors.cash else INACTIVE
+				row.name.TextColor3 = if text then Color3.new(1, 1, 1) else INACTIVE
 			end
-			totalHolder.Position = UDim2.fromOffset(10, y + 6)
 			totalValue.Text = times(state.multiplier)
-			-- La fenêtre s'adapte au nombre de lignes affichées
-			window.frame.Size = UDim2.fromOffset(WIDTH, y + 6 + TOTAL_HEIGHT + 22)
 		end,
 	}
 end
