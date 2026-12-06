@@ -21,6 +21,7 @@ local FenetreBoutique = require(script.Parent.FenetreBoutique)
 local FenetreFamiliers = require(script.Parent.FenetreFamiliers)
 local FenetreRebirth = require(script.Parent.FenetreRebirth)
 local FenetreReglages = require(script.Parent.FenetreReglages)
+local Aimant = require(script.Parent.Aimant)
 local BarreGeant = require(script.Parent.BarreGeant)
 local AnimationOeuf = require(script.Parent.AnimationOeuf)
 
@@ -251,6 +252,10 @@ function refresh()
 	for _, key in Config.UpgradeOrder do
 		local level = state.upgrades[key] or 0
 		local levelText = tr("ui_level_only", { level })
+		if key == "Magnet" then
+			-- La portée en studs, pour savoir ce que chaque niveau apporte
+			levelText ..= " · " .. UI.emoji("magnet") .. string.format("%.1f", Config.magnetRadius(level))
+		end
 		if level >= Config.Upgrades[key].max then
 			upgrades.setUpgrade(key, levelText, tr("ui_max"), false)
 		else
@@ -277,10 +282,17 @@ function refresh()
 	rebirthWindow.refresh(state)
 end
 
+local lastMagnetLevel: number? = nil
 remotes.State.OnClientEvent:Connect(function(newState)
 	state = newState
 	boostEndsAt = os.clock() + (newState.boostRemaining or 0)
 	refresh()
+	-- Aimant amélioré : le disque montre la nouvelle portée (pas au premier état reçu)
+	local magnetLevel = newState.upgrades.Magnet or 0
+	if lastMagnetLevel and magnetLevel > lastMagnetLevel then
+		Aimant.show(Config.magnetRadius(magnetLevel), Config.Magnet.showSeconds)
+	end
+	lastMagnetLevel = magnetLevel
 end)
 
 task.spawn(function()

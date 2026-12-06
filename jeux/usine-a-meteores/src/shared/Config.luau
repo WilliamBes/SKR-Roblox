@@ -90,7 +90,8 @@ Config.Upgrades = {
 Config.UpgradeOrder = { "MeteorValue", "SpawnRate", "Refinery", "Magnet" }
 
 -- Portée de ramassage en studs : base au niveau 0, puis perLevel par niveau d’aimant (26 au maximum, 20 niveaux)
-Config.Magnet = { base = 8, perLevel = 0.9 }
+-- showSeconds : durée d'affichage du disque de portée autour du joueur après une amélioration
+Config.Magnet = { base = 8, perLevel = 0.9, showSeconds = 4 }
 
 -- Prix du rebirth = baseCost × (multiplicateur de rebirth et de monde) ^ multiplierPower × growth ^ rebirths.
 -- Le prix suit ainsi les gains : le temps entre deux rebirths monte doucement au lieu d'exploser.
