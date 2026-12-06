@@ -30,6 +30,7 @@ local ExpeditionService = require(Services.ExpeditionService)
 local SpeedService = require(Services.SpeedService)
 local HomeService = require(Services.HomeService)
 local ReglagesService = require(Services.ReglagesService)
+local PlaytimeService = require(Services.PlaytimeService)
 
 -- Remotes (communication serveur <-> client)
 local remotes = Instance.new("Folder")
@@ -49,6 +50,7 @@ local template = {
 	boostUntil = 0,
 	speedUntil = 0, -- fin du boost de vitesse de marche
 	passOff = {}, -- passes que le joueur a coupés dans les Réglages (clé du pass → true, voir PassService)
+	playSeconds = 0, -- temps de jeu cumulé, en secondes (voir PlaytimeService)
 	volumes = {}, -- volume de chaque son, de 0 à 1 (voir Config.AudioChannels)
 	purchases = {},
 	robuxSpent = 0,
@@ -127,6 +129,7 @@ local function onLoaded(player: Player, data)
 	FriendService.setupPlayer(player, data)
 	NotificationService.setupPlayer(player, data)
 	SpeedService.setupPlayer(player, data)
+	PlaytimeService.setupPlayer(player, data)
 end
 
 local testMode = RunService:IsStudio()
@@ -149,6 +152,7 @@ ExpeditionService.init()
 SpeedService.init()
 HomeService.init()
 ReglagesService.init(store, template)
+PlaytimeService.init()
 FriendService.init()
 NotificationService.init()
 BadgeAwardService.init(testMode)

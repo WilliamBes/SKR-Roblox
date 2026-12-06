@@ -452,11 +452,11 @@ Config.Music = {
 }
 
 -- Remise à zéro de la progression (menu Réglages) : le joueur confirme deux fois, puis le serveur redemande
--- une confirmation dans les confirmSeconds secondes. keep : données conservées (achats, réglages, codes déjà utilisés
+-- une confirmation dans les confirmSeconds secondes. keep : données conservées (achats, réglages, temps de jeu, codes déjà utilisés
 -- et invitations, pour qu'une remise à zéro ne permette pas de les toucher à nouveau).
 Config.Reset = {
 	confirmSeconds = 120,
-	keep = { "purchases", "robuxSpent", "volumes", "passOff", "codesUsed", "referredBy", "inviteDay", "inviteCount" },
+	keep = { "purchases", "robuxSpent", "volumes", "passOff", "playSeconds", "codesUsed", "referredBy", "inviteDay", "inviteCount" },
 }
 
 -- Couleur de la bordure de l'usine selon le nombre de rebirths
@@ -470,6 +470,8 @@ Config.RebirthColors = {
 }
 
 Config.Leaderboard = { refreshSeconds = 120, size = 10 }
+-- Temps de jeu cumulé (classement « Temps de jeu ») : secondes entre deux relevés
+Config.Playtime = { tickSeconds = 10 }
 
 -- Familiers : ils restent après un rebirth et donnent un bonus de gains (les meilleurs sont actifs)
 Config.PetSlots = 3
