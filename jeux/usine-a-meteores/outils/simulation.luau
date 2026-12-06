@@ -7,7 +7,7 @@
 -- Facteur retenu pour estimer un joueur moyen à partir du joueur parfait (à vérifier avec les statistiques)
 local averageFactor = 2.5
 -- Objectif de réglage : durée du premier rebirth du joueur parfait avec familiers, en minutes
-local targetFirstRebirth = 15
+local targetFirstRebirth = 17
 -- Portée d'aimant (studs) à partir de laquelle le joueur ramasse tous les météores
 local fullRadius = 21
 

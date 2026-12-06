@@ -95,13 +95,14 @@ Config.Magnet = { base = 8, perLevel = 0.9, showSeconds = 4 }
 
 -- Prix du rebirth = baseCost × (multiplicateur de rebirth et de monde) ^ multiplierPower × growth ^ rebirths.
 -- Le prix suit ainsi les gains : le temps entre deux rebirths monte doucement au lieu d'exploser.
--- Objectif : premier rebirth vers 15 minutes pour un joueur moyen, familiers compris (outils/simulation.sh).
+-- Objectif : premier rebirth vers 17 minutes pour le joueur parfait, familiers compris (outils/simulation.sh).
 Config.Rebirth = { baseCost = 15000000, growth = 1.30, multiplierPower = 1.45, bonusPerRebirth = 0.75 }
 
 Config.Meteor = {
 	baseInterval = 2.5, -- secondes entre deux météores au niveau 0
 	minInterval = 0.3,
 	baseValue = 5,
+	valueGrowth = 1.11, -- la valeur d'un météore est multipliée par ce facteur à chaque niveau de Valeur
 	lifetime = 25, -- secondes avant qu'un météore au sol ne disparaisse
 	maxOnPlot = 30,
 	fallHeight = 140,
@@ -696,18 +697,19 @@ function Config.meteorInterval(level: number): number
 	return math.max(Config.Meteor.minInterval, Config.Meteor.baseInterval * 0.9 ^ level)
 end
 
+-- Valeur d'un météore commun = baseValue × (1 + niveau) × Config.Meteor.valueGrowth ^ niveau
 function Config.meteorValue(level: number): number
-	return math.floor(Config.Meteor.baseValue * (1 + level) * 1.12 ^ level)
+	return math.floor(Config.Meteor.baseValue * (1 + level) * Config.Meteor.valueGrowth ^ level)
 end
 
--- Raffinerie : revenu passif par seconde = incomeFactor × 2 × niveau × 1,17 ^ niveau
-Config.Refinery = { incomeFactor = 3 }
+-- Raffinerie : revenu passif par seconde = incomeFactor × 2 × niveau × growth ^ niveau
+Config.Refinery = { incomeFactor = 5, growth = 1.17 }
 
 function Config.refineryIncome(level: number): number
 	if level <= 0 then
 		return 0
 	end
-	return math.floor(Config.Refinery.incomeFactor * 2 * level * 1.17 ^ level)
+	return math.floor(Config.Refinery.incomeFactor * 2 * level * Config.Refinery.growth ^ level)
 end
 
 function Config.magnetRadius(level: number): number

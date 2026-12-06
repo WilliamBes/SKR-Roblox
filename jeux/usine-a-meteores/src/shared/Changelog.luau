@@ -6,6 +6,14 @@ local Changelog = {}
 
 Changelog.entries = {
 	{
+		version = "1.4.0",
+		date = "2026-12-06",
+		notes = {
+			"The Refinery earns much more: its passive income is now 67% higher at every level, so it finally rivals your meteors.",
+			"Value upgrades grow a little slower, which makes the whole game progress at a calmer pace.",
+		},
+	},
+	{
 		version = "1.3.2",
 		date = "2026-12-06",
 		notes = {

@@ -17,4 +17,4 @@ Tycoon de météores. Fonctionnalités listées dans `README.md`.
 
 ## Vérifier
 
-- Changement d'équilibrage : `./jeux/usine-a-meteores/outils/simulation.sh` depuis la racine. Toujours avec familiers : le premier rebirth du joueur parfait doit durer 15 min.
+- Changement d'équilibrage : `./jeux/usine-a-meteores/outils/simulation.sh` depuis la racine. Toujours avec familiers : le premier rebirth du joueur parfait doit durer 17 min.
