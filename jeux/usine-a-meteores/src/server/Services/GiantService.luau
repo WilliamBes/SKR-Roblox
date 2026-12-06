@@ -58,7 +58,7 @@ local function run()
 	meteor.CanCollide = false
 	meteor.CastShadow = false
 	meteor.CFrame = CFrame.new(landing + Vector3.new(0, Config.Meteor.fallHeight, 0))
-	local maxHealth = Regles.giantHealth(#Players:GetPlayers(), settings.hitsPerPlayer)
+	local maxHealth = Regles.giantHealth(#Players:GetPlayers(), settings.hitsPerPlayer, settings.healthPerDoubling)
 	meteor:SetAttribute("MaxHP", maxHealth)
 	meteor:SetAttribute("HP", maxHealth)
 	meteor:SetAttribute("EndsAt", workspace:GetServerTimeNow() + settings.fallTime + settings.duration)

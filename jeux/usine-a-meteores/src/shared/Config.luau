@@ -116,11 +116,12 @@ Config.Meteor = {
 Config.Storm = { interval = 900, duration = 45, warning = 30, rateFactor = 3, minInterval = 0.2, luck = 2, maxOnPlot = 40 }
 -- Météore géant au centre de la carte : le premier après first secondes, puis interval secondes après la fin
 -- du précédent. Annonce warning secondes avant. Il reste duration secondes. Points de vie = hitsPerPlayer coups
--- par joueur du serveur, un coup par cooldown secondes à moins de range studs. S'il est détruit, chacun gagne
+-- pour un joueur, multipliés par healthPerDoubling à chaque doublement du nombre de joueurs du serveur (1,75 : 2 joueurs
+-- = 1,75 fois la vie ; 2 = proportionnel). Un coup par cooldown secondes à moins de range studs. S'il est détruit, chacun gagne
 -- incomeMinutes minutes de son revenu (au moins minimum), en proportion de ses coups jusqu'à fullHits.
 Config.Giant = {
 	first = 180, interval = 600, warning = 15, duration = 60, fallTime = 2,
-	hitsPerPlayer = 40, cooldown = 0.25, range = 55, size = 14, height = 28,
+	hitsPerPlayer = 40, healthPerDoubling = 1.75, cooldown = 0.25, range = 55, size = 14, height = 28,
 	fullHits = 20, incomeMinutes = 8, minimum = 1000, color = Color3.fromRGB(255, 90, 200),
 }
 

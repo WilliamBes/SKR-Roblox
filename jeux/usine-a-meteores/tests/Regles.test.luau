@@ -60,8 +60,12 @@ for index = 1, 6 do
 	assert(seen[index], "chaque quête sort au moins une fois")
 end
 
-assert(Regles.giantHealth(0, 40) == 40, "au moins un joueur")
-assert(Regles.giantHealth(3, 40) == 120, "plus de joueurs, plus de vie")
+assert(Regles.giantHealth(0, 40, 1.75) == 40, "au moins un joueur")
+assert(Regles.giantHealth(1, 40, 1.75) == 40, "un joueur : hitsPerPlayer coups")
+assert(Regles.giantHealth(2, 40, 1.75) == 70, "deux joueurs : 1,75 fois la vie")
+assert(Regles.giantHealth(8, 40, 1.75) == 214, "trois doublements : 1,75 puissance 3")
+assert(Regles.giantHealth(3, 40, 2) == 120, "avec un facteur 2, la vie est proportionnelle aux joueurs")
+assert(Regles.giantHealth(10, 40, 1.75) < 400 and Regles.giantHealth(10, 40, 1.75) > Regles.giantHealth(9, 40, 1.75), "croît avec les joueurs, moins vite que proportionnellement")
 assert(Regles.giantShare(0, 20) == 0, "rien sans coup")
 assert(Regles.giantShare(10, 20) == 0.5, "la moitié des coups, la moitié de la récompense")
 assert(Regles.giantShare(50, 20) == 1, "récompense plafonnée")
