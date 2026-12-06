@@ -162,7 +162,7 @@ function EconomyService.buyUpgrade(player: Player, key: string, amount: any)
 	if level >= upgrade.max then
 		return
 	end
-	local count, cost = Config.upgradeBulk(key, level, data.cash, amount)
+	local count, cost = Config.upgradeBulk(key, level, data.cash, amount, data.rebirths)
 	if count == 0 or data.cash < cost then
 		return
 	end

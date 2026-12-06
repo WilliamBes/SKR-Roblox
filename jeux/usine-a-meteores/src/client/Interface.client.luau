@@ -249,10 +249,10 @@ function refresh()
 		if level >= Config.Upgrades[key].max then
 			upgrades.setUpgrade(key, levelText, tr("ui_max"), false)
 		else
-			local count, cost = Config.upgradeBulk(key, level, state.cash, buyAmount)
+			local count, cost = Config.upgradeBulk(key, level, state.cash, buyAmount, state.rebirths)
 			if count == 0 then
 				-- « Max » sans assez d'argent : montre le prix du prochain niveau
-				count, cost = 1, Config.upgradeCost(key, level)
+				count, cost = 1, Config.upgradeCost(key, level, state.rebirths)
 			end
 			local price = Format.number(cost) .. " $"
 			upgrades.setUpgrade(key, levelText, if buyAmount == 1 then price else "x" .. count .. "\n" .. price, state.cash >= cost)
