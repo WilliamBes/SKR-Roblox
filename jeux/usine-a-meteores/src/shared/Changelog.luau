@@ -6,6 +6,13 @@ local Changelog = {}
 
 Changelog.entries = {
 	{
+		version = "1.3.2",
+		date = "2026-12-06",
+		notes = {
+			"The info \"i\" next to your multiplier no longer covers the number.",
+		},
+	},
+	{
 		version = "1.3.1",
 		date = "2026-12-06",
 		notes = {

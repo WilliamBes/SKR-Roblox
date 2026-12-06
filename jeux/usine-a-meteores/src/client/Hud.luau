@@ -22,7 +22,7 @@ function Hud.top(gui: ScreenGui)
 	UI.icon(face, "coin", UDim2.new(0, 36, 0.5, 0), 56)
 	local cash = UI.text({
 		Position = UDim2.fromOffset(70, 6),
-		Size = UDim2.fromOffset(172, 60),
+		Size = UDim2.fromOffset(160, 60),
 		Text = "0 $",
 		TextColor3 = UI.Colors.cash,
 		Parent = face,
@@ -30,21 +30,22 @@ function Hud.top(gui: ScreenGui)
 	-- Revenu passif et bonus d'amis, sous l'argent quand il y en a
 	local info = UI.text({
 		Position = UDim2.fromOffset(70, 46),
-		Size = UDim2.fromOffset(172, 20),
+		Size = UDim2.fromOffset(160, 20),
 		Text = "",
 		Visible = false,
 		Parent = face,
 	})
 	local badge = UI.make("Frame", {
-		Position = UDim2.fromOffset(250, 14),
-		Size = UDim2.fromOffset(76, 40),
+		Position = UDim2.fromOffset(236, 14),
+		Size = UDim2.fromOffset(100, 40),
 		BackgroundTransparency = 1,
 		ZIndex = 2,
 		Parent = face,
 	})
+	-- Le texte laisse à droite la place du « i » : ils ne se recouvrent jamais
 	local multiplier = UI.text({
 		Position = UDim2.fromOffset(4, 5),
-		Size = UDim2.new(1, -8, 1, -10),
+		Size = UDim2.new(1, -36, 1, -10),
 		Text = "x1",
 		Parent = UI.surface(badge, UI.Colors.green, 20),
 	})
@@ -57,10 +58,10 @@ function Hud.top(gui: ScreenGui)
 		ZIndex = 5,
 		Parent = badge,
 	})
-	-- Petit « i » dans le coin : le multiplicateur se touche pour voir son détail
+	-- Petit « i » à droite, dans le badge : le multiplicateur se touche pour voir son détail
 	local infoDot = UI.make("Frame", {
 		Name = "PastilleInfo",
-		Position = UDim2.new(1, -16, 0, -8),
+		Position = UDim2.new(1, -30, 0.5, -12),
 		Size = UDim2.fromOffset(24, 24),
 		BackgroundTransparency = 1,
 		ZIndex = 6,
@@ -91,7 +92,7 @@ function Hud.top(gui: ScreenGui)
 		setInfo = function(text: string)
 			info.Text = text
 			info.Visible = text ~= ""
-			cash.Size = UDim2.fromOffset(172, if text ~= "" then 40 else 60)
+			cash.Size = UDim2.fromOffset(160, if text ~= "" then 40 else 60)
 		end,
 	}
 end
