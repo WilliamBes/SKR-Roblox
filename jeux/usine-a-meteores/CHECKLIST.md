@@ -11,7 +11,7 @@ Copie remplie de [docs/checklist-jeu.md](../../docs/checklist-jeu.md), le 1er d�
 ## Bloquant avant d'ouvrir
 
 1. Republier la place depuis Studio : les corrections des achats, de l'interface, de l'équilibrage, de l'invitation et des traductions ne sont que dans le code, pas dans le jeu en ligne.
-2. Le jeu est privé et n'a pas encore de note de contenu (section 6).
+2. Le jeu est privé (section 6).
 
 ## 1. L'idée (avant de coder)
 
@@ -141,8 +141,8 @@ Descriptions en ligne mises à jour : chances et « Not available in some region
   - `idVerified` vaut `true` sur le compte.
 - [x] Double authentification activée.
   - Validé par le propriétaire le 5 décembre 2026.
-- [ ] Questionnaire de contenu complet, y compris les tirages aléatoires. Note obtenue : Minimal ou Mild (Kids), jusqu'à Moderate (Select).
-  - **À faire** : Roblox renvoie `AGE_RATING_UNSPECIFIED`.
+- [x] Questionnaire de contenu complet, y compris les tirages aléatoires. Note obtenue : Minimal ou Mild (Kids), jusqu'à Moderate (Select).
+  - Validé par le propriétaire le 6 décembre 2026 : questionnaire rempli. La note obtenue n'a pas été relue (le 5 décembre, Roblox renvoyait encore `AGE_RATING_UNSPECIFIED`) : à confirmer dans le Creator Dashboard, car elle décide si les moins de 16 ans peuvent jouer.
 - [ ] Frais uniques remboursables de 1 000 R$ (≈ 11,50 €) par jeu, **ou** Roblox Plus / Premium actif depuis 2 mois. Lire les conditions de remboursement avant de payer : les deux pages officielles ne les décrivent pas pareil.
   - **À confirmer** : le compte ne semble pas avoir Roblox Plus (la fenêtre d'achat le propose).
 - [ ] Évaluation réussie : 100 parties uniques en 60 jours par des joueurs de 16 ans et plus « très engagés ». Compteur dans *Publish Settings* → *Manage Audience*.

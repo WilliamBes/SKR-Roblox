@@ -160,7 +160,7 @@ Choix du 5 décembre 2026 : **tout public**. Les 16 ans et plus à la sortie, pu
 **Moins de 16 ans** (comptes Roblox Kids et Select), en plus :
 
 - [ ] Identité vérifiée (estimation faciale avant 18 ans, pièce d'identité à partir de 18 ans) et double authentification
-- [ ] Questionnaire de contenu complet, note Minimal, Mild ou Moderate
+- [x] Questionnaire de contenu complet, note Minimal, Mild ou Moderate (questionnaire rempli le 6 décembre 2026, note à relire)
 - [ ] Frais uniques remboursables de 1 000 R$ (≈ 11,50 €), ou Roblox Plus / Premium actif depuis 2 mois. Lis les conditions de remboursement : les deux pages officielles ne disent pas la même chose
 - [ ] Évaluation : 100 parties uniques en 60 jours par des joueurs de 16 ans et plus « très engagés » (compteur dans *Publish Settings, Manage Audience*)
 
