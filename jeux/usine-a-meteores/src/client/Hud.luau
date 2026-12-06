@@ -98,26 +98,46 @@ function Hud.side(gui: ScreenGui)
 		return b
 	end
 
-	local smalls: { TextButton } = {}
+	-- Petits boutons en grille : 3 par ligne sous les grands boutons (ordinateur), ou 2 colonnes à droite
+	-- des grands (téléphone). Les boutons suivent l’ordre croissant de order ; un bouton caché garde sa case.
+	local smalls: { { order: number, button: TextButton } } = {}
+	local touch = false
+	local function layout()
+		local columns = if touch then 2 else 3
+		local rows = math.ceil(#smalls / columns)
+		table.sort(smalls, function(a, b)
+			return a.order < b.order
+		end)
+		for i, entry in smalls do
+			local b = entry.button
+			local x, y = (i - 1) % columns, (i - 1) // columns
+			if touch then
+				b.Position = UDim2.fromOffset(120 + x * 70, y * 124)
+				b.Size = UDim2.fromOffset(64, 110)
+			else
+				b.Position = UDim2.fromOffset(x * 58, 376 + y * 48)
+				b.Size = UDim2.fromOffset(52, 42)
+			end
+		end
+		if touch then
+			column.Size = UDim2.fromOffset(254, math.max(364, rows * 124 - 14))
+		else
+			column.Size = UDim2.fromOffset(172, 376 + rows * 48 - 6)
+		end
+	end
+
 	local function small(order: number, label: string, color: Color3, onClick: (() -> ())?): TextButton
-		local b, face = UI.bubbleButton({
-			Position = UDim2.fromOffset((order - 1) * 58, 376),
-			Size = UDim2.fromOffset(52, 42),
-			Parent = column,
-		}, color, 14, onClick)
+		local b, face = UI.bubbleButton({ Size = UDim2.fromOffset(52, 42), Parent = column }, color, 14, onClick)
 		UI.text({ Position = UDim2.fromOffset(3, 8), Size = UDim2.new(1, -6, 1, -16), Text = label, Parent = face })
-		table.insert(smalls, b)
+		table.insert(smalls, { order = order, button = b })
+		layout()
 		return b
 	end
 
-	-- Téléphone : les petits boutons passent à droite des grands, assez hauts et larges pour le doigt
-	-- même quand tout est réduit (écran de 360 px de haut)
+	-- Téléphone : assez hauts et larges pour le doigt même quand tout est réduit (écran de 360 px de haut)
 	local function forTouch()
-		column.Size = UDim2.fromOffset(214, 364)
-		for i, b in smalls do
-			b.Position = UDim2.fromOffset(120, i * 124)
-			b.Size = UDim2.fromOffset(94, 110)
-		end
+		touch = true
+		layout()
 	end
 
 	return { column = column, big = big, small = small, forTouch = forTouch }

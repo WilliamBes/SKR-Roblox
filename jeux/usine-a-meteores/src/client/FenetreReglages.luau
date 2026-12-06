@@ -1,0 +1,136 @@
+-- Réglages : volume de chaque son (onglet Audio), vitesse du pass Vitesse et remise à zéro de la progression
+-- (onglet Jeu, avec deux confirmations).
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local UI = require(script.Parent.Composants)
+local Fenetres = require(script.Parent.Fenetres)
+
+local FenetreReglages = {}
+
+local WIDTH, HEIGHT = 560, 440
+local RED = Color3.fromRGB(230, 60, 75)
+local ROW = 58
+
+-- send(action, valeur) : « setVolume », « setSpeedPass », « requestReset » ou « confirmReset », vérifiés par le serveur
+-- onVolume(clé, valeur) : appliqué tout de suite aux sons du joueur, pendant le glissement
+function FenetreReglages.new(fenetres, tr: (string, { any }?) -> string, send: (string, any?, any?) -> (), onVolume: (string, number) -> ())
+	local window = fenetres.create(tr("ui_settings"), WIDTH, HEIGHT, UI.Colors.blue)
+	local audioPage = Fenetres.page(window.face)
+	local gamePage = Fenetres.page(window.face)
+
+	-- Remise à zéro : un panneau par étape, posé par-dessus l'onglet Jeu
+	local confirm = UI.make("Frame", {
+		Position = UDim2.fromOffset(0, 90),
+		Size = UDim2.new(1, 0, 1, -90),
+		BackgroundColor3 = UI.Colors.panel,
+		Visible = false,
+		ZIndex = 8,
+		Parent = window.face,
+	})
+	local confirmText = UI.text({
+		Position = UDim2.fromOffset(24, 10),
+		Size = UDim2.new(1, -48, 0, 170),
+		Text = "",
+		TextWrapped = true,
+		ZIndex = 9,
+		Parent = confirm,
+	})
+	UI.make("UITextSizeConstraint", { MaxTextSize = 26, Parent = confirmText })
+	local step = 0
+	local function closeConfirm()
+		step = 0
+		confirm.Visible = false
+	end
+	local cancel = Fenetres.action(confirm, UDim2.new(0, 24, 1, -90), UDim2.new(0.5, -32, 0, 60), UI.Colors.green, closeConfirm)
+	cancel.button.ZIndex = 9
+	cancel.button.Name = "ResetAnnuler"
+	cancel.set(tr("ui_cancel"), UI.Colors.green)
+	local proceed: Fenetres.Action
+	proceed = Fenetres.action(confirm, UDim2.new(0.5, 8, 1, -90), UDim2.new(0.5, -32, 0, 60), RED, function()
+		if step == 1 then
+			step = 2
+			send("requestReset")
+			confirmText.Text = tr("ui_reset_warn2")
+			confirmText.TextColor3 = RED
+			-- La seconde étape change le texte du bouton, pour qu’on ne valide pas d’un geste réflexe
+			proceed.set(tr("ui_reset_final"), RED)
+		elseif step == 2 then
+			send("confirmReset")
+			closeConfirm()
+		end
+	end)
+	proceed.button.ZIndex = 9
+	proceed.button.Name = "ResetContinuer"
+
+	-- Onglet Audio : un curseur par famille de sons
+	local percents: { [string]: TextLabel } = {}
+	local sliders: { [string]: { set: (number) -> () } } = {}
+	for i, key in Config.AudioChannels do
+		local y = 14 + (i - 1) * ROW
+		UI.text({ Position = UDim2.fromOffset(20, y), Size = UDim2.fromOffset(200, 40), Text = tr("ui_vol_" .. key), Parent = audioPage })
+		local percent = UI.text({ Position = UDim2.fromOffset(WIDTH - 90, y), Size = UDim2.fromOffset(70, 40), Text = "100%", Parent = audioPage })
+		percents[key] = percent
+		local slider = UI.slider(audioPage, UDim2.fromOffset(240, y), UDim2.fromOffset(WIDTH - 350, 40), 1, UI.Colors.green, function(value)
+			percent.Text = math.floor(value * 100 + 0.5) .. "%"
+			onVolume(key, value)
+		end, function(value)
+			send("setVolume", key, math.floor(value * 100 + 0.5) / 100)
+		end)
+		slider.frame.Name = "Curseur_" .. key
+		sliders[key] = slider
+	end
+
+	-- Onglet Jeu : pass Vitesse (si possédé) et remise à zéro
+	local speedLabel = UI.text({
+		Position = UDim2.fromOffset(20, 14),
+		Size = UDim2.new(1, -250, 0, 50),
+		Text = tr("ui_speed_pass", { Config.Speed.passMultiplier }),
+		TextWrapped = true,
+		Visible = false,
+		Parent = gamePage,
+	})
+	local speedOn = false
+	local speedToggle = Fenetres.action(gamePage, UDim2.new(1, -200, 0, 12), UDim2.fromOffset(180, 54), UI.Colors.green, function()
+		send("setSpeedPass", not speedOn)
+	end)
+	speedToggle.button.Name = "BasculeVitesse"
+	speedToggle.button.Visible = false
+
+	local reset = Fenetres.action(gamePage, UDim2.new(0.5, -170, 1, -90), UDim2.fromOffset(340, 60), RED, function()
+		step = 1
+		confirmText.Text = tr("ui_reset_warn1")
+		confirmText.TextColor3 = Color3.new(1, 1, 1)
+		proceed.set(tr("ui_reset_continue"), UI.Colors.orange)
+		confirm.Visible = true
+	end)
+	reset.button.Name = "ResetProgression"
+	reset.set(tr("ui_reset"), RED)
+
+	Fenetres.tabs(window.face, { tr("ui_tab_audio"), tr("ui_tab_game") }, { audioPage, gamePage }, closeConfirm)
+	window.frame:GetPropertyChangedSignal("Visible"):Connect(closeConfirm)
+
+	local volumesLoaded = false
+	return {
+		window = window,
+		refresh = function(state)
+			-- Les volumes ne se chargent qu'une fois : le joueur les règle lui-même ensuite
+			if not volumesLoaded and state.volumes then
+				volumesLoaded = true
+				for key, slider in sliders do
+					local value = state.volumes[key] or 1
+					slider.set(value)
+					percents[key].Text = math.floor(value * 100 + 0.5) .. "%"
+					onVolume(key, value)
+				end
+			end
+			local owned = state.passes ~= nil and state.passes.FastWalk == true
+			speedLabel.Visible = owned
+			speedToggle.button.Visible = owned
+			speedOn = state.speed ~= nil and state.speed.passOn == true
+			speedToggle.set(if speedOn then tr("ui_on") else tr("ui_off"), if speedOn then UI.Colors.green else UI.Colors.grey)
+		end,
+	}
+end
+
+return FenetreReglages

@@ -42,8 +42,9 @@ Config.GamePasses = {
 	DoubleCash = { id = 2105008353, name = "Argent x2", description = "Double tout l'argent gagné, pour toujours." },
 	AutoCollect = { id = 2104552358, name = "Ramassage auto", description = "Les météores sont ramassés dès qu'ils touchent le sol." },
 	LuckyMeteors = { id = 2105134335, name = "Météores chanceux", description = "Trois fois plus de météores rares ou meilleurs." },
+	FastWalk = { id = 0, name = "Vitesse x2", description = "Cours deux fois plus vite, pour toujours. Tu peux l'activer ou la couper quand tu veux." },
 }
-Config.GamePassOrder = { "DoubleCash", "AutoCollect", "LuckyMeteors" }
+Config.GamePassOrder = { "DoubleCash", "AutoCollect", "LuckyMeteors", "FastWalk" }
 
 Config.Products = {
 	Boost = { id = 3737983761, name = "Boost x3 (5 min)", description = "Triple tes gains pendant 5 minutes. Se cumule." },
@@ -53,13 +54,20 @@ Config.Products = {
 Config.ProductOrder = { "Boost", "CashPack", "MeteorShower" }
 
 Config.Boost = { multiplier = 3, duration = 300 }
+-- Vitesse de marche : base = valeur de Roblox. Le boost temporaire (récompense du tutoriel) et le pass Vitesse
+-- ne se cumulent pas : le plus fort des deux s'applique.
+Config.Speed = { base = 16, boostMultiplier = 1.5, passMultiplier = 2 }
+-- Bouton de retour à l'usine : secondes d'attente entre deux utilisations
+Config.Home = { cooldown = 3 }
 Config.CashPackMinutes = 15
 Config.CashPackMinimum = 1000
 -- Reçu arrivé à la connexion : attente maximale (secondes) que l'usine du joueur soit prête
 Config.Receipt = { readySeconds = 30, pollSeconds = 0.2 }
 -- Pluie de météores : nombre de météores, dont les premiers sont des légendaires garantis
--- interval : secondes entre deux météores de la pluie
-Config.MeteorShower = { count = 30, legendaries = 3, interval = 0.12 }
+-- interval : secondes entre deux météores de la pluie. incomeMinutes : la pluie vaut ensemble ce nombre de minutes
+-- de revenu (Regles.shower), jamais moins que la valeur normale de ses météores. 25 minutes pour 79 R$ face aux 15 minutes
+-- de la Pluie d'argent à 49 R$ : même rapport prix / valeur.
+Config.MeteorShower = { count = 30, legendaries = 3, interval = 0.12, incomeMinutes = 25 }
 -- Actions envoyées par le client (achats, rebirth…) : au plus maxPerSecond par seconde et par joueur
 Config.ActionLimit = { maxPerSecond = 15 }
 
@@ -285,7 +293,8 @@ Config.PlotModels = {
 }
 
 
--- Objectifs du tutoriel, dans l'ordre. type : collect, upgrade, earned, hatch, rebirth
+-- Objectifs du tutoriel, dans l’ordre. type : collect, upgrade, earned, hatch, rebirth
+-- reward : argent donné ; speedSeconds (facultatif) : secondes de boost de vitesse de marche (Config.Speed)
 Config.Quests = {
 	{ text = "Marche sur les météores pour en ramasser 10", type = "collect", target = 10, reward = 60 },
 	{ text = "Achète l'amélioration Valeur", type = "upgrade", key = "MeteorValue", target = 1, reward = 80 },
@@ -295,7 +304,7 @@ Config.Quests = {
 	{ text = "Monte la Valeur au niveau 10", type = "upgrade", key = "MeteorValue", target = 10, reward = 2500 },
 	{ text = "Gagne 25K $ au total", type = "earned", target = 25000, reward = 5000 },
 	{ text = "Ouvre ton premier œuf", type = "hatch", target = 1, reward = 20000 },
-	{ text = "Fais ton premier rebirth", type = "rebirth", target = 1, reward = 100000 },
+	{ text = "Fais ton premier rebirth", type = "rebirth", target = 1, reward = 0, speedSeconds = 300 },
 }
 
 -- Cadeaux de temps de jeu (minutes depuis l'arrivée sur le serveur) et valeur en minutes de revenu
@@ -396,6 +405,18 @@ Config.Sounds = {
 	impact = { id = "rbxasset://sounds/collide.wav", volume = 0.03 },
 	buy = { id = "rbxasset://sounds/button.wav", volume = 0.6 },
 	reward = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.8, pitch = 0.7 },
+}
+
+-- Réglages de volume du joueur (menu Réglages, onglet Audio) : « master » règle tout, les autres une famille de sons
+-- de Config.Sounds (même nom). Chaque curseur va de 0 à 100 % du volume de Config.Sounds.
+Config.AudioChannels = { "master", "collect", "impact", "buy", "reward" }
+
+-- Remise à zéro de la progression (menu Réglages) : le joueur confirme deux fois, puis le serveur redemande
+-- une confirmation dans les confirmSeconds secondes. keep : données conservées (achats, réglages, codes déjà utilisés
+-- et invitations, pour qu'une remise à zéro ne permette pas de les toucher à nouveau).
+Config.Reset = {
+	confirmSeconds = 120,
+	keep = { "purchases", "robuxSpent", "volumes", "codesUsed", "referredBy", "inviteDay", "inviteCount" },
 }
 
 -- Couleur de la bordure de l'usine selon le nombre de rebirths
@@ -556,6 +577,8 @@ Config.Eggs = {
 	Solar = { costFactor = 6.7, rebirths = 20, announce = "SunDragon", weights = { SunSpark = 55, Eclipse = 38, SunDragon = 7 } },
 }
 Config.EggOrder = { "Basic", "Cosmic", "Galaxy", "Nebula", "Solar" }
+-- Nombres d’œufs qu’on peut ouvrir d’un coup (le joueur doit pouvoir tous les payer)
+Config.HatchCounts = { 1, 3 }
 
 function Config.eggCost(key: string, rebirths: number): number
 	return math.floor(Config.rebirthCost(rebirths) * Config.Eggs[key].costFactor)

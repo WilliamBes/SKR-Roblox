@@ -20,6 +20,7 @@ local Fenetres = require(script.Parent.Fenetres)
 local FenetreBoutique = require(script.Parent.FenetreBoutique)
 local FenetreFamiliers = require(script.Parent.FenetreFamiliers)
 local FenetreRebirth = require(script.Parent.FenetreRebirth)
+local FenetreReglages = require(script.Parent.FenetreReglages)
 local BarreGeant = require(script.Parent.BarreGeant)
 local AnimationOeuf = require(script.Parent.AnimationOeuf)
 
@@ -41,6 +42,8 @@ local COLORS = {
 	text = Color3.new(1, 1, 1),
 }
 
+-- Volumes réglés par le joueur (menu Réglages), de 0 à 1 : « master » et un par son de Config.Sounds
+local volumes: { [string]: number } = {}
 local soundCache: { [string]: Sound } = {}
 local function playSound(name: string)
 	local info = Config.Sounds[name]
@@ -56,6 +59,7 @@ local function playSound(name: string)
 		sound.Parent = SoundService
 		soundCache[name] = sound
 	end
+	sound.Volume = (info.volume or 0.5) * (volumes.master or 1) * (volumes[name] or 1)
 	SoundService:PlayLocalSound(sound)
 end
 
@@ -67,6 +71,7 @@ local state = {
 	multiplier = 1,
 	passiveIncome = 0,
 	passes = {},
+	speed = { boostRemaining = 0, passOn = false },
 	friendBonus = 0,
 	randomRestricted = true, -- tant que le serveur n'a pas répondu
 }
@@ -686,8 +691,17 @@ remotes.WorldUnlocked.OnClientEvent:Connect(function(worldKey: string)
 end)
 
 local hatching = AnimationOeuf.new(gui, tr, playSound)
+-- Plusieurs œufs ouverts d'un coup arrivent en rafale : on les regroupe en une seule animation
+local hatchedPets: { string } = {}
 remotes.Hatched.OnClientEvent:Connect(function(petKey: string, eggKey: string)
-	hatching.play(eggKey, petKey)
+	table.insert(hatchedPets, petKey)
+	if #hatchedPets == 1 then
+		task.delay(0.15, function()
+			local pets = hatchedPets
+			hatchedPets = {}
+			hatching.play(eggKey, pets)
+		end)
+	end
 end)
 
 -- Inviter des amis (fenêtre d'invitation de Roblox)
@@ -702,6 +716,40 @@ side.small(2, tr("ui_invite"), UI.Colors.blue, function()
 			SocialService:PromptGameInvite(player, options)
 		end)
 	end
+end)
+
+-- Index des familiers et des météores, depuis l'écran principal
+side.small(3, tr("ui_index"), UI.Colors.gold, function()
+	fenetres.toggle(petsWindow.index.window)
+end)
+
+-- Retour à l'usine
+side.small(5, UI.emoji("home"), UI.Colors.green, function()
+	remotes.Action:FireServer("goHome")
+end)
+
+-- Pass Vitesse : le bouton n'apparaît que si le joueur le possède, et active ou coupe la vitesse x2
+local speedButton = side.small(6, UI.emoji("speed"), UI.Colors.green, function()
+	local on = not (state.speed and state.speed.passOn)
+	remotes.Action:FireServer("setSpeedPass", on)
+	toast(tr("msg_speed_state", { Config.Speed.passMultiplier, if on then "ON" else "OFF" }), "info")
+end)
+speedButton.Visible = false
+
+-- Réglages : volumes des sons, vitesse et remise à zéro
+local settings = FenetreReglages.new(fenetres, tr, function(action: string, key: any?, amount: any?)
+	remotes.Action:FireServer(action, key, amount)
+end, function(key: string, value: number)
+	volumes[key] = value
+end)
+side.small(4, UI.emoji("settings"), UI.Colors.blue, function()
+	fenetres.toggle(settings.window)
+end)
+
+remotes.State.OnClientEvent:Connect(function(newState)
+	speedButton.Visible = newState.passes ~= nil and newState.passes.FastWalk == true
+	UI.recolor(speedButton, if newState.speed and newState.speed.passOn then UI.Colors.green else UI.Colors.grey)
+	settings.refresh(newState)
 end)
 
 ------------------------------------------------------------------------------
@@ -746,7 +794,11 @@ remotes.State.OnClientEvent:Connect(function(newState)
 	questFrame.Visible = shown ~= nil
 	if shown then
 		if quest then
-			questTitle.Text = tr("ui_quest", { quest.number, quest.total, Format.number(quest.reward) })
+			if quest.speedSeconds then
+				questTitle.Text = tr("ui_quest_speed", { quest.number, quest.total, Config.Speed.boostMultiplier, Format.time(quest.speedSeconds) })
+			else
+				questTitle.Text = tr("ui_quest", { quest.number, quest.total, Format.number(quest.reward) })
+			end
 			questText.Text = questDescription(quest)
 		else
 			questTitle.Text = tr("ui_dailyquest", { dailyQuest.number, dailyQuest.total, Format.number(dailyQuest.reward) })

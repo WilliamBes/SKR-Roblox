@@ -13,6 +13,10 @@ local SOFT = Color3.fromRGB(215, 225, 255)
 local PET_COLUMNS = 3
 local PET_WIDTH, PET_HEIGHT = 180, 174
 
+local function stormActive(): boolean
+	return (ReplicatedStorage:GetAttribute("StormEndsAt") or 0) > workspace:GetServerTimeNow()
+end
+
 -- petsWindow : fenêtre rouverte par le bouton de retour
 function FenetreIndex.new(fenetres, tr: (string, { any }?) -> string, petsWindow: Fenetres.Window)
 	local window = fenetres.create(tr("ui_index"), WIDTH, 450, UI.Colors.purple, true)
@@ -57,12 +61,14 @@ function FenetreIndex.new(fenetres, tr: (string, { any }?) -> string, petsWindow
 	for i, rarity in Config.Rarities do
 		local card = Fenetres.card(meteorPage, UDim2.fromOffset(10 + (i - 1) * (width + 8), 40), UDim2.fromOffset(width, 270))
 		local tint = Fenetres.meteorView(card, UDim2.new(0.5, -48, 0, 10), UDim2.fromOffset(96, 96), rarity)
-		local name = UI.text({ Position = UDim2.fromOffset(6, 120), Size = UDim2.new(1, -12, 0, 28), Text = "???", Parent = card })
-		UI.text({ Position = UDim2.fromOffset(6, 158), Size = UDim2.new(1, -12, 0, 26), Text = tr("ui_meteor_value", { rarity.multiplier }), TextColor3 = UI.Colors.cash, Parent = card })
+		local name = UI.text({ Position = UDim2.fromOffset(6, 114), Size = UDim2.new(1, -12, 0, 26), Text = "???", Parent = card })
+		UI.text({ Position = UDim2.fromOffset(6, 142), Size = UDim2.new(1, -12, 0, 24), Text = tr("ui_meteor_value", { rarity.multiplier }), TextColor3 = UI.Colors.cash, Parent = card })
+		-- Chance de tomber sur l'usine du joueur, selon ses rebirths, la tempête et le pass Météores chanceux
+		local chance = UI.text({ Position = UDim2.fromOffset(6, 168), Size = UDim2.new(1, -12, 0, 24), Text = "", TextColor3 = SOFT, Parent = card })
 		-- Nombre ramassé, ou condition de rebirth tant que la rareté ne peut pas tomber
-		local detail = UI.text({ Position = UDim2.fromOffset(6, 196), Size = UDim2.new(1, -12, 0, 56), Text = "", TextColor3 = SOFT, TextWrapped = true, Parent = card })
+		local detail = UI.text({ Position = UDim2.fromOffset(6, 198), Size = UDim2.new(1, -12, 0, 56), Text = "", TextColor3 = SOFT, TextWrapped = true, Parent = card })
 		UI.make("UITextSizeConstraint", { MaxTextSize = 22, Parent = detail })
-		meteorCells[i] = { tint = tint, name = name, detail = detail }
+		meteorCells[i] = { tint = tint, name = name, chance = chance, detail = detail }
 	end
 
 	return {
@@ -82,6 +88,11 @@ function FenetreIndex.new(fenetres, tr: (string, { any }?) -> string, petsWindow
 				math.floor((state.indexBonus or 0) * 100 + 0.5),
 			})
 
+			-- Chances réelles en ce moment : pass chanceux (si pas restreint) et tempête comptés, comme dans la boutique
+			local lucky = state.passes ~= nil and state.passes.LuckyMeteors == true and state.randomRestricted == false
+			local luck = Regles.meteorLuck(lucky, stormActive(), Config.LuckyMultiplier, Config.Storm.luck)
+			local odds = Regles.rarityOdds(Config.Rarities, luck, state.rebirths or 0)
+
 			local meteors = state.meteorsFound or {}
 			local discovered = 0
 			for i, rarity in Config.Rarities do
@@ -92,6 +103,8 @@ function FenetreIndex.new(fenetres, tr: (string, { any }?) -> string, petsWindow
 					discovered += 1
 				end
 				cell.tint(found)
+				local unlocked = (state.rebirths or 0) >= rarity.rebirths
+				cell.chance.Text = if unlocked then tr("ui_meteor_chance", { Regles.percent(odds[i]) }) else ""
 				cell.name.Text = if found then tr("rarity_" .. rarity.text) else "???"
 				cell.name.TextColor3 = if found then rarity.color else Color3.new(1, 1, 1)
 				cell.detail.Text = if not found and rarity.rebirths > (state.rebirths or 0)

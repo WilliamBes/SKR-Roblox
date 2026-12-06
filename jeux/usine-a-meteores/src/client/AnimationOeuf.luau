@@ -61,28 +61,38 @@ function AnimationOeuf.new(gui: ScreenGui, tr: (string, { any }?) -> string, pla
 		}):Play()
 	end
 
-	local function reveal(petKey: string, current: number)
+	-- Montre un ou plusieurs familiers côte à côte (plusieurs œufs ouverts d'un coup)
+	local function reveal(petKeys: { string }, current: number)
 		revealed = true
 		stage:ClearAllChildren()
-		local info = Config.Pets[petKey]
 		playSound("reward")
 
-		local halo = UI.make("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(0, -30),
-			Size = UDim2.fromOffset(300, 300),
-			BackgroundColor3 = info.color,
-			BackgroundTransparency = 0.6,
-			Parent = stage,
-		}, { UI.corner(1000), UI.stroke(info.color, 8) })
-		local pet = Fenetres.petView(stage, UDim2.fromOffset(-150, -180), UDim2.fromOffset(300, 300), petKey)
-		local pop = UI.make("UIScale", { Scale = 0.1, Parent = halo })
-		local petPop = UI.make("UIScale", { Scale = 0.1, Parent = pet })
-		for _, scale in { pop, petPop } do
-			TweenService:Create(scale, TweenInfo.new(0.45, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		local count = #petKeys
+		local size = if count == 1 then 300 else 200
+		local gap = size + 24
+		for i, petKey in petKeys do
+			local info = Config.Pets[petKey]
+			local x = (i - (count + 1) / 2) * gap
+			local halo = UI.make("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromOffset(x, -30),
+				Size = UDim2.fromOffset(size, size),
+				BackgroundColor3 = info.color,
+				BackgroundTransparency = 0.6,
+				Parent = stage,
+			}, { UI.corner(1000), UI.stroke(info.color, 8) })
+			local pet = Fenetres.petView(stage, UDim2.fromOffset(x - size / 2, -30 - size / 2), UDim2.fromOffset(size, size), petKey)
+			local pop = UI.make("UIScale", { Scale = 0.1, Parent = halo })
+			local petPop = UI.make("UIScale", { Scale = 0.1, Parent = pet })
+			for _, scale in { pop, petPop } do
+				TweenService:Create(scale, TweenInfo.new(0.45, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+			end
+			local nameY = -30 + size / 2 + 10
+			local nameHeight = if count == 1 then 62 else 44
+			local width = if count == 1 then 460 else gap
+			UI.text({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(x, nameY), Size = UDim2.fromOffset(width, nameHeight), Text = Fenetres.petName(tr, petKey), TextColor3 = info.color, Parent = stage })
+			UI.text({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(x, nameY + nameHeight + 4), Size = UDim2.fromOffset(width, if count == 1 then 40 else 32), Text = Fenetres.percent(info.bonus), TextColor3 = UI.Colors.cash, Parent = stage })
 		end
-		UI.text({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(0, 130), Size = UDim2.fromOffset(460, 62), Text = Fenetres.petName(tr, petKey), TextColor3 = info.color, Parent = stage })
-		UI.text({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(0, 196), Size = UDim2.fromOffset(460, 40), Text = Fenetres.percent(info.bonus), TextColor3 = UI.Colors.cash, Parent = stage })
 		burst(WHITE, 900, 0.5)
 
 		task.delay(Config.HatchAnimation.show, function()
@@ -92,7 +102,8 @@ function AnimationOeuf.new(gui: ScreenGui, tr: (string, { any }?) -> string, pla
 		end)
 	end
 
-	local function play(eggKey: string, petKey: string)
+	-- petKeys : un familier par œuf ouvert (un seul, ou plusieurs d'un coup)
+	local function play(eggKey: string, petKeys: { string })
 		close()
 		local current = run
 		revealed = false
@@ -100,27 +111,35 @@ function AnimationOeuf.new(gui: ScreenGui, tr: (string, { any }?) -> string, pla
 		stage.Visible = true
 		-- eggKey vide : résultat d'une fusion
 		if eggKey == "" then
-			reveal(petKey, current)
+			reveal(petKeys, current)
 			return
 		end
 		pending = function()
 			run += 1
-			reveal(petKey, run)
+			reveal(petKeys, run)
 		end
 
-		local egg = Fenetres.eggIcon(stage, eggKey, UDim2.new(), 240)
+		local count = #petKeys
+		local base = if count == 1 then 240 else 170
+		local eggs = {}
+		for i = 1, count do
+			eggs[i] = Fenetres.eggIcon(stage, eggKey, UDim2.fromOffset((i - (count + 1) / 2) * (base + 30), 0), base)
+		end
 		playSound("buy")
 		task.spawn(function()
 			local elapsed = 0
-			-- L'œuf se balance de plus en plus fort et grossit
+			-- Les œufs se balancent de plus en plus fort et grossissent
 			while elapsed < Config.HatchAnimation.shake and run == current do
 				local progress = elapsed / Config.HatchAnimation.shake
-				egg.Rotation = math.sin(elapsed * 22) * (4 + 20 * progress)
-				egg.Size = UDim2.fromOffset(240 + 70 * progress, 240 + 70 * progress)
+				local size = base * (1 + 0.29 * progress)
+				for i, egg in eggs do
+					egg.Rotation = math.sin(elapsed * 22 + i) * (4 + 20 * progress)
+					egg.Size = UDim2.fromOffset(size, size)
+				end
 				elapsed += RunService.RenderStepped:Wait()
 			end
 			if run == current then
-				reveal(petKey, current)
+				reveal(petKeys, current)
 			end
 		end)
 	end

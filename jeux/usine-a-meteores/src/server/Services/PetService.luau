@@ -120,17 +120,24 @@ function PetService.giveEgg(player: Player, data, eggKey: string)
 	EconomyService.pushState(player)
 end
 
-local function hatch(player: Player, eggKey: any)
+-- count vient du client : seuls les nombres de Config.HatchCounts sont acceptés (1 par défaut)
+local function hatch(player: Player, eggKey: any, count: any)
+	count = count or 1
 	local data = EconomyService.data(player)
 	local egg = typeof(eggKey) == "string" and Config.Eggs[eggKey]
-	local cost = egg and Config.eggCost(eggKey, data and data.rebirths or 0)
-	if not data or not egg or data.rebirths < egg.rebirths or data.cash < cost then
+	if not data or not egg or not table.find(Config.HatchCounts, count) then
+		return
+	end
+	local cost = Config.eggCost(eggKey, data.rebirths) * count
+	if data.rebirths < egg.rebirths or data.cash < cost then
 		return
 	end
 	data.cash -= cost
-	EconomyService.progress(player, "hatch", 1)
+	EconomyService.progress(player, "hatch", count)
 	StatsService.sink(player, cost, data.cash, "Shop", eggKey .. "Egg")
-	PetService.giveEgg(player, data, eggKey)
+	for _ = 1, count do
+		PetService.giveEgg(player, data, eggKey)
+	end
 end
 
 function PetService.setupPlayer(player: Player, _data)

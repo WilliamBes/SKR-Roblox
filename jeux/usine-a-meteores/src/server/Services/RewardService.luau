@@ -8,6 +8,7 @@ local Format = require(ReplicatedStorage.Commun.Format)
 local Regles = require(ReplicatedStorage.Shared.Regles)
 local EconomyService = require(script.Parent.EconomyService)
 local StatsService = require(script.Parent.StatsService)
+local SpeedService = require(script.Parent.SpeedService)
 
 local RewardService = {}
 
@@ -49,8 +50,14 @@ local function checkQuest(player: Player, data)
 		-- Étape 1 de l'entonnoir = arrivée du joueur, d'où le + 1
 		StatsService.onboarding(player, data.questIndex + 1, quest.type .. (quest.key and "_" .. quest.key or "") .. "_" .. quest.target)
 		data.questIndex += 1
-		EconomyService.grant(player, quest.reward, "Onboarding", "Quest" .. (data.questIndex - 1))
-		EconomyService.notify(player, "msg_quest_done", { Format.number(quest.reward) }, "reward")
+		if quest.reward > 0 then
+			EconomyService.grant(player, quest.reward, "Onboarding", "Quest" .. (data.questIndex - 1))
+			EconomyService.notify(player, "msg_quest_done", { Format.number(quest.reward) }, "reward")
+		end
+		if quest.speedSeconds then
+			SpeedService.addBoost(player, quest.speedSeconds)
+			EconomyService.notify(player, "msg_quest_speed", { Config.Speed.boostMultiplier, Format.time(quest.speedSeconds) }, "reward")
+		end
 	end
 end
 
@@ -289,6 +296,7 @@ function RewardService.init()
 				progress = math.min(questProgress(quest, data), quest.target),
 				target = quest.target,
 				reward = quest.reward,
+				speedSeconds = quest.speedSeconds,
 				type = quest.type,
 				key = quest.key,
 			}
