@@ -83,7 +83,7 @@ Config.RandomItems = {
 
 Config.Upgrades = {
 	SpawnRate = { name = "Fréquence", description = "Les météores tombent plus souvent.", baseCost = 40, growth = 1.7, max = 20, rebirthScale = 1 },
-	MeteorValue = { name = "Valeur", description = "Chaque météore rapporte plus.", baseCost = 25, growth = 1.45, max = 100 },
+	MeteorValue = { name = "Valeur", description = "Chaque météore rapporte plus.", baseCost = 25, growth = 1.50, max = 100 },
 	Refinery = { name = "Raffinerie", description = "Revenu passif chaque seconde.", baseCost = 150, growth = 1.6, max = 100 },
 	Magnet = { name = "Aimant", description = "Ramasse les météores de plus loin.", baseCost = 1500, growth = 1.6, max = 20, rebirthScale = 1 },
 }
