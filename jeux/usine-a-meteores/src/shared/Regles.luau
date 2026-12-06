@@ -88,7 +88,7 @@ function Regles.nextDailyStreak(lastDay: number, today: number, streak: number, 
 	local newStreak, newGrace, saved = 1, graceMax, false
 	if lastDay > 0 and gap == 1 then
 		newStreak, newGrace = streak + 1, grace
-	elseif lastDay > 0 and gap == 2 and grace > 0 then
+	elseif lastDay > 0 and gap == 2 and grace > 0 and streak > 0 then
 		newStreak, newGrace, saved = streak + 1, grace - 1, true
 	end
 	if newStreak > maxStreak then

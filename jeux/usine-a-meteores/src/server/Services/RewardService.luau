@@ -243,6 +243,10 @@ end
 function RewardService.setupPlayer(player: Player, data)
 	sessionStart[player] = os.time()
 	claimedGifts[player] = {}
+	-- Nouveau joueur : le jour d'arrivée compte comme déjà passé, la récompense quotidienne commence le jour 2
+	if data.lastDaily == 0 then
+		data.lastDaily = today()
+	end
 	payOffline(player, data)
 end
 
