@@ -64,8 +64,10 @@ Config.CashPackMinimum = 1000
 -- Reçu arrivé à la connexion : attente maximale (secondes) que l'usine du joueur soit prête
 Config.Receipt = { readySeconds = 30, pollSeconds = 0.2 }
 -- Pluie de météores : nombre de météores, dont les premiers sont des légendaires garantis
--- interval : secondes entre deux météores de la pluie
-Config.MeteorShower = { count = 30, legendaries = 3, interval = 0.12 }
+-- interval : secondes entre deux météores de la pluie. incomeMinutes : la pluie vaut ensemble ce nombre de minutes
+-- de revenu (Regles.shower), jamais moins que la valeur normale de ses météores. 25 minutes pour 79 R$ face aux 15 minutes
+-- de la Pluie d'argent à 49 R$ : même rapport prix / valeur.
+Config.MeteorShower = { count = 30, legendaries = 3, interval = 0.12, incomeMinutes = 25 }
 -- Actions envoyées par le client (achats, rebirth…) : au plus maxPerSecond par seconde et par joueur
 Config.ActionLimit = { maxPerSecond = 15 }
 

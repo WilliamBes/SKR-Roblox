@@ -301,6 +301,19 @@ function Regles.processReceipt(
 	return save()
 end
 
+-- Pluie de météores : facteur de valeur des météores pour que la pluie vaille incomeMinutes minutes de revenu
+-- (jamais moins que leur valeur normale, donc au moins 1), et valeur de base totale de la pluie (avant les
+-- multiplicateurs de gains). Sans cela, la pluie rapportait de moins en moins face au revenu qui grandit.
+-- natural = valeur des météores sans ce facteur : les légendaires garantis, puis les autres à la valeur moyenne.
+function Regles.shower(count: number, legendaries: number, legendaryMultiplier: number, averageMultiplier: number, meteorValue: number, incomeMinutes: number, incomePerSecond: number): (number, number)
+	local natural = meteorValue * (legendaries * legendaryMultiplier + (count - legendaries) * averageMultiplier)
+	if natural <= 0 then
+		return 1, 0
+	end
+	local scale = math.max(1, incomeMinutes * 60 * incomePerSecond / natural)
+	return scale, natural * scale
+end
+
 -- Probabilité entre 0 et 1 écrite en pourcentage, à 4 décimales au plus
 function Regles.percent(value: number): string
 	return string.format("%g%%", math.floor(value * 1000000 + 0.5) / 10000)

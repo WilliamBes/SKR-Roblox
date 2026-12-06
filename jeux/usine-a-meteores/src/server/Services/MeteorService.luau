@@ -77,8 +77,9 @@ local function collect(player: Player, meteor: BasePart)
 	meteor:Destroy()
 end
 
--- purchased : météore acheté. Il tombe même si l'usine est pleine et survit à un rebirth.
-function MeteorService.spawn(plot, forceLegendary: boolean?, purchased: boolean?)
+-- purchased : météore acheté. Il tombe même si l’usine est pleine et survit à un rebirth.
+-- valueScale : facteur de valeur du météore (pluie de météores, 1 par défaut).
+function MeteorService.spawn(plot, forceLegendary: boolean?, purchased: boolean?, valueScale: number?)
 	local player = plot.owner
 	if not player then
 		return
@@ -106,7 +107,7 @@ function MeteorService.spawn(plot, forceLegendary: boolean?, purchased: boolean?
 	-- Orientation au hasard : les météores d'une même rareté ne se ressemblent pas tous
 	local start = landing + Vector3.new(random:NextNumber(-30, 30), Config.Meteor.fallHeight, random:NextNumber(-30, 30))
 	meteor.CFrame = CFrame.new(start) * CFrame.Angles(0, random:NextNumber(0, math.pi * 2), 0)
-	meteor:SetAttribute("Value", Config.meteorValue(data.upgrades.MeteorValue) * rarity.multiplier)
+	meteor:SetAttribute("Value", Config.meteorValue(data.upgrades.MeteorValue) * rarity.multiplier * (valueScale or 1))
 	meteor:SetAttribute("Rarity", rarity.key)
 	meteor:SetAttribute("Purchased", purchased == true)
 	meteor:SetAttribute("Landed", false)
@@ -158,16 +159,27 @@ end
 -- Pluie de météores (produit Robux). Renvoie false si elle ne peut pas tomber.
 function MeteorService.shower(player: Player, count: number, legendaries: number): boolean
 	local plot = PlotService.get(player)
-	if not plot or not EconomyService.data(player) then
+	local data = EconomyService.data(player)
+	if not plot or not data then
 		return false
 	end
+	-- Les météores de la pluie valent ensemble Config.MeteorShower.incomeMinutes minutes de revenu
+	local scale = Regles.shower(
+		count,
+		legendaries,
+		Config.rarity("Légendaire").multiplier,
+		Config.averageRarity(data.rebirths),
+		Config.meteorValue(data.upgrades.MeteorValue),
+		Config.MeteorShower.incomeMinutes,
+		Config.estimatedIncome(data.upgrades, data.rebirths)
+	)
 	task.spawn(function()
 		for i = 1, count do
 			-- Le joueur est parti : l'usine peut déjà être à un autre
 			if plot.owner ~= player then
 				break
 			end
-			MeteorService.spawn(plot, i <= legendaries, true)
+			MeteorService.spawn(plot, i <= legendaries, true, scale)
 			task.wait(Config.MeteorShower.interval)
 		end
 	end)

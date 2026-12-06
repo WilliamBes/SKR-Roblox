@@ -238,3 +238,12 @@ voyage.totalEarned = 0
 voyage.expeditions = { { endsAt = rappelMaintenant + 900 } }
 rappel = Regles.pickNotification(voyage, rappelMaintenant, 1000, 28800, 3, 3600, true)
 assert(rappel == "expedition", "l'expédition seule suffit, même sans revenu hors ligne")
+
+-- Pluie de météores : (nombre, légendaires, x légendaire, x moyen, valeur d'un météore, minutes de revenu, revenu par seconde)
+-- Valeur naturelle : 10 × (3 × 40 + 27 × 2) = 1 740 ; objectif : 25 min × 60 × 10 = 15 000
+local pluieFacteur, pluieTotal = Regles.shower(30, 3, 40, 2, 10, 25, 10)
+assert(math.abs(pluieFacteur - 15000 / 1740) < 1e-9 and math.abs(pluieTotal - 15000) < 1e-6, "la pluie vaut le nombre de minutes de revenu demandé")
+pluieFacteur, pluieTotal = Regles.shower(30, 3, 40, 2, 10, 25, 0.1)
+assert(pluieFacteur == 1 and pluieTotal == 1740, "revenu faible : la pluie garde sa valeur normale, jamais moins")
+pluieFacteur, pluieTotal = Regles.shower(30, 3, 40, 2, 0, 25, 10)
+assert(pluieFacteur == 1 and pluieTotal == 0, "valeur nulle : pas de division par zéro")
