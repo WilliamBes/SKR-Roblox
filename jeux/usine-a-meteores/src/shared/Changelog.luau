@@ -6,6 +6,13 @@ local Changelog = {}
 
 Changelog.entries = {
 	{
+		version = "1.3.0",
+		date = "2026-12-06",
+		notes = {
+			"The giant meteor's health no longer grows in a straight line with the number of players: 2 players now means 1.75x the health instead of 2x.",
+		},
+	},
+	{
 		version = "1.2.0",
 		date = "2026-12-06",
 		notes = {
