@@ -14,6 +14,8 @@ local FenetreFamiliers = {}
 local WIDTH = 600
 local SOFT = Color3.fromRGB(215, 225, 255)
 local LOSS = Color3.fromRGB(255, 140, 140)
+local RED = Color3.fromRGB(230, 60, 75)
+local REMOVE_SIZE = 38 -- croix de retrait d'une case d'équipe, assez grande pour le doigt
 local EGG_WIDTH = 176 -- environ trois œufs visibles, les autres en faisant défiler
 local PET_WIDTH, PET_HEIGHT = 270, 86
 local FUSE_WIDTH = 80 -- assez large pour le doigt, même sur téléphone
@@ -73,7 +75,7 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 		eggButtons[key] = buttons
 	end
 
-	-- Ton équipe : une case par place, qu'on touche pour retirer le familier
+	-- Ton équipe : une case par place, avec une croix en haut à droite pour retirer le familier (toucher la case marche aussi)
 	local teamBonus = UI.text({ Position = UDim2.fromOffset(16, 0), Size = UDim2.new(1, -32, 0, 24), Text = "", Parent = teamPage })
 	local slots = {}
 	local team: { string } = {}
@@ -90,7 +92,21 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 			end
 		end)
 		local label = UI.text({ Position = UDim2.new(0, 4, 1, -28), Size = UDim2.new(1, -8, 0, 24), Text = "", Parent = face })
-		slots[i] = { button = button, face = face, label = label, key = nil :: string?, view = nil :: ViewportFrame? }
+		local remove, removeFace = UI.bubbleButton({
+			Name = "Retirer",
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -3, 0, 3),
+			Size = UDim2.fromOffset(REMOVE_SIZE, REMOVE_SIZE),
+			Visible = false,
+			ZIndex = 5,
+			Parent = button,
+		}, RED, 12, function()
+			if team[i] then
+				send("unequipPet", team[i])
+			end
+		end)
+		UI.text({ Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8), Text = "X", ZIndex = 6, Parent = removeFace })
+		slots[i] = { button = button, face = face, label = label, remove = remove, key = nil :: string?, view = nil :: ViewportFrame? }
 	end
 	local best = Fenetres.action(teamPage, UDim2.fromOffset(WIDTH - 182, 52), UDim2.fromOffset(172, 60), UI.Colors.green, function()
 		send("bestPets", nil)
@@ -232,6 +248,7 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 						slot.view = Fenetres.petView(slot.face, UDim2.new(0.5, -38, 0, 2), UDim2.fromOffset(76, 76), key)
 					end
 				end
+				slot.remove.Visible = key ~= nil
 				slot.label.Text = if key then Fenetres.petName(tr, key) else tr("ui_slot_empty")
 				slot.label.TextColor3 = if key then Config.Pets[key].color else SOFT
 			end
