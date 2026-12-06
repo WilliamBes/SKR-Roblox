@@ -22,7 +22,8 @@ function FenetreIndex.new(fenetres, tr: (string, { any }?) -> string, petsWindow
 	local window = fenetres.create(tr("ui_index"), WIDTH, 450, UI.Colors.purple, true)
 	local petPage = Fenetres.page(window.face)
 	local meteorPage = Fenetres.page(window.face)
-	Fenetres.tabs(window.face, { tr("ui_pets"), tr("ui_tab_meteors") }, { petPage, meteorPage })
+	local specialPage = Fenetres.page(window.face)
+	Fenetres.tabs(window.face, { tr("ui_pets"), tr("ui_tab_meteors"), tr("ui_tab_special") }, { petPage, meteorPage, specialPage })
 
 	local back = Fenetres.action(window.face, UDim2.fromOffset(10, -14), UDim2.fromOffset(110, 40), UI.Colors.orange, function()
 		fenetres.toggle(petsWindow)
@@ -71,6 +72,25 @@ function FenetreIndex.new(fenetres, tr: (string, { any }?) -> string, petsWindow
 		meteorCells[i] = { tint = tint, name = name, chance = chance, detail = detail }
 	end
 
+	-- Météores spéciaux : une carte par type, à part des raretés (ils tombent selon Config.Special, pas selon la chance)
+	local specialProgress = UI.text({ Position = UDim2.fromOffset(20, 0), Size = UDim2.new(1, -40, 0, 22), Text = "", Parent = specialPage })
+	local specialCells = {}
+	local specialWidth = (WIDTH - 20 - 8 * (#Config.Special.order - 1)) / #Config.Special.order
+	for i, key in Config.Special.order do
+		local settings = Config.Special.types[key]
+		local card = Fenetres.card(specialPage, UDim2.fromOffset(10 + (i - 1) * (specialWidth + 8), 40), UDim2.fromOffset(specialWidth, 270))
+		local tint = Fenetres.meteorView(card, UDim2.new(0.5, -48, 0, 10), UDim2.fromOffset(96, 96), { key = key, color = settings.color }, "ModelesSpeciaux")
+		local name = UI.text({ Position = UDim2.fromOffset(6, 114), Size = UDim2.new(1, -12, 0, 26), Text = "???", Parent = card })
+		UI.text({ Position = UDim2.fromOffset(6, 142), Size = UDim2.new(1, -12, 0, 24), Text = tr("ui_meteor_value", { settings.valueFactor }), TextColor3 = UI.Colors.cash, Parent = card })
+		local how = if key == "Cristal" then tr("special_Cristal_desc", { settings.hits })
+			elseif key == "Instable" then tr("special_Instable_desc", { settings.seconds })
+			else tr("special_" .. key .. "_desc")
+		local desc = UI.text({ Position = UDim2.fromOffset(8, 170), Size = UDim2.new(1, -16, 0, 48), Text = how, TextColor3 = SOFT, TextWrapped = true, Parent = card })
+		UI.make("UITextSizeConstraint", { MaxTextSize = 20, Parent = desc })
+		local count = UI.text({ Position = UDim2.fromOffset(6, 226), Size = UDim2.new(1, -12, 0, 30), Text = "", TextColor3 = SOFT, Parent = card })
+		specialCells[key] = { tint = tint, name = name, count = count }
+	end
+
 	return {
 		window = window,
 		refresh = function(state)
@@ -111,11 +131,22 @@ function FenetreIndex.new(fenetres, tr: (string, { any }?) -> string, petsWindow
 					then tr("ui_egg_locked", { rarity.rebirths })
 					else tr("ui_meteor_count", { count })
 			end
-			meteorProgress.Text = tr("ui_index_progress", {
-				discovered,
-				#Config.Rarities,
-				math.floor((state.meteorIndexBonus or 0) * 100 + 0.5),
-			})
+			meteorProgress.Text = tr("ui_index_found", { discovered, #Config.Rarities })
+
+			-- Météores spéciaux : comptés à part, sous « Special_<type> »
+			local specialFound = 0
+			for key, cell in specialCells do
+				local caught = meteors["Special_" .. key] or 0
+				local found = caught > 0
+				if found then
+					specialFound += 1
+				end
+				cell.tint(found)
+				cell.name.Text = if found then tr("special_" .. key) else "???"
+				cell.name.TextColor3 = if found then Config.Special.types[key].color else Color3.new(1, 1, 1)
+				cell.count.Text = tr("ui_meteor_count", { caught })
+			end
+			specialProgress.Text = tr("ui_index_found", { specialFound, #Config.Special.order })
 		end,
 	}
 end

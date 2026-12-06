@@ -1,7 +1,11 @@
 -- Météores spéciaux (réglages dans Config.Special) : de temps en temps un filant, un cristal ou un instable tombe
 -- sur l'usine d'un joueur. Il doit réagir : attraper le filant et l'instable avec l'aimant, casser le cristal à coups
 -- (même principe que le météore géant : un ClickDetector, le serveur compte les coups et vérifie tout).
+-- Le serveur ne garde que l'objet de jeu : une pièce invisible (position, ClickDetector, attributs), taguée
+-- « MeteoreSpecial ». Le client dessine le modèle et l'anime lui-même (MeteoresSpeciaux.luau), ce qui évite le lag
+-- d'un déplacement répliqué image par image.
 -- Le paiement passe par MeteorService.collect : combo, quêtes et statistiques comptent comme pour un météore normal.
+local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Regles = require(ReplicatedStorage.Shared.Regles)
 local EconomyService = require(script.Parent.EconomyService)
+local Meshes = require(script.Parent.Meshes)
 local MeteorService = require(script.Parent.MeteorService)
 local PlotService = require(script.Parent.PlotService)
 
@@ -26,83 +31,63 @@ local function plotPoint(plot, x: number, z: number, height: number): Vector3
 	return (plot.base.CFrame * CFrame.new(x, 0, z)).Position + Vector3.new(0, 0.5 + height, 0)
 end
 
--- Étiquette flottante au-dessus du météore : « ×10 » ou le nombre de coups restants
-local function addLabel(part: BasePart, text: string, height: number): TextLabel
-	local billboard = Instance.new("BillboardGui")
-	billboard.Size = UDim2.fromOffset(110, 44)
-	billboard.StudsOffset = Vector3.new(0, height, 0)
-	billboard.AlwaysOnTop = true
-	billboard.Adornee = part
-	billboard.Parent = part
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
-	label.TextScaled = true
-	label.Text = text
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextStrokeColor3 = Color3.fromRGB(45, 25, 60)
-	label.TextStrokeTransparency = 0
-	label.Parent = billboard
-	return label
-end
-
--- Corps lumineux du météore, avec ses attributs (lus par MeteorService.collect)
-local function makeBody(key: string, data): BasePart
+-- Pièce invisible du météore, avec ses attributs (lus par MeteorService.collect et par le client)
+local function makeBody(key: string, data, lifetime: number): BasePart
 	local settings = Config.Special.types[key]
 	local body = Instance.new("Part")
 	body.Name = "MeteoreSpecial"
 	body.Anchored = true
 	body.CanCollide = false
 	body.CanQuery = key == "Cristal" -- le ClickDetector du cristal en a besoin
+	body.CanTouch = false
 	body.CastShadow = false
-	body.Material = Enum.Material.Neon
-	body.Color = settings.color
-	if key == "Cristal" then
-		body.Size = Vector3.one * settings.size
-		body.Transparency = 0.1
-	else
-		body.Shape = Enum.PartType.Ball
-		body.Size = Vector3.one * settings.size
-		local fire = Instance.new("Fire")
-		fire.Color = settings.color
-		fire.SecondaryColor = Color3.new(1, 1, 1)
-		fire.Size = settings.size * 2
-		fire.Heat = 15
-		fire.Parent = body
-	end
-	local light = Instance.new("PointLight")
-	light.Color = settings.color
-	light.Range = settings.size * 5
-	light.Brightness = 3
-	light.Parent = body
+	body.Transparency = 1
+	body.Size = if key == "Cristal" then Vector3.one * settings.size * 0.8 else Vector3.one
 
 	local value = Config.meteorValue(data.upgrades.MeteorValue) * Config.averageRarity(data.rebirths) * settings.valueFactor
 	body:SetAttribute("Value", value)
 	body:SetAttribute("Rarity", settings.rarity)
 	body:SetAttribute("Special", key)
+	body:SetAttribute("Factor", settings.valueFactor)
 	body:SetAttribute("Landed", false)
+	body:SetAttribute("EndsAt", workspace:GetServerTimeNow() + lifetime)
+	CollectionService:AddTag(body, "MeteoreSpecial")
 	return body
 end
 
--- Filant : part d'un bord de l'usine et la traverse en settings.seconds. Il se ramasse en vol.
-local function launchShooting(plot, body: BasePart, settings)
-	local half = Config.Plot.size / 2 - 4
+-- Durée de vie du météore, en secondes
+local function lifetimeOf(key: string): number
+	local settings = Config.Special.types[key]
+	if key == "Filant" then
+		return Regles.shootingDuration(Config.Plot.size, settings.margin, settings.seconds)
+	end
+	return settings.seconds
+end
+
+-- Filant : part d'au-delà d'un bord de l'usine et finit au-delà du bord opposé, à vitesse constante.
+-- Le client lit From, To, StartAt et Duration pour l'animer ; le serveur déplace la pièce pour le ramassage.
+local function launchShooting(plot, body: BasePart, settings, duration: number)
+	local reach = Config.Plot.size / 2 + settings.margin
+	local lateral = Config.Plot.size / 2 * 0.6
 	local side = if random:NextInteger(0, 1) == 0 then 1 else -1
-	local from = random:NextNumber(-half * 0.6, half * 0.6)
-	local to = random:NextNumber(-half * 0.6, half * 0.6)
-	local height = settings.size / 2 + settings.height
+	local from = random:NextNumber(-lateral, lateral)
+	local to = random:NextNumber(-lateral, lateral)
+	local height = settings.height
 	local startPoint, endPoint
 	if random:NextInteger(0, 1) == 0 then
-		startPoint, endPoint = plotPoint(plot, -half * side, from, height), plotPoint(plot, half * side, to, height)
+		startPoint, endPoint = plotPoint(plot, -reach * side, from, height), plotPoint(plot, reach * side, to, height)
 	else
-		startPoint, endPoint = plotPoint(plot, from, -half * side, height), plotPoint(plot, to, half * side, height)
+		startPoint, endPoint = plotPoint(plot, from, -reach * side, height), plotPoint(plot, to, reach * side, height)
 	end
 	body.Position = startPoint
 	body:SetAttribute("Landed", true)
-	-- Le trajet démarre une fois le météore dans l'usine (un tween hors du jeu ne tourne pas toujours)
+	body:SetAttribute("From", startPoint)
+	body:SetAttribute("To", endPoint)
+	body:SetAttribute("StartAt", workspace:GetServerTimeNow())
+	body:SetAttribute("Duration", duration)
+	-- Le trajet démarre une fois la pièce dans l'usine (un tween hors du jeu ne tourne pas toujours)
 	return startPoint, function()
-		TweenService:Create(body, TweenInfo.new(settings.seconds, Enum.EasingStyle.Linear), { Position = endPoint }):Play()
+		TweenService:Create(body, TweenInfo.new(duration, Enum.EasingStyle.Linear), { Position = endPoint }):Play()
 	end
 end
 
@@ -120,19 +105,15 @@ local function dropUnstable(plot, body: BasePart, settings, player: Player)
 	end
 	body.Position = plotPoint(plot, x, z, settings.size / 2)
 	body:SetAttribute("Landed", true)
-	-- Il clignote pour montrer qu'il va s'éteindre
-	return body.Position, function()
-		TweenService:Create(body, TweenInfo.new(0.2, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.7 }):Play()
-	end
+	return body.Position
 end
 
 -- Cristal : posé dans l'usine, il se casse à coups. Seul le propriétaire de l'usine peut le frapper.
 local function placeCrystal(plot, body: BasePart, settings, player: Player)
 	local half = Config.Plot.size / 2 - 10
-	body.CFrame = CFrame.new(plotPoint(plot, random:NextNumber(-half, half), random:NextNumber(-half, half), settings.size / 2 + 1))
-		* CFrame.Angles(math.rad(45), 0, math.rad(45))
+	body.Position = plotPoint(plot, random:NextNumber(-half, half), random:NextNumber(-half, half), settings.size / 2)
 	body:SetAttribute("HP", settings.hits)
-	local label = addLabel(body, "💎 " .. settings.hits, settings.size * 0.9)
+	body:SetAttribute("MaxHP", settings.hits)
 
 	local detector = Instance.new("ClickDetector")
 	detector.MaxActivationDistance = settings.range
@@ -148,12 +129,7 @@ local function placeCrystal(plot, body: BasePart, settings, player: Player)
 		lastHit = now
 		health -= 1
 		body:SetAttribute("HP", health)
-		if health > 0 then
-			label.Text = "💎 " .. health
-			-- Petit sursaut à chaque coup
-			body.Size = Vector3.one * settings.size * 1.15
-			TweenService:Create(body, TweenInfo.new(0.12), { Size = Vector3.one * settings.size }):Play()
-		else
+		if health <= 0 then
 			detector:Destroy()
 			remotes.Impact:FireClient(player, body.Position, settings.rarity)
 			MeteorService.collect(player, body)
@@ -171,18 +147,16 @@ function SpecialService.spawn(player: Player, key: string): boolean
 		return false
 	end
 
-	local body = makeBody(key, data)
+	local lifetime = lifetimeOf(key)
+	local body = makeBody(key, data, lifetime)
 	local position: Vector3
-	local animate: (() -> ())? = nil -- animation à lancer une fois le météore dans l'usine
+	local animate: (() -> ())? = nil -- animation à lancer une fois la pièce dans l'usine
 	if key == "Filant" then
-		position, animate = launchShooting(plot, body, settings)
+		position, animate = launchShooting(plot, body, settings, lifetime)
 	elseif key == "Instable" then
-		position, animate = dropUnstable(plot, body, settings, player)
+		position = dropUnstable(plot, body, settings, player)
 	else
 		position = placeCrystal(plot, body, settings, player)
-	end
-	if key ~= "Cristal" then
-		addLabel(body, "×" .. settings.valueFactor, settings.size * 0.9 + 1)
 	end
 	body.Parent = plot.meteors
 	if animate then
@@ -194,9 +168,12 @@ function SpecialService.spawn(player: Player, key: string): boolean
 			active[player] = nil
 		end
 	end)
-	Debris:AddItem(body, settings.seconds)
+	Debris:AddItem(body, lifetime)
 
-	remotes.Impact:FireClient(player, position, settings.rarity)
+	-- Le filant arrive de loin : pas d'onde de choc à son point de départ, hors de l'usine
+	if key ~= "Filant" then
+		remotes.Impact:FireClient(player, position, settings.rarity)
+	end
 	local detail = if key == "Cristal" then settings.hits else settings.seconds
 	EconomyService.notify(player, "msg_special_" .. string.lower(key), { settings.valueFactor, detail }, "info")
 	return true
@@ -210,6 +187,19 @@ function SpecialService.init(remoteFolder: Folder)
 	remotes = remoteFolder
 	for key, info in Config.Special.types do
 		weights[key] = info.weight
+	end
+
+	-- Modèles 3D copiés pour le client, qui dessine les météores spéciaux (sans mesh, il dessine une forme simple)
+	local models = Instance.new("Folder")
+	models.Name = "ModelesSpeciaux"
+	models.Parent = ReplicatedStorage
+	for key, info in Config.Special.types do
+		if info.model.mesh ~= "" then
+			Meshes.load(key, info.model, info.size, function(mesh)
+				mesh.Name = key
+				mesh.Parent = models
+			end)
+		end
 	end
 
 	Players.PlayerRemoving:Connect(function(player)

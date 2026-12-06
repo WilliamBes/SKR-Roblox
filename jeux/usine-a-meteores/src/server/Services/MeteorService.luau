@@ -22,11 +22,6 @@ local lastAnnounce: { [Player]: { [string]: number } } = {}
 local combos: { [Player]: { count: number, last: number } } = {}
 local templates: { [string]: MeshPart } = {} -- meshes déjà chargés, par rareté
 
-local function indexBonus(found: { [string]: number }): number
-	local count = Regles.discoveredPets(found, Config.RarityOrder) -- compte les clés présentes
-	return Regles.indexBonus(count, #Config.RarityOrder, Config.MeteorIndex.bonusPerRarity, Config.MeteorIndex.completeBonus)
-end
-
 -- Corps du météore : son mesh s'il est chargé, sinon une boule lumineuse
 local function meteorBody(rarity): BasePart
 	local template = templates[rarity.key]
@@ -58,11 +53,10 @@ local function collect(player: Player, meteor: BasePart)
 	local data = EconomyService.data(player)
 	if data then
 		data.meteorsCollected += 1
-		-- Les météores spéciaux ne font pas avancer l'index : il compte les raretés des météores normaux
-		if not meteor:GetAttribute("Special") then
-			local rarity = meteor:GetAttribute("Rarity")
-			data.meteorsFound[rarity] = (data.meteorsFound[rarity] or 0) + 1
-		end
+		-- Index des météores : une entrée par rareté, et « Special_<type> » pour les météores spéciaux
+		local special = meteor:GetAttribute("Special")
+		local found = if special then "Special_" .. special else meteor:GetAttribute("Rarity")
+		data.meteorsFound[found] = (data.meteorsFound[found] or 0) + 1
 	end
 	local now = os.clock()
 	local combo = combos[player] or { count = 0, last = -math.huge }
@@ -213,12 +207,8 @@ function MeteorService.init(remoteFolder: Folder)
 		end)
 	end
 
-	EconomyService.registerMultiplier(function(_player, data)
-		return 1 + indexBonus(data.meteorsFound)
-	end)
 	EconomyService.registerStateExtra(function(_player, data, state)
 		state.meteorsFound = data.meteorsFound
-		state.meteorIndexBonus = indexBonus(data.meteorsFound)
 	end)
 
 	Players.PlayerRemoving:Connect(function(player)
