@@ -12,6 +12,9 @@ local MeteoresSpeciaux = {}
 local WHITE = Color3.new(1, 1, 1)
 local DARK = Color3.fromRGB(45, 25, 60)
 local BEAM_HEIGHT = 60
+local EXPIRY_GRACE = 1.5 -- secondes de marge après EndsAt avant de retirer un visuel orphelin
+
+local bound: { [Instance]: boolean } = {} -- pièces serveur déjà dessinées : jamais deux visuels pour la même
 
 -- Forme simple quand le modèle 3D n'est pas (encore) chargé
 local function fallbackBody(key: string, settings): BasePart
@@ -71,7 +74,7 @@ function MeteoresSpeciaux.start()
 	folder.Parent = workspace
 
 	local function bind(proxy: Instance)
-		if not proxy:IsA("BasePart") then
+		if not proxy:IsA("BasePart") or bound[proxy] then
 			return
 		end
 		local key = proxy:GetAttribute("Special") :: string?
@@ -170,16 +173,33 @@ function MeteoresSpeciaux.start()
 
 		local connection: RBXScriptConnection
 		local function remove()
+			if not bound[proxy] then
+				return
+			end
+			bound[proxy] = nil
 			connection:Disconnect()
 			visual:Destroy()
 			for _, extra in extras do
 				extra:Destroy()
 			end
 		end
+		bound[proxy] = true
 		proxy.Destroying:Connect(remove)
+		-- Destroying n'est pas toujours reçu par le client (pièce retirée par le streaming, par exemple) :
+		-- sans ce filet le visuel resterait sur le terrain sans pièce serveur, donc impossible à ramasser
+		proxy.AncestryChanged:Connect(function()
+			if not proxy:IsDescendantOf(workspace) then
+				remove()
+			end
+		end)
 
 		connection = RunService.RenderStepped:Connect(function(dt: number)
 			local now = workspace:GetServerTimeNow()
+			-- Autre filet : le serveur détruit la pièce à EndsAt, le visuel ne doit pas lui survivre
+			if (endsAt and now > endsAt + EXPIRY_GRACE) or not proxy:IsDescendantOf(workspace) then
+				remove()
+				return
+			end
 			if key == "Filant" and from and to and startAt and duration then
 				local alpha = math.clamp((now - startAt) / duration, 0, 1)
 				local position = from:Lerp(to, alpha)

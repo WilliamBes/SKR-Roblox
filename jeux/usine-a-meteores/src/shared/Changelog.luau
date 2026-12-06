@@ -6,6 +6,13 @@ local Changelog = {}
 
 Changelog.entries = {
 	{
+		version = "1.0.1",
+		date = "2026-12-06",
+		notes = {
+			"Fixed unstable meteors that could stay on the field after they vanished, impossible to pick up.",
+		},
+	},
+	{
 		version = "1.0.0",
 		date = "2026-12-06",
 		notes = {
