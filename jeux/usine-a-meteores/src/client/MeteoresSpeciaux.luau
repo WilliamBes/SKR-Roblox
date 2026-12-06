@@ -12,6 +12,7 @@ local MeteoresSpeciaux = {}
 local WHITE = Color3.new(1, 1, 1)
 local DARK = Color3.fromRGB(45, 25, 60)
 local BEAM_HEIGHT = 60
+local PICKAXE = "⛏️ " -- devant le nombre de coups restants du cristal
 local EXPIRY_GRACE = 1.5 -- secondes de marge après EndsAt avant de retirer un visuel orphelin
 
 local bound: { [Instance]: boolean } = {} -- pièces serveur déjà dessinées : jamais deux visuels pour la même
@@ -143,7 +144,7 @@ function MeteoresSpeciaux.start()
 			)
 			beam.CFrame = CFrame.new(proxy.Position + Vector3.new(0, BEAM_HEIGHT / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
 			table.insert(extras, beam)
-			label.Text = "💎 " .. tostring(proxy:GetAttribute("HP"))
+			label.Text = PICKAXE .. tostring(proxy:GetAttribute("HP"))
 		end
 
 		-- Instable : anneau au sol qui rétrécit jusqu'à la fin de sa vie
@@ -158,7 +159,7 @@ function MeteoresSpeciaux.start()
 		local pop = 0
 		if key == "Cristal" then
 			proxy:GetAttributeChangedSignal("HP"):Connect(function()
-				label.Text = "💎 " .. tostring(proxy:GetAttribute("HP"))
+				label.Text = PICKAXE .. tostring(proxy:GetAttribute("HP"))
 				pop = 1
 			end)
 		end
