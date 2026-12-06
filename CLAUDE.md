@@ -19,6 +19,16 @@ Jeux Roblox en Luau, synchronisés avec Studio par Rojo. Code, commentaires, com
 - Interface : doit marcher sur téléphone (tactile, petit écran).
 - Logique pure (calculs, formatage) : module sans API Roblox, testé dans un `*.test.luau`.
 
+## Version et changelog (chaque branche)
+
+Chaque jeu a un `src/shared/Changelog.luau` : sa première entrée donne la version du jeu, affichée dans Réglages > Nouveautés.
+
+- Toute branche ajoute une entrée en tête de `Changelog.luau`, avant le merge : version incrémentée, date du jour, notes courtes en anglais pour le joueur.
+- `feat:` → version mineure (`1.2.0` → `1.3.0`). `fix:`, `chore:`, `docs:` → correctif (`1.2.0` → `1.2.1`). Gros jalon ou refonte → majeure.
+- Branche sans effet visible (`chore:`, `docs:`) : une note du type « Internal improvements. » suffit.
+- Les notes ne passent pas par `Lang` (exception voulue : pas de traduction en 15 langues à chaque version).
+- `./outils/verifier.sh` échoue si la version n'a pas changé par rapport à `main`.
+
 ## Vérifier
 
 1. `./outils/verifier.sh` : selene, types luau-lsp (seulement les erreurs nouvelles), tests `*.test.luau`. Sortie courte. Doit afficher `OK` avant tout merge.

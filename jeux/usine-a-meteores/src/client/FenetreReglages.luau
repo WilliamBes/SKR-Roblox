@@ -1,16 +1,49 @@
 -- Réglages : volume de chaque son (onglet Audio), vitesse du pass Vitesse et remise à zéro de la progression
--- (onglet Jeu, avec deux confirmations).
+-- (onglet Jeu, avec deux confirmations), puis historique des versions (onglet Nouveautés).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 
+local Changelog = require(ReplicatedStorage.Shared.Changelog)
 local Config = require(ReplicatedStorage.Shared.Config)
 local UI = require(script.Parent.Composants)
 local Fenetres = require(script.Parent.Fenetres)
 
 local FenetreReglages = {}
 
-local WIDTH, HEIGHT = 560, 440
+local WIDTH, HEIGHT = 620, 440 -- trois onglets de 190 px
 local RED = Color3.fromRGB(230, 60, 75)
 local ROW = 58
+local NOTE_SIZE = 22
+
+-- Onglet Nouveautés : une version par bloc, la plus récente en haut (notes en anglais, voir Changelog.luau)
+local function buildNews(page: Frame)
+	local scroll = Fenetres.scroll(page, UDim2.fromOffset(14, 8), UDim2.new(1, -28, 1, -16), Enum.ScrollingDirection.Y)
+	local textWidth = WIDTH - 28 - 24 - 12
+	local y = 0
+	for _, entry in Changelog.entries do
+		local title = UI.text({
+			Position = UDim2.fromOffset(6, y),
+			Size = UDim2.new(1, -24, 0, 34),
+			Text = "v" .. entry.version .. "  ·  " .. entry.date,
+			TextColor3 = UI.Colors.cash,
+			Parent = scroll,
+		})
+		title.TextXAlignment = Enum.TextXAlignment.Left
+		y += 38
+		for _, note in entry.notes do
+			local text = "• " .. note
+			local height = TextService:GetTextSize(text, NOTE_SIZE, Enum.Font.FredokaOne, Vector2.new(textWidth, 1000)).Y + 6
+			local label = UI.text({ Position = UDim2.fromOffset(6, y), Size = UDim2.new(1, -24, 0, height), Text = text, TextWrapped = true, Parent = scroll })
+			label.TextScaled = false
+			label.TextSize = NOTE_SIZE
+			label.TextXAlignment = Enum.TextXAlignment.Left
+			label.TextYAlignment = Enum.TextYAlignment.Top
+			y += height + 2
+		end
+		y += 14
+	end
+	scroll.CanvasSize = UDim2.fromOffset(0, y)
+end
 
 -- send(action, valeur) : « setVolume », « setSpeedPass », « requestReset » ou « confirmReset », vérifiés par le serveur
 -- onVolume(clé, valeur) : appliqué tout de suite aux sons du joueur, pendant le glissement
@@ -18,6 +51,8 @@ function FenetreReglages.new(fenetres, tr: (string, { any }?) -> string, send: (
 	local window = fenetres.create(tr("ui_settings"), WIDTH, HEIGHT, UI.Colors.blue)
 	local audioPage = Fenetres.page(window.face)
 	local gamePage = Fenetres.page(window.face)
+	local newsPage = Fenetres.page(window.face)
+	buildNews(newsPage)
 
 	-- Remise à zéro : un panneau par étape, posé par-dessus l'onglet Jeu
 	local confirm = UI.make("Frame", {
@@ -107,7 +142,7 @@ function FenetreReglages.new(fenetres, tr: (string, { any }?) -> string, send: (
 	reset.button.Name = "ResetProgression"
 	reset.set(tr("ui_reset"), RED)
 
-	Fenetres.tabs(window.face, { tr("ui_tab_audio"), tr("ui_tab_game") }, { audioPage, gamePage }, closeConfirm)
+	Fenetres.tabs(window.face, { tr("ui_tab_audio"), tr("ui_tab_game"), tr("ui_tab_news") }, { audioPage, gamePage, newsPage }, closeConfirm)
 	window.frame:GetPropertyChangedSignal("Visible"):Connect(closeConfirm)
 
 	local volumesLoaded = false

@@ -1,0 +1,35 @@
+local Changelog = require("../src/shared/Changelog")
+
+-- « 1.2.3 » devient { 1, 2, 3 }
+local function parse(version: string): { number }
+	local major, minor, patch = string.match(version, "^(%d+)%.(%d+)%.(%d+)$")
+	assert(major, "version au format MAJEUR.MINEUR.CORRECTIF : " .. version)
+	return { tonumber(major) :: number, tonumber(minor) :: number, tonumber(patch) :: number }
+end
+
+local function isNewer(a: { number }, b: { number }): boolean
+	for i = 1, 3 do
+		if a[i] ~= b[i] then
+			return a[i] > b[i]
+		end
+	end
+	return false
+end
+
+assert(#Changelog.entries >= 1, "au moins une version")
+assert(Changelog.version == Changelog.entries[1].version, "la version du jeu est celle de la première entrée")
+
+for i, entry in Changelog.entries do
+	local version = parse(entry.version)
+	assert(string.match(entry.date, "^%d%d%d%d%-%d%d%-%d%d$"), "date AAAA-MM-JJ : " .. entry.version)
+	assert(#entry.notes >= 1, "au moins une note : " .. entry.version)
+	for _, note in entry.notes do
+		assert(type(note) == "string" and note ~= "", "note non vide : " .. entry.version)
+	end
+	local previous = Changelog.entries[i + 1]
+	if previous then
+		assert(isNewer(version, parse(previous.version)), "versions classées de la plus récente à la plus ancienne : " .. entry.version)
+	end
+end
+
+print("Changelog OK")
