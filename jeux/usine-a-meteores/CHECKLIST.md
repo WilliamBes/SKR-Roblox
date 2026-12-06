@@ -124,7 +124,7 @@ Descriptions en ligne mises à jour : chances et « Not available in some region
 - [x] Aucune promesse d'argent ou de cadeau en tête du titre, de la description ou des visuels.
   - Le code `LAUNCH` n'est cité qu'en fin de description.
 - [x] Titre, description, passes et produits traduits (onglet *Localization*).
-  - Validé par le propriétaire le 5 décembre 2026. Les 15 langues sont ajoutées. Passes et produits sont traduits dans les 14 langues (lu par l'API). Titre et description du jeu : vérifiés en français seulement (5 décembre 2026, titre `Meteor Factory Tycoon`, code `LANCEMENT` présent dans `Config`). Les 13 autres langues ne sont pas relues.
+  - Validé par le propriétaire le 5 décembre 2026. Les 15 langues sont ajoutées. Passes et produits sont traduits dans les 14 langues (lu par l'API). Titre et description du jeu : vérifiés en français seulement (5 décembre 2026, titre `Meteor Factory Tycoon`). Le 6 décembre 2026, les descriptions des 14 langues ont été relues par l'API : seule la version française traduisait le code (`LANCEMENT`), remis à `LAUNCH` comme dans les autres langues. Les titres des 13 autres langues ne sont pas relus.
 
 ## 6. Compte et publication
 
