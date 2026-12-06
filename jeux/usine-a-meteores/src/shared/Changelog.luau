@@ -6,6 +6,13 @@ local Changelog = {}
 
 Changelog.entries = {
 	{
+		version = "1.7.0",
+		date = "2026-12-06",
+		notes = {
+			"New leaderboard sign at the spawn: the players with the most playtime. Your playtime now counts from this update.",
+		},
+	},
+	{
 		version = "1.6.0",
 		date = "2026-12-06",
 		notes = {

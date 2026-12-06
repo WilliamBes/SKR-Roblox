@@ -36,4 +36,13 @@ function Format.time(seconds: number): string
 	return string.format("%d:%02d", seconds // 60, seconds % 60)
 end
 
+-- Durée longue en heures et minutes : « 45 min », « 3 h 05 min »
+function Format.duration(seconds: number): string
+	local minutes = math.max(0, math.floor(seconds / 60))
+	if minutes < 60 then
+		return string.format("%d min", minutes)
+	end
+	return string.format("%d h %02d min", minutes // 60, minutes % 60)
+end
+
 return Format

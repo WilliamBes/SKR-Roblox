@@ -1,4 +1,4 @@
--- Classements globaux (tous serveurs confondus) affichés sur deux grands panneaux au spawn.
+-- Classements globaux (tous serveurs confondus) affichés sur trois grands panneaux au spawn : argent, rebirths, temps de jeu.
 local DataStoreService = game:GetService("DataStoreService")
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -41,6 +41,19 @@ local BOARDS = {
 		end,
 		color = Color3.fromRGB(170, 100, 255),
 		offset = CFrame.new(0, 9, 42),
+	},
+	{
+		key = "TempsDeJeu",
+		titleKey = "world_top_playtime",
+		value = function(data)
+			return math.floor(data.playSeconds)
+		end,
+		display = function(v)
+			return Format.duration(v)
+		end,
+		color = Color3.fromRGB(70, 210, 150),
+		-- À 42 studs du centre, entre deux allées, du côté opposé au point d'apparition (150° autour du centre)
+		offset = CFrame.new(-36.4, 9, 21),
 	},
 }
 
