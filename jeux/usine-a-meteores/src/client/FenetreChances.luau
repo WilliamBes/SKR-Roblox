@@ -55,7 +55,7 @@ function FenetreChances.new(parent: GuiObject, tr: (string, { any }?) -> string,
 	local function render()
 		local state = getState()
 		local storm = stormActive()
-		local hasPass = state.passes.LuckyMeteors == true and state.randomRestricted == false
+		local hasPass = state.passes.LuckyMeteors == true and state.passesOff.LuckyMeteors ~= true and state.randomRestricted == false
 		for column, lucky in { false, true } do
 			local luck = Regles.meteorLuck(lucky, storm, Config.LuckyMultiplier, Config.Storm.luck)
 			local odds = Regles.rarityOdds(Config.Rarities, luck, state.rebirths)

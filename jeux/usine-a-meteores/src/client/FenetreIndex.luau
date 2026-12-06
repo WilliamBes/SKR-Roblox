@@ -108,8 +108,8 @@ function FenetreIndex.new(fenetres, tr: (string, { any }?) -> string, petsWindow
 				math.floor((state.indexBonus or 0) * 100 + 0.5),
 			})
 
-			-- Chances réelles en ce moment : pass chanceux (si pas restreint) et tempête comptés, comme dans la boutique
-			local lucky = state.passes ~= nil and state.passes.LuckyMeteors == true and state.randomRestricted == false
+			-- Chances réelles en ce moment : pass chanceux (si possédé, activé et pas restreint) et tempête comptés, comme dans la boutique
+			local lucky = state.passes ~= nil and state.passes.LuckyMeteors == true and state.passesOff.LuckyMeteors ~= true and state.randomRestricted == false
 			local luck = Regles.meteorLuck(lucky, stormActive(), Config.LuckyMultiplier, Config.Storm.luck)
 			local odds = Regles.rarityOdds(Config.Rarities, luck, state.rebirths or 0)
 

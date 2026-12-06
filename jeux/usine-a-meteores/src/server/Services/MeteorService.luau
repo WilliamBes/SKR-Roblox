@@ -40,7 +40,7 @@ local function rollRarity(player: Player, rebirths: number, forceLegendary: bool
 	if forceLegendary then
 		return Config.rarity("Légendaire")
 	end
-	local lucky = PassService.owns(player, "LuckyMeteors")
+	local lucky = PassService.active(player, "LuckyMeteors")
 	local luck = Regles.meteorLuck(lucky, StormService.active(), Config.LuckyMultiplier, Config.Storm.luck)
 	return Regles.rollRarity(Config.Rarities, random:NextNumber(), luck, rebirths)
 end
@@ -146,7 +146,7 @@ function MeteorService.spawn(plot, forceLegendary: boolean?, purchased: boolean?
 			announced[rarity.key] = os.clock()
 			remotes.Announce:FireAllClients(rarity.announce, { player.DisplayName }, "legendary")
 		end
-		if PassService.owns(player, "AutoCollect") then
+		if PassService.active(player, "AutoCollect") then
 			task.delay(Config.Meteor.autoCollectDelay, function()
 				if meteor.Parent and plot.owner == player then
 					collect(player, meteor)

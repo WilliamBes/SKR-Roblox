@@ -10,7 +10,9 @@ Config.DataStoreName = "UsineAMeteores_v1"
 -- offlineSeconds : simule une absence de cette durée à l'arrivée, pour tester les gains hors ligne (0 = désactivé).
 -- randomRestricted : simule un joueur privé de tirages aléatoires payants (voir Config.RandomItems).
 -- notifications : true = programme et envoie vraiment les rappels depuis Studio (sinon rien n'est programmé).
+-- grantedPasses : clés de Config.GamePasses considérées comme possédées en Studio, par exemple { "FastWalk" }.
 Config.Studio = {
+	grantedPasses = {},
 	infiniteCash = false,
 	minCash = 0,
 	minRebirths = 0,
@@ -454,7 +456,7 @@ Config.Music = {
 -- et invitations, pour qu'une remise à zéro ne permette pas de les toucher à nouveau).
 Config.Reset = {
 	confirmSeconds = 120,
-	keep = { "purchases", "robuxSpent", "volumes", "codesUsed", "referredBy", "inviteDay", "inviteCount" },
+	keep = { "purchases", "robuxSpent", "volumes", "passOff", "codesUsed", "referredBy", "inviteDay", "inviteCount" },
 }
 
 -- Couleur de la bordure de l'usine selon le nombre de rebirths

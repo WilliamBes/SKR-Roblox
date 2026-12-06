@@ -6,6 +6,13 @@ local Changelog = {}
 
 Changelog.entries = {
 	{
+		version = "1.6.0",
+		date = "2026-12-06",
+		notes = {
+			"Every game pass you own can now be switched ON or OFF in Settings > Game.",
+		},
+	},
+	{
 		version = "1.5.0",
 		date = "2026-12-06",
 		notes = {
