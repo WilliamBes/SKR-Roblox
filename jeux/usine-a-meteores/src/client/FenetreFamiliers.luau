@@ -97,7 +97,7 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 	best.set(tr("ui_select_best"), UI.Colors.green)
 
 	-- Ta collection : on touche un familier pour l'ajouter à l'équipe
-	local owned = Fenetres.scroll(teamPage, UDim2.fromOffset(10, 142), UDim2.fromOffset(WIDTH - 20, 190), Enum.ScrollingDirection.Y)
+	local owned = Fenetres.scroll(teamPage, UDim2.fromOffset(10, 142), UDim2.fromOffset(WIDTH - 20, 168), Enum.ScrollingDirection.Y)
 	UI.make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingTop = UDim.new(0, 8), Parent = owned })
 	UI.make("UIGridLayout", {
 		CellSize = UDim2.fromOffset(PET_WIDTH, PET_HEIGHT),
@@ -109,7 +109,8 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 	local petCells = {}
 	local noPets = UI.text({ Position = UDim2.fromOffset(20, 200), Size = UDim2.new(1, -40, 0, 30), Text = tr("ui_no_pets"), Parent = teamPage })
 	-- Ligne d'aide, remplacée par l'aperçu pendant la confirmation d'une fusion
-	local tip = UI.text({ Position = UDim2.new(0, 16, 1, -26), Size = UDim2.new(1, -32, 0, 24), Text = tr("ui_pets_tip"), TextColor3 = SOFT, Parent = teamPage })
+	-- Deux lignes pour que l’aide laisse place à la question de fusion (qui nomme le familier) et à l’aperçu du bonus
+	local tip = UI.text({ Position = UDim2.new(0, 16, 1, -48), Size = UDim2.new(1, -32, 0, 44), Text = tr("ui_pets_tip"), TextColor3 = SOFT, TextWrapped = true, Parent = teamPage })
 
 	-- Fusion en deux appuis
 	local lastState: any = nil
@@ -119,7 +120,11 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 	local function showFusion()
 		for key, cell in petCells do
 			if cell.fuse then
-				if key == confirmKey then
+				-- Le cadre entoure le familier ET son bouton : il montre à qui appartient la fusion
+				local confirming = key == confirmKey
+				cell.ringStroke.Color = if confirming then UI.Colors.orange else UI.Colors.gold
+				cell.ringStroke.Thickness = if confirming then 6 else 4
+				if confirming then
 					cell.fuse.set(tr("ui_fuse_confirm"), UI.Colors.orange)
 				else
 					cell.fuse.set(tr("ui_fuse"), UI.Colors.gold)
@@ -128,7 +133,9 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 		end
 		if confirmKey then
 			local now, after = fusionPreview(lastState, confirmKey)
-			tip.Text = tr("ui_fuse_preview", { math.floor(now * 100 + 0.5), math.floor(after * 100 + 0.5) })
+			-- Première ligne : quel familier, en quoi ; seconde : ce que ça change pour l'équipe
+			local question = tr("ui_fuse_ask", { Config.Fusion.count, Fenetres.petName(tr, confirmKey), Fenetres.petName(tr, "Golden" .. confirmKey) })
+			tip.Text = question .. "\n" .. tr("ui_fuse_preview", { math.floor(now * 100 + 0.5), math.floor(after * 100 + 0.5) })
 			tip.TextColor3 = if after < now then LOSS else UI.Colors.cash
 		else
 			tip.Text = tr("ui_pets_tip")
@@ -183,6 +190,8 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 		local markText = UI.text({ Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6), Text = "", Parent = mark })
 		-- Bouton de fusion à côté de la case, pour les familiers non dorés
 		local fuse: Fenetres.Action? = nil
+		local ring: Frame? = nil
+		local ringStroke: UIStroke? = nil
 		if not info.golden then
 			local action = Fenetres.action(cell, UDim2.new(1, -FUSE_WIDTH, 0, 0), UDim2.new(0, FUSE_WIDTH, 1, 0), UI.Colors.gold, function()
 				pressFuse(key)
@@ -190,8 +199,20 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 			action.button.Name = "Fusionner"
 			action.button.Visible = false
 			fuse = action
+			-- Cadre doré autour du familier et de son bouton, visible quand la fusion est possible
+			local stroke = UI.stroke(UI.Colors.gold, 4)
+			ring = UI.make("Frame", {
+				Name = "Cadre",
+				Size = UDim2.new(1, 4, 1, 4),
+				Position = UDim2.fromOffset(-2, -2),
+				BackgroundTransparency = 1,
+				Visible = false,
+				ZIndex = 6,
+				Parent = cell,
+			}, { UI.corner(18), stroke })
+			ringStroke = stroke
 		end
-		petCells[key] = { cell = cell, button = button, count = count, mark = mark, markText = markText, fuse = fuse }
+		petCells[key] = { cell = cell, button = button, count = count, mark = mark, markText = markText, fuse = fuse, ring = ring, ringStroke = ringStroke }
 	end
 
 	local expeditions = PageExpeditions.new(window.face, tr, send, onReady)
@@ -249,6 +270,7 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 				if cell.fuse then
 					local ready = freeCount >= Config.Fusion.count
 					cell.fuse.button.Visible = ready
+					cell.ring.Visible = ready
 					cell.button.Size = if ready then UDim2.new(1, -FUSE_WIDTH - 8, 1, 0) else UDim2.fromScale(1, 1)
 				end
 				if count > 0 then
