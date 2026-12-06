@@ -18,6 +18,8 @@ local EGG_WIDTH = 176 -- environ trois œufs visibles, les autres en faisant dé
 local PET_WIDTH, PET_HEIGHT = 270, 86
 local FUSE_WIDTH = 80 -- assez large pour le doigt, même sur téléphone
 local CONFIRM_SECONDS = 4 -- délai pour confirmer une fusion
+local FUSE_READY_TINT = UI.Colors.card:Lerp(UI.Colors.gold, 0.45) -- carte dont la fusion est possible
+local FUSE_CONFIRM_TINT = UI.Colors.card:Lerp(UI.Colors.orange, 0.65) -- carte dont la fusion attend sa confirmation
 
 -- Bonus d'équipe actuel et après la fusion de key : elle peut le faire baisser
 local function fusionPreview(state, key: string): (number, number)
@@ -120,10 +122,9 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 	local function showFusion()
 		for key, cell in petCells do
 			if cell.fuse then
-				-- Le cadre entoure le familier ET son bouton : il montre à qui appartient la fusion
+				-- La carte prend une teinte dorée (fusion possible) puis orange (confirmation) : on voit à qui appartient la fusion
 				local confirming = key == confirmKey
-				cell.ringStroke.Color = if confirming then UI.Colors.orange else UI.Colors.gold
-				cell.ringStroke.Thickness = if confirming then 6 else 4
+				UI.recolor(cell.button, if confirming then FUSE_CONFIRM_TINT elseif cell.ready then FUSE_READY_TINT else cell.baseColor)
 				if confirming then
 					cell.fuse.set(tr("ui_fuse_confirm"), UI.Colors.orange)
 				else
@@ -190,8 +191,6 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 		local markText = UI.text({ Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6), Text = "", Parent = mark })
 		-- Bouton de fusion à côté de la case, pour les familiers non dorés
 		local fuse: Fenetres.Action? = nil
-		local ring: Frame? = nil
-		local ringStroke: UIStroke? = nil
 		if not info.golden then
 			local action = Fenetres.action(cell, UDim2.new(1, -FUSE_WIDTH, 0, 0), UDim2.new(0, FUSE_WIDTH, 1, 0), UI.Colors.gold, function()
 				pressFuse(key)
@@ -199,20 +198,8 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 			action.button.Name = "Fusionner"
 			action.button.Visible = false
 			fuse = action
-			-- Cadre doré autour du familier et de son bouton, visible quand la fusion est possible
-			local stroke = UI.stroke(UI.Colors.gold, 4)
-			ring = UI.make("Frame", {
-				Name = "Cadre",
-				Size = UDim2.new(1, 4, 1, 4),
-				Position = UDim2.fromOffset(-2, -2),
-				BackgroundTransparency = 1,
-				Visible = false,
-				ZIndex = 6,
-				Parent = cell,
-			}, { UI.corner(18), stroke })
-			ringStroke = stroke
 		end
-		petCells[key] = { cell = cell, button = button, count = count, mark = mark, markText = markText, fuse = fuse, ring = ring, ringStroke = ringStroke }
+		petCells[key] = { cell = cell, button = button, count = count, mark = mark, markText = markText, fuse = fuse, ready = false, baseColor = UI.Colors.card }
 	end
 
 	local expeditions = PageExpeditions.new(window.face, tr, send, onReady)
@@ -266,11 +253,12 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 				cell.mark.Visible = used > 0
 				cell.markText.Text = tostring(used)
 				-- Grisé quand on ne peut plus l'ajouter (équipe pleine ou plus d'exemplaire libre)
-				UI.recolor(cell.button, if #team < Config.PetSlots and used < freeCount then UI.Colors.card else UI.Colors.greyPurple)
+				cell.baseColor = if #team < Config.PetSlots and used < freeCount then UI.Colors.card else UI.Colors.greyPurple
+				UI.recolor(cell.button, cell.baseColor)
 				if cell.fuse then
 					local ready = freeCount >= Config.Fusion.count
+					cell.ready = ready
 					cell.fuse.button.Visible = ready
-					cell.ring.Visible = ready
 					cell.button.Size = if ready then UDim2.new(1, -FUSE_WIDTH - 8, 1, 0) else UDim2.fromScale(1, 1)
 				end
 				if count > 0 then

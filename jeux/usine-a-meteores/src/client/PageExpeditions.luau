@@ -96,9 +96,9 @@ function PageExpeditions.new(parent: GuiObject, tr: (string, { any }?) -> string
 			title.Visible = true
 		end)
 		Fenetres.petView(face, UDim2.fromOffset(4, 2), UDim2.fromOffset(62, 62), key)
-		UI.text({ Position = UDim2.fromOffset(72, 6), Size = UDim2.new(1, -78, 0, 24), Text = Fenetres.petName(tr, key), TextColor3 = info.color, Parent = face })
+		local petLabel = UI.text({ Position = UDim2.fromOffset(72, 6), Size = UDim2.new(1, -78, 0, 24), Text = Fenetres.petName(tr, key), TextColor3 = info.color, Parent = face })
 		local reward = UI.text({ Position = UDim2.fromOffset(72, 34), Size = UDim2.new(1, -78, 0, 24), Text = "", TextColor3 = UI.Colors.cash, Parent = face })
-		petCells[key] = { cell = cell, reward = reward }
+		petCells[key] = { cell = cell, name = petLabel, reward = reward }
 	end
 
 	refreshPanel = function()
@@ -115,6 +115,7 @@ function PageExpeditions.new(parent: GuiObject, tr: (string, { any }?) -> string
 			cell.cell.Visible = count > 0
 			if count > 0 then
 				shown += 1
+				cell.name.Text = Fenetres.petName(tr, key) .. " ×" .. count
 				cell.reward.Text = "≈ " .. Format.number(Config.expeditionReward(state, key, missionKey)) .. " $"
 			end
 		end
@@ -198,7 +199,7 @@ function PageExpeditions.new(parent: GuiObject, tr: (string, { any }?) -> string
 					row.sub.TextColor3 = UI.Colors.cash
 					row.action.set(tr("exp_claim"), UI.Colors.green)
 				else
-					row.sub.Text = clock(left)
+					row.sub.Text = clock(left) .. " · +" .. Format.number(trip.reward) .. " $"
 					row.sub.TextColor3 = SOFT
 					row.action.set(tr(if row.confirm then "exp_recall_confirm" else "exp_recall"), if row.confirm then UI.Colors.orange else UI.Colors.grey)
 				end
