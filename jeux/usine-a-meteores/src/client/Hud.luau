@@ -48,6 +48,15 @@ function Hud.top(gui: ScreenGui)
 		Text = "x1",
 		Parent = UI.surface(badge, UI.Colors.green, 20),
 	})
+	-- Toucher le multiplicateur ouvre la fenêtre des bonus
+	local multiplierButton = UI.make("TextButton", {
+		Name = "BoutonBonus",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = "",
+		ZIndex = 5,
+		Parent = badge,
+	})
 
 	local function chip(x: number, width: number): TextLabel
 		local back = UI.make("Frame", {
@@ -65,6 +74,7 @@ function Hud.top(gui: ScreenGui)
 		pill = pill,
 		cash = cash,
 		multiplier = multiplier,
+		multiplierButton = multiplierButton,
 		world = chip(0, 322),
 		storm = chip(330, 190),
 		-- Le texte d'argent remonte quand la ligne de revenu s'affiche

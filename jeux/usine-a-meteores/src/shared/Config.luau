@@ -425,7 +425,23 @@ Config.Sounds = {
 
 -- Réglages de volume du joueur (menu Réglages, onglet Audio) : « master » règle tout, les autres une famille de sons
 -- de Config.Sounds (même nom). Chaque curseur va de 0 à 100 % du volume de Config.Sounds.
-Config.AudioChannels = { "master", "collect", "impact", "buy", "reward" }
+Config.AudioChannels = { "master", "collect", "impact", "buy", "reward", "music" }
+
+-- Musique de fond : morceaux gratuits du Creator Store (DistrokidOfficial, libres pour tout créateur), joués en boucle
+-- dans un ordre mélangé. volume : niveau à 100 % du curseur « Musique ». Remplace les identifiants à volonté.
+Config.Music = {
+	volume = 0.25,
+	tracks = {
+		139804134367647, -- Twilight's Soothing Cascade
+		129834687421968, -- Aurora Whisper Song
+		125272129788388, -- Lunar Tranquil Passage
+		136065745141552, -- Luminous Star Echoes
+		73141075616655, -- Celestial Quiet Journey
+		90120503702372, -- Cradle of Stillness
+		114324848766177, -- Peaceful Sky Cascade
+		139733470310758, -- Harmony in Twilight
+	},
+}
 
 -- Remise à zéro de la progression (menu Réglages) : le joueur confirme deux fois, puis le serveur redemande
 -- une confirmation dans les confirmSeconds secondes. keep : données conservées (achats, réglages, codes déjà utilisés
