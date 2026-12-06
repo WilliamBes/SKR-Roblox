@@ -58,8 +58,11 @@ local function collect(player: Player, meteor: BasePart)
 	local data = EconomyService.data(player)
 	if data then
 		data.meteorsCollected += 1
-		local rarity = meteor:GetAttribute("Rarity")
-		data.meteorsFound[rarity] = (data.meteorsFound[rarity] or 0) + 1
+		-- Les météores spéciaux ne font pas avancer l'index : il compte les raretés des météores normaux
+		if not meteor:GetAttribute("Special") then
+			local rarity = meteor:GetAttribute("Rarity")
+			data.meteorsFound[rarity] = (data.meteorsFound[rarity] or 0) + 1
+		end
 	end
 	local now = os.clock()
 	local combo = combos[player] or { count = 0, last = -math.huge }
@@ -75,6 +78,11 @@ local function collect(player: Player, meteor: BasePart)
 	EconomyService.progress(player, "combo", combo.count)
 	remotes.Collected:FireClient(player, earned, meteor.Position, meteor:GetAttribute("Rarity"), comboMult)
 	meteor:Destroy()
+end
+
+-- Utilisé aussi par SpecialService pour payer un cristal cassé
+function MeteorService.collect(player: Player, meteor: BasePart)
+	collect(player, meteor)
 end
 
 -- purchased : météore acheté. Il tombe même si l’usine est pleine et survit à un rebirth.

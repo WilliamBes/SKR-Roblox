@@ -125,6 +125,21 @@ Config.Giant = {
 }
 
 
+-- Météores spéciaux, sur l'usine de chaque joueur : toutes les minSeconds à maxSeconds, l'un des trois tombe.
+-- Le joueur doit réagir au lieu de marcher au hasard. Valeur = météore moyen × valueFactor.
+-- Filant : traverse l'usine en seconds, à attraper avec l'aimant. Instable : disparaît après seconds.
+-- Cristal : se casse en hits coups (un par cooldown secondes, à moins de range studs), sinon disparaît après seconds.
+-- rarity : rareté dont il prend la couleur et l'onde de choc (il ne compte pas dans l'index des météores).
+Config.Special = {
+	minSeconds = 10, maxSeconds = 30,
+	order = { "Filant", "Cristal", "Instable" },
+	types = {
+		Filant = { weight = 4, valueFactor = 10, seconds = 6, size = 3.5, height = 4, color = Color3.fromRGB(80, 220, 255), rarity = "Rare" },
+		Cristal = { weight = 3, valueFactor = 20, seconds = 25, hits = 5, cooldown = 0.25, range = 45, size = 5, color = Color3.fromRGB(255, 110, 230), rarity = "Épique" },
+		Instable = { weight = 4, valueFactor = 10, seconds = 3, size = 3.5, nearPlayer = 20, color = Color3.fromRGB(255, 70, 40), rarity = "Légendaire" },
+	},
+}
+
 -- Combo : chaque météore ramassé moins de window secondes après le précédent ajoute step au multiplicateur
 -- des météores, sans dépasser max.
 Config.Combo = { window = 4, step = 0.05, max = 2 }
@@ -410,7 +425,23 @@ Config.Sounds = {
 
 -- Réglages de volume du joueur (menu Réglages, onglet Audio) : « master » règle tout, les autres une famille de sons
 -- de Config.Sounds (même nom). Chaque curseur va de 0 à 100 % du volume de Config.Sounds.
-Config.AudioChannels = { "master", "collect", "impact", "buy", "reward" }
+Config.AudioChannels = { "master", "collect", "impact", "buy", "reward", "music" }
+
+-- Musique de fond : morceaux gratuits du Creator Store (DistrokidOfficial, libres pour tout créateur), joués en boucle
+-- dans un ordre mélangé. volume : niveau à 100 % du curseur « Musique ». Remplace les identifiants à volonté.
+Config.Music = {
+	volume = 0.25,
+	tracks = {
+		139804134367647, -- Twilight's Soothing Cascade
+		129834687421968, -- Aurora Whisper Song
+		125272129788388, -- Lunar Tranquil Passage
+		136065745141552, -- Luminous Star Echoes
+		73141075616655, -- Celestial Quiet Journey
+		90120503702372, -- Cradle of Stillness
+		114324848766177, -- Peaceful Sky Cascade
+		139733470310758, -- Harmony in Twilight
+	},
+}
 
 -- Remise à zéro de la progression (menu Réglages) : le joueur confirme deux fois, puis le serveur redemande
 -- une confirmation dans les confirmSeconds secondes. keep : données conservées (achats, réglages, codes déjà utilisés

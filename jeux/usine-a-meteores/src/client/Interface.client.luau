@@ -17,11 +17,13 @@ local UI = require(script.Parent.Composants)
 local Hud = require(script.Parent.Hud)
 local PanneauAmeliorations = require(script.Parent.PanneauAmeliorations)
 local Fenetres = require(script.Parent.Fenetres)
+local FenetreBonus = require(script.Parent.FenetreBonus)
 local FenetreBoutique = require(script.Parent.FenetreBoutique)
 local FenetreFamiliers = require(script.Parent.FenetreFamiliers)
 local FenetreRebirth = require(script.Parent.FenetreRebirth)
 local FenetreReglages = require(script.Parent.FenetreReglages)
 local Aimant = require(script.Parent.Aimant)
+local Musique = require(script.Parent.Musique)
 local BarreGeant = require(script.Parent.BarreGeant)
 local AnimationOeuf = require(script.Parent.AnimationOeuf)
 
@@ -219,6 +221,10 @@ end)
 side.big(1, "shop", tr("ui_shop"), UI.Colors.gold, function()
 	fenetres.toggle(shop.window)
 end)
+local bonus = FenetreBonus.new(fenetres, tr)
+hud.multiplierButton.Activated:Connect(function()
+	fenetres.toggle(bonus.window)
+end)
 
 -- Teinte de l'écran selon le monde du joueur
 local worldSky = make("ColorCorrectionEffect", { Name = "Monde", Parent = game:GetService("Lighting") })
@@ -279,6 +285,7 @@ function refresh()
 	)
 
 	shop.refresh()
+	bonus.refresh(state)
 	rebirthWindow.refresh(state)
 end
 
@@ -753,7 +760,9 @@ local settings = FenetreReglages.new(fenetres, tr, function(action: string, key:
 	remotes.Action:FireServer(action, key, amount)
 end, function(key: string, value: number)
 	volumes[key] = value
+	Musique.setVolumes(volumes.master or 1, volumes.music or 1)
 end)
+Musique.start()
 side.small(4, UI.emoji("settings"), UI.Colors.blue, function()
 	fenetres.toggle(settings.window)
 end)
