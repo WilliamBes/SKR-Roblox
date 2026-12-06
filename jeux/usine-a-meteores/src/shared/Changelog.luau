@@ -6,6 +6,16 @@ local Changelog = {}
 
 Changelog.entries = {
 	{
+		version = "1.1.0",
+		date = "2026-12-06",
+		notes = {
+			"The magnet range is now a blue circle outline instead of a filled disc.",
+			"A small \"i\" on the multiplier shows you can tap it for the details.",
+			"The Bonus window now lists every multiplier source; inactive ones are greyed out.",
+			"The crystal meteor now shows a pickaxe instead of a diamond next to its remaining hits.",
+		},
+	},
+	{
 		version = "1.0.1",
 		date = "2026-12-06",
 		notes = {

@@ -57,6 +57,16 @@ function Hud.top(gui: ScreenGui)
 		ZIndex = 5,
 		Parent = badge,
 	})
+	-- Petit « i » dans le coin : le multiplicateur se touche pour voir son détail
+	local infoDot = UI.make("Frame", {
+		Name = "PastilleInfo",
+		Position = UDim2.new(1, -16, 0, -8),
+		Size = UDim2.fromOffset(24, 24),
+		BackgroundTransparency = 1,
+		ZIndex = 6,
+		Parent = badge,
+	})
+	UI.text({ Position = UDim2.fromOffset(0, 1), Size = UDim2.new(1, 0, 1, -2), Text = "i", ZIndex = 7, Parent = UI.surface(infoDot, UI.Colors.blue, 12) })
 
 	local function chip(x: number, width: number): TextLabel
 		local back = UI.make("Frame", {
