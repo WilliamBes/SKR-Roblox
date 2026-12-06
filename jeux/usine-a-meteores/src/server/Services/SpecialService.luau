@@ -100,9 +100,10 @@ local function launchShooting(plot, body: BasePart, settings)
 	end
 	body.Position = startPoint
 	body:SetAttribute("Landed", true)
-	local tween = TweenService:Create(body, TweenInfo.new(settings.seconds, Enum.EasingStyle.Linear), { Position = endPoint })
-	tween:Play()
-	return startPoint
+	-- Le trajet démarre une fois le météore dans l'usine (un tween hors du jeu ne tourne pas toujours)
+	return startPoint, function()
+		TweenService:Create(body, TweenInfo.new(settings.seconds, Enum.EasingStyle.Linear), { Position = endPoint }):Play()
+	end
 end
 
 -- Instable : surgit près du joueur (dans l'usine) et disparaît au bout de settings.seconds
@@ -120,8 +121,9 @@ local function dropUnstable(plot, body: BasePart, settings, player: Player)
 	body.Position = plotPoint(plot, x, z, settings.size / 2)
 	body:SetAttribute("Landed", true)
 	-- Il clignote pour montrer qu'il va s'éteindre
-	TweenService:Create(body, TweenInfo.new(0.2, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.7 }):Play()
-	return body.Position
+	return body.Position, function()
+		TweenService:Create(body, TweenInfo.new(0.2, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.7 }):Play()
+	end
 end
 
 -- Cristal : posé dans l'usine, il se casse à coups. Seul le propriétaire de l'usine peut le frapper.
@@ -171,10 +173,11 @@ function SpecialService.spawn(player: Player, key: string): boolean
 
 	local body = makeBody(key, data)
 	local position: Vector3
+	local animate: (() -> ())? = nil -- animation à lancer une fois le météore dans l'usine
 	if key == "Filant" then
-		position = launchShooting(plot, body, settings)
+		position, animate = launchShooting(plot, body, settings)
 	elseif key == "Instable" then
-		position = dropUnstable(plot, body, settings, player)
+		position, animate = dropUnstable(plot, body, settings, player)
 	else
 		position = placeCrystal(plot, body, settings, player)
 	end
@@ -182,6 +185,9 @@ function SpecialService.spawn(player: Player, key: string): boolean
 		addLabel(body, "×" .. settings.valueFactor, settings.size * 0.9 + 1)
 	end
 	body.Parent = plot.meteors
+	if animate then
+		animate()
+	end
 	active[player] = body
 	body.Destroying:Connect(function()
 		if active[player] == body then
