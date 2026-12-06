@@ -42,6 +42,9 @@ Chaque jeu a un `src/shared/Changelog.luau` : sa première entrée donne la vers
 - MCP Studio : préférer `execute_luau` et `get_console_output` aux captures d'écran et vidéos.
 - Doute sur une API Roblox : agent `docs-roblox` plutôt que deviner.
 - Recherche large dans le code : agent `Explore`.
+- Modèle par défaut Sonnet ; Opus seulement pour l'architecture. Une tâche par session, `/clear` entre les tâches.
+- Voix caveman active par défaut dans chaque session : suivre @.claude/skills/caveman/SKILL.md dès la première réponse.
+  Ne la désactiver que si l'utilisateur le demande (« stop caveman », « normal mode »). Fichiers, commits et PR restent en français clair, sans style caveman.
 
 ## Git (autonomie complète)
 
