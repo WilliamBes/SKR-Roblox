@@ -195,6 +195,7 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 
 	return {
 		window = window,
+		index = index,
 		refresh = function(state)
 			lastState = state
 			local pets = state.pets or {}

@@ -67,6 +67,7 @@ local state = {
 	multiplier = 1,
 	passiveIncome = 0,
 	passes = {},
+	speed = { boostRemaining = 0, passOn = false },
 	friendBonus = 0,
 	randomRestricted = true, -- tant que le serveur n'a pas répondu
 }
@@ -702,6 +703,28 @@ side.small(2, tr("ui_invite"), UI.Colors.blue, function()
 			SocialService:PromptGameInvite(player, options)
 		end)
 	end
+end)
+
+-- Index des familiers et des météores, depuis l'écran principal
+side.small(3, UI.emoji("index"), UI.Colors.purple, function()
+	fenetres.toggle(petsWindow.index.window)
+end)
+
+-- Retour à l'usine
+side.small(5, UI.emoji("home"), UI.Colors.green, function()
+	remotes.Action:FireServer("goHome")
+end)
+
+-- Pass Vitesse : le bouton n'apparaît que si le joueur le possède, et active ou coupe la vitesse x2
+local speedButton = side.small(6, UI.emoji("speed"), UI.Colors.green, function()
+	local on = not (state.speed and state.speed.passOn)
+	remotes.Action:FireServer("setSpeedPass", on)
+	toast(tr("msg_speed_state", { Config.Speed.passMultiplier, if on then "ON" else "OFF" }), "info")
+end)
+speedButton.Visible = false
+remotes.State.OnClientEvent:Connect(function(newState)
+	speedButton.Visible = newState.passes ~= nil and newState.passes.FastWalk == true
+	UI.recolor(speedButton, if newState.speed and newState.speed.passOn then UI.Colors.green else UI.Colors.grey)
 end)
 
 ------------------------------------------------------------------------------

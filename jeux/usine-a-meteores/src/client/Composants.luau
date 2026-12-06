@@ -32,6 +32,11 @@ local EMOJIS = {
 	speed = "👟", index = "📖", settings = "⚙️", home = "🏠",
 }
 
+-- Émoji de remplacement d’une icône (pour les petits boutons de texte)
+function Composants.emoji(name: string): string
+	return (EMOJIS :: { [string]: string })[name] or ""
+end
+
 function Composants.make(className: string, props: { [string]: any }, children: { Instance }?): any
 	local instance = Instance.new(className)
 	for k, v in props do
