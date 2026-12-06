@@ -68,7 +68,7 @@ function EconomyService.multiplier(player: Player): number
 		return 1
 	end
 	local mult = Config.rebirthMultiplier(data.rebirths)
-	if PassService.owns(player, "DoubleCash") then
+	if PassService.active(player, "DoubleCash") then
 		mult *= 2
 	end
 	if EconomyService.boostRemaining(data) > 0 then
@@ -111,6 +111,7 @@ local function sendState(player: Player)
 		multiplier = EconomyService.multiplier(player),
 		passiveIncome = Config.refineryIncome(data.upgrades.Refinery) * EconomyService.multiplier(player),
 		passes = PassService.all(player),
+		passesOff = PassService.off(player),
 		randomRestricted = RestrictionService.isRestricted(player),
 		plotModel = (PlotService.get(player) or {}).model,
 	}

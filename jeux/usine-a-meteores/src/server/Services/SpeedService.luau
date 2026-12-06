@@ -1,4 +1,5 @@
--- Vitesse de marche : boost temporaire (récompense du tutoriel) et pass Vitesse, que le joueur active ou coupe à volonté.
+-- Vitesse de marche : boost temporaire (récompense du tutoriel) et pass Vitesse, que le joueur active ou coupe à volonté
+-- (action « setPass », voir ReglagesService).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -17,7 +18,7 @@ function SpeedService.factor(player: Player, data): number
 	if SpeedService.boostRemaining(data) > 0 then
 		factor = Config.Speed.boostMultiplier
 	end
-	if data.speedPassOn and PassService.owns(player, "FastWalk") then
+	if PassService.active(player, "FastWalk") then
 		factor = math.max(factor, Config.Speed.passMultiplier)
 	end
 	return factor
@@ -53,16 +54,6 @@ function SpeedService.addBoost(player: Player, seconds: number)
 	scheduleEnd(player, data)
 end
 
-local function setPassOn(player: Player, on: any)
-	local data = EconomyService.data(player)
-	if not data or typeof(on) ~= "boolean" or not PassService.owns(player, "FastWalk") then
-		return
-	end
-	data.speedPassOn = on
-	apply(player)
-	EconomyService.pushState(player)
-end
-
 function SpeedService.setupPlayer(player: Player, data)
 	player.CharacterAdded:Connect(function(character)
 		character:WaitForChild("Humanoid", 10)
@@ -76,9 +67,8 @@ function SpeedService.setupPlayer(player: Player, data)
 end
 
 function SpeedService.init()
-	EconomyService.registerAction("setSpeedPass", setPassOn)
 	EconomyService.registerStateExtra(function(_, data, state)
-		state.speed = { boostRemaining = SpeedService.boostRemaining(data), passOn = data.speedPassOn == true }
+		state.speed = { boostRemaining = SpeedService.boostRemaining(data) }
 	end)
 	PassService.Changed:Connect(function(player, key)
 		if key == "FastWalk" then

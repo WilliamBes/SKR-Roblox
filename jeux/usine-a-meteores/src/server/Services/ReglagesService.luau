@@ -1,10 +1,11 @@
--- Réglages du joueur : volumes des sons (gardés avec la sauvegarde) et remise à zéro de la progression.
+-- Réglages du joueur : volumes des sons et passes activés ou coupés (gardés avec la sauvegarde), remise à zéro de la progression.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local T = require(ReplicatedStorage.Shared.T)
 local EconomyService = require(script.Parent.EconomyService)
+local PassService = require(script.Parent.PassService)
 
 local ReglagesService = {}
 
@@ -36,6 +37,14 @@ local function setVolume(player: Player, key: any, value: any)
 	-- Pas de pushState : le client garde déjà la valeur qu'il vient d'envoyer
 end
 
+-- Active ou coupe l'effet d'un pass que le joueur possède
+local function setPass(player: Player, key: any, on: any)
+	if typeof(key) ~= "string" or Config.GamePasses[key] == nil or typeof(on) ~= "boolean" then
+		return
+	end
+	PassService.setEnabled(player, key, on)
+end
+
 local function requestReset(player: Player)
 	armedAt[player] = os.clock()
 end
@@ -61,6 +70,7 @@ function ReglagesService.init(playerData, dataTemplate: { [string]: any })
 	store = playerData
 	template = dataTemplate
 	EconomyService.registerAction("setVolume", setVolume)
+	EconomyService.registerAction("setPass", setPass)
 	EconomyService.registerAction("requestReset", requestReset)
 	EconomyService.registerAction("confirmReset", confirmReset)
 	EconomyService.registerStateExtra(function(_, data, state)

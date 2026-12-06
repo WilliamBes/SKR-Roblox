@@ -76,7 +76,8 @@ local state = {
 	multiplier = 1,
 	passiveIncome = 0,
 	passes = {},
-	speed = { boostRemaining = 0, passOn = false },
+	passesOff = {} :: { [string]: boolean }, -- passes coupés par le joueur
+	speed = { boostRemaining = 0 },
 	friendBonus = 0,
 	randomRestricted = true, -- tant que le serveur n'a pas répondu
 }
@@ -771,8 +772,8 @@ end)
 
 -- Pass Vitesse : le bouton n'apparaît que si le joueur le possède, et active ou coupe la vitesse x2
 local speedButton = side.small(6, UI.emoji("speed"), UI.Colors.green, function()
-	local on = not (state.speed and state.speed.passOn)
-	remotes.Action:FireServer("setSpeedPass", on)
+	local on = state.passesOff.FastWalk == true
+	remotes.Action:FireServer("setPass", "FastWalk", on)
 	toast(tr("msg_speed_state", { Config.Speed.passMultiplier, if on then "ON" else "OFF" }), "info")
 end)
 speedButton.Visible = false
@@ -792,7 +793,7 @@ end)
 
 remotes.State.OnClientEvent:Connect(function(newState)
 	speedButton.Visible = newState.passes ~= nil and newState.passes.FastWalk == true
-	UI.recolor(speedButton, if newState.speed and newState.speed.passOn then UI.Colors.green else UI.Colors.grey)
+	UI.recolor(speedButton, if newState.passesOff.FastWalk then UI.Colors.grey else UI.Colors.green)
 	settings.refresh(newState)
 end)
 

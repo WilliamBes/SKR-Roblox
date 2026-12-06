@@ -30,7 +30,7 @@ local function values(state): { [string]: string? }
 	local passes = state.passes or {}
 	return {
 		rebirth = times(Config.rebirthMultiplier(state.rebirths)),
-		pass = if passes.DoubleCash then times(2) else nil,
+		pass = if passes.DoubleCash and not (state.passesOff or {}).DoubleCash then times(2) else nil,
 		boost = if (state.boostRemaining or 0) > 0 then times(Config.Boost.multiplier) else nil,
 		pets = if (state.petBonus or 0) > 0 then Fenetres.percent(state.petBonus) else nil,
 		pet_index = if (state.indexBonus or 0) > 0 then Fenetres.percent(state.indexBonus) else nil,

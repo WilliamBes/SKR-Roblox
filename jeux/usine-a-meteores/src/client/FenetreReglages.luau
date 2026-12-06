@@ -1,4 +1,4 @@
--- Réglages : volume de chaque son (onglet Audio), vitesse du pass Vitesse et remise à zéro de la progression
+-- Réglages : volume de chaque son (onglet Audio), activation de chaque pass possédé et remise à zéro de la progression
 -- (onglet Jeu, avec deux confirmations), puis historique des versions (onglet Nouveautés).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
@@ -45,7 +45,7 @@ local function buildNews(page: Frame)
 	scroll.CanvasSize = UDim2.fromOffset(0, y)
 end
 
--- send(action, valeur) : « setVolume », « setSpeedPass », « requestReset » ou « confirmReset », vérifiés par le serveur
+-- send(action, valeur) : « setVolume », « setPass », « requestReset » ou « confirmReset », vérifiés par le serveur
 -- onVolume(clé, valeur) : appliqué tout de suite aux sons du joueur, pendant le glissement
 function FenetreReglages.new(fenetres, tr: (string, { any }?) -> string, send: (string, any?, any?) -> (), onVolume: (string, number) -> ())
 	local window = fenetres.create(tr("ui_settings"), WIDTH, HEIGHT, UI.Colors.blue)
@@ -116,21 +116,24 @@ function FenetreReglages.new(fenetres, tr: (string, { any }?) -> string, send: (
 		sliders[key] = slider
 	end
 
-	-- Onglet Jeu : pass Vitesse (si possédé) et remise à zéro
-	local speedLabel = UI.text({
-		Position = UDim2.fromOffset(20, 14),
-		Size = UDim2.new(1, -250, 0, 50),
-		Text = tr("ui_speed_pass", { Config.Speed.passMultiplier }),
-		TextWrapped = true,
-		Visible = false,
-		Parent = gamePage,
-	})
-	local speedOn = false
-	local speedToggle = Fenetres.action(gamePage, UDim2.new(1, -200, 0, 12), UDim2.fromOffset(180, 54), UI.Colors.green, function()
-		send("setSpeedPass", not speedOn)
-	end)
-	speedToggle.button.Name = "BasculeVitesse"
-	speedToggle.button.Visible = false
+	-- Onglet Jeu : une ligne par pass possédé, avec son bouton ON / OFF, puis la remise à zéro
+	local passRows: { [string]: { label: TextLabel, toggle: Fenetres.Action, on: boolean } } = {}
+	for _, key in Config.GamePassOrder do
+		local label = UI.text({
+			Position = UDim2.fromOffset(20, 14),
+			Size = UDim2.new(1, -250, 0, 50),
+			Text = tr("pass_" .. key),
+			TextWrapped = true,
+			Visible = false,
+			Parent = gamePage,
+		})
+		local toggle = Fenetres.action(gamePage, UDim2.new(1, -200, 0, 12), UDim2.fromOffset(180, 50), UI.Colors.green, function()
+			send("setPass", key, not passRows[key].on)
+		end)
+		toggle.button.Name = "BasculePass_" .. key
+		toggle.button.Visible = false
+		passRows[key] = { label = label, toggle = toggle, on = false }
+	end
 
 	local reset = Fenetres.action(gamePage, UDim2.new(0.5, -170, 1, -90), UDim2.fromOffset(340, 60), RED, function()
 		step = 1
@@ -159,11 +162,23 @@ function FenetreReglages.new(fenetres, tr: (string, { any }?) -> string, send: (
 					onVolume(key, value)
 				end
 			end
-			local owned = state.passes ~= nil and state.passes.FastWalk == true
-			speedLabel.Visible = owned
-			speedToggle.button.Visible = owned
-			speedOn = state.speed ~= nil and state.speed.passOn == true
-			speedToggle.set(if speedOn then tr("ui_on") else tr("ui_off"), if speedOn then UI.Colors.green else UI.Colors.grey)
+			-- Seuls les passes possédés ont une ligne, rangées de haut en bas dans l'ordre de la boutique
+			local passes = state.passes or {}
+			local off = state.passesOff or {}
+			local y = 14
+			for _, key in Config.GamePassOrder do
+				local row = passRows[key]
+				local owned = passes[key] == true
+				row.label.Visible = owned
+				row.toggle.button.Visible = owned
+				row.on = off[key] ~= true
+				row.toggle.set(if row.on then tr("ui_on") else tr("ui_off"), if row.on then UI.Colors.green else UI.Colors.grey)
+				if owned then
+					row.label.Position = UDim2.fromOffset(20, y)
+					row.toggle.button.Position = UDim2.new(1, -200, 0, y - 2)
+					y += ROW
+				end
+			end
 		end,
 	}
 end

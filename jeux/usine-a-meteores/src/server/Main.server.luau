@@ -48,7 +48,7 @@ local template = {
 	upgrades = {},
 	boostUntil = 0,
 	speedUntil = 0, -- fin du boost de vitesse de marche
-	speedPassOn = true, -- le pass Vitesse est activé (quand le joueur le possède)
+	passOff = {}, -- passes que le joueur a coupés dans les Réglages (clé du pass → true, voir PassService)
 	volumes = {}, -- volume de chaque son, de 0 à 1 (voir Config.AudioChannels)
 	purchases = {},
 	robuxSpent = 0,
@@ -94,7 +94,7 @@ local function onLoaded(player: Player, data)
 	end
 	-- Avant tout gain : les effets des passes en dépendent
 	RestrictionService.load(player)
-	PassService.load(player)
+	PassService.load(player, data)
 	if player.Parent == nil then
 		return
 	end
