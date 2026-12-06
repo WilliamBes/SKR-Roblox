@@ -335,6 +335,7 @@ Config.Gifts = {
 	{ minutes = 15, incomeMinutes = 6, boostSeconds = 120 },
 	{ minutes = 25, incomeMinutes = 10 },
 	{ minutes = 40, incomeMinutes = 15, boostSeconds = 300 },
+	{ minutes = 60, incomeMinutes = 22, boostSeconds = 600 },
 }
 Config.GiftMinimum = 150
 

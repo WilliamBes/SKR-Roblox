@@ -6,6 +6,13 @@ local Changelog = {}
 
 Changelog.entries = {
 	{
+		version = "1.5.0",
+		date = "2026-12-06",
+		notes = {
+			"New gift after 1 hour of play: a big cash reward plus a 10-minute boost.",
+		},
+	},
+	{
 		version = "1.4.0",
 		date = "2026-12-06",
 		notes = {
