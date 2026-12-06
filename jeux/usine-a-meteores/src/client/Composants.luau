@@ -139,6 +139,82 @@ function Composants.bubbleButton(props, color: Color3, radius: number, onClick: 
 	return b, face
 end
 
+-- Curseur horizontal de 0 à 1 (souris et doigt). onChange pendant le glissement, onCommit une fois relâché.
+-- La zone touchable est plus haute que la barre, pour le doigt.
+function Composants.slider(parent: GuiObject, position: UDim2, size: UDim2, value: number, color: Color3, onChange: (number) -> (), onCommit: (number) -> ())
+	local UserInputService = game:GetService("UserInputService")
+	local hit = make("TextButton", {
+		Position = position,
+		Size = size,
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+		ZIndex = 3,
+		Parent = parent,
+	})
+	local track = make("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0, 0.5),
+		Size = UDim2.new(1, 0, 0, 18),
+		BackgroundColor3 = DARK,
+		Parent = hit,
+	}, { Composants.corner(9), Composants.stroke(DARK, 2) })
+	local fill = make("Frame", {
+		Size = UDim2.fromScale(value, 1),
+		BackgroundColor3 = color,
+		Parent = track,
+	}, { Composants.corner(9) })
+	local knob = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(value, 0.5),
+		Size = UDim2.fromOffset(30, 30),
+		BackgroundColor3 = WHITE,
+		ZIndex = 4,
+		Parent = track,
+	}, { Composants.corner(15), Composants.stroke(DARK, 3) })
+
+	local current = value
+	local function set(newValue: number)
+		current = math.clamp(newValue, 0, 1)
+		fill.Size = UDim2.fromScale(current, 1)
+		knob.Position = UDim2.fromScale(current, 0.5)
+	end
+	local function fromInput(input: InputObject): number
+		return math.clamp((input.Position.X - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
+	end
+
+	local dragging = false
+	hit.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			set(fromInput(input))
+			onChange(current)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			set(fromInput(input))
+			onChange(current)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+			dragging = false
+			onCommit(current)
+		end
+	end)
+
+	return {
+		frame = hit,
+		-- Valeur venue du serveur : ignorée pendant un glissement
+		set = function(newValue: number)
+			if not dragging then
+				set(newValue)
+			end
+		end,
+	}
+end
+
 -- Icône du jeu (Config.Icons), centrée sur position
 function Composants.icon(parent: GuiObject, name: string, position: UDim2, size: number): GuiObject
 	local props: { [string]: any } = {

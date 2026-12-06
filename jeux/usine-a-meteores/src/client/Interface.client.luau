@@ -20,6 +20,7 @@ local Fenetres = require(script.Parent.Fenetres)
 local FenetreBoutique = require(script.Parent.FenetreBoutique)
 local FenetreFamiliers = require(script.Parent.FenetreFamiliers)
 local FenetreRebirth = require(script.Parent.FenetreRebirth)
+local FenetreReglages = require(script.Parent.FenetreReglages)
 local BarreGeant = require(script.Parent.BarreGeant)
 local AnimationOeuf = require(script.Parent.AnimationOeuf)
 
@@ -41,6 +42,8 @@ local COLORS = {
 	text = Color3.new(1, 1, 1),
 }
 
+-- Volumes réglés par le joueur (menu Réglages), de 0 à 1 : « master » et un par son de Config.Sounds
+local volumes: { [string]: number } = {}
 local soundCache: { [string]: Sound } = {}
 local function playSound(name: string)
 	local info = Config.Sounds[name]
@@ -56,6 +59,7 @@ local function playSound(name: string)
 		sound.Parent = SoundService
 		soundCache[name] = sound
 	end
+	sound.Volume = (info.volume or 0.5) * (volumes.master or 1) * (volumes[name] or 1)
 	SoundService:PlayLocalSound(sound)
 end
 
@@ -687,8 +691,17 @@ remotes.WorldUnlocked.OnClientEvent:Connect(function(worldKey: string)
 end)
 
 local hatching = AnimationOeuf.new(gui, tr, playSound)
+-- Plusieurs œufs ouverts d'un coup arrivent en rafale : on les regroupe en une seule animation
+local hatchedPets: { string } = {}
 remotes.Hatched.OnClientEvent:Connect(function(petKey: string, eggKey: string)
-	hatching.play(eggKey, petKey)
+	table.insert(hatchedPets, petKey)
+	if #hatchedPets == 1 then
+		task.delay(0.15, function()
+			local pets = hatchedPets
+			hatchedPets = {}
+			hatching.play(eggKey, pets)
+		end)
+	end
 end)
 
 -- Inviter des amis (fenêtre d'invitation de Roblox)
@@ -722,9 +735,21 @@ local speedButton = side.small(6, UI.emoji("speed"), UI.Colors.green, function()
 	toast(tr("msg_speed_state", { Config.Speed.passMultiplier, if on then "ON" else "OFF" }), "info")
 end)
 speedButton.Visible = false
+
+-- Réglages : volumes des sons, vitesse et remise à zéro
+local settings = FenetreReglages.new(fenetres, tr, function(action: string, key: any?, amount: any?)
+	remotes.Action:FireServer(action, key, amount)
+end, function(key: string, value: number)
+	volumes[key] = value
+end)
+side.small(4, UI.emoji("settings"), UI.Colors.blue, function()
+	fenetres.toggle(settings.window)
+end)
+
 remotes.State.OnClientEvent:Connect(function(newState)
 	speedButton.Visible = newState.passes ~= nil and newState.passes.FastWalk == true
 	UI.recolor(speedButton, if newState.speed and newState.speed.passOn then UI.Colors.green else UI.Colors.grey)
+	settings.refresh(newState)
 end)
 
 ------------------------------------------------------------------------------

@@ -405,6 +405,18 @@ Config.Sounds = {
 	reward = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.8, pitch = 0.7 },
 }
 
+-- Réglages de volume du joueur (menu Réglages, onglet Audio) : « master » règle tout, les autres une famille de sons
+-- de Config.Sounds (même nom). Chaque curseur va de 0 à 100 % du volume de Config.Sounds.
+Config.AudioChannels = { "master", "collect", "impact", "buy", "reward" }
+
+-- Remise à zéro de la progression (menu Réglages) : le joueur confirme deux fois, puis le serveur redemande
+-- une confirmation dans les confirmSeconds secondes. keep : données conservées (achats, réglages, codes déjà utilisés
+-- et invitations, pour qu'une remise à zéro ne permette pas de les toucher à nouveau).
+Config.Reset = {
+	confirmSeconds = 120,
+	keep = { "purchases", "robuxSpent", "volumes", "codesUsed", "referredBy", "inviteDay", "inviteCount" },
+}
+
 -- Couleur de la bordure de l'usine selon le nombre de rebirths
 Config.RebirthColors = {
 	Color3.fromRGB(255, 120, 40),
@@ -563,6 +575,8 @@ Config.Eggs = {
 	Solar = { costFactor = 6.7, rebirths = 20, announce = "SunDragon", weights = { SunSpark = 55, Eclipse = 38, SunDragon = 7 } },
 }
 Config.EggOrder = { "Basic", "Cosmic", "Galaxy", "Nebula", "Solar" }
+-- Nombres d’œufs qu’on peut ouvrir d’un coup (le joueur doit pouvoir tous les payer)
+Config.HatchCounts = { 1, 3 }
 
 function Config.eggCost(key: string, rebirths: number): number
 	return math.floor(Config.rebirthCost(rebirths) * Config.Eggs[key].costFactor)

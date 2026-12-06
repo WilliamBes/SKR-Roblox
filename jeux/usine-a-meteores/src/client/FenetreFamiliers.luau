@@ -41,10 +41,11 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 	-- Les œufs, côte à côte dans une liste qui défile en largeur
 	local eggList = Fenetres.scroll(eggPage, UDim2.fromOffset(10, 0), UDim2.new(1, -20, 1, 0), Enum.ScrollingDirection.X)
 	eggList.CanvasSize = UDim2.fromOffset(#Config.EggOrder * (EGG_WIDTH + 10), 0)
-	local eggButtons: { [string]: Fenetres.Action } = {}
+	-- Deux boutons par œuf : un seul œuf, ou plusieurs d’un coup (Config.HatchCounts)
+	local eggButtons: { [string]: { Fenetres.Action } } = {}
 	for i, key in Config.EggOrder do
 		local egg = Config.Eggs[key]
-		local card = Fenetres.card(eggList, UDim2.fromOffset(4 + (i - 1) * (EGG_WIDTH + 10), 4), UDim2.fromOffset(EGG_WIDTH, 330))
+		local card = Fenetres.card(eggList, UDim2.fromOffset(4 + (i - 1) * (EGG_WIDTH + 10), 4), UDim2.fromOffset(EGG_WIDTH, 346))
 		Fenetres.eggIcon(card, key, UDim2.new(0.5, 0, 0, 68), 112)
 		UI.text({ Position = UDim2.fromOffset(6, 134), Size = UDim2.new(1, -12, 0, 30), Text = tr("egg_" .. key), TextColor3 = UI.Colors.cash, Parent = card })
 		-- Chances de tirage affichées au joueur
@@ -55,10 +56,19 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 				table.insert(odds, string.format("%s %g%%", Fenetres.petName(tr, petKey), value))
 			end
 		end
-		UI.text({ Position = UDim2.fromOffset(8, 174), Size = UDim2.new(1, -16, 0, 84), Text = table.concat(odds, "\n"), TextColor3 = SOFT, Parent = card })
-		eggButtons[key] = Fenetres.action(card, UDim2.new(0, 8, 1, -64), UDim2.new(1, -16, 0, 52), UI.Colors.grey, function()
-			send("hatch", key)
-		end)
+		UI.text({ Position = UDim2.fromOffset(8, 170), Size = UDim2.new(1, -16, 0, 80), Text = table.concat(odds, "\n"), TextColor3 = SOFT, Parent = card })
+		local buttons = {}
+		for n, count in Config.HatchCounts do
+			-- Le premier bouton (un œuf) est le plus grand, les autres se rangent dessous
+			local y = if n == 1 then 254 else 254 + 44 + (n - 2) * 44
+			local height = if n == 1 then 40 else 38
+			local button = Fenetres.action(card, UDim2.fromOffset(8, y), UDim2.new(1, -16, 0, height), UI.Colors.grey, function()
+				send("hatch", key, count)
+			end)
+			button.button.Name = "Ouvrir" .. count .. key
+			buttons[n] = button
+		end
+		eggButtons[key] = buttons
 	end
 
 	-- Ton équipe : une case par place, qu'on touche pour retirer le familier
@@ -253,13 +263,24 @@ function FenetreFamiliers.new(fenetres, tr: (string, { any }?) -> string, send: 
 			end
 			showFusion()
 
-			for key, b in eggButtons do
-				local cost = Config.eggCost(key, state.rebirths)
+			for key, buttons in eggButtons do
 				local needed = Config.Eggs[key].rebirths
-				if state.rebirths < needed then
-					b.set(tr("ui_egg_locked", { needed }), UI.Colors.grey)
-				else
-					b.set(tr("ui_hatch") .. " · " .. Format.number(cost) .. " $", if state.cash >= cost then UI.Colors.green else UI.Colors.grey)
+				for n, count in Config.HatchCounts do
+					local cost = Config.eggCost(key, state.rebirths) * count
+					local b = buttons[n]
+					if state.rebirths < needed then
+						-- Œuf pas encore débloqué : un seul bouton, le second est caché
+						b.button.Visible = n == 1
+						b.set(tr("ui_egg_locked", { needed }), UI.Colors.grey)
+					else
+						b.button.Visible = true
+						local color = if state.cash >= cost then UI.Colors.green else UI.Colors.grey
+						if count == 1 then
+							b.set(tr("ui_hatch") .. " · " .. Format.number(cost) .. " $", color)
+						else
+							b.set(tr("ui_hatch_many", { count, Format.number(cost) }), color)
+						end
+					end
 				end
 			end
 
