@@ -392,8 +392,8 @@ Config.Icons = {
 }
 
 Config.Sounds = {
-	collect = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.35 },
-	impact = { id = "rbxasset://sounds/collide.wav", volume = 0.15 },
+	collect = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.1 },
+	impact = { id = "rbxasset://sounds/collide.wav", volume = 0.03 },
 	buy = { id = "rbxasset://sounds/button.wav", volume = 0.6 },
 	reward = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.8, pitch = 0.7 },
 }
