@@ -6,6 +6,8 @@
 
 -- Facteur retenu pour estimer un joueur moyen à partir du joueur parfait (à vérifier avec les statistiques)
 local averageFactor = 2.5
+-- Objectif de réglage : durée du premier rebirth du joueur parfait avec familiers, en minutes
+local targetFirstRebirth = 15
 -- Portée d'aimant (studs) à partir de laquelle le joueur ramasse tous les météores
 local fullRadius = 21
 
@@ -150,7 +152,7 @@ local count = tonumber(COUNT) or 10
 local budget = tonumber(BUDGET) or 0.5
 local runs = 25
 
-local plain = simulate(count, ratio, 0)
+-- Toujours avec familiers : on règle l'économie pour le joueur qui ouvre des œufs
 local withPets = {}
 for seed = 1, runs do
 	math.randomseed(seed)
@@ -159,7 +161,7 @@ end
 
 print(string.format("Joueur parfait, ramasse %d%% des météores sans aimant, %d rebirths.", ratio * 100, count))
 print(string.format("Œufs : %.0f%% du prix de chaque rebirth ; médiane de %d parties.", budget * 100, runs))
-local plainTotal, petTotal = 0, 0
+local petTotal = 0
 local first = 0
 for i = 1, count do
 	local minutes, bonuses, magnets, spawns = {}, {}, {}, {}
@@ -171,17 +173,17 @@ for i = 1, count do
 			table.insert(spawns, log[i].spawn)
 		end
 	end
-	if not plain[i] or #minutes == 0 then
+	if #minutes == 0 then
 		break
 	end
 	local m = median(minutes)
 	if i == 1 then
 		first = m
 	end
-	plainTotal += plain[i].minutes
 	petTotal += m
-	print(string.format("rebirth %2d : sans familiers %5.1f min | avec %5.1f min (familiers x%.1f) | maxés après : aimant %s, fréquence %s",
-		i, plain[i].minutes, m, median(bonuses), maxText(median(magnets)), maxText(median(spawns))))
+	print(string.format("rebirth %2d : %5.1f min (familiers x%.1f) | maxés après : aimant %s, fréquence %s",
+		i, m, median(bonuses), maxText(median(magnets)), maxText(median(spawns))))
 end
-print(string.format("total : sans familiers %.0f min | avec %.0f min", plainTotal, petTotal))
-print(string.format("Joueur moyen (estimation x%.1f) : premier rebirth vers %.1f min (objectif : 15 min).", averageFactor, first * averageFactor))
+print(string.format("total : %.0f min", petTotal))
+print(string.format("Premier rebirth avec familiers : %.1f min (objectif : %d min).", first, targetFirstRebirth))
+print(string.format("Joueur moyen (estimation x%.1f) : premier rebirth vers %.1f min.", averageFactor, first * averageFactor))

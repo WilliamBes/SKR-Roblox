@@ -6,6 +6,13 @@ local Changelog = {}
 
 Changelog.entries = {
 	{
+		version = "1.2.0",
+		date = "2026-12-06",
+		notes = {
+			"Value upgrades cost more: the price now grows faster with each level.",
+		},
+	},
+	{
 		version = "1.1.0",
 		date = "2026-12-06",
 		notes = {
