@@ -719,7 +719,7 @@ side.small(2, tr("ui_invite"), UI.Colors.blue, function()
 end)
 
 -- Index des familiers et des météores, depuis l'écran principal
-side.small(3, UI.emoji("index"), UI.Colors.purple, function()
+side.small(3, tr("ui_index"), UI.Colors.gold, function()
 	fenetres.toggle(petsWindow.index.window)
 end)
 
