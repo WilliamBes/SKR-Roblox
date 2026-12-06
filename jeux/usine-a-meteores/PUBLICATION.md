@@ -37,7 +37,7 @@ Studio affiche « Magnat de l'usine de météorites » : vérifie que le titre d
 >
 > Updates every week!
 
-Le code `LAUNCH` existe déjà dans `Config.Codes`. Ne mets dans la description que des codes qui existent vraiment, et jamais de cadeau dans le titre. Garde « Updates every week! » seulement si tu tiens ce rythme.
+Le code `LAUNCH` existe déjà dans `Config.Codes`. **Dans chaque langue de *Localization*, le code reste `LAUNCH`, jamais traduit** (la version française disait `LANCEMENT` ; corrigé le 6 décembre 2026, les 14 langues relues par l'API). Ne mets dans la description que des codes qui existent vraiment, et jamais de cadeau dans le titre. Garde « Updates every week! » seulement si tu tiens ce rythme.
 
 **Genre** : Tycoon. **Tags utiles** : tycoon, simulator, idle, pets.
 
