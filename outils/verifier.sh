@@ -76,6 +76,21 @@ for t in $TESTS; do
 	}
 done
 
+# 4. Version : une branche (hors main) doit avoir ajouté une entrée dans le Changelog du jeu
+BRANCHE=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)
+if [ -n "$BRANCHE" ] && [ "$BRANCHE" != "main" ]; then
+	for jeu in "${JEUX[@]}"; do
+		fichier="jeux/$jeu/src/shared/Changelog.luau"
+		[ -f "$fichier" ] || continue
+		actuelle=$(grep -m1 -oE 'version = "[0-9.]+"' "$fichier")
+		sur_main=$(git show "main:$fichier" 2>/dev/null | grep -m1 -oE 'version = "[0-9.]+"')
+		if [ "$actuelle" = "$sur_main" ]; then
+			echo "[$jeu] version non incrémentée : ajouter une entrée en tête de $fichier"
+			PROBLEMES=$((PROBLEMES + 1))
+		fi
+	done
+fi
+
 if [ "$PROBLEMES" -gt 0 ]; then
 	echo "ÉCHEC : $PROBLEMES problème(s)"
 	exit 1
