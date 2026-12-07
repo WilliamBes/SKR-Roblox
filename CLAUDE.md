@@ -33,17 +33,18 @@ Chaque jeu a un `src/shared/Changelog.luau` : sa première entrée donne la vers
 
 1. `./outils/verifier.sh` : selene, types luau-lsp (seulement les erreurs nouvelles), tests `*.test.luau`. Sortie courte. Doit afficher `OK` avant tout merge.
 2. Un hook lance selene après chaque édition `.luau` : corriger tout ce qu'il signale.
-3. Feature visible en jeu : déléguer à l'agent `testeur-studio` avec un scénario précis. Pas pour les petits changements.
+3. Dès qu'il faut lancer Play, même pour un petit contrôle : déléguer à l'agent `testeur-studio` avec un scénario précis (y compris le rendu sur téléphone). Ne pas appeler `start_stop_play` en session principale. Seule exception : juger un visuel (direction artistique, modèles 3D).
 4. Erreur de types existante corrigée ou acceptée : `./outils/verifier.sh <jeu> --baseline`.
 
 ## Économie de tokens
 
-- Grep puis lecture par plages. Ne pas relire un fichier qu'on vient d'éditer.
+- Grep puis lecture par plages. Ne pas relire un fichier qu'on vient d'éditer. Jamais de `cat` d'un fichier entier.
 - MCP Studio : préférer `execute_luau` et `get_console_output` aux captures d'écran et vidéos.
-- Doute sur une API Roblox : agent `docs-roblox` plutôt que deviner.
+- Doute sur une API Roblox : agent `docs-roblox` plutôt que deviner. Pas de `http_get` ni de skill Roblox de documentation en session principale.
 - Recherche large dans le code : agent `Explore`.
-- Modèle par défaut Sonnet ; Opus seulement pour l'architecture. Une tâche par session, `/clear` entre les tâches.
-- Voix caveman active par défaut dans chaque session : suivre @.claude/skills/caveman/SKILL.md dès la première réponse.
+- Modèle par défaut Sonnet ; Opus seulement pour l'architecture.
+- Une tâche par session. Après la fusion, terminer la réponse en rappelant de faire `/clear` avant la tâche suivante. Même chose avant de reprendre le lendemain une longue session : son cache a expiré, tout serait réécrit.
+- Voix caveman active par défaut dans chaque session : suivre `.claude/skills/caveman/SKILL.md` dès la première réponse (ne pas lire ce fichier si les instructions globales l'ont déjà chargé).
   Ne la désactiver que si l'utilisateur le demande (« stop caveman », « normal mode »). Fichiers, commits et PR restent en français clair, sans style caveman.
 
 ## Git (autonomie complète)
@@ -61,5 +62,5 @@ Format : `type: description` ou `type(portée): description`. Description en fra
 
 1. Une branche par tâche : `feat/…`, `fix/…`, `docs/…`, `chore/…`.
 2. Commits petits, un seul type par commit.
-3. Fin de tâche : `./outils/verifier.sh` → `OK`, mettre à jour le `README.md` du jeu si une fonctionnalité change, puis `git checkout main && git merge --no-ff <branche> -m "<type>: fusionne <branche>" && git push`.
+3. Fin de tâche : mettre à jour le `README.md` du jeu si une fonctionnalité change, tout commiter, puis `./outils/livrer.sh` depuis la branche. Il lance `verifier.sh`, fusionne dans `main` (`--no-ff`) et pousse. Ne pas enchaîner ces commandes à la main.
 4. Ne jamais forcer un push ni réécrire `main`.

@@ -1,10 +1,23 @@
 {
   "model": "sonnet",
+  "disableClaudeAiConnectors": true,
+  "skillOverrides": {
+    "dataviz": "off",
+    "claude-approvals": "off",
+    "plugin-authoring": "off",
+    "loop": "off",
+    "schedule": "off",
+    "steward": "off",
+    "keybindings-help": "off",
+    "run": "off"
+  },
   "permissions": {
     "defaultMode": "acceptEdits",
     "allow": [
       "Bash(./outils/verifier.sh:*)",
       "Bash(bash outils/verifier.sh:*)",
+      "Bash(./outils/livrer.sh)",
+      "Bash(bash outils/livrer.sh)",
       "Bash(./jeux/*/outils/simulation.sh:*)",
       "Bash(rojo:*)",
       "Bash(selene:*)",

@@ -14,6 +14,18 @@ Déroulé :
 4. Lis `get_console_output`. Garde seulement les erreurs, les warnings et les lignes liées au scénario.
 5. Arrête le mode Play.
 
+Rendu sur téléphone, seulement si le scénario le demande (datamodel `Edit`, avant de lancer Play) :
+```lua
+local svc = game:GetService("StudioDeviceSimulatorService")
+pcall(function() svc:RemoveDeviceAsync("TestTel") end)
+svc:CreateDeviceAsync({ Name = "TestTel", Width = 844, Height = 390, PixelDensity = 160, DeviceForm = Enum.DeviceForm.Phone })
+svc:SetDeviceAsync("TestTel")
+task.wait(0.5)
+svc:SetOrientationAsync(Enum.ScreenOrientation.LandscapeLeft) -- ou Portrait
+return svc:GetDeviceAsync()
+```
+Après le test, toujours arrêter la simulation : `svc:StopSimulationAsync()`, puis `svc:RemoveDeviceAsync("TestTel")`.
+
 Prends une capture d'écran seulement si le scénario demande de vérifier un rendu visuel, et au plus une.
 
 Pour cliquer (`user_mouse_input`, datamodel `Client`) :
