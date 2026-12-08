@@ -6,6 +6,13 @@ local Changelog = {}
 
 Changelog.entries = {
 	{
+		version = "1.7.2",
+		date = "2026-12-08",
+		notes = {
+			"Internal improvements.",
+		},
+	},
+	{
 		version = "1.7.1",
 		date = "2026-12-07",
 		notes = {
