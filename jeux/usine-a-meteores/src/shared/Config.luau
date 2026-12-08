@@ -330,14 +330,15 @@ Config.Quests = {
 	{ text = "Fais ton premier rebirth", type = "rebirth", target = 1, reward = 0, speedSeconds = 300 },
 }
 
--- Cadeaux de temps de jeu (minutes depuis l'arrivée sur le serveur) et valeur en minutes de revenu
+-- Cadeaux de temps de jeu (minutes depuis l'arrivée sur le serveur). Chaque cadeau donne soit de l'argent
+-- (incomeMinutes, en minutes de revenu), soit des œufs gratuits (eggs, du meilleur œuf débloqué par les rebirths).
 Config.Gifts = {
 	{ minutes = 3, incomeMinutes = 2 },
 	{ minutes = 8, incomeMinutes = 4 },
 	{ minutes = 15, incomeMinutes = 6, boostSeconds = 120 },
-	{ minutes = 25, incomeMinutes = 10 },
+	{ minutes = 25, eggs = 1 },
 	{ minutes = 40, incomeMinutes = 15, boostSeconds = 300 },
-	{ minutes = 60, incomeMinutes = 22, boostSeconds = 600 },
+	{ minutes = 60, eggs = 3, boostSeconds = 600 },
 }
 Config.GiftMinimum = 150
 
@@ -556,8 +557,8 @@ Config.Pets = {
 	},
 }
 Config.PetOrder = {
-	"Comet", "Moonling", "Nova", "Phoenix", "Quasar", "BlackHole",
-	"StarJelly", "Pulsar", "CosmicWhale", "SunSpark", "Eclipse", "SunDragon",
+	"Comet", "Moonling", "Nova", "Phoenix", "Quasar", "StarJelly",
+	"BlackHole", "Pulsar", "SunSpark", "CosmicWhale", "Eclipse", "SunDragon",
 }
 
 -- Fusion : count familiers identiques donnent une version dorée, au bonus multiplié par bonusMultiplier.
@@ -594,9 +595,9 @@ Config.Expedition = {
 	perBonus = 0.05,
 	maxMultiplier = 2,
 	missions = {
-		{ key = "Scout", minutes = 15, incomeMinutes = 1, minimum = 200 },
-		{ key = "Voyage", minutes = 120, incomeMinutes = 8, minimum = 1500 },
-		{ key = "Odyssey", minutes = 480, incomeMinutes = 40, minimum = 8000, egg = 0.08 },
+		{ key = "Scout", minutes = 15, incomeMinutes = 3, minimum = 600 },
+		{ key = "Voyage", minutes = 120, incomeMinutes = 80, minimum = 15000 },
+		{ key = "Odyssey", minutes = 480, incomeMinutes = 400, minimum = 80000, egg = 0.08 },
 	},
 }
 
@@ -612,13 +613,15 @@ end
 Config.Eggs = {
 	-- Le prix suit le coût du rebirth : Météore = 0,42 % et Cosmique = 42 % d'un rebirth (63K et 6,3M au départ)
 	-- rebirths : minimum pour ouvrir l'œuf. announce : familier annoncé à tout le serveur.
+	-- Chaîne : le familier le plus rare d'un œuf est le plus courant de l'œuf suivant.
 	Basic = { costFactor = 0.0042, rebirths = 0, weights = { Comet = 70, Moonling = 26, Nova = 4 } },
-	Cosmic = { costFactor = 0.42, rebirths = 0, announce = "Phoenix", weights = { Moonling = 55, Nova = 38, Phoenix = 7 } },
-	Galaxy = { costFactor = 2.1, rebirths = 8, announce = "BlackHole", weights = { Phoenix = 55, Quasar = 38, BlackHole = 7 } },
-	Nebula = { costFactor = 4.2, rebirths = 16, announce = "CosmicWhale", weights = { StarJelly = 55, Pulsar = 38, CosmicWhale = 7 } },
-	Solar = { costFactor = 6.7, rebirths = 20, announce = "SunDragon", weights = { SunSpark = 55, Eclipse = 38, SunDragon = 7 } },
+	Cosmic = { costFactor = 0.42, rebirths = 0, announce = "Quasar", weights = { Nova = 55, Phoenix = 38, Quasar = 7 } },
+	Galaxy = { costFactor = 2.1, rebirths = 8, announce = "BlackHole", weights = { Quasar = 55, StarJelly = 38, BlackHole = 7 } },
+	Nebula = { costFactor = 4.2, rebirths = 16, announce = "SunSpark", weights = { BlackHole = 55, Pulsar = 38, SunSpark = 7 } },
+	Solar = { costFactor = 6.7, rebirths = 20, announce = "Eclipse", weights = { SunSpark = 55, CosmicWhale = 38, Eclipse = 7 } },
+	Supernova = { costFactor = 10, rebirths = 25, announce = "SunDragon", weights = { Eclipse = 80, SunDragon = 20 } },
 }
-Config.EggOrder = { "Basic", "Cosmic", "Galaxy", "Nebula", "Solar" }
+Config.EggOrder = { "Basic", "Cosmic", "Galaxy", "Nebula", "Solar", "Supernova" }
 -- Nombres d’œufs qu’on peut ouvrir d’un coup (le joueur doit pouvoir tous les payer)
 Config.HatchCounts = { 1, 3 }
 

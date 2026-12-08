@@ -171,6 +171,13 @@ Object.assign(ICONS, {
 		onEgg(union(circle(40, 106, 12), circle(66, 114, 13), circle(92, 104, 11)), [235, 80, 30]),
 		shine(46, 46, 6),
 	],
+	eggSupernova: [
+		layer(egg(), [45, 35, 95]),
+		onEgg(union(spark(64, 74, 46), circle(64, 74, 17)), [90, 230, 255]),
+		onEgg(union(spark(64, 74, 28), circle(64, 74, 10)), [255, 250, 255]),
+		onEgg(union(spark(46, 44, 8), spark(86, 100, 9), spark(44, 102, 6), spark(82, 46, 6)), [255, 130, 220]),
+		shine(48, 52, 5),
+	],
 });
 
 

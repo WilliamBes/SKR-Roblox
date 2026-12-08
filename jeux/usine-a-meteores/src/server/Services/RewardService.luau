@@ -7,6 +7,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Commun.Format)
 local Regles = require(ReplicatedStorage.Shared.Regles)
 local EconomyService = require(script.Parent.EconomyService)
+local PetService = require(script.Parent.PetService)
 local StatsService = require(script.Parent.StatsService)
 local SpeedService = require(script.Parent.SpeedService)
 
@@ -76,10 +77,24 @@ local function claimGift(player: Player, index: any)
 		return
 	end
 	claimed[index] = true
+	if gift.boostSeconds then
+		EconomyService.addBoost(player, gift.boostSeconds)
+	end
+	if gift.eggs then
+		if gift.boostSeconds then
+			EconomyService.notify(player, "msg_gift_egg_boost", { gift.eggs, Config.Boost.multiplier }, "reward")
+		else
+			EconomyService.notify(player, "msg_gift_egg", { gift.eggs }, "reward")
+		end
+		local eggKey = Config.bestEgg(data.rebirths)
+		for _ = 1, gift.eggs do
+			PetService.giveEgg(player, data, eggKey)
+		end
+		return
+	end
 	local cash = Config.incomeReward(data, gift.incomeMinutes, Config.GiftMinimum)
 	EconomyService.grant(player, cash, "TimedReward", "Gift" .. index)
 	if gift.boostSeconds then
-		EconomyService.addBoost(player, gift.boostSeconds)
 		EconomyService.notify(player, "msg_gift_boost", { Format.number(cash), Config.Boost.multiplier }, "reward")
 	else
 		EconomyService.notify(player, "msg_gift", { Format.number(cash) }, "reward")

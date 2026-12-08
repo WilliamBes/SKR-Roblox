@@ -6,6 +6,15 @@ local Changelog = {}
 
 Changelog.entries = {
 	{
+		version = "1.8.0",
+		date = "2026-12-08",
+		notes = {
+			"Pet expeditions pay much more: x3 on the short trip, x10 on the long ones.",
+			"New Supernova egg at 25 rebirths. Eggs now chain: the rarest pet of one egg is the most common of the next.",
+			"Playtime gifts now show their reward. The 25 min gift gives a free egg and the 60 min gift gives 3.",
+		},
+	},
+	{
 		version = "1.7.2",
 		date = "2026-12-08",
 		notes = {

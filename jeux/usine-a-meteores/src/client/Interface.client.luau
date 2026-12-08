@@ -607,7 +607,7 @@ end)
 -- Boutons à gauche : Boutique, Cadeaux, Codes
 ------------------------------------------------------------------------------
 -- Cadeaux
-local gifts = fenetres.create(tr("ui_gifts_title"), 600, 270, UI.Colors.green)
+local gifts = fenetres.create(tr("ui_gifts_title"), 600, 320, UI.Colors.green)
 
 local giftButton = side.big(3, "gifts", tr("ui_gifts"), UI.Colors.green, function()
 	fenetres.toggle(gifts)
@@ -626,13 +626,19 @@ local giftBadge = label({
 make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = giftBadge })
 
 local giftCells = {}
+local giftPreviews = {} -- aperçu du gain de chaque cadeau, mis à jour avec l'état du joueur
 local giftsClaimed = {}
 local sessionBase = os.clock()
 for i, gift in Config.Gifts do
 	local width = (580 - 8 * (#Config.Gifts - 1)) / #Config.Gifts
-	local card = Fenetres.card(gifts.face, UDim2.fromOffset(10 + (i - 1) * (width + 8), 50), UDim2.fromOffset(width, 200))
-	UI.icon(card, "gifts", UDim2.new(0.5, 0, 0, 46), 76)
-	UI.text({ Position = UDim2.fromOffset(6, 92), Size = UDim2.new(1, -12, 0, 28), Text = tr("ui_minutes", { gift.minutes }), Parent = card })
+	local card = Fenetres.card(gifts.face, UDim2.fromOffset(10 + (i - 1) * (width + 8), 50), UDim2.fromOffset(width, 250))
+	local icon = UI.icon(card, "gifts", UDim2.new(0.5, 0, 0, 46), 76)
+	UI.text({ Position = UDim2.fromOffset(6, 88), Size = UDim2.new(1, -12, 0, 26), Text = tr("ui_minutes", { gift.minutes }), Parent = card })
+	local reward = UI.text({ Position = UDim2.fromOffset(4, 118), Size = UDim2.new(1, -8, 0, 30), Text = "", TextColor3 = UI.Colors.cash, Parent = card })
+	if gift.boostSeconds then
+		UI.text({ Position = UDim2.fromOffset(4, 152), Size = UDim2.new(1, -8, 0, 22), Text = "⚡x" .. Config.Boost.multiplier .. " " .. Format.time(gift.boostSeconds), Parent = card })
+	end
+	giftPreviews[i] = { card = card, icon = icon, reward = reward, egg = nil :: string? }
 	giftCells[i] = Fenetres.action(card, UDim2.new(0, 6, 1, -62), UDim2.new(1, -12, 0, 48), UI.Colors.grey, function()
 		remotes.Action:FireServer("claimGift", i)
 	end)
@@ -855,6 +861,21 @@ remotes.State.OnClientEvent:Connect(function(newState)
 	end
 
 	giftsClaimed = newState.giftsClaimed or {}
+	-- Aperçu des gains : argent selon le revenu actuel, ou icône du meilleur œuf débloqué
+	for i, gift in Config.Gifts do
+		local preview = giftPreviews[i]
+		if gift.eggs then
+			local eggKey = Config.bestEgg(newState.rebirths)
+			if preview.egg ~= eggKey then
+				preview.egg = eggKey
+				preview.icon:Destroy()
+				preview.icon = Fenetres.eggIcon(preview.card, eggKey, UDim2.new(0.5, 0, 0, 46), 76)
+				preview.reward.Text = "x" .. gift.eggs .. " 🥚"
+			end
+		else
+			preview.reward.Text = "+" .. Format.number(Config.incomeReward(newState, gift.incomeMinutes, Config.GiftMinimum)) .. " $"
+		end
+	end
 	sessionBase = os.clock() - (newState.sessionElapsed or 0)
 
 	local away = if newState.offlineGain and not offlineShown
