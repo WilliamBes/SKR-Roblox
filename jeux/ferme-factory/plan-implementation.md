@@ -1,0 +1,163 @@
+# Ferme Factory : plan d'implémentation
+
+Plan tiré de `specifications.md` (v2). Une étape = une branche, livrée dans `main` avec `./outils/livrer.sh` avant de passer à la suivante. Chaque étape laisse un jeu jouable.
+
+Chaque branche ajoute son entrée au `Changelog.luau` du jeu (règles du `CLAUDE.md` racine). Le jeu démarre en `0.1.0` et passe en `1.0.0` à la publication.
+
+## Principes techniques
+
+- **Serveur autoritaire.** Le client demande (labourer telle case, prendre telle caisse, acheter tel bouton). Le serveur vérifie distance, argent, niveau, cooldown, place dans le buffer, puis agit.
+- **Tout réglage dans `Config`** : recettes, prix, durées, chances, seuils d'XP, coûts des améliorations, capacités.
+- **Logique pure séparée** dans `src/shared`, sans API Roblox, testée par `*.test.luau` et réutilisée par la simulation.
+- **Simulation d'abord** pour l'équilibrage : `outils/simulation.sh`, comme Usine à Météores. Cibles : première vente < 2 min, premier champ automatisé ≈ 20 min, version 1 complète ≈ 4 h.
+- **Modèles 3D en code** : chaque bâtiment est construit par un module à partir d'un plan (blocs Studio). Chaque stade visuel d'une branche est une fonction. Rien ne vit seulement dans le fichier de place.
+- **Performance téléphone** : 4 fermes × 6 parcelles × 64 cases, des PNJ, des caisses. Cases et caisses ancrées, sans physique. Plants à quelques blocs. PNJ sur chemins fixes, pas de pathfinding. Effets visuels côté client.
+- **Réutilisation** : `commun/` (PlayerData, I18n, Format, Liens) tel quel. Depuis Usine à Météores, copier puis adapter les briques d'interface (`Composants`, `Fenetres`, `Hud`, `FenetreReglages`, `FenetreIndex`) et les services génériques (Playtime, Reward, Friend, Pass, Notification, Restriction, Stats, Badge, codes). Déplacer dans `commun/` seulement ce qui est identique dans les deux jeux, et dans une branche `chore:` à part.
+
+## Modules de logique pure (`src/shared`)
+
+| Module | Rôle | Testé |
+| --- | --- | --- |
+| `Config` | Tous les réglages | — |
+| `Rarete` | Tirage de graine (90/9/1), moyenne des entrées hors eau, interpolation des tables, tirage de sortie | Oui |
+| `Recettes` | Entrées, sorties, durées par bâtiment ; « peut produire ? » selon buffer d'entrée et place en sortie | Oui |
+| `Caisses` | Remplissage, caisses partielles, capacité selon le compacteur | Oui |
+| `Marche` | Marche aléatoire des prix (±5 %/min, bornée 0,5–1,5), historique 30 min, prix selon rareté | Oui |
+| `Flux` | Répartition par pourcentages, report d'une destination pleine sur les autres, arrêt si tout est plein | Oui |
+| `Progression` | XP par item, niveaux, prérequis des cases de l'arbre, bonus amis | Oui |
+| `HorsLigne` | Production pendant l'absence, plafonnée par buffers et 8 h | Oui |
+| `Changelog` | Versions et notes | Oui (copié de Météores) |
+
+## Données sauvegardées (`PlayerData`)
+
+```
+argent, xpJoueur
+inventaire = { graines = { [type] = { C, R, L } }, outils = {...}, eau }
+batiments = { [id] = { achete, niveau, xp, ameliorations = { [branche] = rang },
+              bufferEntree = {...}, bufferSortie = { caisses }, employe } }
+champ = { parcelles = { [i] = { cases = { etat, graine, rarete, debut, arrose } } } }
+stockage = { caisses }
+flux = { [source] = { [produit] = { [destination] = pourcentage } } }
+vehicules, index (items découverts par rareté), missions, quetesJour,
+cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), derniereConnexion
+```
+
+## Étapes
+
+### 0. Socle (`chore/ferme-socle`)
+
+- `default.project.json`, arborescence `src/shared`, `src/server/Services`, `src/client`, `tests`.
+- `Config`, `Lang` (squelette), `Changelog` 0.1.0, `Main.server.luau`, chargement des données.
+- `CLAUDE.md` du jeu, `README.md`, copie de `docs/checklist-jeu.md` en `CHECKLIST.md`.
+- Créer la place dans Studio et l'expérience sur Roblox : seule action qui demande un compte de l'équipe.
+
+### 1. Logique pure et simulation (`chore/ferme-logique`)
+
+- Tous les modules du tableau ci-dessus, avec leurs tests.
+- `outils/simulation.sh` : joueur moyen (vitesse de clic, trajets), sortie = temps jusqu'à chaque jalon.
+- Premier passage d'équilibrage sur les valeurs de départ de la spec.
+
+### 2. Carte (`feat/ferme-carte`)
+
+- Village central (marchand, tableau des prix), 4 emplacements de ferme, forêts, chemins.
+- `PlotService` : attribution d'une ferme à l'arrivée, libération au départ, respawn « Retour à ma ferme ».
+- Ferme abandonnée : friches et ruines sur les emplacements non achetés.
+
+### 3. Champ à la main (`feat/ferme-champ`)
+
+- Parcelle 8 × 8, cases (terre, labourée, plantée, arrosée, mûre).
+- Houe, seau, réservoir payant, plantation avec choix de la rareté, pousse (30 s, 60 s sans eau), récolte vers le buffer de sortie.
+- Caisses visibles, prises partiellement remplies, portées dans les bras (1).
+- Barre d'inventaire custom.
+
+### 4. Marchand (`feat/ferme-marchand`)
+
+- Prix serveur mis à jour chaque minute, tableau avec courbe.
+- Vente des caisses portées. Rareté × 3 / × 10.
+- Sacs de graines x1/x5/x25, animation d'ouverture, bouton « Chances ».
+- Fin de l'étape : la boucle complète est jouable à la main.
+
+### 5. Boutons d'achat, XP et arbre (`feat/ferme-progression`)
+
+- Boutons au sol (catégorie, nom, description, prix) qui apparaissent selon la progression.
+- XP des bâtiments, niveaux, affichage au-dessus du bâtiment.
+- Arbre hexagonal ouvert par le panneau au sol, utilisable au doigt.
+- Améliorations du champ et du réservoir : buffers, vitesse, compacteur, parcelles (jusqu'à 6), houe et arrosoir.
+- Évolution visuelle du champ et du réservoir (stades par branche).
+
+### 6. Automatisation du champ (`feat/ferme-fermier`)
+
+- Fermier PNJ : labourer, planter, arroser, récolter.
+- Forage (eau gratuite) et tuyaux (arrosage automatique).
+- Simulation : vérifier ≈ 20 min jusqu'au fermier.
+
+### 7. Tutoriel, partie 1 (`feat/ferme-tutoriel`)
+
+- Flèche et traînée au sol jusqu'à la première vente de blé.
+- Entonnoir `AnalyticsService` à chaque étape.
+
+### 8. Poulailler (`feat/ferme-poulailler`)
+
+- Bâtiment, zones d'entrée et de sortie, recette, broyeur, éleveur, arbre et stades visuels.
+- Tutoriel, partie 2 : jusqu'au premier œuf.
+
+### 9. Stockage, transporteurs et flux (`feat/ferme-flux`)
+
+- Stockage avec capacité améliorable.
+- Transporteurs PNJ sur chemins fixes, à pied puis en charrette.
+- Menu de répartition par pourcentages, voyant « plein », report automatique.
+
+### 10. Véhicules et livreur (`feat/ferme-vehicules`)
+
+- Vélo (2 caisses), voiture (6), camion (20), conduits au joystick, caisses visibles.
+- Livreur PNJ : conduit au village, vend selon la règle « tout » ou « au-dessus de X ».
+
+### 11. Moulin, boulangerie et convoyeurs (`feat/ferme-boulangerie`)
+
+- Moulin et artisan, boulangerie et boulanger, recettes, arbres, stades visuels.
+- Convoyeurs pré-tracés achetés sur bouton.
+- Simulation : vérifier ≈ 4 h pour toute la version 1.
+
+### 12. Rétention (`feat/ferme-retention`)
+
+- Missions (3 permanentes) et quêtes du jour (3).
+- Cadeaux selon le temps de jeu, série quotidienne de 7 jours, codes.
+- Index des items par rareté (« ?? »).
+- Invitation d'amis et bonus +10 % ventes et XP par ami (max 3).
+- Production hors ligne et fenêtre de retour. Notifications.
+
+### 13. Ambiance (`feat/ferme-ambiance`)
+
+- Réglages : volumes musique, effets, ambiance.
+- Musique, sons d'ambiance, sons d'actions.
+- Pluie qui arrose les champs du serveur.
+
+### 14. Monétisation (`feat/ferme-robux`)
+
+- Passes permanents et boosts répétables. ID dans `Config`.
+- `ProcessReceipt` : donner et sauvegarder avant de confirmer, jamais deux fois.
+- Vérifier qu'aucun achat ne donne d'argent ni ne change les chances.
+
+### 15. Publication (`chore/ferme-publication`)
+
+- Traductions complètes (agent `traducteur`).
+- Test téléphone, tablette, ordinateur (agent `testeur-studio`).
+- Icône, miniatures, nom anglais, public visé.
+- `CHECKLIST.md` cochée. Version `1.0.0`.
+
+### 16. Jour/nuit (`feat/ferme-jour-nuit`)
+
+- Cycle décoratif, lumières le soir. Dernière priorité, après la publication si besoin.
+
+## Contrôles à chaque étape
+
+1. `./outils/verifier.sh` affiche `OK`.
+2. Étape visible en jeu : scénario Play par l'agent `testeur-studio`, rendu téléphone compris.
+3. Étape qui touche l'économie : relancer la simulation et noter les temps obtenus dans la description du commit.
+
+## Risques
+
+- **Charge sur téléphone** avec 4 fermes pleines : mesurer dès l'étape 3 avec 6 parcelles remplies, avant d'ajouter les PNJ.
+- **Arbre hexagonal au doigt** : prototype rapide à l'étape 5, tester tôt sur petit écran.
+- **Temps de 20 min et 4 h** : dépendent du rythme réel des joueurs. Comparer la simulation aux statistiques après la sortie.
+- **Volume de modèles 3D en code** : commencer par un stade simple par bâtiment, ajouter les stades visuels ensuite.
