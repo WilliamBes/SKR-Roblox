@@ -14,7 +14,7 @@ Jeux Roblox en Luau, synchronisés avec Studio par Rojo. Code, commentaires, com
 
 Plusieurs personnes travaillent ici, chacune avec son Claude. Certaines ne sont pas techniques : parler simplement.
 
-- Pas de jargon : ni « branche », « commit », « merge », « conflit », « push », « pull », « lint », ni nom de fichier ou de fonction. Dire ce que ça change dans le jeu, ou employer des mots du quotidien (« sauvegarder mon travail », « récupérer le travail de l'autre développeur », « mettre en ligne »). Terme technique inévitable : l'expliquer en une phrase.
+- Pas de jargon, ni nom de fichier ou de fonction. Dire ce que ça change dans le jeu, ou employer des mots du quotidien (« sauvegarder mon travail », « récupérer le travail de l'autre développeur », « mettre en ligne »). Terme technique inévitable : l'expliquer en une phrase.
 - Faire soi-même tout le technique (git, scripts, vérifications). Ne jamais demander à l'utilisateur de taper une commande ni de trancher un choix technique : décider, et le dire en une phrase.
 - Une question à la fois, en phrases complètes (même en voix caveman), avec deux ou trois choix décrits par leur effet dans le jeu, et une recommandation.
 - Erreur ou blocage : essayer de le régler seul d'abord. Sinon expliquer en une phrase ce qui bloque, sans citer l'erreur brute, et dire ce qu'on propose.
@@ -87,11 +87,6 @@ Plusieurs personnes livrent dans `main` : toujours repartir de la version la plu
 
 1. Lire les deux côtés et comprendre ce que chacun voulait faire. Le côté de l'autre développeur : `git log main -3 -- <fichier>`.
 2. Changements indépendants (deux ajouts au même endroit, deux réglages différents, imports, clés de texte) : garder les deux, sans rien perdre du travail de l'autre.
-3. Cas fréquents :
-   - `Changelog.luau` : garder les deux entrées, la nôtre en tête. Recalculer sa version à partir de celle de `main` (pas de l'ancienne), avec la date du jour. L'entrée de l'autre reste intacte.
-   - `Lang.luau` : garder les clés des deux côtés, dans les 15 langues. Même clé avec deux textes différents : question à l'utilisateur.
-   - `Config.luau` : garder les deux réglages. Même réglage avec deux valeurs : question à l'utilisateur.
-   - `types-baseline.txt` : union des lignes des deux côtés, triée sans doublon. Ne pas relancer `--baseline`.
-4. Même ligne changée de deux façons incompatibles (valeur, règle, logique), ou intention de l'autre côté pas claire : ne pas deviner, poser la question à l'utilisateur. Décrire le choix par ses effets dans le jeu, jamais par le code. Exemple : « Tu as mis le prix de l'œuf Supernova à 500, l'autre développeur l'a mis à 800. Lequel gardons-nous ? », avec une recommandation.
-5. Fini : plus aucun marqueur (`git grep -nE '^(<<<<<<<|>>>>>>>)'`), `git add` des fichiers résolus, `git commit --no-edit`, puis relancer `./outils/livrer.sh`, qui revérifie le résultat. Si la résolution touche le comportement du jeu, faire contrôler en Play par `testeur-studio` avant de livrer.
-6. Jamais : `git checkout --ours` ou `--theirs` sur un fichier entier, `git reset --hard`, push forcé, suppression du travail de l'autre. Perdu dans une résolution : `git merge --abort`, puis relancer `livrer.sh` pour recommencer.
+3. Même ligne changée de deux façons incompatibles (valeur, règle, logique), ou intention de l'autre côté pas claire : ne pas deviner, poser la question à l'utilisateur. Décrire le choix par ses effets dans le jeu, jamais par le code. Exemple : « Tu as mis le prix de l'œuf Supernova à 500, l'autre développeur l'a mis à 800. Lequel gardons-nous ? », avec une recommandation.
+4. Fini : plus aucun marqueur (`git grep -nE '^(<<<<<<<|>>>>>>>)'`), `git add` des fichiers résolus, `git commit --no-edit`, puis relancer `./outils/livrer.sh`, qui revérifie le résultat. Si la résolution touche le comportement du jeu, faire contrôler en Play par `testeur-studio` avant de livrer.
+5. Jamais : `git checkout --ours` ou `--theirs` sur un fichier entier, `git reset --hard`, push forcé, suppression du travail de l'autre. Perdu dans une résolution : `git merge --abort`, puis relancer `livrer.sh` pour recommencer.
