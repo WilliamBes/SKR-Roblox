@@ -1,106 +1,296 @@
-Jeu Roblox – Ferme Factory
+# Ferme Factory : spécifications (v2)
 
-# Principe, Loop de gamplay et direction artistique
+Nom de travail. Le nom anglais affiché sur Roblox sera choisi avant la publication.
 
-Un jeu Roblox de gestion de ferme. Le joueur commence avec une ferme abandonnée qu'il remet en état petit à petit.
+Les décisions prises en atelier (questionnaire du 10/12/2026) sont intégrées. Les nombres marqués « départ » sont des valeurs de départ : ils vont dans `Config` et seront réglés par simulation.
+
+# 1. Principe
+
+Un jeu Roblox de gestion de ferme. Le joueur reçoit une ferme abandonnée qu'il remet en état petit à petit.
+
+Cible : un mélange de jeu de ferme (type Farming Simulator) et de jeu d'usine (type Factorio). Chaque production commence à la main, puis s'automatise par un achat. Les produits se vendent ou servent d'entrée aux productions suivantes.
+
+Boucle en une phrase : **produire à la main, vendre, acheter l'automatisation, enchaîner sur la production suivante.**
 
 ## Inspirations
 
-La target est un mélange d'un jeu de ferme type Farming Simulator avec le coté factory game de Factorio.
+- Boutons d'achat au sol : [boutons.png](assets/inspiration/boutons.png).
+- Arbre d'améliorations en hexagones : [techtree.png](assets/inspiration/techtree.png).
 
-## Définitions
+# 2. Carte et multijoueur
 
-Un batiment est un objet qui prend en entrée des items et qui output un ou plusieurs items. Chaque batiment a un tier de production. Il compare forcement une zone de chargement et déchargment d'item. Un batiment qui transforme des items d'input rare à plus de chance de sortir des items rare (il est quand meme possible de sortir un item output légendaire avec des items input commun, très peu probable mais possible)
+- **4 joueurs par serveur.** Chaque joueur a sa propre ferme.
+- Les 4 fermes entourent un **village central** partagé : marchand, tableau des prix, décor (place, fontaine, échoppes).
+- Autour : forêts, chemins de terre entre fermes et village.
+- Bouton « Retour à ma ferme » : respawn au centre de sa ferme.
+- Chaque ferme a des emplacements prévus pour tous ses bâtiments de la version 1. Les emplacements non achetés montrent une ruine ou une friche (ferme abandonnée).
 
-Un item est un objet récupérable dans l'inventaire qui peut servir d'input ou d'ouput d'une machine. Un item a toujours une rarété (Commun, Rare, Legendaire)
+# 3. Définitions
 
-Une caisse contient plusieurs items du même type et de la même rareté. Sur la caisse (en carton par défaut), on doit voir un logo relatif à l'item, ainsi qu'un surlignage autour du logo de la couleur de la rareté. La matière de la caisse peut changer avec les améliorations du compacteur.
+## Item
 
-## Loop de gameplay
+Objet récupérable dans l'inventaire, entrée ou sortie d'un bâtiment. Un item a toujours une rareté : **Commun, Rare, Légendaire.**
 
-Pour chaque tier de production, on aimerait que le gameplay soit manuel au début (ex: je dois apporter de l'eau avec mon sceau aux champs), puis apres un certains temps (idéalement mesurable via simulation) cette action s'automatiserait par un achat.
+Exception : **l'eau n'a pas de rareté.** Elle est une ressource (contenu du seau, du réservoir, des tuyaux).
 
-Le but est que les objets d'output (ex: un champ de blé output du blé) soient vendables, et utilisable pour un ou plusieurs prochains tier de production.
+Couleurs de rareté (départ) : Commun gris-vert, Rare bleu, Légendaire or.
 
-Les nouveaux batiments et upgrades annexes s'achetent en marchant sur des boutons (jeux\ferme-factory\assets\inspiration\boutons.png).
+## Bâtiment
 
-## Levier d'améliorations d'un batiment
+Prend des items en entrée et produit un ou plusieurs items en sortie.
 
-- Buffer de sortie (obligatoire)
-- Buffer d'entrée (obligatoire) 
-- Vitesse de production
-- Compacter l'output (une caisse de X items au lieu d'une caisse pour 100 items)
+- Chaque bâtiment a une **zone de chargement** (entrée) et une **zone de déchargement** (sortie), visibles au sol.
+- Chaque bâtiment a un **buffer d'entrée** et un **buffer de sortie** : leur capacité limite ce qu'il stocke.
+- Chaque bâtiment a un **niveau d'XP** propre et un **arbre d'améliorations** propre.
 
-Chaque tier de production n'a pas nécéssairement les mêmes upgrades, on peut faire des choses asymétriques.
-Ces améliorations seraient accessibles via un arbre de compétence propre par batiment.
-Elles seraient gated par un level d'xp propre au batiement (le but derrère est de ne pas pouvoir skip le gameplay manuel de ce batiment)
+## Caisse
 
-Certains batiments pourraient, quand cela est réaliste, tout ou en partie être automatisé par un ou plusieurs travailleurs simulés (PNJ). Pour d'autres batiments, cela pourrait etre une machine.
+Contient plusieurs items du même type et de la même rareté.
 
-## Direction Artistique
+- Capacité de base : 100 items. Le compacteur du bâtiment producteur l'augmente.
+- Visuel : caisse en carton par défaut, logo de l'item, liseré de la couleur de la rareté autour du logo.
+- Le matériau change avec le niveau du compacteur : carton, bois, métal, doré (départ).
+- Une caisse peut être prise **partiellement remplie** : le joueur n'attend pas 100 items pour sa première vente.
 
-Chaleureux, cosy, colloré, réaliste, vivant. Ambiance ferme, village, forêts.
+# 4. Raretés
 
-Le visuel, la structure des batiments évoluraient en fonction du nombre d'améliorations dans la branche précise (ex: si on passse niveau 5 en output dans un champs, des silos en plus ou plus gros s'ajouterait). On peut jouer sur les matériaux, la taille, la couleur. L'évolution du batiment doit etre cohérente avec les amélioraitons achetés. Plus le batiment est amélioré, plus il est sophistiqué.
+## Graines
 
-## Menus et UX/UI
+À l'ouverture d'un sac, chaque graine tire sa rareté : **90 % Commun, 9 % Rare, 1 % Légendaire.**
 
-- Boutons settings pour régler l'intensité de chaque type de son, pour entrer un code
-- Bouton pour inviter des amis (avec indicateur pour savoir un ami est co, 10% par ami connecté sur le meme serveur)
-- Bouton pour respawn au centre de sa ferme
-- Menu Cadeaux en fonction du temps de connexion
-- Index de tous les items, ?? lorsque non découvert
-- Mission en permance actives, donne de petites récompenses d'$ (récompense indexé sur l'avancé de la ferme)
-- Barre d'inventaire custom
-- Menu de gestion des flux des items (par ex pour répartir le blé qui sort du champ entre le poulalier, le moulin et le stockage). Menu déblocage plus tard. UX/UI à proposer par Claude.
+Une graine rare donne plus de chances de récolte rare (règle de transmission ci-dessous).
 
-# Concept et départ
+## Transmission par un bâtiment
 
-## Graines et plantations
-Le joueur achète des graines pour remplir son sac de graines du type correspondant (l'utilisateur spawn avec un sac de graine de blé).
-Il peut les acheter par x1 x5 x25.
-Les autres types de graines restent à définir.
-Lors de l'ouverture graines du sac, on décourvre la rareté de chacune des graines via un animation type pack opening multiple. On peut avoir par x1 x5 x25.
-Les graines se plantent sur un quadrillage que le joueur prépare d'abord avec une houe. 
+La rareté de la sortie dépend de la **moyenne des raretés des entrées, eau exclue**, puis d'un tirage au hasard.
 
-## Champs, eau et houe
-Au début, le joueur a un seau d'eau qui contient une quantité limitée. Il sert à arroser la parcelle et à irriguer les zones de plantation. L'eau sert aussi au poulailler.
+1. Chaque entrée vaut un score : Commun 0, Rare 1, Légendaire 2.
+2. On fait la moyenne des scores des entrées consommées (eau exclue).
+3. Cette moyenne choisit une table de chances, interpolée entre trois tables (départ) :
 
-La houe sert à labourer la terre avant chaque récolte. Une meilleure houe laboure plus de portions de la parcelle à la fois. Idem pour l'irrigation avec le sceau (devient un arrosoir)
+| Moyenne des entrées | Commun | Rare | Légendaire |
+| --- | --- | --- | --- |
+| 0 (tout commun) | 90 % | 9 % | 1 % |
+| 1 (tout rare) | 45 % | 45 % | 10 % |
+| 2 (tout légendaire) | 15 % | 45 % | 40 % |
+
+4. Le tirage reste aléatoire : des entrées communes peuvent donner un légendaire (1 %), des entrées légendaires peuvent donner un commun.
+
+Exemple : un champ planté de graines rares récolte du blé à 45/45/10 %.
+
+## Prix selon la rareté
+
+Rare : prix × 3. Légendaire : prix × 10 (départ).
+
+# 5. Boucle de jeu par tier
+
+Pour chaque tier de production :
+
+1. **Manuel.** Le joueur fait tout lui-même (labourer, arroser, porter les caisses).
+2. **XP.** Chaque item produit, à la main ou automatiquement, donne de l'XP au bâtiment.
+3. **Automatisation.** À un niveau donné, un bouton d'achat débloque l'employé PNJ ou la machine du bâtiment.
+4. **Optimisation.** L'arbre du bâtiment améliore buffers, vitesse, compacteur, etc.
+
+Comme le bâtiment ne produit rien sans le joueur avant l'automatisation, les premiers niveaux s'obtiennent forcément à la main.
+
+Temps cibles (mesurés par simulation, avec un joueur moyen) :
+
+- Première vente de blé : moins de 2 minutes.
+- Automatisation du premier champ : **environ 20 minutes.**
+- Toute la version 1, jusqu'à la boulangerie automatisée : **environ 4 heures.**
+
+# 6. Bâtiments de la version 1
+
+La version 1 contient la chaîne complète : eau, blé, œufs, farine, brioche.
+
+| Bâtiment | Entrée | Sortie | Automatisation |
+| --- | --- | --- | --- |
+| Réservoir d'eau | Argent au début, gratuit avec le forage | Eau | Forage, puis tuyaux |
+| Champ (1 parcelle, jusqu'à 6) | Graines de blé, eau | Blé | Fermier |
+| Poulailler | Blé, eau | Œufs | Éleveur |
+| Moulin | Blé | Farine | Artisan |
+| Boulangerie | Farine, œufs, eau | Brioche | Boulanger |
+| Stockage | Caisses de tout type | Caisses | Transporteurs PNJ |
+
+Recettes de départ :
+
+| Bâtiment | Recette | Durée |
+| --- | --- | --- |
+| Champ | 1 graine + arrosage → 1 blé | 30 s arrosé, 60 s sans eau |
+| Poulailler | 2 blé + 1 eau → 1 œuf | 20 s |
+| Moulin | 3 blé → 1 farine | 10 s |
+| Boulangerie | 2 farine + 1 œuf + 1 eau → 1 brioche | 30 s |
+
+Prix de marché de départ (Commun) : blé 0,10 $, œuf 0,50 $, farine 0,45 $, brioche 2,50 $. Graine de blé : 0,03 $.
+
+## Réservoir d'eau
+
+- Au début : une tonne à eau. Remplir son seau coûte un peu d'argent.
+- Améliorations : capacité (tonne, citerne, château d'eau), **forage** (eau gratuite, débit améliorable), **tuyaux** vers les champs et le poulailler (arrosage et abreuvement automatiques).
+- Le visuel évolue avec la branche : la tonne devient un château d'eau une fois tout amélioré.
+
+## Champ
+
+- Parcelle de départ : **8 × 8 cases.** Améliorations : jusqu'à 6 parcelles.
+- Cycle d'une case : labourer à la houe, planter une graine, arroser, attendre, récolter. Après la récolte, la case redevient de la terre à relabourer.
+- **Sans eau, un plant pousse deux fois moins vite.** Il ne meurt pas.
+- **Une récolte ne rend jamais de graine.** Il faut racheter des graines au marchand.
+- Houe : laboure 1 case, puis 2 × 2, 3 × 3 avec les améliorations.
+- Seau : arrose un nombre limité de cases, puis se remplit au réservoir. Devient un arrosoir (zone plus large, plus de capacité).
+- Le blé récolté va dans le buffer de sortie du champ, en caisses.
 
 ## Poulailler
-Le poulailler s'achète plus tard. Avec de l'eau et le blé récolté, il produit des œufs. Les œufs se vendent au marchand.
 
-### Marchand et économie
-Le joueur vend ses items à un marchand situé dans un village au coeur de la carte. Les prix fluctuent entre 0,5 et 1,5 fois le prix du marché, soit entre 0,05 et 0.15
- dollar pour un blé. Le joueur peut donc stocker sa marchadise et attendre que les prix montent pour vendre plus cher. Les items plus rare se revendent plus cher.
+- S'achète plus tard (après la première vente de blé, guidé par le tutoriel).
+- Manuel : le joueur dépose des caisses de blé dans la zone d'entrée et verse de l'eau. Il ramasse les caisses d'œufs.
+- Amélioration « broyeur » : le blé est broyé en grain, meilleur rendement. Le maïs (encore meilleur) viendra plus tard.
+- Éleveur : nourrit, abreuve et ramasse.
 
-### Véhicules
+## Moulin et boulangerie
 
-Plus tard, on pourra acheter des voitures, camions et autres véhicule afin de transporter plus de caisses. Rapidement, le joueur pourra acheter un vélo avec deux emplacement de caisse. Les caisses doivent être visibles 
+- Moulin : blé → farine. Artisan pour l'automatiser.
+- Boulangerie : farine + œufs + eau → brioche. Boulanger pour l'automatiser.
+- Ces bâtiments avancés se relient par **convoyeurs** (voir section 8).
 
-## Bâtiments et améliorations
+## Stockage
 
-Un bâtiment de stockage garde des caisses d'items. Une caisse d'item de base peut contenir jusqu'a 100 items de la même rareté. La taille de la caisse d'un type d'item peut s'améliorer via les améliorations du batiment qui produit cet item.
+- Garde des caisses de tout type. Capacité en nombre de caisses, améliorable.
+- Destination par défaut des flux (section 8).
 
-Batiment présent de base:
-- Le champ avec une parcelle et réservoir d'eau
+# 7. Améliorations des bâtiments
 
-## Idées pour plus tard
-- Nouveaux types de graines à débloquer
-- Nouveaux batiments
-- Tutoriel avec fléches pour guider (tuto jusqu'a la première vente de blé et premiere prod d'un oeuf)
-- Integrer des rebirths
-- Evenements
+## Leviers
 
+- Buffer de sortie (obligatoire pour tous)
+- Buffer d'entrée (obligatoire pour tous)
+- Vitesse de production
+- Compacteur : caisses plus grandes (100, 250, 500, 1000 items, départ)
+- Leviers propres à un bâtiment : parcelles et outils (champ), forage et tuyaux (réservoir), broyeur (poulailler), fours (boulangerie), etc.
 
-### Batiments et item possibles
+Chaque bâtiment a ses propres branches : les arbres sont asymétriques.
 
-| Bâtiment | Entrée | Sortie | Employé? |
+## Arbre d'améliorations
+
+- Style hexagonal de l'image d'inspiration : branches partant du centre, une couleur par branche, cases numérotées, prix sur la prochaine case, « ? » pour la case suivante encore cachée, compteur « 15 / 30 améliorés ».
+- Chaque case exige un niveau d'XP du bâtiment.
+- **Ouverture : un panneau au sol devant chaque bâtiment.** Le joueur marche dessus, l'arbre s'ouvre.
+- Doit marcher au doigt : glisser pour se déplacer, pincer ou boutons +/− pour zoomer.
+
+## Évolution visuelle
+
+- Le bâtiment change selon les améliorations de chaque branche : taille, matériaux, couleurs, pièces ajoutées.
+- Exemple : sortie du champ niveau 5, un silo de plus ou plus gros.
+- 3 ou 4 stades visuels par branche. Plus le bâtiment est amélioré, plus il est sophistiqué. L'évolution suit toujours les améliorations achetées.
+
+## Employés
+
+- Achat unique sur un bouton, quand le bâtiment atteint le niveau requis.
+- Améliorés ensuite dans l'arbre du bâtiment (vitesse, capacité).
+- Visibles : ils marchent et font les gestes du joueur (labourer, nourrir, porter).
+- Fermier (champ), éleveur (poulailler), artisan (moulin), boulanger (boulangerie), transporteurs, livreur (vente).
+
+# 8. Transport et flux d'items
+
+## Porter
+
+- Graines, outils et seau vont dans la **barre d'inventaire.**
+- Les productions (blé, œufs, farine, brioches) sont des **caisses visibles.** Le joueur les porte dans les bras (1 caisse au début) ou sur un véhicule.
+
+## Transport automatique
+
+- **Bâtiments de ferme** (champ, réservoir, poulailler, stockage) : **transporteurs PNJ** à pied, puis avec charrette. Ils suivent des chemins fixes.
+- **Bâtiments avancés** (moulin, boulangerie) : **convoyeurs pré-tracés.** Le joueur achète le convoyeur sur un bouton, il apparaît entre les deux bâtiments. Pas de placement libre en version 1.
+- Eau : tuyaux achetés au réservoir.
+
+## Menu de répartition des flux
+
+Débloqué avec le premier transporteur.
+
+- Pour chaque produit sortant d'un bâtiment, le joueur règle un **pourcentage par destination** avec des curseurs. Exemple : blé du champ, 50 % poulailler, 30 % moulin, 20 % stockage.
+- **Destination pleine : sa part est reportée sur les autres destinations non pleines.**
+- Toutes les destinations pleines : le bâtiment garde ses caisses dans son buffer de sortie, puis s'arrête quand il est plein.
+- UX : un écran par bâtiment source. Une ligne par destination (icône, nom, curseur, pourcentage, voyant « plein »). Le total est toujours ramené à 100 %. Un schéma simple de la ferme montre les flèches actives.
+
+# 9. Marchand et économie
+
+- Le marchand est au village. Il vend les sacs de graines et achète les caisses.
+- Prix **communs à tout le serveur.**
+- Prix **mis à jour toutes les minutes,** sans variation brutale : au plus ±5 % par minute (départ). Ils restent entre 0,5 et 1,5 fois le prix de marché. Exemple : le blé commun varie entre 0,05 $ et 0,15 $.
+- Chaque produit varie indépendamment. Un tableau au village montre la courbe des 30 dernières minutes.
+- Le joueur peut stocker et attendre un meilleur prix.
+
+## Vente
+
+1. Au début, le joueur apporte ses caisses au marchand (à pied, puis à vélo).
+2. Plus tard, il embauche un **livreur PNJ.** Le livreur conduit un véhicule jusqu'au village et vend selon une règle choisie : « tout vendre » ou « vendre si le prix dépasse X fois le marché ».
+
+## Sacs de graines
+
+- Achat par 1, 5 ou 25 graines, payé en argent du jeu uniquement.
+- Le joueur spawn avec un sac de graines de blé (64 graines, une parcelle, départ).
+- À l'ouverture, animation « pack opening » : les graines se retournent une à une ou toutes ensemble (x1, x5, x25) et montrent leur rareté.
+- Les chances (90/9/1 %) sont affichées avant l'achat, derrière un bouton « Chances ».
+- Autres graines (carotte, pomme de terre, maïs) : hors version 1.
+
+# 10. Véhicules
+
+- Conduits par le joueur (joystick sur téléphone). Les caisses transportées se voient à l'arrière.
+- Vélo rapidement : 2 emplacements de caisse. Puis voiture, camion (départ : 6 et 20 caisses).
+- Le livreur PNJ conduit aussi un véhicule pour la vente automatique.
+
+# 11. Interface
+
+Tout doit marcher sur téléphone (tactile, petit écran).
+
+- **Barre d'inventaire custom** : une case par type d'objet, petit compteur par rareté. Toucher la case choisit la rareté à utiliser.
+- **Réglages** : volume par type de son (musique, effets, ambiance), saisie d'un code, nouveautés (changelog).
+- **Inviter des amis** : indicateur des amis connectés sur le serveur. **+10 % de ventes et +10 % d'XP par ami présent**, au plus 3 amis (+30 %).
+- **Retour à ma ferme.**
+- **Cadeaux** selon le temps de connexion.
+- **Récompense quotidienne** : série de 7 jours, plus grosse le 7e jour.
+- **Index** de tous les items par rareté. « ?? » tant qu'un item n'a pas été obtenu.
+- **Missions** : 3 missions permanentes en parallèle (une nouvelle remplace celle terminée) et 3 quêtes du jour mieux récompensées. Récompenses en $ indexées sur l'avancée de la ferme.
+- **Boutons d'achat au sol** (image d'inspiration) : catégorie, nom, description, prix. Les boutons apparaissent au fur et à mesure de la progression.
+- **Menu de répartition des flux** (section 8).
+- **Tutoriel** avec flèche et traînée au sol : jusqu'à la première vente de blé, puis jusqu'au premier œuf.
+
+# 12. Ambiance et direction artistique
+
+- **Cartoon chaleureux** : formes douces, couleurs vives, proportions crédibles. Cosy, coloré, vivant. Ferme, village, forêts.
+- Tous les modèles sont construits par Claude en blocs Studio, depuis le code (versionnés dans le dépôt).
+- **Pluie** de temps en temps : elle arrose tous les champs du serveur pendant un moment. Petit événement partagé.
+- Cycle jour/nuit décoratif : dernière priorité.
+- Sons d'ambiance (oiseaux, vent, animaux), musique douce.
+
+# 13. Hors ligne
+
+Les bâtiments automatisés continuent de produire quand le joueur est déconnecté, jusqu'à ce que leurs buffers soient pleins. Plafond de 8 heures (départ). Au retour, une fenêtre résume ce qui a été produit.
+
+# 14. Monétisation (Robux)
+
+- **Passes permanents** : par exemple ventes × 2, sac de graines plus grand, vélo plus rapide, employés plus rapides.
+- **Boosts répétables** de durée limitée : production × 2, XP × 2.
+- **Pas de paquet d'argent ni de sac de graines en Robux.** Ainsi les sacs de graines ne sont pas un tirage payant.
+- Aucun achat Robux ne modifie les chances de rareté.
+- Aucune fenêtre d'achat ne s'impose à l'arrivée.
+
+# 15. Langues
+
+Anglais par défaut, traduit dans les 15 langues du dépôt (comme Usine à Météores).
+
+# 16. Hors version 1
+
+- Nouvelles graines : carotte, pomme de terre, maïs.
+- Nouveaux bâtiments : enclos de cochons (eau + carottes → viande), etc.
+- Placement libre des convoyeurs.
+- Rebirths.
+- Événements.
+- Cycle jour/nuit (si pas fait en version 1).
+
+## Bâtiments et items prévus ensuite
+
+| Bâtiment | Entrée | Sortie | Employé |
 | --- | --- | --- | --- |
-| Réservoir d'eau (Tonne à eau jusqu'au Chateau une fois full upgrade, une upgrade intermédiaire serait l'achat d'un forage d'eau pour apporter de l'eau (lui meme améliorable)) | Argent au début (eau gratuite apres amélioration) | Eau | Fermier |
-| Champs (Début une parcelle, plus tard jusqu'à 6) | Graines (plusiuers types, sac acheté au marchand), eau (seau) | Fruit de la graine récolté (blé, carottes, pattates) | Fermier |
-| Poulailler | Eau, blé récolté (machine qui transforme en grain), ou mais donne un meilleur rendement | Œufs (vendus au marchand) | Eleveur |
-| Enclos de cochons | Eau, carottes | Viande de cochon | Eleveur |
-| Moulins | Blé | Farine | Artisan |
-| Boulangerie | Farine, Eau, Oeufs | Brioche | Boulanger |
+| Champs (nouvelles graines) | Graines de carotte, pomme de terre, maïs ; eau | Carottes, pommes de terre, maïs | Fermier |
+| Poulailler (maïs) | Eau, maïs | Œufs, meilleur rendement | Éleveur |
+| Enclos de cochons | Eau, carottes | Viande de cochon | Éleveur |
