@@ -1,0 +1,1 @@
+Ce dossier contient des screenshots d'autres jeux afin que toi (Claude) puisse s'en inspirer.
