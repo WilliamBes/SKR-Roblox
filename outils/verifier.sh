@@ -82,10 +82,11 @@ if [ -n "$BRANCHE" ] && [ "$BRANCHE" != "main" ]; then
 	for jeu in "${JEUX[@]}"; do
 		fichier="jeux/$jeu/src/shared/Changelog.luau"
 		[ -f "$fichier" ] || continue
-		actuelle=$(grep -m1 -oE 'version = "[0-9.]+"' "$fichier")
-		sur_main=$(git show "main:$fichier" 2>/dev/null | grep -m1 -oE 'version = "[0-9.]+"')
-		if [ "$actuelle" = "$sur_main" ]; then
-			echo "[$jeu] version non incrémentée : ajouter une entrée en tête de $fichier"
+		actuelle=$(grep -m1 -oE 'version = "[0-9.]+"' "$fichier" | grep -oE '[0-9.]+')
+		sur_main=$(git show "main:$fichier" 2>/dev/null | grep -m1 -oE 'version = "[0-9.]+"' | grep -oE '[0-9.]+')
+		# Deux personnes peuvent avoir pris la même version : celle de la branche doit dépasser celle de main.
+		if [ -n "$sur_main" ] && { [ "$actuelle" = "$sur_main" ] || [ "$(printf '%s\n%s\n' "$sur_main" "$actuelle" | sort -V | tail -1)" != "$actuelle" ]; }; then
+			echo "[$jeu] version $actuelle pas au-dessus de celle de main ($sur_main) : ajouter ou corriger l'entrée en tête de $fichier"
 			PROBLEMES=$((PROBLEMES + 1))
 		fi
 	done
