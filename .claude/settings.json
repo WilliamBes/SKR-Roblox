@@ -19,6 +19,8 @@
       "Bash(./outils/livrer.sh)",
       "Bash(bash outils/livrer.sh)",
       "Bash(./jeux/*/outils/simulation.sh:*)",
+      "Bash(./outils/demarrer.sh:*)",
+      "Bash(bash outils/demarrer.sh:*)",
       "Bash(rojo:*)",
       "Bash(selene:*)",
       "Bash(luau:*)",
