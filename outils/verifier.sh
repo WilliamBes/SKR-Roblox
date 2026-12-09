@@ -82,6 +82,8 @@ if [ -n "$BRANCHE" ] && [ "$BRANCHE" != "main" ]; then
 	for jeu in "${JEUX[@]}"; do
 		fichier="jeux/$jeu/src/shared/Changelog.luau"
 		[ -f "$fichier" ] || continue
+		# Jeu non modifié par la branche : pas de nouvelle version à exiger.
+		git diff --quiet main...HEAD -- "jeux/$jeu" 2>/dev/null && continue
 		actuelle=$(grep -m1 -oE 'version = "[0-9.]+"' "$fichier" | grep -oE '[0-9.]+')
 		sur_main=$(git show "main:$fichier" 2>/dev/null | grep -m1 -oE 'version = "[0-9.]+"' | grep -oE '[0-9.]+')
 		# Deux personnes peuvent avoir pris la même version : celle de la branche doit dépasser celle de main.
