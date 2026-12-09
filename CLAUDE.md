@@ -10,6 +10,17 @@ Jeux Roblox en Luau, synchronisés avec Studio par Rojo. Code, commentaires, com
 - Détails propres à un jeu : `jeux/<jeu>/CLAUDE.md`. Y mettre tout ce qui ne concerne qu'un jeu.
 - `docs/checklist-jeu.md` : à relire avant de concevoir, publier ou mettre à jour un jeu.
 
+## Dialogue avec l'utilisateur
+
+Plusieurs personnes travaillent ici, chacune avec son Claude. Certaines ne sont pas techniques : parler simplement.
+
+- Pas de jargon : ni « branche », « commit », « merge », « conflit », « push », « pull », « lint », ni nom de fichier ou de fonction. Dire ce que ça change dans le jeu, ou employer des mots du quotidien (« sauvegarder mon travail », « récupérer le travail de l'autre développeur », « mettre en ligne »). Terme technique inévitable : l'expliquer en une phrase.
+- Faire soi-même tout le technique (git, scripts, vérifications). Ne jamais demander à l'utilisateur de taper une commande ni de trancher un choix technique : décider, et le dire en une phrase.
+- Une question à la fois, en phrases complètes (même en voix caveman), avec deux ou trois choix décrits par leur effet dans le jeu, et une recommandation.
+- Erreur ou blocage : essayer de le régler seul d'abord. Sinon expliquer en une phrase ce qui bloque, sans citer l'erreur brute, et dire ce qu'on propose.
+- Fin de tâche : deux ou trois lignes sur ce que le joueur verra de nouveau, et l'état (« c'est en ligne pour toute l'équipe »).
+- Utilisateur à l'aise avec la technique : il le dit, alors s'adapter.
+
 ## Règles de code
 
 - Les fichiers sont la source de vérité. Ne jamais éditer un script dans Studio (`multi_edit`) : Rojo écraserait.
@@ -27,7 +38,7 @@ Chaque jeu a un `src/shared/Changelog.luau` : sa première entrée donne la vers
 - `feat:` → version mineure (`1.2.0` → `1.3.0`). `fix:`, `chore:`, `docs:` → correctif (`1.2.0` → `1.2.1`). Gros jalon ou refonte → majeure.
 - Branche sans effet visible (`chore:`, `docs:`) : une note du type « Internal improvements. » suffit.
 - Les notes ne passent pas par `Lang` (exception voulue : pas de traduction en 15 langues à chaque version).
-- `./outils/verifier.sh` échoue si la version n'a pas changé par rapport à `main`.
+- Deux personnes peuvent prendre la même version en parallèle : `./outils/verifier.sh` échoue si la version n'est pas au-dessus de celle de `main`. Voir « Conflits » pour la résoudre.
 
 ## Vérifier
 
@@ -43,7 +54,7 @@ Chaque jeu a un `src/shared/Changelog.luau` : sa première entrée donne la vers
 - Doute sur une API Roblox : agent `docs-roblox` plutôt que deviner. Pas de `http_get` ni de skill Roblox de documentation en session principale.
 - Recherche large dans le code : agent `Explore`.
 - Modèle par défaut Sonnet ; Opus seulement pour l'architecture.
-- Une tâche par session. Après la fusion, terminer la réponse en rappelant de faire `/clear` avant la tâche suivante. Même chose avant de reprendre le lendemain une longue session : son cache a expiré, tout serait réécrit.
+- Une tâche par session. Après la fusion, terminer la réponse en rappelant de faire `/clear` (repartir d'une conversation vide) avant la tâche suivante. Même chose avant de reprendre le lendemain une longue session : son cache a expiré, tout serait réécrit.
 - Voix caveman active par défaut dans chaque session : suivre `.claude/skills/caveman/SKILL.md` dès la première réponse (ne pas lire ce fichier si les instructions globales l'ont déjà chargé).
   Ne la désactiver que si l'utilisateur le demande (« stop caveman », « normal mode »). Fichiers, commits et PR restent en français clair, sans style caveman.
 
@@ -60,7 +71,27 @@ Conventional Commits, avec quatre types seulement :
 
 Format : `type: description` ou `type(portée): description`. Description en français, impératif présent, minuscule, sans point final. Exemple : `feat(meteores): ajoute un cinquième monde`.
 
-1. Une branche par tâche : `feat/…`, `fix/…`, `docs/…`, `chore/…`.
-2. Commits petits, un seul type par commit.
-3. Fin de tâche : mettre à jour le `README.md` du jeu si une fonctionnalité change, tout commiter, puis `./outils/livrer.sh` depuis la branche. Il lance `verifier.sh`, fusionne dans `main` (`--no-ff`) et pousse. Ne pas enchaîner ces commandes à la main.
-4. Ne jamais forcer un push ni réécrire `main`.
+Plusieurs personnes livrent dans `main` : toujours repartir de la version la plus récente de GitHub.
+
+1. Début de tâche (feature ou fix, sans exception) : `./outils/demarrer.sh type/nom-court`. Il récupère les derniers changements de `main` sur GitHub, puis crée la branche de la tâche. Ne pas créer la branche à la main, ne rien modifier avant. S'il refuse parce qu'un ancien travail n'est pas commité, demander à l'utilisateur s'il veut le garder (le commiter sur son ancienne branche) ou le laisser de côté (`git stash`). Ne jamais le jeter.
+2. Une branche par tâche : `feat/…`, `fix/…`, `docs/…`, `chore/…`.
+3. Commits petits, un seul type par commit.
+4. Fin de tâche : mettre à jour le `README.md` du jeu si une fonctionnalité change, tout commiter, puis `./outils/livrer.sh` depuis la branche. Il récupère `main`, l'intègre à la branche, lance `verifier.sh`, fusionne dans `main` (`--no-ff`) et pousse. Ne pas enchaîner ces commandes à la main.
+   - Code de sortie 2 : conflits, voir « Conflits ».
+   - Push refusé parce que quelqu'un a livré entre-temps : le script remet tout en état, relancer `livrer.sh`.
+5. Ne jamais forcer un push ni réécrire `main`. Si un script dit que `main` local diverge de GitHub : ne rien forcer, expliquer simplement la situation à l'utilisateur et demander.
+
+## Conflits
+
+`livrer.sh` intègre `main` dans la branche avant de fusionner. Si les deux côtés ont changé les mêmes lignes, il s'arrête et liste les fichiers en conflit (marqueurs `<<<<<<<`, `=======`, `>>>>>>>`). Résoudre soi-même dans la mesure du possible :
+
+1. Lire les deux côtés et comprendre ce que chacun voulait faire. Le côté de l'autre développeur : `git log main -3 -- <fichier>`.
+2. Changements indépendants (deux ajouts au même endroit, deux réglages différents, imports, clés de texte) : garder les deux, sans rien perdre du travail de l'autre.
+3. Cas fréquents :
+   - `Changelog.luau` : garder les deux entrées, la nôtre en tête. Recalculer sa version à partir de celle de `main` (pas de l'ancienne), avec la date du jour. L'entrée de l'autre reste intacte.
+   - `Lang.luau` : garder les clés des deux côtés, dans les 15 langues. Même clé avec deux textes différents : question à l'utilisateur.
+   - `Config.luau` : garder les deux réglages. Même réglage avec deux valeurs : question à l'utilisateur.
+   - `types-baseline.txt` : union des lignes des deux côtés, triée sans doublon. Ne pas relancer `--baseline`.
+4. Même ligne changée de deux façons incompatibles (valeur, règle, logique), ou intention de l'autre côté pas claire : ne pas deviner, poser la question à l'utilisateur. Décrire le choix par ses effets dans le jeu, jamais par le code. Exemple : « Tu as mis le prix de l'œuf Supernova à 500, l'autre développeur l'a mis à 800. Lequel gardons-nous ? », avec une recommandation.
+5. Fini : plus aucun marqueur (`git grep -nE '^(<<<<<<<|>>>>>>>)'`), `git add` des fichiers résolus, `git commit --no-edit`, puis relancer `./outils/livrer.sh`, qui revérifie le résultat. Si la résolution touche le comportement du jeu, faire contrôler en Play par `testeur-studio` avant de livrer.
+6. Jamais : `git checkout --ours` ou `--theirs` sur un fichier entier, `git reset --hard`, push forcé, suppression du travail de l'autre. Perdu dans une résolution : `git merge --abort`, puis relancer `livrer.sh` pour recommencer.
