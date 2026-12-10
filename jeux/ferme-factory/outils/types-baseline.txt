@@ -1,1 +1,1 @@
-commun/shared/I18n.luau(31,23): TypeError: Expected this to be 'number', but got 'number?'
+commun/shared/I18n.luau: TypeError: Expected this to be 'number', but got 'number?'

@@ -1,0 +1,26 @@
+# Ferme Factory
+
+Jeu de ferme et d'usine. Spec : `specifications.md`. Plan : `plan-implementation.md`. Fonctionnalités faites : `README.md`.
+
+## Carte
+
+- `src/shared/Config.luau` : TOUS les réglages. Sans API Roblox (tests et simulation le chargent) : couleurs en `{ r, g, b }`.
+- `src/shared/Lang.luau` : textes. Une fois traduit, ne plus le lire : utiliser l'agent `traducteur`.
+- `src/shared/*` : le reste est de la logique pure, testée dans `tests/` et réutilisée par la simulation.
+- `src/server/Services/Session.luau` : données, remotes, boucle. Les autres services s'y branchent.
+- `src/server/Services/*` : un service par domaine.
+- `src/client/Contexte.luau` : ce que les modules d'interface partagent (`ctx.state`, `ctx.send`, `ctx.tr`).
+- `outils/simulation.sh` : temps jusqu'à chaque jalon.
+
+## Règles
+
+- Le client demande (`ctx.send`), le serveur vérifie distance, argent, niveau et place avant d'agir.
+- Textes écrits dans le monde (panneaux, invites) : créés ou traduits côté client.
+- Sauvegarde : pas de tableau à trous ni de clé numérique isolée (limite du DataStore).
+- Aucun achat Robux ne donne d'argent, de graines, ni ne change les chances.
+
+## Tester
+
+Sans Rojo connecté, construire un fichier de place puis l'ouvrir avec l'outil MCP `open_place` :
+`rojo build jeux/ferme-factory/default.project.json -o <dossier temporaire>/ferme.rbxlx`.
+Fichier local : pas de DataStore, rien n'est sauvegardé.
