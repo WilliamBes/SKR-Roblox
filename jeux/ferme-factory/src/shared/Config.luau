@@ -11,10 +11,15 @@ Config.Studio = {
 	money = 0, -- argent minimum à l'arrivée
 	xp = 0, -- XP minimum de chaque bâtiment
 	owned = {}, -- achats déjà faits, par exemple { "coop", "farmer" }
+	upgrades = {}, -- rangs déjà achetés, par exemple { field = { plots = 5 } }
 }
 
 -- Nombre d'actions du client acceptées par seconde et par joueur
 Config.ActionLimit = 30
+-- Secondes avant de répéter le même conseil à un joueur (« Seau vide »…)
+Config.HintDelay = 3
+-- Distance maximale pour se servir d'une invite (réservoir, caisses, marchand), en studs
+Config.PromptReach = 18
 
 ----------------------------------------------------------------------------------------------------
 -- Raretés
@@ -79,7 +84,13 @@ Config.Field = {
 	drySlowdown = 2, -- sans eau, la pousse dure 2 fois plus
 	reach = 26, -- distance maximale pour agir sur une case, en studs
 	waterPrice = 0.004, -- $ par unité d'eau tirée au réservoir sans forage
+	workInterval = 0.2, -- secondes entre deux gestes quand le joueur garde le bouton appuyé
+	workRadius = 10, -- jusqu'où le bouton « travailler » cherche une case autour du joueur
+	buttonRadius = 14, -- le bouton « travailler » apparaît à cette distance d'une de ses cases
+	stages = { 20, 8 }, -- secondes restantes sous lesquelles le plant grandit d'un cran
+	drawDistance = 220, -- au-delà, les plants ne sont pas dessinés (téléphones)
 }
+Config.ShownCrates = 6 -- caisses visibles à la sortie du champ
 -- Outils selon le rang « tools » : côté de la zone de la houe, côté de la zone du seau, contenance du seau
 Config.Tools = {
 	{ hoe = 1, pour = 1, can = 16 },

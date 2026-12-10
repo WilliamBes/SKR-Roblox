@@ -1,0 +1,193 @@
+-- Ce que le joueur fait de ses mains : travailler le champ, remplir son seau, porter des caisses.
+-- Module pur : config = Config, data = sauvegarde. L'heure et le hasard sont donnés par l'appelant.
+local Caisses = require("./Caisses")
+local Champ = require("./Champ")
+local Progression = require("./Progression")
+local Rarete = require("./Rarete")
+
+local Travail = {}
+
+-- Les cases de la barre d'inventaire, dans l'ordre
+Travail.TOOLS = { "hoe", "seed", "can" }
+
+-- Houe et seau selon le rang « tools » du champ
+function Travail.tools(config: any, data: any): any
+	return config.Tools[Progression.value(config, data, "field", "tools")]
+end
+
+-- Stock de sortie d'un bâtiment, créé au besoin
+function Travail.stock(data: any, building: string): any
+	local stock = data.output[building]
+	if not stock then
+		stock = {}
+		data.output[building] = stock
+	end
+	return stock
+end
+
+function Travail.seedCount(data: any): number
+	local total = 0
+	for _, n in data.seeds do
+		total += n
+	end
+	return total
+end
+
+-- Rareté de la prochaine graine plantée : celle choisie, sinon la première qui reste
+function Travail.seedRarity(data: any): number?
+	if (data.seeds[data.seedChoice] or 0) > 0 then
+		return data.seedChoice
+	end
+	for rarity, n in data.seeds do
+		if n > 0 then
+			return rarity
+		end
+	end
+	return nil
+end
+
+function Travail.chooseSeed(data: any, rarity: number): boolean
+	if (data.seeds[rarity] or 0) <= 0 then
+		return false
+	end
+	data.seedChoice = rarity
+	return true
+end
+
+-- Le sac offert à la première arrivée, avec un seau plein. Renvoie false s'il a déjà été donné.
+function Travail.starterBag(config: any, data: any, random: () -> number): boolean
+	if data.started then
+		return false
+	end
+	data.started = true
+	for _, rarity in Rarete.openBag(config.SeedOdds, config.StartSeeds, random) do
+		data.seeds[rarity] += 1
+	end
+	data.can = Travail.tools(config, data).can
+	return true
+end
+
+-- Crée les parcelles que le joueur possède et qui n'existent pas encore
+function Travail.ensurePlots(config: any, data: any)
+	for p = 1, Progression.value(config, data, "field", "plots") do
+		if not data.plots[p] then
+			data.plots[p] = Champ.newPlot(config.Field.size)
+		end
+	end
+end
+
+-- Un geste sur la case index de la parcelle p, avec l'outil en main.
+-- Renvoie { cells = cases modifiées, harvested = rareté récoltée ou nil,
+-- reason = nil, "full" (plus de place pour le blé), "noSeed" ou "noWater" }.
+function Travail.work(config: any, data: any, tool: string, p: number, index: number, now: number, random: () -> number): any
+	local result: any = { cells = {} :: { number } }
+	local plot = data.plots[p]
+	local cell = plot and plot[index]
+	if not cell then
+		return result
+	end
+	local action = Champ.action(cell, tool, now)
+	local size = config.Field.size
+	local tools = Travail.tools(config, data)
+	if action == "harvest" then
+		local stock = Travail.stock(data, "field")
+		if Caisses.count(stock) >= Progression.value(config, data, "field", "output") then
+			result.reason = "full"
+			return result
+		end
+		local consumed = { 0, 0, 0 }
+		consumed[Champ.harvest(cell, now) :: number] = 1
+		local rarity = Rarete.output(config.Transmission, consumed, random())
+		Caisses.add(stock, "wheat", rarity, 1)
+		Progression.addXp(config, data, "field", 1)
+		result.harvested = rarity
+		table.insert(result.cells, index)
+	elseif action == "hoe" then
+		for _, i in Champ.area(index, size, tools.hoe) do
+			if Champ.hoe(plot[i]) then
+				table.insert(result.cells, i)
+			end
+		end
+	elseif action == "plant" then
+		local rarity = Travail.seedRarity(data)
+		if not rarity then
+			result.reason = "noSeed"
+			return result
+		end
+		local grow = config.Field.growSeconds / Progression.value(config, data, "field", "speed")
+		Champ.plant(cell, rarity, now, grow, config.Field.drySlowdown)
+		data.seeds[rarity] -= 1
+		data.seedChoice = Travail.seedRarity(data) or data.seedChoice
+		table.insert(result.cells, index)
+	elseif action == "water" then
+		if data.can < 1 then
+			result.reason = "noWater"
+			return result
+		end
+		for _, i in Champ.area(index, size, tools.pour) do
+			if data.can >= 1 and Champ.water(plot[i], now, config.Field.drySlowdown) then
+				data.can -= 1
+				table.insert(result.cells, i)
+			end
+		end
+	end
+	return result
+end
+
+-- Remplit le seau au réservoir. Sans forage l'eau est payante : on prend ce qu'on peut payer.
+-- Renvoie les unités ajoutées, le prix payé, et "full" ou "money" quand rien n'a été ajouté.
+function Travail.fillCan(config: any, data: any): (number, number, string?)
+	local space = Travail.tools(config, data).can - data.can
+	if space <= 0 then
+		return 0, 0, "full"
+	end
+	local price = if Progression.value(config, data, "tank", "drill") > 0 then 0 else config.Field.waterPrice
+	local units = space
+	if price > 0 then
+		units = math.min(space, math.floor(data.money / price + 1e-6))
+	end
+	if units <= 0 then
+		return 0, 0, "money"
+	end
+	data.money = math.max(0, data.money - units * price)
+	data.can += units
+	Progression.addXp(config, data, "tank", units)
+	return units, units * price, nil
+end
+
+-- Prend dans les bras une caisse à la sortie d'un bâtiment.
+-- Renvoie la caisse, ou nil avec "hands" (bras pleins) ou "empty" (rien à prendre).
+function Travail.takeCrate(config: any, data: any, building: string): (any, string?)
+	if #data.carried >= Progression.carrySlots(config, data) then
+		return nil, "hands"
+	end
+	local crate = Caisses.take(Travail.stock(data, building), config.ItemOrder, Progression.crateSize(config, data, building))
+	if not crate then
+		return nil, "empty"
+	end
+	table.insert(data.carried, crate)
+	return crate, nil
+end
+
+-- Repose la dernière caisse portée à la sortie du bâtiment qui l'a produite, autant qu'il y a de place.
+-- item : ce que ce bâtiment produit.
+function Travail.putBack(config: any, data: any, building: string, item: string): boolean
+	local crate = data.carried[#data.carried]
+	if not crate or crate.item ~= item then
+		return false
+	end
+	local stock = Travail.stock(data, building)
+	local room = Progression.value(config, data, building, "output") - Caisses.count(stock)
+	local n = math.min(crate.n, room)
+	if n <= 0 then
+		return false
+	end
+	Caisses.add(stock, crate.item, crate.rarity, n)
+	crate.n -= n
+	if crate.n <= 0 then
+		table.remove(data.carried)
+	end
+	return true
+end
+
+return Travail

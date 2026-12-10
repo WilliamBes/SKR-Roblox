@@ -63,6 +63,22 @@ function Champ.harvest(cell: any, now: number): number?
 	return rarity
 end
 
+-- Geste que fait le joueur sur une case avec l'outil en main ("hoe", "seed" ou "can") :
+-- "harvest", "hoe", "plant", "water", ou nil s'il n'y a rien à faire. Une case mûre se récolte
+-- quel que soit l'outil.
+function Champ.action(cell: any, tool: string, now: number): string?
+	if Champ.isRipe(cell, now) then
+		return "harvest"
+	elseif tool == "hoe" and cell.s == Champ.DIRT then
+		return "hoe"
+	elseif tool == "seed" and cell.s == Champ.TILLED then
+		return "plant"
+	elseif tool == "can" and Champ.needsWater(cell, now) then
+		return "water"
+	end
+	return nil
+end
+
 -- Cases d'un carré de côté width autour de la case index, gardé à l'intérieur de la parcelle
 function Champ.area(index: number, size: number, width: number): { number }
 	local x = (index - 1) % size

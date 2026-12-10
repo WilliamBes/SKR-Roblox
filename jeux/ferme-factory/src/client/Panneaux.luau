@@ -13,6 +13,22 @@ local function watch(tag: string, fn: (Instance) -> ())
 	end
 end
 
+-- Invite d'une ferme : seul son propriétaire la voit
+local function ownerOnly(ctx: any, prompt: ProximityPrompt)
+	local farm: Instance? = prompt
+	while farm and farm.Parent ~= workspace do
+		farm = farm.Parent
+	end
+	if not farm then
+		return
+	end
+	local function show()
+		prompt.Enabled = (farm :: Instance):GetAttribute("Owner") == ctx.player.UserId
+	end
+	show()
+	farm:GetAttributeChangedSignal("Owner"):Connect(show)
+end
+
 function Panneaux.start(ctx: any)
 	watch("Panneau", function(part)
 		if not part:IsA("BasePart") or part:FindFirstChild("PanneauTexte") then
@@ -27,8 +43,18 @@ function Panneaux.start(ctx: any)
 			Parent = part,
 		})
 		local icon = part:GetAttribute("SignIcon") or ""
-		local text = ctx.tr(part:GetAttribute("SignKey"))
-		UI.text({ Size = UDim2.fromScale(1, 1), Text = if icon ~= "" then icon .. " " .. text else text, TextColor3 = UI.Colors.cream, Parent = gui })
+		local label = UI.text({ Size = UDim2.fromScale(1, 1), Text = "", TextColor3 = UI.Colors.cream, Parent = gui })
+		-- SignValue : un compteur que le serveur tient à jour, écrit sous le nom
+		local function write()
+			local text = ctx.tr(part:GetAttribute("SignKey"))
+			if icon ~= "" then
+				text = icon .. " " .. text
+			end
+			local value = part:GetAttribute("SignValue")
+			label.Text = if value then text .. "\n" .. value else text
+		end
+		write()
+		part:GetAttributeChangedSignal("SignValue"):Connect(write)
 	end)
 
 	watch("Invite", function(prompt)
@@ -38,6 +64,9 @@ function Panneaux.start(ctx: any)
 			end
 			translate()
 			prompt:GetAttributeChangedSignal("TextKey"):Connect(translate)
+			if prompt:GetAttribute("FarmOnly") then
+				ownerOnly(ctx, prompt)
+			end
 		end
 	end)
 end
