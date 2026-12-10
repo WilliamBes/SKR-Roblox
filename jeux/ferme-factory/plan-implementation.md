@@ -2,7 +2,7 @@
 
 Plan tiré de `specifications.md` (v2). Une étape = une branche, livrée dans `main` avec `./outils/livrer.sh` avant de passer à la suivante. Chaque étape laisse un jeu jouable.
 
-Chaque branche ajoute son entrée au `Changelog.luau` du jeu (règles du `CLAUDE.md` racine). Le jeu démarre en `0.1.0` et passe en `1.0.0` à la publication.
+Chaque branche visible par le joueur ajoute ses notes au bloc « à venir » du `Changelog.luau` du jeu (règles du `CLAUDE.md` racine). La version `1.0.0` est créée à la publication.
 
 ## Principes techniques
 
@@ -47,7 +47,7 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 ### 0. Socle (`chore/ferme-socle`)
 
 - `default.project.json`, arborescence `src/shared`, `src/server/Services`, `src/client`, `tests`.
-- `Config`, `Lang` (squelette), `Changelog` 0.1.0, `Main.server.luau`, chargement des données.
+- `Config`, `Lang` (squelette), `Changelog` (vide jusqu'à la publication), `Main.server.luau`, chargement des données.
 - `CLAUDE.md` du jeu, `README.md`, copie de `docs/checklist-jeu.md` en `CHECKLIST.md`.
 - Créer la place dans Studio et l'expérience sur Roblox : seule action qui demande un compte de l'équipe.
 
@@ -143,7 +143,7 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 - Traductions complètes (agent `traducteur`).
 - Test téléphone, tablette, ordinateur (agent `testeur-studio`).
 - Icône, miniatures, nom anglais, public visé.
-- `CHECKLIST.md` cochée. Version `1.0.0`.
+- `CHECKLIST.md` cochée. Version `1.0.0` créée dans le `Changelog`.
 
 ### 16. Jour/nuit (`feat/ferme-jour-nuit`)
 
