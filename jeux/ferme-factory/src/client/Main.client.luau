@@ -1,5 +1,6 @@
 -- Point d'entrée du client : crée le contexte partagé, démarre les modules d'interface, puis écoute le serveur.
 local Animations = require(script.Parent.Animations)
+local ArbreAmeliorations = require(script.Parent.ArbreAmeliorations)
 local BoutiqueGraines = require(script.Parent.BoutiqueGraines)
 local Contexte = require(script.Parent.Contexte)
 local Cultures = require(script.Parent.Cultures)
@@ -8,6 +9,7 @@ local Hud = require(script.Parent.Hud)
 local Inventaire = require(script.Parent.Inventaire)
 local Messages = require(script.Parent.Messages)
 local Panneaux = require(script.Parent.Panneaux)
+local Reperes = require(script.Parent.Reperes)
 local TableauPrix = require(script.Parent.TableauPrix)
 local UI = require(script.Parent.Composants)
 
@@ -22,6 +24,8 @@ Cultures.start(ctx)
 Inventaire.start(ctx)
 TableauPrix.start(ctx)
 BoutiqueGraines.start(ctx)
+Reperes.start(ctx)
+ArbreAmeliorations.start(ctx)
 
 ctx.addButton("Maison", "🏠", "ui_home", UI.Colors.green, function()
 	ctx.fenetres.close()

@@ -6,7 +6,8 @@ local UI = require(script.Parent.Composants)
 
 local Panneaux = {}
 
-local function watch(tag: string, fn: (Instance) -> ())
+-- fn(instance) pour chaque instance qui porte le tag, présente ou à venir
+function Panneaux.watch(tag: string, fn: (Instance) -> ())
 	CollectionService:GetInstanceAddedSignal(tag):Connect(fn)
 	for _, instance in CollectionService:GetTagged(tag) do
 		task.spawn(fn, instance)
@@ -30,7 +31,7 @@ local function ownerOnly(ctx: any, prompt: ProximityPrompt)
 end
 
 function Panneaux.start(ctx: any)
-	watch("Panneau", function(part)
+	Panneaux.watch("Panneau", function(part)
 		if not part:IsA("BasePart") or part:FindFirstChild("PanneauTexte") then
 			return
 		end
@@ -57,7 +58,7 @@ function Panneaux.start(ctx: any)
 		part:GetAttributeChangedSignal("SignValue"):Connect(write)
 	end)
 
-	watch("Invite", function(prompt)
+	Panneaux.watch("Invite", function(prompt)
 		if prompt:IsA("ProximityPrompt") then
 			local function translate()
 				prompt.ActionText = ctx.tr(prompt:GetAttribute("TextKey"))

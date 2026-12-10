@@ -116,6 +116,9 @@ function Travail.work(config: any, data: any, tool: string, p: number, index: nu
 		end
 		local grow = config.Field.growSeconds / Progression.value(config, data, "field", "speed")
 		Champ.plant(cell, rarity, now, grow, config.Field.drySlowdown)
+		if Progression.value(config, data, "tank", "pipes") > 0 then
+			Champ.water(cell, now, config.Field.drySlowdown)
+		end
 		data.seeds[rarity] -= 1
 		data.seedChoice = Travail.seedRarity(data) or data.seedChoice
 		table.insert(result.cells, index)
@@ -134,25 +137,49 @@ function Travail.work(config: any, data: any, tool: string, p: number, index: nu
 	return result
 end
 
--- Remplit le seau au réservoir. Sans forage l'eau est payante : on prend ce qu'on peut payer.
+-- Le forage pompe de l'eau dans le réservoir, jusqu'à sa capacité
+function Travail.pump(config: any, data: any, seconds: number)
+	local rate = Progression.value(config, data, "tank", "drill")
+	if rate > 0 then
+		data.tankWater = math.min(Progression.value(config, data, "tank", "capacity"), data.tankWater + rate * seconds)
+	end
+end
+
+-- Les tuyaux arrosent tout ce qui est planté et encore sec
+function Travail.irrigate(config: any, data: any, now: number)
+	if Progression.value(config, data, "tank", "pipes") <= 0 then
+		return
+	end
+	for _, plot in data.plots do
+		for _, cell in plot do
+			Champ.water(cell, now, config.Field.drySlowdown)
+		end
+	end
+end
+
+-- Remplit le seau au réservoir. L'eau pompée par le forage est gratuite ; quand il n'y en a pas,
+-- l'eau est payante et on prend ce qu'on peut payer.
 -- Renvoie les unités ajoutées, le prix payé, et "full" ou "money" quand rien n'a été ajouté.
 function Travail.fillCan(config: any, data: any): (number, number, string?)
 	local space = Travail.tools(config, data).can - data.can
 	if space <= 0 then
 		return 0, 0, "full"
 	end
-	local price = if Progression.value(config, data, "tank", "drill") > 0 then 0 else config.Field.waterPrice
-	local units = space
-	if price > 0 then
-		units = math.min(space, math.floor(data.money / price + 1e-6))
+	local units = math.min(space, math.floor(data.tankWater))
+	local paid = 0
+	if units > 0 then
+		data.tankWater -= units
+	else
+		units = math.min(space, math.floor(data.money / config.Field.waterPrice + 1e-6))
+		if units <= 0 then
+			return 0, 0, "money"
+		end
+		paid = units * config.Field.waterPrice
+		data.money = math.max(0, data.money - paid)
 	end
-	if units <= 0 then
-		return 0, 0, "money"
-	end
-	data.money = math.max(0, data.money - units * price)
 	data.can += units
 	Progression.addXp(config, data, "tank", units)
-	return units, units * price, nil
+	return units, paid, nil
 end
 
 -- Prend dans les bras une caisse à la sortie d'un bâtiment.

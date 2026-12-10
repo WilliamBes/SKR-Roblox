@@ -9,6 +9,7 @@ Config.MaxPlayers = 4 -- à régler aussi dans les paramètres du jeu : un joueu
 -- Mode test, dans Studio seulement. Dès qu'une valeur est active, rien n'est sauvegardé.
 Config.Studio = {
 	money = 0, -- argent minimum à l'arrivée
+	sales = 0, -- ventes déjà faites (elles font apparaître les boutons d'achat)
 	xp = 0, -- XP minimum de chaque bâtiment
 	owned = {}, -- achats déjà faits, par exemple { "coop", "farmer" }
 	upgrades = {}, -- rangs déjà achetés, par exemple { field = { plots = 5 } }
@@ -69,6 +70,7 @@ Config.RescueSeeds = 8 -- graines offertes à qui n'a plus rien pour repartir
 -- Bâtiments
 
 Config.BuildingOrder = { "tank", "field", "coop", "mill", "bakery", "barn" }
+Config.BuildingIcons = { tank = "💧", field = "🌾", coop = "🐔", mill = "🥣", bakery = "🍞", barn = "📦" }
 Config.StartOwned = { "tank", "field" }
 
 -- Recettes des bâtiments qui transforment. water : unités d'eau ; seconds : durée d'une fournée.
@@ -113,6 +115,8 @@ Config.Levels = {
 -- Arbres d'améliorations
 -- Chaque branche : values[rang + 1] = effet à ce rang ; costs[rang] et levels[rang] = prix et niveau
 -- du bâtiment exigés pour atteindre ce rang. employee : branche ouverte une fois cet employé engagé.
+-- needs : branche ouverte une fois le premier rang de cette autre branche acheté.
+-- icon : dessin des cases ; name : texte de la branche dans Lang quand sa clé ne suffit pas.
 
 local OUTPUT = { 70, 140, 245 }
 local INPUT = { 90, 200, 110 }
@@ -123,56 +127,57 @@ local WORKER = { 235, 90, 170 }
 
 Config.Trees = {
 	tank = {
-		{ key = "capacity", color = OUTPUT, values = { 100, 250, 600, 1500, 4000 }, costs = { 3, 15, 60, 220 }, levels = { 1, 3, 5, 7 } },
+		-- La capacité garde l'eau pompée : elle ne sert qu'avec le forage
+		{ key = "capacity", icon = "💧", name = "tank", needs = "drill", color = OUTPUT, values = { 100, 250, 600, 1500, 4000 }, costs = { 3, 15, 60, 220 }, levels = { 1, 3, 5, 7 } },
 		-- Forage : eau gratuite, en unités par seconde
-		{ key = "drill", color = SPECIAL, values = { 0, 1, 2, 4, 8 }, costs = { 15, 40, 120, 350 }, levels = { 2, 4, 6, 8 } },
+		{ key = "drill", icon = "🛢️", color = SPECIAL, values = { 0, 1, 2, 4, 8 }, costs = { 15, 40, 120, 350 }, levels = { 2, 4, 6, 8 } },
 		-- Tuyaux : 1 arrose le champ, 2 abreuve aussi les bâtiments
-		{ key = "pipes", color = INPUT, values = { 0, 1, 2 }, costs = { 18, 90 }, levels = { 3, 6 } },
+		{ key = "pipes", icon = "🚿", color = INPUT, values = { 0, 1, 2 }, costs = { 18, 90 }, levels = { 3, 6 } },
 	},
 	field = {
-		{ key = "plots", color = SPECIAL, values = { 1, 2, 3, 4, 5, 6 }, costs = { 10, 30, 75, 180, 400 }, levels = { 3, 6, 8, 10, 12 } },
-		{ key = "tools", color = SPEED, values = { 1, 2, 3 }, costs = { 3, 30 }, levels = { 2, 6 } },
-		{ key = "output", color = OUTPUT, values = { 150, 300, 600, 1200, 2500, 5000 }, costs = { 2, 9, 30, 90, 260 }, levels = { 2, 4, 6, 8, 10 } },
+		{ key = "plots", icon = "🗺️", color = SPECIAL, values = { 1, 2, 3, 4, 5, 6 }, costs = { 10, 30, 75, 180, 400 }, levels = { 3, 6, 8, 10, 12 } },
+		{ key = "tools", icon = "⛏️", color = SPEED, values = { 1, 2, 3 }, costs = { 3, 30 }, levels = { 2, 6 } },
+		{ key = "output", icon = "📦", color = OUTPUT, values = { 150, 300, 600, 1200, 2500, 5000 }, costs = { 2, 9, 30, 90, 260 }, levels = { 2, 4, 6, 8, 10 } },
 		-- Réserve de graines : nombre de graines que la ferme peut garder
-		{ key = "input", color = INPUT, values = { 128, 256, 512, 1000, 2500 }, costs = { 3, 12, 45, 150 }, levels = { 3, 5, 7, 9 } },
+		{ key = "input", icon = "🌱", name = "seeds", color = INPUT, values = { 128, 256, 512, 1000, 2500 }, costs = { 3, 12, 45, 150 }, levels = { 3, 5, 7, 9 } },
 		-- Vitesse de pousse
-		{ key = "speed", color = { 250, 215, 60 }, values = { 1, 1.15, 1.3, 1.5, 1.75, 2 }, costs = { 5, 15, 45, 140, 420 }, levels = { 3, 5, 7, 9, 11 } },
-		{ key = "compactor", color = PACK, values = { 100, 250, 500, 1000 }, costs = { 6, 40, 200 }, levels = { 4, 7, 10 } },
-		{ key = "worker", color = WORKER, employee = "farmer", values = { 1, 1.35, 1.75, 2.3, 3 }, costs = { 25, 80, 220, 600 }, levels = { 6, 8, 10, 12 } },
+		{ key = "speed", icon = "⚡", name = "growth", color = { 250, 215, 60 }, values = { 1, 1.15, 1.3, 1.5, 1.75, 2 }, costs = { 5, 15, 45, 140, 420 }, levels = { 3, 5, 7, 9, 11 } },
+		{ key = "compactor", icon = "🗜️", color = PACK, values = { 100, 250, 500, 1000 }, costs = { 6, 40, 200 }, levels = { 4, 7, 10 } },
+		{ key = "worker", icon = "👷", color = WORKER, employee = "farmer", values = { 1, 1.35, 1.75, 2.3, 3 }, costs = { 25, 80, 220, 600 }, levels = { 6, 8, 10, 12 } },
 	},
 	coop = {
-		{ key = "input", color = INPUT, values = { 100, 200, 400, 800, 1600 }, costs = { 6, 20, 60, 180 }, levels = { 2, 4, 6, 8 } },
-		{ key = "output", color = OUTPUT, values = { 40, 100, 200, 400, 800 }, costs = { 6, 20, 60, 180 }, levels = { 2, 4, 6, 8 } },
+		{ key = "input", icon = "🌾", color = INPUT, values = { 100, 200, 400, 800, 1600 }, costs = { 6, 20, 60, 180 }, levels = { 2, 4, 6, 8 } },
+		{ key = "output", icon = "📦", color = OUTPUT, values = { 40, 100, 200, 400, 800 }, costs = { 6, 20, 60, 180 }, levels = { 2, 4, 6, 8 } },
 		-- Vitesse : divise la durée d'une fournée
-		{ key = "speed", color = SPEED, values = { 1, 1.4, 2, 2.8, 4, 5.5 }, costs = { 10, 28, 80, 220, 600 }, levels = { 2, 3, 5, 7, 9 } },
-		{ key = "compactor", color = PACK, values = { 100, 250, 500, 1000 }, costs = { 12, 60, 240 }, levels = { 3, 6, 9 } },
+		{ key = "speed", icon = "⚡", color = SPEED, values = { 1, 1.4, 2, 2.8, 4, 5.5 }, costs = { 10, 28, 80, 220, 600 }, levels = { 2, 3, 5, 7, 9 } },
+		{ key = "compactor", icon = "🗜️", color = PACK, values = { 100, 250, 500, 1000 }, costs = { 12, 60, 240 }, levels = { 3, 6, 9 } },
 		-- Broyeur : œufs en plus par fournée (0,25 = un œuf de plus toutes les 4 fournées)
-		{ key = "grinder", color = SPECIAL, values = { 0, 0.25, 0.6, 1 }, costs = { 25, 100, 350 }, levels = { 3, 5, 8 } },
-		{ key = "worker", color = WORKER, employee = "keeper", values = { 1, 1.4, 2, 2.8 }, costs = { 40, 130, 380 }, levels = { 5, 7, 9 } },
+		{ key = "grinder", icon = "⚙️", color = SPECIAL, values = { 0, 0.25, 0.6, 1 }, costs = { 25, 100, 350 }, levels = { 3, 5, 8 } },
+		{ key = "worker", icon = "👷", color = WORKER, employee = "keeper", values = { 1, 1.4, 2, 2.8 }, costs = { 40, 130, 380 }, levels = { 5, 7, 9 } },
 	},
 	mill = {
-		{ key = "input", color = INPUT, values = { 150, 300, 600, 1200, 2500 }, costs = { 20, 50, 130, 330 }, levels = { 2, 4, 6, 8 } },
-		{ key = "output", color = OUTPUT, values = { 60, 150, 300, 600, 1200 }, costs = { 20, 50, 130, 330 }, levels = { 2, 4, 6, 8 } },
-		{ key = "speed", color = SPEED, values = { 1, 1.4, 2, 2.8, 4, 5.5 }, costs = { 30, 75, 180, 400, 800 }, levels = { 2, 3, 5, 7, 9 } },
-		{ key = "compactor", color = PACK, values = { 100, 250, 500, 1000 }, costs = { 40, 150, 450 }, levels = { 3, 6, 9 } },
-		{ key = "worker", color = WORKER, employee = "artisan", values = { 1, 1.4, 2, 2.8 }, costs = { 75, 200, 500 }, levels = { 5, 7, 9 } },
+		{ key = "input", icon = "🌾", color = INPUT, values = { 150, 300, 600, 1200, 2500 }, costs = { 20, 50, 130, 330 }, levels = { 2, 4, 6, 8 } },
+		{ key = "output", icon = "📦", color = OUTPUT, values = { 60, 150, 300, 600, 1200 }, costs = { 20, 50, 130, 330 }, levels = { 2, 4, 6, 8 } },
+		{ key = "speed", icon = "⚡", color = SPEED, values = { 1, 1.4, 2, 2.8, 4, 5.5 }, costs = { 30, 75, 180, 400, 800 }, levels = { 2, 3, 5, 7, 9 } },
+		{ key = "compactor", icon = "🗜️", color = PACK, values = { 100, 250, 500, 1000 }, costs = { 40, 150, 450 }, levels = { 3, 6, 9 } },
+		{ key = "worker", icon = "👷", color = WORKER, employee = "artisan", values = { 1, 1.4, 2, 2.8 }, costs = { 75, 200, 500 }, levels = { 5, 7, 9 } },
 	},
 	bakery = {
-		{ key = "input", color = INPUT, values = { 100, 200, 400, 800, 1600 }, costs = { 42, 110, 240, 560 }, levels = { 2, 4, 6, 8 } },
-		{ key = "output", color = OUTPUT, values = { 30, 80, 160, 320, 640 }, costs = { 42, 110, 240, 560 }, levels = { 2, 4, 6, 8 } },
-		{ key = "speed", color = SPEED, values = { 1, 1.35, 1.8, 2.4, 3.2, 4.2 }, costs = { 63, 140, 320, 670, 1400 }, levels = { 2, 3, 5, 7, 9 } },
-		{ key = "compactor", color = PACK, values = { 100, 250, 500, 1000 }, costs = { 77, 280, 770 }, levels = { 3, 6, 9 } },
+		{ key = "input", icon = "🌾", color = INPUT, values = { 100, 200, 400, 800, 1600 }, costs = { 42, 110, 240, 560 }, levels = { 2, 4, 6, 8 } },
+		{ key = "output", icon = "📦", color = OUTPUT, values = { 30, 80, 160, 320, 640 }, costs = { 42, 110, 240, 560 }, levels = { 2, 4, 6, 8 } },
+		{ key = "speed", icon = "⚡", color = SPEED, values = { 1, 1.35, 1.8, 2.4, 3.2, 4.2 }, costs = { 63, 140, 320, 670, 1400 }, levels = { 2, 3, 5, 7, 9 } },
+		{ key = "compactor", icon = "🗜️", color = PACK, values = { 100, 250, 500, 1000 }, costs = { 77, 280, 770 }, levels = { 3, 6, 9 } },
 		-- Fours : fournées menées en même temps
-		{ key = "ovens", color = SPECIAL, values = { 1, 2, 3, 4 }, costs = { 120, 420, 1230 }, levels = { 3, 6, 9 } },
-		{ key = "worker", color = WORKER, employee = "baker", values = { 1, 1.4, 2, 2.8 }, costs = { 210, 530, 1230 }, levels = { 5, 7, 9 } },
+		{ key = "ovens", icon = "🔥", color = SPECIAL, values = { 1, 2, 3, 4 }, costs = { 120, 420, 1230 }, levels = { 3, 6, 9 } },
+		{ key = "worker", icon = "👷", color = WORKER, employee = "baker", values = { 1, 1.4, 2, 2.8 }, costs = { 210, 530, 1230 }, levels = { 5, 7, 9 } },
 	},
 	barn = {
 		-- Capacité en nombre de caisses
-		{ key = "capacity", color = OUTPUT, values = { 12, 24, 40, 70, 120 }, costs = { 20, 70, 220, 700 }, levels = { 1, 3, 5, 7 } },
-		{ key = "porters", color = WORKER, employee = "porter", values = { 1, 2, 3 }, costs = { 90, 450 }, levels = { 3, 6 } },
-		{ key = "speed", color = SPEED, employee = "porter", values = { 1, 1.3, 1.7, 2.2 }, costs = { 50, 160, 500 }, levels = { 2, 4, 6 } },
+		{ key = "capacity", icon = "📦", color = OUTPUT, values = { 12, 24, 40, 70, 120 }, costs = { 20, 70, 220, 700 }, levels = { 1, 3, 5, 7 } },
+		{ key = "porters", icon = "👷", color = WORKER, employee = "porter", values = { 1, 2, 3 }, costs = { 90, 450 }, levels = { 3, 6 } },
+		{ key = "speed", icon = "⚡", color = SPEED, employee = "porter", values = { 1, 1.3, 1.7, 2.2 }, costs = { 50, 160, 500 }, levels = { 2, 4, 6 } },
 		-- Charrette : caisses portées à chaque voyage
-		{ key = "cart", color = SPECIAL, employee = "porter", values = { 1, 2, 4 }, costs = { 70, 400 }, levels = { 2, 5 } },
+		{ key = "cart", icon = "🛒", color = SPECIAL, employee = "porter", values = { 1, 2, 4 }, costs = { 70, 400 }, levels = { 2, 5 } },
 	},
 }
 
@@ -198,6 +203,24 @@ Config.Buttons = {
 	{ key = "beltEgg", category = "conveyor", price = 70, requires = { owned = { "bakery" } } },
 	{ key = "truck", category = "vehicle", price = 350, requires = { owned = { "car", "bakery" } } },
 	{ key = "baker", category = "employee", price = 300, requires = { owned = { "bakery" }, level = { bakery = 5 } } },
+}
+
+-- Contenu pas encore dans le jeu : affiché « Bientôt » et non achetable. Chaque étape du plan retire
+-- d'ici ce qu'elle livre. La simulation ignore cette liste.
+Config.Soon = {
+	buttons = {
+		coop = true, farmer = true, barn = true, keeper = true, porter = true, mill = true, beltMill = true,
+		artisan = true, courier = true, bakery = true, beltFlour = true, beltEgg = true, baker = true,
+	},
+	-- Nombre de rangs déjà disponibles dans ces branches
+	ranks = { field = { worker = 0 }, tank = { pipes = 1 } },
+}
+
+-- Pastilles au sol : boutons d'achat et panneaux d'amélioration, distances en studs
+Config.Pads = {
+	radius = 4.5, -- marcher à cette distance du centre achète, ou ouvre l'arbre
+	height = 8, -- écart de hauteur toléré
+	leave = 14, -- l'arbre se ferme quand on s'éloigne d'autant (moins que PromptReach)
 }
 
 ----------------------------------------------------------------------------------------------------
@@ -278,14 +301,15 @@ Config.Farm = {
 	-- Centre de chaque parcelle, dans l'ordre d'achat
 	parcels = { { 34, -112 }, { 80, -112 }, { 34, -38 }, { 80, -38 }, { 34, 36 }, { 80, 36 } },
 	-- at : centre ; turn : orientation en degrés (0 = façade vers la route) ; scale : taille du modèle ;
-	-- input, output : zones de chargement et de déchargement ; panel : panneau d'améliorations
+	-- input, output : zones de chargement et de déchargement ; panel : panneau d'améliorations ;
+	-- label : { x, z, hauteur } du niveau écrit au-dessus du bâtiment
 	buildings = {
-		tank = { at = { -36, -112 }, turn = 0, scale = 1.3, fill = { -36, -128 }, panel = { -18, -128 } },
-		field = { at = { 57, -38 }, turn = 0, scale = 1, output = { 16, -75 }, panel = { 16, -134 } },
-		barn = { at = { -62, -34 }, turn = 0, scale = 2.3, input = { -80, -62 }, output = { -44, -62 }, panel = { -62, -62 } },
-		coop = { at = { -36, 40 }, turn = 0, scale = 1.5, input = { -50, 14 }, output = { -22, 14 }, panel = { -36, 14 } },
-		mill = { at = { -88, 40 }, turn = 0, scale = 1.5, input = { -102, 14 }, output = { -74, 14 }, panel = { -88, 14 } },
-		bakery = { at = { -42, 112 }, turn = 0, scale = 1.7, input = { -58, 86 }, output = { -26, 86 }, panel = { -42, 86 } },
+		tank = { at = { -36, -112 }, turn = 0, scale = 1.3, fill = { -36, -128 }, panel = { -18, -128 }, label = { -36, -112, 19 } },
+		field = { at = { 57, -38 }, turn = 0, scale = 1, output = { 16, -75 }, panel = { 18, -143 }, label = { 34, -112, 13 } },
+		barn = { at = { -62, -34 }, turn = 0, scale = 2.3, input = { -80, -62 }, output = { -44, -62 }, panel = { -62, -62 }, label = { -62, -34, 28 } },
+		coop = { at = { -36, 40 }, turn = 0, scale = 1.5, input = { -50, 14 }, output = { -22, 14 }, panel = { -36, 14 }, label = { -36, 40, 22 } },
+		mill = { at = { -88, 40 }, turn = 0, scale = 1.5, input = { -102, 14 }, output = { -74, 14 }, panel = { -88, 14 }, label = { -88, 40, 32 } },
+		bakery = { at = { -42, 112 }, turn = 0, scale = 1.7, input = { -58, 86 }, output = { -26, 86 }, panel = { -42, 86 }, label = { -42, 112, 28 } },
 	},
 	-- Emplacement de chaque bouton d'achat. Les véhicules s'achètent au magasin du village.
 	buttons = {
@@ -293,7 +317,7 @@ Config.Farm = {
 		barn = { -62, -52 },
 		mill = { -88, 28 },
 		bakery = { -42, 98 },
-		farmer = { 16, -112 },
+		farmer = { 9, -112 },
 		keeper = { -18, 12 },
 		porter = { -26, -62 },
 		artisan = { -70, 12 },

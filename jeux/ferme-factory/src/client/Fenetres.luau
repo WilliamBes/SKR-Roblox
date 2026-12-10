@@ -163,6 +163,14 @@ function Fenetres.new(gui: ScreenGui)
 		window.frame.Visible = true
 	end
 
+	-- Fenêtre dont l'appelant dessine tout le contenu (l'arbre d'améliorations, en plein écran)
+	local function adopt(frame: Frame): Window
+		frame.Visible = false
+		frame.ZIndex = 21
+		frame.Parent = gui
+		return { frame = frame, face = frame }
+	end
+
 	-- Ouvre la fenêtre, ou la referme si elle était déjà ouverte
 	local function toggle(window: Window)
 		if current == window then
@@ -174,6 +182,7 @@ function Fenetres.new(gui: ScreenGui)
 
 	return {
 		create = create,
+		adopt = adopt,
 		open = open,
 		toggle = toggle,
 		close = close,

@@ -1,0 +1,218 @@
+-- La progression sur chaque ferme : niveaux des bâtiments, panneaux d'amélioration et boutons
+-- d'achat au sol. Les textes sont écrits par chaque appareil (voir client/Reperes).
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Progression = require(ReplicatedStorage.Shared.Progression)
+local Travail = require(ReplicatedStorage.Shared.Travail)
+local Bloc = require(script.Parent.Parent.Modeles.Bloc)
+local PlotService = require(script.Parent.PlotService)
+local Session = require(script.Parent.Session)
+
+local ProgressService = {}
+
+local BASE = Color3.fromRGB(70, 60, 55)
+local UPGRADE = Color3.fromRGB(255, 205, 70)
+local READY = Color3.fromRGB(90, 235, 130)
+local LOCKED = Color3.fromRGB(150, 150, 150)
+local SOON = Color3.fromRGB(255, 160, 70)
+
+type Site = {
+	folder: Folder,
+	pads: { [string]: Part }, -- panneaux d'amélioration, par bâtiment
+	anchors: { [string]: Part }, -- points d'où s'affichent les niveaux
+	buttons: { [string]: Part }, -- boutons d'achat visibles
+}
+
+local sites: { [number]: Site } = {}
+local levels: { [Player]: { [string]: number } } = {} -- niveaux déjà annoncés
+local standing: { [Player]: string? } = {} -- bouton sur lequel se tient le joueur
+
+-- Pastille ronde au sol : un socle foncé et un dessus lumineux, que cette fonction renvoie
+local function disc(parent: Instance, name: string, cf: CFrame, color: Color3): Part
+	local model = Bloc.model(parent, name)
+	Bloc.cylinder(model, 0.5, 8, cf * CFrame.new(0, 0.25, 0), BASE)
+	return Bloc.cylinder(model, 0.3, 6.4, cf * CFrame.new(0, 0.6, 0), color, Enum.Material.Neon)
+end
+
+local function upgradePad(farm: PlotService.Farm, key: string): Part
+	local spot = Config.Farm.buildings[key].panel
+	local pad = disc(sites[farm.index].folder, "Amelioration_" .. key, PlotService.at(farm, spot), UPGRADE)
+	pad:SetAttribute("Building", key)
+	pad:SetAttribute("Owner", (farm.owner :: Player).UserId)
+	Bloc.sign(pad, "sign_upgrades", 3.5, "⬆️")
+	pad:AddTag("PanneauArbre")
+	return pad
+end
+
+local function levelAnchor(farm: PlotService.Farm, key: string): Part
+	local spot = Config.Farm.buildings[key].label
+	local anchor = Bloc.ghost(Bloc.part(sites[farm.index].folder, Vector3.one, PlotService.at(farm, spot, spot[3]), UPGRADE))
+	anchor.Name = "Niveau_" .. key
+	anchor.Transparency = 1
+	anchor:SetAttribute("Building", key)
+	return anchor
+end
+
+-- Met la ferme à jour d'après la sauvegarde ; data est nil pour une ferme libre
+local function update(farm: PlotService.Farm, data: any)
+	local site = sites[farm.index]
+	for _, key in Config.BuildingOrder do
+		local owned = data ~= nil and data.owned[key] == true
+		if owned and not site.pads[key] then
+			site.pads[key] = upgradePad(farm, key)
+			site.anchors[key] = levelAnchor(farm, key)
+		elseif not owned and site.pads[key] then
+			(site.pads[key].Parent :: Instance):Destroy()
+			site.anchors[key]:Destroy()
+			site.pads[key] = nil
+			site.anchors[key] = nil
+		end
+		if owned then
+			local level, xp, needed = Progression.level(data.xp[key] or 0, Config.Levels[key])
+			local anchor = site.anchors[key]
+			anchor:SetAttribute("Level", level)
+			anchor:SetAttribute("Progress", math.floor(xp / needed * 100) / 100)
+			anchor:AddTag("Niveau")
+		end
+	end
+
+	for _, button in Config.Buttons do
+		local key = button.key
+		local spot = Config.Farm.buttons[key]
+		if not spot then
+			continue
+		end
+		local state, building, level = "hidden", nil, nil
+		if data then
+			state, building, level = Progression.buttonState(Config, data, button)
+		end
+		local pad = site.buttons[key]
+		if state == "ready" or state == "locked" then
+			if not pad then
+				pad = disc(site.folder, "Achat_" .. key, PlotService.at(farm, spot), READY)
+				pad:SetAttribute("Key", key)
+				pad:SetAttribute("Category", button.category)
+				pad:SetAttribute("Price", button.price)
+				site.buttons[key] = pad
+			end
+			local part = pad :: Part
+			local soon = Config.Soon.buttons[key] == true
+			part.Color = if soon then SOON elseif state == "locked" then LOCKED else READY
+			part:SetAttribute("Soon", soon)
+			part:SetAttribute("NeedBuilding", building)
+			part:SetAttribute("NeedLevel", level)
+			part:AddTag("BoutonAchat")
+		elseif pad then
+			(pad.Parent :: Instance):Destroy()
+			site.buttons[key] = nil
+		end
+	end
+end
+
+-- Le bouton d'achat sur lequel se tient le joueur
+local function buttonUnder(player: Player, site: Site): string?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then
+		return nil
+	end
+	for key, pad in site.buttons do
+		local offset = root.Position - pad.Position
+		if Vector2.new(offset.X, offset.Z).Magnitude <= Config.Pads.radius and math.abs(offset.Y) <= Config.Pads.height then
+			return key
+		end
+	end
+	return nil
+end
+
+local function buy(player: Player, data: any, farm: PlotService.Farm, key: string)
+	if Config.Soon.buttons[key] then
+		Session.hint(player, "hint_soon")
+	elseif Progression.buttonState(Config, data, Progression.button(Config, key)) == "locked" then
+		Session.hint(player, "hint_level")
+	elseif not Progression.buy(Config, data, key) then
+		Session.hint(player, "hint_noMoney")
+	else
+		PlotService.refresh(farm, data)
+		Session.send(player, "bought", key)
+		Session.changed(player)
+	end
+end
+
+-- Prévient le joueur quand un de ses bâtiments monte de niveau
+local function announce(player: Player, data: any)
+	local known = levels[player]
+	if not known then
+		known = {}
+		levels[player] = known
+	end
+	for _, key in Config.BuildingOrder do
+		if data.owned[key] then
+			local level = Progression.buildingLevel(Config, data, key)
+			if known[key] and level > known[key] then
+				Session.send(player, "levelUp", key, level)
+			end
+			known[key] = level
+		end
+	end
+end
+
+local function upgrade(player: Player, data: any, building: any, key: any)
+	if type(building) ~= "string" or type(key) ~= "string" then
+		return
+	end
+	local farm = PlotService.get(player)
+	local pad = farm and sites[farm.index].pads[building]
+	if not farm or not pad or not Progression.branch(Config, building, key) then
+		return
+	end
+	if not Session.near(player, pad.Position, Config.PromptReach) then
+		Session.hint(player, "hint_far")
+		return
+	end
+	if Progression.rankSoon(Config, building, key, Progression.rank(data, building, key) + 1) then
+		Session.hint(player, "hint_soon")
+		return
+	end
+	-- L'écran du joueur explique déjà pourquoi une case ne s'achète pas
+	if not Progression.upgrade(Config, data, building, key) then
+		return
+	end
+	if key == "pipes" then
+		Travail.irrigate(Config, data, workspace:GetServerTimeNow())
+	end
+	PlotService.refresh(farm, data)
+	Session.send(player, "upgraded", building, key)
+	Session.changed(player)
+end
+
+function ProgressService.init()
+	for _, farm in PlotService.farms() do
+		sites[farm.index] = { folder = Bloc.folder(farm.folder, "Progression"), pads = {}, anchors = {}, buttons = {} }
+	end
+	PlotService.onRefresh(update)
+	Session.onAction("upgrade", upgrade)
+	Session.onLeave(function(player)
+		levels[player] = nil
+		standing[player] = nil
+	end)
+	-- L'XP et les ventes changent sans arrêt : les boutons et les niveaux suivent
+	Session.onTick(0.2, function()
+		for player, data in Session.all() do
+			local farm = PlotService.get(player)
+			if farm then
+				update(farm, data)
+				announce(player, data)
+				local key = buttonUnder(player, sites[farm.index])
+				-- Un seul essai par passage : il faut quitter le bouton pour réessayer
+				if key and key ~= standing[player] then
+					buy(player, data, farm, key)
+				end
+				standing[player] = key
+			end
+		end
+	end)
+end
+
+return ProgressService

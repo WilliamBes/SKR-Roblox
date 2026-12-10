@@ -24,6 +24,7 @@ local WET = Color3.fromRGB(80, 55, 40)
 type Field = {
 	folder: Folder,
 	tiles: { [number]: { Part } },
+	fill: Part,
 	output: Part,
 	take: ProximityPrompt,
 	crates: { [number]: { key: string, model: Model } },
@@ -98,6 +99,16 @@ local function showOutput(farm: PlotService.Farm, data: any)
 	end
 end
 
+-- Avec le forage, le panneau du réservoir montre l'eau gratuite disponible
+local function showTank(farm: PlotService.Farm, data: any)
+	local fill = fields[farm.index].fill
+	if data and Progression.value(Config, data, "tank", "drill") > 0 then
+		fill:SetAttribute("SignValue", math.floor(data.tankWater) .. " / " .. Progression.value(Config, data, "tank", "capacity"))
+	else
+		fill:SetAttribute("SignValue", nil)
+	end
+end
+
 local function draw(farm: PlotService.Farm, data: any)
 	local field = fields[farm.index]
 	local count = 0
@@ -121,6 +132,7 @@ local function draw(farm: PlotService.Farm, data: any)
 		end
 	end
 	showOutput(farm, data)
+	showTank(farm, data)
 end
 
 -- La sauvegarde du joueur s'il est chez lui, devant l'invite
@@ -148,9 +160,9 @@ local function build(farm: PlotService.Farm)
 	local folder = Bloc.folder(farm.folder, "Parcelles")
 	local zones = Bloc.folder(farm.folder, "Zones")
 	local buildings = Config.Farm.buildings
-	local _, fill = zone(zones, farm, buildings.tank.fill, Color3.fromRGB(80, 170, 240), "sign_water", "💧", "prompt_fill")
+	local water, fill = zone(zones, farm, buildings.tank.fill, Color3.fromRGB(80, 170, 240), "sign_water", "💧", "prompt_fill")
 	local output, take = zone(zones, farm, buildings.field.output, Color3.fromRGB(255, 205, 70), "sign_harvest", "🌾", "prompt_take")
-	fields[farm.index] = { folder = folder, tiles = {}, output = output, take = take, crates = {} }
+	fields[farm.index] = { folder = folder, tiles = {}, fill = water, output = output, take = take, crates = {} }
 
 	fill.Triggered:Connect(function(player)
 		local data = atOwnPrompt(player, farm, fill)
@@ -167,6 +179,7 @@ local function build(farm: PlotService.Farm)
 		else
 			Session.notify(player, "msg_filled_free", nil, "good")
 		end
+		showTank(farm, data)
 		Session.changed(player)
 	end)
 
@@ -240,6 +253,15 @@ function FieldService.init()
 	Session.onJoin(function(player, data)
 		if Travail.starterBag(Config, data, chance) then
 			Session.notify(player, "msg_starter", { Config.StartSeeds }, "good")
+		end
+	end)
+	Session.onTick(1, function(seconds)
+		for player, data in Session.all() do
+			local farm = PlotService.get(player)
+			if farm then
+				Travail.pump(Config, data, seconds)
+				showTank(farm, data)
+			end
 		end
 	end)
 	Session.onAction("work", work)
