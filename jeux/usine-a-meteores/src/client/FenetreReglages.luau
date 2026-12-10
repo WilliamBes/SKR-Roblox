@@ -15,30 +15,41 @@ local RED = Color3.fromRGB(230, 60, 75)
 local ROW = 58
 local NOTE_SIZE = 22
 
--- Onglet Nouveautés : une version par bloc, la plus récente en haut (notes en anglais, voir Changelog.luau)
+-- Onglet Nouveautés : une version par bloc, la plus récente en haut, avec ses notes rangées par rubrique
+-- (notes en anglais, voir Changelog.luau)
 local function buildNews(page: Frame)
 	local scroll = Fenetres.scroll(page, UDim2.fromOffset(14, 8), UDim2.new(1, -28, 1, -16), Enum.ScrollingDirection.Y)
 	local textWidth = WIDTH - 28 - 24 - 12
 	local y = 0
-	for _, entry in Changelog.entries do
-		local title = UI.text({
+	local function heading(text: string, height: number, color: Color3)
+		local label = UI.text({
 			Position = UDim2.fromOffset(6, y),
-			Size = UDim2.new(1, -24, 0, 34),
-			Text = "v" .. entry.version .. "  ·  " .. entry.date,
-			TextColor3 = UI.Colors.cash,
+			Size = UDim2.new(1, -24, 0, height),
+			Text = text,
+			TextColor3 = color,
 			Parent = scroll,
 		})
-		title.TextXAlignment = Enum.TextXAlignment.Left
-		y += 38
-		for _, note in entry.notes do
-			local text = "• " .. note
-			local height = TextService:GetTextSize(text, NOTE_SIZE, Enum.Font.FredokaOne, Vector2.new(textWidth, 1000)).Y + 6
-			local label = UI.text({ Position = UDim2.fromOffset(6, y), Size = UDim2.new(1, -24, 0, height), Text = text, TextWrapped = true, Parent = scroll })
-			label.TextScaled = false
-			label.TextSize = NOTE_SIZE
-			label.TextXAlignment = Enum.TextXAlignment.Left
-			label.TextYAlignment = Enum.TextYAlignment.Top
-			y += height + 2
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		y += height + 4
+	end
+	for _, entry in Changelog.entries do
+		heading("v" .. entry.version .. "  ·  " .. entry.date, 34, UI.Colors.cash)
+		for _, section in Changelog.sections do
+			local notes: { string }? = (entry :: any)[section.key]
+			if notes and #notes > 0 then
+				heading(section.title, 24, UI.Colors.green)
+				for _, note in notes do
+					local text = "• " .. note
+					local height = TextService:GetTextSize(text, NOTE_SIZE, Enum.Font.FredokaOne, Vector2.new(textWidth, 1000)).Y + 6
+					local label = UI.text({ Position = UDim2.fromOffset(6, y), Size = UDim2.new(1, -24, 0, height), Text = text, TextWrapped = true, Parent = scroll })
+					label.TextScaled = false
+					label.TextSize = NOTE_SIZE
+					label.TextXAlignment = Enum.TextXAlignment.Left
+					label.TextYAlignment = Enum.TextYAlignment.Top
+					y += height + 2
+				end
+				y += 6
+			end
 		end
 		y += 14
 	end

@@ -16,16 +16,35 @@ local function isNewer(a: { number }, b: { number }): boolean
 	return false
 end
 
+local known: { [string]: boolean } = {}
+for _, section in Changelog.sections do
+	known[section.key] = true
+end
+
+-- Vérifie les rubriques d'une version (ou du bloc à venir) et renvoie le nombre de notes
+local function countNotes(block: any, label: string): number
+	local count = 0
+	for key, notes in block do
+		if key ~= "version" and key ~= "date" then
+			assert(known[key], "rubrique inconnue « " .. key .. " » : " .. label)
+			for _, note in notes do
+				assert(type(note) == "string" and note ~= "", "note non vide : " .. label)
+				count += 1
+			end
+		end
+	end
+	return count
+end
+
+countNotes(Changelog.upcoming, "à venir")
+
 assert(#Changelog.entries >= 1, "au moins une version")
 assert(Changelog.version == Changelog.entries[1].version, "la version du jeu est celle de la première entrée")
 
 for i, entry in Changelog.entries do
 	local version = parse(entry.version)
 	assert(string.match(entry.date, "^%d%d%d%d%-%d%d%-%d%d$"), "date AAAA-MM-JJ : " .. entry.version)
-	assert(#entry.notes >= 1, "au moins une note : " .. entry.version)
-	for _, note in entry.notes do
-		assert(type(note) == "string" and note ~= "", "note non vide : " .. entry.version)
-	end
+	assert(countNotes(entry, entry.version) >= 1, "au moins une note : " .. entry.version)
 	local previous = Changelog.entries[i + 1]
 	if previous then
 		assert(isNewer(version, parse(previous.version)), "versions classées de la plus récente à la plus ancienne : " .. entry.version)
