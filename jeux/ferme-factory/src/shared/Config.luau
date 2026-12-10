@@ -223,9 +223,26 @@ Config.Map = {
 	farmSize = 144,
 	limit = 330, -- bord du monde
 	trees = 260,
-	clockTime = 14.2, -- heure du jour affichée
 	merchant = { 16, 12 }, -- position du marchand, depuis le centre du village
 	board = { -18, -12 }, -- tableau des prix
+}
+
+-- Éclairage réaliste de fin d'après-midi : ombres longues, reflets, halo du soleil
+Config.Light = {
+	clockTime = 15.9, -- heure du jour affichée
+	latitude = 28, -- inclinaison de la course du soleil
+	brightness = 3,
+	exposure = 0.05,
+	ambient = { 60, 60, 72 },
+	outdoorAmbient = { 105, 115, 135 }, -- ombres légèrement bleutées
+	shadowSoftness = 0.12,
+	diffuse = 1, -- part de la couleur du ciel dans les ombres (0 à 1)
+	specular = 0.4, -- force des reflets (0 à 1) : au-delà, l'herbe paraît grise à contre-jour
+	atmosphere = { density = 0.28, offset = 0.15, haze = 1.2, glare = 0.25, color = { 200, 218, 242 }, decay = { 255, 200, 145 } },
+	bloom = { intensity = 0.4, size = 24, threshold = 1.6 },
+	sunRays = { intensity = 0.06, spread = 0.7 },
+	colors = { saturation = 0.18, contrast = 0.1, tint = { 255, 246, 232 } },
+	clouds = { cover = 0.55, density = 0.3 },
 }
 
 Config.Farm = {

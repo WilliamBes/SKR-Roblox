@@ -18,7 +18,6 @@ local METAL = Color3.fromRGB(165, 175, 185)
 local GOLD = Color3.fromRGB(255, 195, 50)
 local STRAW = Color3.fromRGB(230, 195, 95)
 local WATER = Color3.fromRGB(80, 160, 230)
-local GLASS = Color3.fromRGB(165, 215, 245)
 
 type Ranks = { [string]: number }
 
@@ -33,12 +32,6 @@ local function tier(ranks: Ranks): number
 		total += n
 	end
 	return if total >= 12 then 3 elseif total >= 5 then 2 else 1
-end
-
-local function window(model: Instance, cf: CFrame)
-	Bloc.part(model, Vector3.new(2, 2, 0.3), cf, GLASS, Enum.Material.Glass)
-	Bloc.ghost(Bloc.part(model, Vector3.new(2.3, 0.25, 0.4), cf, WHITE))
-	Bloc.ghost(Bloc.part(model, Vector3.new(0.25, 2.3, 0.4), cf, WHITE))
 end
 
 -- Tas de caisses vides ou silo : la sortie
@@ -169,7 +162,7 @@ function builders.tank(model, at, ranks)
 		body.Name = "Cuve"
 		Bloc.paint(Bloc.ghost(Bloc.part(model, Vector3.new(4, 4, 0.2), at(0, legs + 3.8, -size / 2 - 0.15), WHITE)), "💧", Enum.NormalId.Front)
 		for i, width in { size + 1, size * 0.7, size * 0.4, 1.4 } do
-			Bloc.cylinder(model, 1, width, at(0, legs + 7.3 + i * 0.9, 0), RED, Enum.Material.Slate)
+			Bloc.cylinder(model, 1, width, at(0, legs + 7.3 + i * 0.9, 0), RED, Enum.Material.RoofShingles)
 		end
 		Bloc.cylinder(model, legs, 0.8, at(0, legs / 2, -2), METAL, Enum.Material.Metal)
 	end
@@ -206,7 +199,7 @@ function builders.field(model, at, ranks, owned)
 	local seeds = rank(ranks, "input")
 	local width = 5 + seeds
 	Bloc.part(model, Vector3.new(6, 4 + seeds * 0.5, width), at(-62, 2 + seeds * 0.25, -16), WOOD, Enum.Material.WoodPlanks)
-	Bloc.roof(model, 7, 2.5, width + 1, at(-62, 4 + seeds * 0.5, -16), if seeds >= 2 then RED else DARK_WOOD, Enum.Material.Slate)
+	Bloc.roof(model, 7, 2.5, width + 1, at(-62, 4 + seeds * 0.5, -16), if seeds >= 2 then RED else DARK_WOOD)
 	Bloc.paint(Bloc.ghost(Bloc.part(model, Vector3.new(0.2, 2.4, 2.4), at(-58.9, 2.4, -16), CREAM)), "🌱", Enum.NormalId.Right)
 
 	local speed = rank(ranks, "speed")
@@ -233,8 +226,9 @@ function builders.field(model, at, ranks, owned)
 	press(model, at(32, 0, -43), rank(ranks, "compactor"))
 
 	if owned.farmer then
-		Bloc.part(model, Vector3.new(8, 5, 7), at(-62, 2.5, 20), CREAM, Enum.Material.SmoothPlastic)
-		Bloc.roof(model, 9.5, 3, 8.5, at(-62, 5, 20), if rank(ranks, "worker") >= 2 then BLUE else RED, Enum.Material.Slate)
+		Bloc.part(model, Vector3.new(8, 5, 7), at(-62, 2.5, 20), CREAM, Enum.Material.Plaster)
+		Bloc.timber(model, 8, 5, 7, at(-62, 0, 20), DARK_WOOD)
+		Bloc.roof(model, 9.5, 3, 8.5, at(-62, 5, 20), if rank(ranks, "worker") >= 2 then BLUE else RED)
 		Bloc.part(model, Vector3.new(0.2, 3.2, 1.8), at(-57.9, 1.6, 20), DARK_WOOD, Enum.Material.Wood)
 	end
 end
@@ -243,12 +237,13 @@ function builders.coop(model, at, ranks)
 	local look = tier(ranks)
 	local wall = ({ OLD_WOOD, CREAM, WHITE })[look]
 	local roof = ({ DARK_WOOD, RED, BLUE })[look]
-	Bloc.part(model, Vector3.new(13, 7, 8), at(0, 4, 3), wall, if look == 1 then Enum.Material.WoodPlanks else Enum.Material.SmoothPlastic)
+	Bloc.part(model, Vector3.new(13, 7, 8), at(0, 4, 3), wall, if look == 1 then Enum.Material.WoodPlanks else Enum.Material.Plaster)
+	Bloc.timber(model, 13, 7.5, 8, at(0, 0, 3), DARK_WOOD)
 	Bloc.part(model, Vector3.new(14, 0.6, 9), at(0, 0.4, 3), STONE, Enum.Material.Concrete)
-	Bloc.roof(model, 14.5, 4, 10, at(0, 7.5, 3), roof, Enum.Material.Slate)
+	Bloc.roof(model, 14.5, 4, 10, at(0, 7.5, 3), roof)
 	Bloc.part(model, Vector3.new(3, 3.2, 0.3), at(-3, 2.2, -1.1), DARK_WOOD, Enum.Material.Wood)
 	Bloc.part(model, Vector3.new(2.4, 0.2, 3.4), at(-3, 0.7, -2.5) * CFrame.Angles(math.rad(-14), 0, 0), WOOD, Enum.Material.WoodPlanks)
-	window(model, at(3, 4.4, -1.1))
+	Bloc.window(model, at(3, 4.4, -1.1), roof)
 	if look == 3 then
 		Bloc.ghost(Bloc.part(model, Vector3.new(0.2, 2.5, 0.2), at(0, 12.6, 3), METAL, Enum.Material.Metal))
 		Bloc.ghost(Bloc.part(model, Vector3.new(2, 0.9, 0.2), at(0, 13.4, 3), GOLD, Enum.Material.Metal))
@@ -277,16 +272,16 @@ end
 function builders.mill(model, at, ranks)
 	local look = tier(ranks)
 	local wall = ({ WOOD, CREAM, STONE })[look]
-	local material = ({ Enum.Material.WoodPlanks, Enum.Material.SmoothPlastic, Enum.Material.Cobblestone })[look]
+	local material = ({ Enum.Material.WoodPlanks, Enum.Material.Plaster, Enum.Material.Cobblestone })[look]
 	local roof = ({ DARK_WOOD, RED, BLUE })[look]
 	Bloc.cylinder(model, 5, 10, at(0, 2.5, 2), wall, material)
 	Bloc.cylinder(model, 5, 8.6, at(0, 7.5, 2), wall, material)
 	Bloc.cylinder(model, 4, 7.4, at(0, 12, 2), wall, material)
 	for i, size in { 8.8, 6.6, 4.2, 1.8 } do
-		Bloc.cylinder(model, 1.2, size, at(0, 13.5 + i * 1.1, 2), roof, Enum.Material.Slate)
+		Bloc.cylinder(model, 1.2, size, at(0, 13.5 + i * 1.1, 2), roof, Enum.Material.RoofShingles)
 	end
 	Bloc.part(model, Vector3.new(3, 4.4, 0.6), at(0, 2.2, -2.9), DARK_WOOD, Enum.Material.Wood)
-	window(model, at(0, 7.6, -2.4))
+	Bloc.window(model, at(0, 7.6, -2.4))
 	-- Ailes : plus longues avec la vitesse. Le client les fait tourner.
 	local sails = Bloc.model(model, "Ailes")
 	local hub = at(0, 12.4, -2.6)
@@ -311,13 +306,14 @@ end
 function builders.bakery(model, at, ranks)
 	local look = tier(ranks)
 	local wall = ({ Color3.fromRGB(215, 190, 150), CREAM, BRICK })[look]
-	local material = ({ Enum.Material.SmoothPlastic, Enum.Material.SmoothPlastic, Enum.Material.Brick })[look]
+	local material = ({ Enum.Material.Plaster, Enum.Material.Plaster, Enum.Material.Brick })[look]
 	local roof = ({ DARK_WOOD, RED, BLUE })[look]
 	Bloc.part(model, Vector3.new(15, 8, 9), at(0, 4, 3), wall, material)
-	Bloc.roof(model, 16.5, 4.5, 11, at(0, 8, 3), roof, Enum.Material.Slate)
+	Bloc.timber(model, 15, 8, 9, at(0, 0, 3), DARK_WOOD)
+	Bloc.roof(model, 16.5, 4.5, 11, at(0, 8, 3), roof)
 	Bloc.part(model, Vector3.new(3, 4.6, 0.3), at(-4, 2.3, -1.6), DARK_WOOD, Enum.Material.Wood)
-	window(model, at(1, 3.6, -1.6))
-	window(model, at(5, 3.6, -1.6))
+	Bloc.window(model, at(1, 3.6, -1.6), roof)
+	Bloc.window(model, at(5, 3.6, -1.6), roof)
 	-- Auvent rayé et enseigne
 	for i = 0, 6 do
 		Bloc.ghost(Bloc.part(model, Vector3.new(1.55, 0.25, 3), at(-4.65 + i * 1.55, 5.6, -2.8) * CFrame.Angles(math.rad(-20), 0, 0), if i % 2 == 0 then RED else WHITE, Enum.Material.Fabric))
@@ -348,7 +344,7 @@ function builders.barn(model, at, ranks)
 		Bloc.part(model, Vector3.new(1, height, 1), at(x, height / 2, -2), WHITE, Enum.Material.Wood)
 	end
 	Bloc.part(model, Vector3.new(width + 1, 0.9, 0.9), at(0, height - 0.4, -2), WHITE, Enum.Material.Wood)
-	Bloc.roof(model, width + 2, 4 + capacity * 0.4, 11, at(0, height, 2), if capacity >= 3 then BLUE else DARK_WOOD, Enum.Material.Slate)
+	Bloc.roof(model, width + 2, 4 + capacity * 0.4, 11, at(0, height, 2), if capacity >= 3 then BLUE else DARK_WOOD, Enum.Material.RoofShingles)
 	for i = 1, 2 + capacity do
 		Bloc.cylinder(model, 2.2, 2.2, at(-width / 2 - 2.5, 1.1 + ((i - 1) // 3) * 2, 5 - ((i - 1) % 3) * 2.6) * CFrame.Angles(0, 0, math.rad(90)), STRAW, Enum.Material.Grass)
 	end

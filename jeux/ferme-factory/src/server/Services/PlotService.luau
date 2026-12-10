@@ -127,7 +127,7 @@ local function buildFarm(index: number): Farm
 	local function at(x: number, z: number): Vector3
 		return (cf * CFrame.new(x, 0, z)).Position
 	end
-	local ground = Bloc.part(decor, Vector3.new(half * 2, 0.1, half * 2), cf * CFrame.new(0, 0.02, 0), Color3.fromRGB(128, 172, 78), Enum.Material.Grass)
+	local ground = Bloc.part(decor, Vector3.new(half * 2, 0.1, half * 2), cf * CFrame.new(0, 0.02, 0), Color3.fromRGB(128, 172, 78), Enum.Material.LeafyGrass)
 	ground.CastShadow = false
 	-- Clôture, avec l'entrée côté village
 	Nature.fence(decor, at(-half, -half), at(-8, -half))

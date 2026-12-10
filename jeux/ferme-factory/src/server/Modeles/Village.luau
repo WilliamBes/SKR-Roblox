@@ -97,19 +97,24 @@ local function priceBoard(parent: Instance, base: CFrame)
 	local screen = Bloc.part(model, Vector3.new(16.4, 9.4, 0.3), base * CFrame.new(0, 7.2, -0.05), Color3.fromRGB(42, 58, 46), Enum.Material.SmoothPlastic)
 	screen.Name = "Ecran"
 	screen:AddTag("TableauPrix")
-	Bloc.roof(model, 19.5, 1.8, 3, base * CFrame.new(0, 12.5, 0.2), RED, Enum.Material.Slate)
+	Bloc.roof(model, 19.5, 1.8, 3, base * CFrame.new(0, 12.5, 0.2), RED, Enum.Material.RoofShingles)
 end
 
 local function house(parent: Instance, base: CFrame, wall: Color3, roof: Color3)
 	local model = Bloc.model(parent, "Maison")
-	Bloc.part(model, Vector3.new(12, 8, 10), base * CFrame.new(0, 4, 0), wall, Enum.Material.SmoothPlastic)
-	Bloc.roof(model, 13.5, 5, 12, base * CFrame.new(0, 8, 0), roof, Enum.Material.Slate)
-	Bloc.part(model, Vector3.new(2.6, 4.6, 0.3), base * CFrame.new(0, 2.3, -5.1), DARK_WOOD, Enum.Material.Wood)
-	for _, x in { -3.8, 3.8 } do
-		Bloc.part(model, Vector3.new(2.2, 2.2, 0.3), base * CFrame.new(x, 4.6, -5.1), Color3.fromRGB(160, 215, 245), Enum.Material.Glass)
-		Bloc.part(model, Vector3.new(2.6, 0.5, 0.7), base * CFrame.new(x, 3.2, -5.3), WOOD, Enum.Material.Wood)
+	Bloc.part(model, Vector3.new(12, 8, 10), base * CFrame.new(0, 4, 0), wall, Enum.Material.Plaster)
+	Bloc.timber(model, 12, 8, 10, base, DARK_WOOD)
+	Bloc.roof(model, 13.5, 5, 12, base * CFrame.new(0, 8, 0), roof)
+	-- Porte, son encadrement, sa poignée et une marche
+	Bloc.part(model, Vector3.new(3.2, 5, 0.2), base * CFrame.new(0, 2.5, -5.1), CREAM, Enum.Material.Wood)
+	Bloc.part(model, Vector3.new(2.6, 4.6, 0.3), base * CFrame.new(0, 2.3, -5.2), DARK_WOOD, Enum.Material.WoodPlanks)
+	Bloc.ghost(Bloc.ball(model, 0.35, base * CFrame.new(0.8, 2.2, -5.45), Color3.fromRGB(255, 195, 50), Enum.Material.Metal))
+	Bloc.part(model, Vector3.new(4, 0.4, 1.4), base * CFrame.new(0, 0.2, -5.7), STONE, Enum.Material.Slate)
+	for _, x in { -3.7, 3.7 } do
+		Bloc.window(model, base * CFrame.new(x, 4.6, -5.1), roof)
 	end
-	Bloc.part(model, Vector3.new(1.4, 4, 1.4), base * CFrame.new(3.8, 11.5, 1.5), STONE, Enum.Material.Brick)
+	Bloc.part(model, Vector3.new(1.4, 4, 1.4), base * CFrame.new(3.8, 11.5, 1.5), Color3.fromRGB(165, 90, 70), Enum.Material.Brick)
+	Bloc.part(model, Vector3.new(1.8, 0.4, 1.8), base * CFrame.new(3.8, 13.7, 1.5), STONE, Enum.Material.Slate)
 end
 
 local function lamp(parent: Instance, position: Vector3)

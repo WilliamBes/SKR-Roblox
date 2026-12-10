@@ -18,7 +18,10 @@ Changelog.upcoming = {
 	features = {
 		"Explore the village and its four farms. Yours is waiting to be restored.",
 	},
-	visuals = {},
+	visuals = {
+		"Realistic lighting with long shadows, soft clouds and a warm sun.",
+		"Richer buildings: tiled roofs, timber beams, shutters and flower boxes.",
+	},
 	balance = {},
 	fixes = {},
 }

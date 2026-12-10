@@ -85,29 +85,68 @@ local function borders(parent: Instance)
 end
 
 local function light()
-	Lighting.ClockTime = Config.Map.clockTime
-	Lighting.Brightness = 2.2
-	Lighting.Ambient = Color3.fromRGB(110, 105, 105)
-	Lighting.OutdoorAmbient = Color3.fromRGB(145, 140, 135)
+	local settings = Config.Light
+	-- Les effets déjà présents dans la place (modèle de Studio) s'ajouteraient aux nôtres
+	for _, child in Lighting:GetChildren() do
+		if child:IsA("PostEffect") or child:IsA("Atmosphere") then
+			child:Destroy()
+		end
+	end
+	-- Le style réaliste (LightingStyle) ne s'écrit pas depuis un script : voir default.project.json
 	Lighting.GlobalShadows = true
+	Lighting.ClockTime = settings.clockTime
+	Lighting.GeographicLatitude = settings.latitude
+	Lighting.Brightness = settings.brightness
+	Lighting.ExposureCompensation = settings.exposure
+	Lighting.Ambient = Bloc.rgb(settings.ambient)
+	Lighting.OutdoorAmbient = Bloc.rgb(settings.outdoorAmbient)
+	Lighting.ShadowSoftness = settings.shadowSoftness
+	Lighting.EnvironmentDiffuseScale = settings.diffuse
+	Lighting.EnvironmentSpecularScale = settings.specular
+
 	local atmosphere = Instance.new("Atmosphere")
-	atmosphere.Density = 0.27
-	atmosphere.Offset = 0.2
-	atmosphere.Color = Color3.fromRGB(205, 225, 245)
-	atmosphere.Decay = Color3.fromRGB(250, 215, 170)
-	atmosphere.Haze = 1
+	atmosphere.Density = settings.atmosphere.density
+	atmosphere.Offset = settings.atmosphere.offset
+	atmosphere.Haze = settings.atmosphere.haze
+	atmosphere.Glare = settings.atmosphere.glare
+	atmosphere.Color = Bloc.rgb(settings.atmosphere.color)
+	atmosphere.Decay = Bloc.rgb(settings.atmosphere.decay)
 	atmosphere.Parent = Lighting
+
+	local bloom = Instance.new("BloomEffect")
+	bloom.Intensity = settings.bloom.intensity
+	bloom.Size = settings.bloom.size
+	bloom.Threshold = settings.bloom.threshold
+	bloom.Parent = Lighting
+
+	local rays = Instance.new("SunRaysEffect")
+	rays.Intensity = settings.sunRays.intensity
+	rays.Spread = settings.sunRays.spread
+	rays.Parent = Lighting
+
 	local colors = Instance.new("ColorCorrectionEffect")
-	colors.Saturation = 0.15
-	colors.Contrast = 0.04
-	colors.TintColor = Color3.fromRGB(255, 249, 238)
+	colors.Saturation = settings.colors.saturation
+	colors.Contrast = settings.colors.contrast
+	colors.TintColor = Bloc.rgb(settings.colors.tint)
 	colors.Parent = Lighting
+
+	local clouds = Instance.new("Clouds")
+	clouds.Cover = settings.clouds.cover
+	clouds.Density = settings.clouds.density
+	clouds.Parent = workspace.Terrain
 end
 
 function WorldService.init()
+	-- Restes d'une place neuve : la dalle grise se superpose à notre sol
+	for _, name in { "Baseplate", "SpawnLocation" } do
+		local leftover = workspace:FindFirstChild(name)
+		if leftover then
+			leftover:Destroy()
+		end
+	end
 	local world = Bloc.folder(workspace, "Monde")
 	local limit = Config.Map.limit
-	local ground = Bloc.part(world, Vector3.new(limit * 2 + 120, 4, limit * 2 + 120), CFrame.new(0, -2, 0), GRASS, Enum.Material.Grass)
+	local ground = Bloc.part(world, Vector3.new(limit * 2 + 120, 4, limit * 2 + 120), CFrame.new(0, -2, 0), GRASS, Enum.Material.LeafyGrass)
 	ground.Name = "Sol"
 	paths(world)
 	Village.build(world)
