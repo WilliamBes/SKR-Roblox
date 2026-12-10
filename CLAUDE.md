@@ -30,15 +30,21 @@ Plusieurs personnes travaillent ici, chacune avec son Claude. Certaines ne sont 
 - Interface : doit marcher sur téléphone (tactile, petit écran).
 - Logique pure (calculs, formatage) : module sans API Roblox, testé dans un `*.test.luau`.
 
-## Version et changelog (chaque branche)
+## Version et changelog
 
-Chaque jeu a un `src/shared/Changelog.luau` : sa première entrée donne la version du jeu, affichée dans Réglages > Nouveautés.
+Chaque jeu a un `src/shared/Changelog.luau`, affiché dans Réglages > Nouveautés. **Une mise en ligne pour les joueurs = une version.** Le numéro ne change que quand l'utilisateur décide de publier le jeu, jamais à chaque branche.
 
-- Toute branche ajoute une entrée en tête de `Changelog.luau`, avant le merge : version incrémentée, date du jour, notes courtes en anglais pour le joueur.
-- `feat:` → version mineure (`1.2.0` → `1.3.0`). `fix:`, `chore:`, `docs:` → correctif (`1.2.0` → `1.2.1`). Gros jalon ou refonte → majeure.
-- Branche sans effet visible (`chore:`, `docs:`) : une note du type « Internal improvements. » suffit.
+Pendant le travail :
+
+- Une branche qui change quelque chose pour le joueur ajoute ses notes dans `Changelog.upcoming`, sans numéro ni date. Rubriques : `features` (nouveautés), `visuals` (visuels), `balance` (équilibrage), `fixes` (corrections).
+- Notes courtes, en anglais, qui parlent au joueur. Jamais de changement interne ou technique : une telle branche n'ajoute rien.
+- Corriger une nouveauté pas encore en ligne : ajuster sa note, ne rien ajouter dans `fixes`.
 - Les notes ne passent pas par `Lang` (exception voulue : pas de traduction en 15 langues à chaque version).
-- Deux personnes peuvent prendre la même version en parallèle : `./outils/verifier.sh` échoue si la version n'est pas au-dessus de celle de `main`. Voir « Conflits » pour la résoudre.
+
+À la publication (« publie le jeu », « déploie ») :
+
+- Sur une branche `chore/<jeu>-version-X.Y.Z`, déplacer le contenu de `upcoming` dans une nouvelle entrée en tête de `entries`, avec le numéro et la date du jour, puis vider `upcoming`. Fusionner les notes qui parlent de la même chose.
+- Numéro : au moins une nouveauté → mineure (`1.2.0` → `1.3.0`). Seulement des corrections, visuels ou réglages → correctif (`1.2.0` → `1.2.1`). Gros jalon ou refonte → majeure. Première publication : `1.0.0`.
 
 ## Vérifier
 
