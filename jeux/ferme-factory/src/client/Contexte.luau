@@ -16,6 +16,8 @@ function Contexte.new()
 	gui.Name = "Interface"
 	gui.ResetOnSpawn = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	-- Au-dessus des commandes tactiles : une fenêtre ouverte couvre le bouton de saut
+	gui.DisplayOrder = 10
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	-- Agrandit ou réduit tout selon la taille de l'écran (téléphone, tablette, ordinateur)

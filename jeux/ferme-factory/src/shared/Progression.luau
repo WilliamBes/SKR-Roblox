@@ -61,8 +61,9 @@ function Progression.crateSize(config: any, data: any, building: string): number
 	return 100
 end
 
--- Ce qui empêche d'acheter le rang suivant : nil si rien, sinon "building", "employee", "max",
--- "level" (avec le niveau demandé) ou "money" (avec le prix)
+-- Ce qui empêche d'acheter le rang suivant : nil si rien, sinon "building", "employee",
+-- "needs" (avec la branche à commencer d'abord), "max", "level" (avec le niveau demandé)
+-- ou "money" (avec le prix)
 function Progression.upgradeBlock(config: any, data: any, building: string, key: string): (string?, any)
 	local branch = Progression.branch(config, building, key)
 	if not branch or not data.owned[building] then
@@ -70,6 +71,9 @@ function Progression.upgradeBlock(config: any, data: any, building: string, key:
 	end
 	if branch.employee and not data.owned[branch.employee] then
 		return "employee", branch.employee
+	end
+	if branch.needs and Progression.rank(data, building, branch.needs) == 0 then
+		return "needs", branch.needs
 	end
 	local rank = Progression.rank(data, building, key)
 	if rank >= #branch.costs then
@@ -94,6 +98,13 @@ function Progression.upgrade(config: any, data: any, building: string, key: stri
 	data.upgrades[building] = data.upgrades[building] or {}
 	data.upgrades[building][key] = rank + 1
 	return true
+end
+
+-- Ce rang n'est pas encore dans le jeu (Config.Soon) : le serveur le refuse, l'écran l'annonce
+function Progression.rankSoon(config: any, building: string, key: string, rank: number): boolean
+	local ranks = config.Soon.ranks[building]
+	local ready = ranks and ranks[key]
+	return ready ~= nil and rank > ready
 end
 
 -- Améliorations achetées et total, pour le compteur « 15 / 30 »

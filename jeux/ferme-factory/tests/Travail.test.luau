@@ -61,6 +61,37 @@ assert(Travail.fillCan(Config, data) == 2 and data.can == 2, "on prend ce qu'on 
 data.can, data.money = 0, 0
 assert(select(3, Travail.fillCan(Config, data)) == "money", "sans argent")
 
+-- Forage : l'eau pompée s'accumule jusqu'à la capacité, puis se prend gratuitement
+Travail.pump(Config, data, 60)
+assert(data.tankWater == 0, "sans forage, rien n'est pompé")
+data.upgrades.tank = { drill = 1 }
+Travail.pump(Config, data, 60)
+assert(data.tankWater == 60, "1 unité par seconde au premier rang")
+Travail.pump(Config, data, 600)
+assert(data.tankWater == 100, "pas plus que la capacité")
+data.can, data.money = 0, 0
+units, paid = Travail.fillCan(Config, data)
+assert(units == 16 and paid == 0 and data.tankWater == 84, "seau rempli gratuitement")
+data.can, data.money, data.tankWater = 0, 1, 0
+units, paid = Travail.fillCan(Config, data)
+assert(units == 16 and paid > 0, "réservoir vide : l'eau s'achète")
+
+-- Tuyaux : ce qui est planté s'arrose tout seul
+data.upgrades.tank = nil
+data.plots = {}
+Travail.ensurePlots(Config, data)
+data.seeds, data.seedChoice, data.can = { 5, 0, 0 }, 1, 0
+work("hoe", 1, 0)
+work("seed", 1, 0)
+assert(not data.plots[1][1].w, "sans tuyaux, la graine reste sèche")
+data.upgrades.tank = { pipes = 1 }
+Travail.irrigate(Config, data, 0)
+assert(data.plots[1][1].w and data.plots[1][1].t == 30, "les tuyaux arrosent le champ existant")
+work("hoe", 2, 0)
+work("seed", 2, 0)
+assert(data.plots[1][2].w, "puis chaque nouvelle graine")
+data.upgrades.tank = nil
+
 -- Caisses
 data.output.field = { wheat = { 120, 0, 0 } }
 local crate = Travail.takeCrate(Config, data, "field")

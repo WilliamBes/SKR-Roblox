@@ -16,6 +16,10 @@ for building, tree in Config.Trees do
 		local label = building .. "." .. branch.key
 		assert(#branch.values == #branch.costs + 1, "une valeur de plus que de prix : " .. label)
 		assert(#branch.levels == #branch.costs, "un niveau par prix : " .. label)
+		assert(branch.icon, "icône : " .. label)
+		if branch.needs then
+			assert(Progression.branch(Config, building, branch.needs), "branche requise : " .. label)
+		end
 		if branch.employee then
 			assert(Progression.button(Config, branch.employee), "employé achetable : " .. label)
 		end
@@ -49,6 +53,18 @@ assert(Progression.upgradeBlock(Config, data, "field", "worker") == "employee", 
 assert(Progression.upgradeBlock(Config, data, "coop", "speed") == "building", "il faut le poulailler")
 local bought, total = Progression.count(Config, data, "field")
 assert(bought == 2 and total > 20, "compteur d'améliorations")
+
+data = Donnees.new(Config)
+data.money, data.xp.tank = 1000, 100000
+assert(select(2, Progression.upgradeBlock(Config, data, "tank", "capacity")) == "drill", "le forage d'abord")
+assert(Progression.upgrade(Config, data, "tank", "drill") and Progression.upgrade(Config, data, "tank", "capacity"), "puis la capacité")
+
+assert(Progression.rankSoon(Config, "field", "worker", 1), "fermier pas encore là")
+assert(not Progression.rankSoon(Config, "tank", "pipes", 1) and Progression.rankSoon(Config, "tank", "pipes", 2), "un seul rang de tuyaux")
+assert(not Progression.rankSoon(Config, "field", "tools", 2), "le reste est disponible")
+for key in Config.Soon.buttons do
+	assert(Progression.button(Config, key), "bouton inconnu : " .. key)
+end
 
 data = Donnees.new(Config)
 local coop = Progression.button(Config, "coop")

@@ -23,6 +23,9 @@ Réglages de la place à faire une fois : 4 joueurs maximum par serveur, et « S
 
 - Marchand du village : vente des caisses portées (rare × 3, légendaire × 10), prix communs au serveur qui changent chaque minute, tableau des prix avec la courbe des 30 dernières minutes. Sacs de 1, 5 ou 25 graines avec animation d'ouverture et bouton « Odds » (chances). Qui n'a plus rien pour repartir reçoit quelques graines.
 
-La boucle complète est jouable à la main : cultiver, vendre, racheter des graines.
+- Niveaux et améliorations : chaque bâtiment gagne de l'expérience (niveau affiché au-dessus). Marcher sur la pastille dorée devant lui ouvre son arbre d'améliorations en alvéoles (glisser, zoom). Champ : jusqu'à 6 parcelles, meilleurs outils, stockage, réserve de graines, vitesse de pousse, caisses plus grandes. Réservoir : forage (eau gratuite), capacité, tuyaux qui arrosent le champ. Les bâtiments changent d'allure avec les améliorations.
+- Boutons d'achat au sol (poulailler, fermier…) : ils apparaissent selon la progression, marqués « Coming soon » tant que le contenu n'est pas fait.
 
-Le magasin de véhicules et les classements sont pour l’instant des décors : l’achat et les noms des joueurs viendront plus tard. L'argent gagné ne sert pour l'instant qu'aux graines et à l'eau : les achats d'amélioration arrivent à l'étape suivante.
+La boucle complète est jouable à la main : cultiver, vendre, racheter des graines, améliorer.
+
+Le magasin de véhicules et les classements sont pour l’instant des décors : l’achat et les noms des joueurs viendront plus tard.

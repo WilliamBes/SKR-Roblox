@@ -139,13 +139,14 @@ end
 
 local function testMode(): boolean
 	local test = Config.Studio
-	return RunService:IsStudio() and (test.money > 0 or test.xp > 0 or #test.owned > 0 or next(test.upgrades) ~= nil)
+	return RunService:IsStudio() and (test.money > 0 or test.sales > 0 or test.xp > 0 or #test.owned > 0 or next(test.upgrades) ~= nil)
 end
 
 -- Donne au joueur ce que le mode test prévoit
 local function applyTest(data: any)
 	local test = Config.Studio
 	data.money = math.max(data.money, test.money)
+	data.sales = math.max(data.sales, test.sales)
 	for building, xp in data.xp do
 		data.xp[building] = math.max(xp, test.xp)
 	end

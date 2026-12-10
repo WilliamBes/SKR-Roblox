@@ -83,7 +83,7 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 - Sacs de graines x1/x5/x25, animation d'ouverture, bouton « Chances ».
 - Fin de l'étape : la boucle complète est jouable à la main.
 
-### 5. Boutons d'achat, XP et arbre (`feat/ferme-progression`)
+### 5. Boutons d'achat, XP et arbre (`feat/ferme-progression`) — fait
 
 - Boutons au sol (catégorie, nom, description, prix) qui apparaissent selon la progression.
 - XP des bâtiments, niveaux, affichage au-dessus du bâtiment.
@@ -94,7 +94,8 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 ### 6. Automatisation du champ (`feat/ferme-fermier`)
 
 - Fermier PNJ : labourer, planter, arroser, récolter.
-- Forage (eau gratuite) et tuyaux (arrosage automatique).
+- Forage (eau gratuite) et tuyaux (arrosage automatique) : faits à l'étape 5.
+- Retirer le fermier de `Config.Soon` (bouton `farmer` et branche `worker` du champ).
 - Simulation : vérifier ≈ 20 min jusqu'au fermier.
 
 ### 7. Tutoriel, partie 1 (`feat/ferme-tutoriel`)

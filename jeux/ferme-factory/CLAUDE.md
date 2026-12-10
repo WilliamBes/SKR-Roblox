@@ -18,9 +18,12 @@ Jeu de ferme et d'usine. Spec : `specifications.md`. Plan : `plan-implementation
 - Textes écrits dans le monde (panneaux, invites) : créés ou traduits côté client.
 - Sauvegarde : pas de tableau à trous ni de clé numérique isolée (limite du DataStore).
 - Aucun achat Robux ne donne d'argent, de graines, ni ne change les chances.
+- Livrer un bâtiment, un employé ou une amélioration : le retirer de `Config.Soon` (sinon il reste « Coming soon »).
 
 ## Tester
 
 Sans Rojo connecté, construire un fichier de place puis l'ouvrir avec l'outil MCP `open_place` :
 `rojo build jeux/ferme-factory/default.project.json -o <dossier temporaire>/ferme.rbxlx`.
 Fichier local : pas de DataStore, rien n'est sauvegardé.
+
+Mode test (argent, ventes, XP, achats offerts) : `Config.Studio`. Remettre à zéro avant de commiter.
