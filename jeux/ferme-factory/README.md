@@ -21,6 +21,8 @@ Réglages de la place à faire une fois : 4 joueurs maximum par serveur, et « S
 - Éclairage réaliste (ombres longues, nuages) et bâtiments détaillés.
 - Champ à la main : labourer, planter (rareté au choix), arroser, récolter. Toucher les cases une par une, ou garder le bouton « Work » appuyé en marchant. Seau à remplir au réservoir (payant), récolte rangée en caisses à la sortie du champ, une caisse portée dans les bras. Barre d'inventaire en bas de l'écran.
 
-Le magasin de véhicules et les classements sont pour l’instant des décors : l’achat et les noms des joueurs viendront plus tard.
+- Marchand du village : vente des caisses portées (rare × 3, légendaire × 10), prix communs au serveur qui changent chaque minute, tableau des prix avec la courbe des 30 dernières minutes. Sacs de 1, 5 ou 25 graines avec animation d'ouverture et bouton « Odds » (chances). Qui n'a plus rien pour repartir reçoit quelques graines.
 
-Les caisses ne se vendent pas encore.
+La boucle complète est jouable à la main : cultiver, vendre, racheter des graines.
+
+Le magasin de véhicules et les classements sont pour l’instant des décors : l’achat et les noms des joueurs viendront plus tard. L'argent gagné ne sert pour l'instant qu'aux graines et à l'eau : les achats d'amélioration arrivent à l'étape suivante.
