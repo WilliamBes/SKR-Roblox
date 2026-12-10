@@ -1,0 +1,88 @@
+-- Chez le marchand : vendre les caisses portées et acheter des sacs de graines.
+-- Module pur : config = Config, data = sauvegarde. Le hasard est donné par l'appelant.
+local Caisses = require("./Caisses")
+local Champ = require("./Champ")
+local Marche = require("./Marche")
+local Progression = require("./Progression")
+local Rarete = require("./Rarete")
+local Travail = require("./Travail")
+
+local Boutique = {}
+
+-- Vend toutes les caisses portées au prix du moment. Renvoie l'argent gagné, 0 si les bras sont vides.
+function Boutique.sell(config: any, data: any, factors: any): number
+	if #data.carried == 0 then
+		return 0
+	end
+	local amount = Marche.value(config, factors, data.carried)
+	data.money += amount
+	data.earned += amount
+	data.sales += 1
+	data.carried = {}
+	return amount
+end
+
+-- Nombre de graines que la ferme peut garder
+function Boutique.seedLimit(config: any, data: any): number
+	return Progression.value(config, data, "field", "input")
+end
+
+function Boutique.bagPrice(config: any, count: number): number
+	return count * config.SeedPrice
+end
+
+-- Ce qui empêche d'acheter un sac : nil si rien, "bag" (taille qui n'existe pas),
+-- "room" (réserve pleine) ou "money"
+function Boutique.bagBlock(config: any, data: any, count: number): string?
+	if not table.find(config.SeedBags, count) then
+		return "bag"
+	end
+	if Travail.seedCount(data) + count > Boutique.seedLimit(config, data) then
+		return "room"
+	end
+	if data.money + 1e-9 < Boutique.bagPrice(config, count) then
+		return "money"
+	end
+	return nil
+end
+
+-- Achète un sac et l'ouvre. Renvoie la rareté de chaque graine dans l'ordre du tirage,
+-- ou nil et la raison du refus.
+function Boutique.buyBag(config: any, data: any, count: number, random: () -> number): ({ number }?, string?)
+	local block = Boutique.bagBlock(config, data, count)
+	if block then
+		return nil, block
+	end
+	data.money = math.max(0, data.money - Boutique.bagPrice(config, count))
+	local seeds = Rarete.openBag(config.SeedOdds, count, random)
+	for _, rarity in seeds do
+		data.seeds[rarity] += 1
+	end
+	data.seedChoice = Travail.seedRarity(data) or data.seedChoice
+	return seeds, nil
+end
+
+-- Le joueur qui n'a plus rien pour repartir (pas de quoi payer une graine, aucune graine,
+-- aucun blé, aucun plant) en reçoit quelques-unes. Renvoie le nombre donné.
+function Boutique.rescue(config: any, data: any): number
+	if data.money + 1e-9 >= config.SeedPrice or Travail.seedCount(data) > 0 or #data.carried > 0 or #data.barn > 0 then
+		return 0
+	end
+	for _, stock in data.output do
+		if Caisses.count(stock) >= 1 then
+			return 0
+		end
+	end
+	for _, plot in data.plots do
+		for _, cell in plot do
+			if cell.s == Champ.PLANTED then
+				return 0
+			end
+		end
+	end
+	data.seeds[1] += config.RescueSeeds
+	data.seedChoice = 1
+	return config.RescueSeeds
+end
+
+return Boutique

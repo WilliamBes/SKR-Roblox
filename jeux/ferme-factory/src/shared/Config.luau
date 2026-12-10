@@ -63,6 +63,7 @@ Config.StartMoney = 1
 Config.SeedPrice = 0.03
 Config.SeedBags = { 1, 5, 25 }
 Config.StartSeeds = 64 -- sac offert à l'arrivée
+Config.RescueSeeds = 8 -- graines offertes à qui n'a plus rien pour repartir
 
 ----------------------------------------------------------------------------------------------------
 -- Bâtiments

@@ -5,11 +5,13 @@ local WorldService = require(Services.WorldService)
 local PlotService = require(Services.PlotService)
 local CarryService = require(Services.CarryService)
 local FieldService = require(Services.FieldService)
+local MarketService = require(Services.MarketService)
 
 WorldService.init()
 -- En premier : les autres services ont besoin de la ferme du joueur
 PlotService.init()
 CarryService.init()
 FieldService.init()
+MarketService.init()
 
 Session.start()

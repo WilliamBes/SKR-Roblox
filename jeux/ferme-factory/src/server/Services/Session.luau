@@ -50,6 +50,13 @@ function Session.all(): { [Player]: any }
 	return loaded
 end
 
+-- Le personnage du joueur est-il à moins de reach studs de ce point ?
+function Session.near(player: Player, position: Vector3, reach: number): boolean
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return root ~= nil and root:IsA("BasePart") and (root.Position - position).Magnitude <= reach
+end
+
 -- À appeler après toute modification : le client recevra le nouvel état
 function Session.changed(player: Player)
 	dirty[player] = true

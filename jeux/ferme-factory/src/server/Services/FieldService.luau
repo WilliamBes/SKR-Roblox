@@ -36,12 +36,6 @@ local function chance(): number
 	return random:NextNumber()
 end
 
-local function near(player: Player, position: Vector3, reach: number): boolean
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	return root ~= nil and root:IsA("BasePart") and (root.Position - position).Magnitude <= reach
-end
-
 local function paint(part: Part, cell: any)
 	part:SetAttribute("S", cell.s)
 	part:SetAttribute("R", cell.r or 0)
@@ -132,7 +126,7 @@ end
 -- La sauvegarde du joueur s'il est chez lui, devant l'invite
 local function atOwnPrompt(player: Player, farm: PlotService.Farm, prompt: ProximityPrompt): any
 	local part = prompt.Parent
-	if farm.owner ~= player or not part or not part:IsA("BasePart") or not near(player, part.Position, Config.PromptReach) then
+	if farm.owner ~= player or not part or not part:IsA("BasePart") or not Session.near(player, part.Position, Config.PromptReach) then
 		return nil
 	end
 	return Session.data(player)
@@ -207,7 +201,7 @@ local function work(player: Player, data: any, tool: any, p: any, index: any)
 	if not tile then
 		return
 	end
-	if not near(player, tile.Position, Config.Field.reach) then
+	if not Session.near(player, tile.Position, Config.Field.reach) then
 		Session.hint(player, "hint_far")
 		return
 	end
@@ -226,6 +220,16 @@ local function work(player: Player, data: any, tool: any, p: any, index: any)
 		Session.send(player, "harvest", tile.Position, result.harvested)
 	end
 	Session.changed(player)
+end
+
+-- À appeler quand les bras du joueur changent loin de son champ (vente) : l'invite à la sortie
+-- propose de nouveau de prendre une caisse
+function FieldService.refreshOutput(player: Player)
+	local farm = PlotService.get(player)
+	local data = Session.data(player)
+	if farm and data then
+		showOutput(farm, data)
+	end
 end
 
 function FieldService.init()
