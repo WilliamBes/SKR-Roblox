@@ -25,6 +25,7 @@ local stateHandlers: { (Player, any, any) -> () } = {}
 local loaded: { [Player]: any } = {}
 local dirty: { [Player]: boolean } = {}
 local calls: { [Player]: { second: number, count: number } } = {}
+local hints: { [Player]: { [string]: number } } = {}
 
 local function remote(name: string): RemoteEvent
 	local event = Instance.new("RemoteEvent")
@@ -65,6 +66,21 @@ end
 -- Message court à l'écran du joueur. key vient de Lang, tone : "good", "bad" ou nil.
 function Session.notify(player: Player, key: string, args: { any }?, tone: string?)
 	Session.send(player, "notify", key, args, tone)
+end
+
+-- Conseil quand une demande est refusée. Le même n'est pas répété à chaque geste.
+function Session.hint(player: Player, key: string, args: { any }?)
+	local seen = hints[player]
+	if not seen then
+		seen = {}
+		hints[player] = seen
+	end
+	local now = os.clock()
+	if now - (seen[key] or -math.huge) < Config.HintDelay then
+		return
+	end
+	seen[key] = now
+	Session.notify(player, key, args, "bad")
 end
 
 function Session.onAction(name: string, handler: (Player, any, ...any) -> ())
@@ -114,9 +130,35 @@ local function sendState(player: Player, data: any)
 	stateRemote:FireClient(player, state)
 end
 
+local function testMode(): boolean
+	local test = Config.Studio
+	return RunService:IsStudio() and (test.money > 0 or test.xp > 0 or #test.owned > 0 or next(test.upgrades) ~= nil)
+end
+
+-- Donne au joueur ce que le mode test prévoit
+local function applyTest(data: any)
+	local test = Config.Studio
+	data.money = math.max(data.money, test.money)
+	for building, xp in data.xp do
+		data.xp[building] = math.max(xp, test.xp)
+	end
+	for _, key in test.owned do
+		data.owned[key] = true
+	end
+	for building, ranks in test.upgrades :: { [string]: { [string]: number } } do
+		data.upgrades[building] = data.upgrades[building] or {}
+		for key, rank in ranks do
+			data.upgrades[building][key] = rank
+		end
+	end
+end
+
 local function join(player: Player, data: any)
 	if loaded[player] or player.Parent == nil then
 		return
+	end
+	if testMode() then
+		applyTest(data)
 	end
 	loaded[player] = data
 	for _, handler in joinHandlers do
@@ -127,11 +169,6 @@ local function join(player: Player, data: any)
 	end
 	data.lastSeen = os.time()
 	Session.changed(player)
-end
-
-local function testMode(): boolean
-	local test = Config.Studio
-	return RunService:IsStudio() and (test.money > 0 or test.xp > 0 or #test.owned > 0)
 end
 
 function Session.start()
@@ -165,6 +202,7 @@ function Session.start()
 		loaded[player] = nil
 		dirty[player] = nil
 		calls[player] = nil
+		hints[player] = nil
 	end)
 
 	store = PlayerData.new(Config.DataStoreName, Donnees.new(Config), {

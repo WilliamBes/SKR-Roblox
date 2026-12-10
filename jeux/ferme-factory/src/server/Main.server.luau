@@ -3,9 +3,13 @@ local Services = script.Parent.Services
 local Session = require(Services.Session)
 local WorldService = require(Services.WorldService)
 local PlotService = require(Services.PlotService)
+local CarryService = require(Services.CarryService)
+local FieldService = require(Services.FieldService)
 
 WorldService.init()
 -- En premier : les autres services ont besoin de la ferme du joueur
 PlotService.init()
+CarryService.init()
+FieldService.init()
 
 Session.start()
