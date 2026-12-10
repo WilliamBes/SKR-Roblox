@@ -63,6 +63,12 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 - `PlotService` : attribution d'une ferme à l'arrivée, libération au départ, respawn « Retour à ma ferme ».
 - Ferme abandonnée : friches et ruines sur les emplacements non achetés.
 
+### 2 bis. Carte agrandie (`feat/ferme-carte-v2`) — fait
+
+- Village et fermes agrandis, route goudronnée en boucle, disposition de ferme validée sur plan.
+- Magasin de véhicules et coin des classements (décor, fonctions aux étapes 10 et 12).
+- Éclairage réaliste, matériaux et détails des bâtiments.
+
 ### 3. Champ à la main (`feat/ferme-champ`)
 
 - Parcelle 8 × 8, cases (terre, labourée, plantée, arrosée, mûre).
@@ -110,6 +116,7 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 ### 10. Véhicules et livreur (`feat/ferme-vehicules`)
 
 - Vélo (2 caisses), voiture (6), camion (20), conduits au joystick, caisses visibles.
+- Achat au magasin de véhicules du village (pas de bouton au sol sur la ferme).
 - Livreur PNJ : conduit au village, vend selon la règle « tout » ou « au-dessus de X ».
 
 ### 11. Moulin, boulangerie et convoyeurs (`feat/ferme-boulangerie`)
@@ -125,6 +132,7 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 - Index des items par rareté (« ?? »).
 - Invitation d'amis et bonus +10 % ventes et XP par ami (max 3).
 - Production hors ligne et fenêtre de retour. Notifications.
+- Classements du village : temps de jeu et argent (`OrderedDataStore`, panneaux marqués `Classement`).
 
 ### 13. Ambiance (`feat/ferme-ambiance`)
 

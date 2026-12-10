@@ -20,8 +20,9 @@ Boucle en une phrase : **produire à la main, vendre, acheter l'automatisation, 
 # 2. Carte et multijoueur
 
 - **4 joueurs par serveur.** Chaque joueur a sa propre ferme.
-- Les 4 fermes entourent un **village central** partagé : marchand, tableau des prix, décor (place, fontaine, échoppes).
-- Autour : forêts, chemins de terre entre fermes et village.
+- Les 4 fermes entourent un **village central** partagé : marchand, tableau des prix, **magasin de véhicules**, **coin des classements**, décor (place, fontaine, étals, maisons).
+- Une **route goudronnée** fait le tour du village. Chaque ferme donne sur cette route et s’étend vers l’extérieur. Autour : forêts.
+- Disposition d’une ferme (validée le 10/12/2026), de la route vers le fond : réservoir et garage ; grand stockage (deux places) ; poulailler et moulin ; boulangerie. Les champs occupent l’autre côté de l’allée centrale. Le fond reste libre pour les bâtiments futurs.
 - Bouton « Retour à ma ferme » : respawn au centre de sa ferme.
 - Chaque ferme a des emplacements prévus pour tous ses bâtiments de la version 1. Les emplacements non achetés montrent une ruine ou une friche (ferme abandonnée).
 
@@ -234,6 +235,7 @@ Débloqué avec le premier transporteur.
 
 # 10. Véhicules
 
+- Achetés au **magasin de véhicules** du village, garés au garage de la ferme.
 - Conduits par le joueur (joystick sur téléphone). Les caisses transportées se voient à l'arrière.
 - Vélo rapidement : 2 emplacements de caisse. Puis voiture, camion (départ : 6 et 20 caisses).
 - Le livreur PNJ conduit aussi un véhicule pour la vente automatique.
@@ -246,6 +248,7 @@ Tout doit marcher sur téléphone (tactile, petit écran).
 - **Réglages** : volume par type de son (musique, effets, ambiance), saisie d'un code, nouveautés (changelog).
 - **Inviter des amis** : indicateur des amis connectés sur le serveur. **+10 % de ventes et +10 % d'XP par ami présent**, au plus 3 amis (+30 %).
 - **Retour à ma ferme.**
+- **Classements** affichés au village : temps de jeu et argent.
 - **Cadeaux** selon le temps de connexion.
 - **Récompense quotidienne** : série de 7 jours, plus grosse le 7e jour.
 - **Index** de tous les items par rareté. « ?? » tant qu'un item n'a pas été obtenu.
