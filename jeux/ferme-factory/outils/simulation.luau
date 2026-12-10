@@ -7,7 +7,7 @@ local Progression = require("../src/shared/Progression")
 
 -- Le joueur moyen
 local TAP = 0.55 -- secondes par geste sur une case (le doigt reste appuyé et le joueur marche)
-local VILLAGE = 150 -- studs entre la ferme et le marchand
+local VILLAGE = 280 -- studs entre la ferme et le marchand
 local YARD_TRIP = 12 -- secondes pour porter des caisses d'un bâtiment à l'autre
 local HESITATION = 1.25 -- menus, détours, pauses
 local RARITY_BONUS = 1.3 -- gain moyen dû aux produits rares et légendaires

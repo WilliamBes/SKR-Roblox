@@ -121,10 +121,10 @@ end
 
 ----------------------------------------------------------------------------------------------------
 
-local builders: { [string]: (Model, (number, number, number) -> CFrame, Ranks, any) -> () } = {}
+local builders: { [string]: (Model, (number, number, number) -> CFrame, Ranks, any, number) -> () } = {}
 
 -- Réservoir : tonne sur roues, puis citerne, puis château d'eau ; derrick du forage ; tuyaux
-function builders.tank(model, at, ranks)
+function builders.tank(model, at, ranks, _owned, scale)
 	local capacity = rank(ranks, "capacity")
 	if capacity == 0 then
 		Bloc.part(model, Vector3.new(7, 0.5, 4), at(0, 1.6, 0), DARK_WOOD, Enum.Material.WoodPlanks)
@@ -183,53 +183,53 @@ function builders.tank(model, at, ranks)
 	end
 
 	local pipes = rank(ranks, "pipes")
+	local u = 1 / scale -- les tuyaux gardent leur longueur quand le modèle grandit
 	if pipes > 0 then
-		Bloc.ghost(Bloc.part(model, Vector3.new(0.6, 0.6, 15), at(3, 0.5, 10), WATER, Enum.Material.Metal))
-		Bloc.ghost(Bloc.part(model, Vector3.new(26, 0.6, 0.6), at(15.7, 0.5, 17.5), WATER, Enum.Material.Metal))
+		Bloc.ghost(Bloc.part(model, Vector3.new(46 * u, 0.6, 0.6), at(27 * u, 0.5, 8 * u), WATER, Enum.Material.Metal))
 	end
 	if pipes > 1 then
-		Bloc.ghost(Bloc.part(model, Vector3.new(26, 0.6, 0.6), at(-16, 0.5, -3), WATER, Enum.Material.Metal))
-		Bloc.ghost(Bloc.part(model, Vector3.new(60, 0.6, 0.6), at(32, 0.5, -3), WATER, Enum.Material.Metal))
+		Bloc.ghost(Bloc.part(model, Vector3.new(0.6, 0.6, 116 * u), at(24 * u, 0.5, 66 * u), WATER, Enum.Material.Metal))
+		Bloc.ghost(Bloc.part(model, Vector3.new(10 * u, 0.6, 0.6), at(19 * u, 0.5, 124 * u), WATER, Enum.Material.Metal))
 	end
 end
 
 -- Les alentours du champ : silo, cabane à graines, épouvantail, râtelier, presse, maison du fermier
 function builders.field(model, at, ranks, owned)
-	storage(model, at(62, 0, -16), rank(ranks, "output") + 1, STRAW)
+	storage(model, at(54, 0, -22), rank(ranks, "output") + 1, STRAW)
 	local seeds = rank(ranks, "input")
 	local width = 5 + seeds
-	Bloc.part(model, Vector3.new(6, 4 + seeds * 0.5, width), at(-62, 2 + seeds * 0.25, -16), WOOD, Enum.Material.WoodPlanks)
-	Bloc.roof(model, 7, 2.5, width + 1, at(-62, 4 + seeds * 0.5, -16), if seeds >= 2 then RED else DARK_WOOD)
-	Bloc.paint(Bloc.ghost(Bloc.part(model, Vector3.new(0.2, 2.4, 2.4), at(-58.9, 2.4, -16), CREAM)), "🌱", Enum.NormalId.Right)
+	Bloc.part(model, Vector3.new(6, 4 + seeds * 0.5, width), at(54, 2 + seeds * 0.25, -78), WOOD, Enum.Material.WoodPlanks)
+	Bloc.roof(model, 7, 2.5, width + 1, at(54, 4 + seeds * 0.5, -78), if seeds >= 2 then RED else DARK_WOOD)
+	Bloc.paint(Bloc.ghost(Bloc.part(model, Vector3.new(0.2, 2.4, 2.4), at(50.9, 2.4, -78), CREAM)), "🌱", Enum.NormalId.Left)
 
 	local speed = rank(ranks, "speed")
-	Bloc.part(model, Vector3.new(0.4, 5, 0.4), at(-60, 2.5, 6), DARK_WOOD, Enum.Material.Wood)
-	Bloc.part(model, Vector3.new(3.6, 0.4, 0.4), at(-60, 3.8, 6), DARK_WOOD, Enum.Material.Wood)
-	Bloc.part(model, Vector3.new(1.4, 1.8, 0.8), at(-60, 3.2, 6), if speed >= 3 then BLUE else RED, Enum.Material.Fabric)
-	Bloc.ball(model, 1.4, at(-60, 5.2, 6), STRAW, Enum.Material.Fabric)
-	Bloc.cylinder(model, 0.3, 2.4, at(-60, 5.9, 6), if speed >= 5 then GOLD else DARK_WOOD, Enum.Material.Fabric)
+	Bloc.part(model, Vector3.new(0.4, 5, 0.4), at(54, 2.5, 2), DARK_WOOD, Enum.Material.Wood)
+	Bloc.part(model, Vector3.new(3.6, 0.4, 0.4), at(54, 3.8, 2), DARK_WOOD, Enum.Material.Wood)
+	Bloc.part(model, Vector3.new(1.4, 1.8, 0.8), at(54, 3.2, 2), if speed >= 3 then BLUE else RED, Enum.Material.Fabric)
+	Bloc.ball(model, 1.4, at(54, 5.2, 2), STRAW, Enum.Material.Fabric)
+	Bloc.cylinder(model, 0.3, 2.4, at(54, 5.9, 2), if speed >= 5 then GOLD else DARK_WOOD, Enum.Material.Fabric)
 	-- Arroseurs d'engrais au bord du champ : un par rang de vitesse
 	for i = 1, speed do
-		local z = -26 + i * 11
-		Bloc.cylinder(model, 2.2, 0.4, at(55.5, 1.1, z), METAL, Enum.Material.Metal)
-		Bloc.ball(model, 1, at(55.5, 2.5, z), Color3.fromRGB(120, 230, 160), Enum.Material.Neon)
+		local z = -86 + i * 26
+		Bloc.cylinder(model, 2.2, 0.4, at(46, 1.1, z), METAL, Enum.Material.Metal)
+		Bloc.ball(model, 1, at(46, 2.5, z), Color3.fromRGB(120, 230, 160), Enum.Material.Neon)
 	end
 
 	local tools = rank(ranks, "tools")
-	Bloc.part(model, Vector3.new(0.5, 3, 6), at(60, 1.5, 16), DARK_WOOD, Enum.Material.Wood)
+	Bloc.part(model, Vector3.new(0.5, 3, 6), at(54, 1.5, 28), DARK_WOOD, Enum.Material.Wood)
 	for i = 1, 2 + tools * 2 do
-		local z = 13.2 + i * 0.8
-		Bloc.ghost(Bloc.part(model, Vector3.new(0.25, 3.4, 0.25), at(59.4, 1.9, z) * CFrame.Angles(0, 0, -0.2), WOOD, Enum.Material.Wood))
-		Bloc.ghost(Bloc.part(model, Vector3.new(0.9, 0.3, 0.5), at(59, 3.5, z), if tools >= 2 then GOLD else METAL, Enum.Material.Metal))
+		local z = 25.2 + i * 0.8
+		Bloc.ghost(Bloc.part(model, Vector3.new(0.25, 3.4, 0.25), at(53.4, 1.9, z) * CFrame.Angles(0, 0, -0.2), WOOD, Enum.Material.Wood))
+		Bloc.ghost(Bloc.part(model, Vector3.new(0.9, 0.3, 0.5), at(53, 3.5, z), if tools >= 2 then GOLD else METAL, Enum.Material.Metal))
 	end
 
-	press(model, at(32, 0, -43), rank(ranks, "compactor"))
+	press(model, at(54, 0, -52), rank(ranks, "compactor"))
 
 	if owned.farmer then
-		Bloc.part(model, Vector3.new(8, 5, 7), at(-62, 2.5, 20), CREAM, Enum.Material.Plaster)
-		Bloc.timber(model, 8, 5, 7, at(-62, 0, 20), DARK_WOOD)
-		Bloc.roof(model, 9.5, 3, 8.5, at(-62, 5, 20), if rank(ranks, "worker") >= 2 then BLUE else RED)
-		Bloc.part(model, Vector3.new(0.2, 3.2, 1.8), at(-57.9, 1.6, 20), DARK_WOOD, Enum.Material.Wood)
+		Bloc.part(model, Vector3.new(8, 5, 7), at(54, 2.5, 66), CREAM, Enum.Material.Plaster)
+		Bloc.timber(model, 8, 5, 7, at(54, 0, 66), DARK_WOOD)
+		Bloc.roof(model, 9.5, 3, 8.5, at(54, 5, 66), if rank(ranks, "worker") >= 2 then BLUE else RED)
+		Bloc.part(model, Vector3.new(0.2, 3.2, 1.8), at(49.8, 1.6, 66), DARK_WOOD, Enum.Material.Wood)
 	end
 end
 
@@ -360,17 +360,38 @@ end
 ----------------------------------------------------------------------------------------------------
 
 -- owned : achats du joueur (certains employés ajoutent un détail au bâtiment)
-function Batiments.build(parent: Instance, key: string, base: CFrame, ranks: Ranks, owned: any): Model
+function Batiments.build(parent: Instance, key: string, base: CFrame, ranks: Ranks, owned: any, scale: number): Model
 	local model = Bloc.model(parent, key)
 	local function at(x: number, y: number, z: number): CFrame
 		return base * CFrame.new(x, y, z)
 	end
-	builders[key](model, at, ranks, owned)
+	builders[key](model, at, ranks, owned, scale)
+	model.WorldPivot = base
+	model:ScaleTo(scale)
+	return model
+end
+
+-- Abri à véhicules, à l'entrée de la ferme
+function Batiments.garage(parent: Instance, base: CFrame): Model
+	local model = Bloc.model(parent, "Garage")
+	local function at(x: number, y: number, z: number): CFrame
+		return base * CFrame.new(x, y, z)
+	end
+	Bloc.part(model, Vector3.new(36, 0.5, 32), at(0, 0.1, 0), Color3.fromRGB(72, 74, 80), Enum.Material.Asphalt)
+	for _, x in { -15, -5, 5, 15 } do
+		Bloc.ghost(Bloc.part(model, Vector3.new(0.4, 0.05, 20), at(x, 0.38, -4), WHITE))
+	end
+	for _, x in { -16.5, 0, 16.5 } do
+		for _, z in { 2, 14 } do
+			Bloc.part(model, Vector3.new(0.9, 9, 0.9), at(x, 4.5, z), DARK_WOOD, Enum.Material.Wood)
+		end
+	end
+	Bloc.roof(model, 36, 3.5, 16, at(0, 9, 8), RED, Enum.Material.RoofShingles)
 	return model
 end
 
 -- Bâtiment pas encore racheté : murs écroulés, planches et mauvaises herbes
-function Batiments.ruin(parent: Instance, key: string, base: CFrame): Model
+function Batiments.ruin(parent: Instance, key: string, base: CFrame, scale: number): Model
 	local model = Bloc.model(parent, key .. "Ruine")
 	local random = Random.new(#key * 97 + string.byte(key, 1))
 	local function spot(x: number, y: number, z: number): CFrame
@@ -391,6 +412,8 @@ function Batiments.ruin(parent: Instance, key: string, base: CFrame): Model
 	for _ = 1, 4 do
 		Nature.rock(model, spot(random:NextNumber(-8, 8), 0, random:NextNumber(-6, 6)).Position, random)
 	end
+	model.WorldPivot = base
+	model:ScaleTo(math.min(scale, 1.8))
 	return model
 end
 

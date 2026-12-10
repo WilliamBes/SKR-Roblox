@@ -16,7 +16,8 @@ Changelog.sections = {
 -- Pas encore en ligne
 Changelog.upcoming = {
 	features = {
-		"Explore the village and its four farms. Yours is waiting to be restored.",
+		"Explore a big village and four spacious farms linked by paved roads. Yours is waiting to be restored.",
+		"The village has market stalls, a vehicle shop and a rankings corner.",
 	},
 	visuals = {
 		"Realistic lighting with long shadows, soft clouds and a warm sun.",

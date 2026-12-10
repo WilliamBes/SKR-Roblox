@@ -9,6 +9,9 @@ Lang.en = {
 
 	ui_home = "My farm",
 	sign_merchant = "Merchant",
+	sign_vehicles = "Vehicle Shop",
+	sign_top_playtime = "Top Playtime",
+	sign_top_money = "Richest Farmers",
 	prompt_sell = "Sell crates",
 	prompt_seeds = "Buy seeds",
 }

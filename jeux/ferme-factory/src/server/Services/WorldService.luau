@@ -1,4 +1,4 @@
--- Le monde partagé : sol, chemins, village, forêts, bords de carte et lumière.
+-- Le monde partagé : sol, routes, village, forêts, bords de carte et lumière.
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -6,6 +6,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Modeles = script.Parent.Parent.Modeles
 local Bloc = require(Modeles.Bloc)
 local Nature = require(Modeles.Nature)
+local Routes = require(Modeles.Routes)
 local Village = require(Modeles.Village)
 
 local WorldService = {}
@@ -20,29 +21,15 @@ function WorldService.farmCFrame(index: number): CFrame
 end
 
 local function nearFarm(position: Vector3, margin: number): boolean
-	local half = Config.Map.farmSize / 2 + margin
+	local halfWidth = Config.Map.farmWidth / 2 + margin
+	local halfDepth = Config.Map.farmDepth / 2 + margin
 	for i = 1, Config.MaxPlayers do
 		local at = WorldService.farmCFrame(i):PointToObjectSpace(position)
-		if math.abs(at.X) < half and math.abs(at.Z) < half then
+		if math.abs(at.X) < halfWidth and math.abs(at.Z) < halfDepth then
 			return true
 		end
 	end
 	return false
-end
-
-local function paths(parent: Instance)
-	local gate = Config.Map.farmDistance - Config.Map.farmSize / 2
-	for i = 1, Config.MaxPlayers do
-		local angle = math.rad(90 * (i - 1))
-		local direction = Vector3.new(math.cos(angle), 0, math.sin(angle))
-		Nature.path(parent, direction * 40, direction * (gate + 1), 12)
-		-- Chemin d'une ferme à la suivante, en passant derrière les maisons
-		local nextAngle = angle + math.pi / 2
-		local nextDirection = Vector3.new(math.cos(nextAngle), 0, math.sin(nextAngle))
-		local corner = (direction + nextDirection).Unit * (gate + 4)
-		Nature.path(parent, direction * (gate - 5), corner, 7, 0.04)
-		Nature.path(parent, corner, nextDirection * (gate - 5), 7, 0.03)
-	end
 end
 
 local function forest(parent: Instance)
@@ -53,8 +40,9 @@ local function forest(parent: Instance)
 	while planted < Config.Map.trees and tries < Config.Map.trees * 6 do
 		tries += 1
 		local position = Vector3.new(random:NextNumber(-limit + 8, limit - 8), 0, random:NextNumber(-limit + 8, limit - 8))
-		local road = math.min(math.abs(position.X), math.abs(position.Z)) < 14 and position.Magnitude < 95
-		if position.Magnitude > 92 and not road and not nearFarm(position, 9) then
+		local edge = Config.Map.ring + Config.Map.roadWidth / 2 + Config.Map.sidewalk + 6
+		local inVillage = math.max(math.abs(position.X), math.abs(position.Z)) < edge
+		if not inVillage and not nearFarm(position, 10) then
 			planted += 1
 			Nature.tree(parent, position, random)
 			if planted % 3 == 0 then
@@ -76,8 +64,8 @@ local function borders(parent: Instance)
 		wall.CanQuery = false
 		wall.CastShadow = false
 		-- Collines à l'horizon
-		for i = -4, 4 do
-			local along = Vector3.new(side.Z, 0, side.X) * (i * limit / 4)
+		for i = -6, 6 do
+			local along = Vector3.new(side.Z, 0, side.X) * (i * limit / 6)
 			local hill = Bloc.ball(parent, 66 + (i % 3) * 24, CFrame.new(side * (limit + 55) + along + Vector3.new(0, -17, 0)), GRASS:Lerp(Color3.fromRGB(60, 120, 90), 0.35), Enum.Material.Grass)
 			Bloc.ghost(hill)
 		end
@@ -148,7 +136,7 @@ function WorldService.init()
 	local limit = Config.Map.limit
 	local ground = Bloc.part(world, Vector3.new(limit * 2 + 120, 4, limit * 2 + 120), CFrame.new(0, -2, 0), GRASS, Enum.Material.LeafyGrass)
 	ground.Name = "Sol"
-	paths(world)
+	Routes.build(world)
 	Village.build(world)
 	forest(Bloc.folder(world, "Foret"))
 	borders(Bloc.folder(world, "Bords"))
@@ -156,7 +144,7 @@ function WorldService.init()
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Anchored = true
 	spawn.Size = Vector3.new(8, 1, 8)
-	spawn.CFrame = CFrame.new(0, 0.5, -26)
+	spawn.CFrame = CFrame.new(0, 1, -34)
 	spawn.Transparency = 1
 	spawn.CanCollide = false
 	spawn.CanQuery = false
