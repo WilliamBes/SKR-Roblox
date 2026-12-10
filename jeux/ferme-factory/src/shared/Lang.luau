@@ -6,6 +6,11 @@ local Lang = {}
 Lang.en = {
 	kick_full = "This server is full. Please join another one!",
 	kick_data = "Could not load your data. Please come back in a moment!",
+
+	ui_home = "My farm",
+	sign_merchant = "Merchant",
+	prompt_sell = "Sell crates",
+	prompt_seeds = "Buy seeds",
 }
 
 return Lang

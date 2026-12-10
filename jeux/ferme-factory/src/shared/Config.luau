@@ -215,6 +215,57 @@ Config.Vehicles = {
 }
 
 ----------------------------------------------------------------------------------------------------
+-- Carte (en studs). Les positions d'une ferme sont données depuis son centre, { x, z } :
+-- z négatif vers le village, z positif vers le fond.
+
+Config.Map = {
+	farmDistance = 150, -- du centre du village au centre d'une ferme
+	farmSize = 144,
+	limit = 330, -- bord du monde
+	trees = 260,
+	clockTime = 14.2, -- heure du jour affichée
+	merchant = { 16, 12 }, -- position du marchand, depuis le centre du village
+	board = { -18, -12 }, -- tableau des prix
+}
+
+Config.Farm = {
+	spawn = { 0, -50 },
+	tile = 4, -- côté d'une case du champ
+	-- Centre de chaque parcelle, dans l'ordre d'achat
+	parcels = { { 0, 18 }, { -36, 18 }, { 36, 18 }, { 0, 54 }, { -36, 54 }, { 36, 54 } },
+	-- at : centre ; turn : orientation en degrés (la façade regarde l'allée centrale) ;
+	-- input, output : zones de chargement et de déchargement ; panel : panneau d'améliorations
+	buildings = {
+		tank = { at = { -22, -16 }, turn = 0, fill = { -22, -26 }, panel = { -33, -6 } },
+		field = { at = { 0, 36 }, turn = 0, output = { 22, -6 }, panel = { 9, -6 } },
+		coop = { at = { -56, -20 }, turn = -90, input = { -40, -29 }, output = { -40, -12 }, panel = { -40, -20.5 } },
+		barn = { at = { 56, -20 }, turn = 90, input = { 40, -29 }, output = { 40, -12 }, panel = { 40, -20.5 } },
+		mill = { at = { 56, -52 }, turn = 90, input = { 40, -61 }, output = { 40, -44 }, panel = { 40, -52.5 } },
+		bakery = { at = { -56, -52 }, turn = -90, input = { -40, -61 }, output = { -40, -44 }, panel = { -40, -52.5 } },
+	},
+	-- Emplacement de chaque bouton d'achat
+	buttons = {
+		coop = { -50, -20 },
+		barn = { 50, -20 },
+		mill = { 50, -52 },
+		bakery = { -50, -52 },
+		farmer = { -9, -6 },
+		keeper = { -30, -20 },
+		porter = { 30, -20 },
+		artisan = { 30, -52 },
+		courier = { 30, -36 },
+		baker = { -30, -52 },
+		beltMill = { 22, -44 },
+		beltFlour = { -22, -60 },
+		beltEgg = { -30, -36 },
+		bike = { 12, -62 },
+		car = { 20, -62 },
+		truck = { 28, -62 },
+	},
+	parking = { -12, -62 },
+}
+
+----------------------------------------------------------------------------------------------------
 -- Bonus et production hors ligne
 
 Config.Friends = { bonus = 0.10, max = 3 } -- ventes et XP en plus par ami présent
