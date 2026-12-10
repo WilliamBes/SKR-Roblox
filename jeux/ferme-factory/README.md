@@ -19,7 +19,8 @@ Réglages de la place à faire une fois : 4 joueurs maximum par serveur, et « S
 - Règles du jeu (raretés, recettes, caisses, prix, niveaux, production hors ligne), testées, et simulation d'équilibrage (`outils/simulation.sh`) : première vente vers 1 min 35, fermier vers 20 min, boulangerie automatisée vers 4 h.
 - Carte : grand village (fontaine, marchand, tableau des prix, étals, magasin de véhicules, coin des classements) entouré d’une route goudronnée en boucle, forêts et quatre grandes fermes. Chaque joueur reçoit une ferme abandonnée (ruines et friches) avec garage, son nom au portail, et un bouton « My farm » pour y revenir. Les premiers bâtiments sont près de la route, les suivants vers le fond.
 - Éclairage réaliste (ombres longues, nuages) et bâtiments détaillés.
+- Champ à la main : labourer, planter (rareté au choix), arroser, récolter. Toucher les cases une par une, ou garder le bouton « Work » appuyé en marchant. Seau à remplir au réservoir (payant), récolte rangée en caisses à la sortie du champ, une caisse portée dans les bras. Barre d'inventaire en bas de l'écran.
 
 Le magasin de véhicules et les classements sont pour l’instant des décors : l’achat et les noms des joueurs viendront plus tard.
 
-Pas encore jouable : on peut se promener, mais pas cultiver ni vendre.
+Les caisses ne se vendent pas encore.

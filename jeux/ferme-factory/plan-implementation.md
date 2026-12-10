@@ -69,7 +69,7 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 - Magasin de véhicules et coin des classements (décor, fonctions aux étapes 10 et 12).
 - Éclairage réaliste, matériaux et détails des bâtiments.
 
-### 3. Champ à la main (`feat/ferme-champ`)
+### 3. Champ à la main (`feat/ferme-champ`) — fait
 
 - Parcelle 8 × 8, cases (terre, labourée, plantée, arrosée, mûre).
 - Houe, seau, réservoir payant, plantation avec choix de la rareté, pousse (30 s, 60 s sans eau), récolte vers le buffer de sortie.
