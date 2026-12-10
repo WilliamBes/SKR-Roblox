@@ -1,0 +1,434 @@
+-- Simule un joueur moyen, seconde par seconde, et affiche quand il atteint chaque jalon.
+-- Cibles de la spec : première vente en moins de 2 min, fermier vers 20 min, boulanger vers 4 h.
+-- Modèle simplifié : les raretés sont remplacées par leur gain moyen, les trajets par des durées fixes.
+local Config = require("../src/shared/Config")
+local Donnees = require("../src/shared/Donnees")
+local Progression = require("../src/shared/Progression")
+
+-- Le joueur moyen
+local TAP = 0.55 -- secondes par geste sur une case (le doigt reste appuyé et le joueur marche)
+local VILLAGE = 150 -- studs entre la ferme et le marchand
+local YARD_TRIP = 12 -- secondes pour porter des caisses d'un bâtiment à l'autre
+local HESITATION = 1.25 -- menus, détours, pauses
+local RARITY_BONUS = 1.3 -- gain moyen dû aux produits rares et légendaires
+
+local data = Donnees.new(Config)
+data.seeds = { Config.StartSeeds, 0, 0 }
+local time = 0
+local milestones: { { any } } = {}
+local income = 0
+
+local function mark(label: string)
+	table.insert(milestones, { time, label, data.money })
+end
+
+local function value(building: string, key: string): number
+	return Progression.value(Config, data, building, key)
+end
+
+local out = { field = 0, coop = 0, mill = 0, bakery = 0 }
+local inp = { coop = { wheat = 0 }, mill = { wheat = 0 }, bakery = { flour = 0, egg = 0 } }
+local shelf = { wheat = 0, egg = 0, flour = 0, brioche = 0 }
+local water = { coop = 0, mill = 0, bakery = 0 }
+local PRODUCT = { field = "wheat", coop = "egg", mill = "flour", bakery = "brioche" }
+local WORKSHOPS = { "coop", "mill", "bakery" }
+local EMPLOYEE = { coop = "keeper", mill = "artisan", bakery = "baker" }
+
+local function capacity(building: string): number
+	return value(building, "output")
+end
+
+local function seedCount(): number
+	return data.seeds[1] + data.seeds[2] + data.seeds[3]
+end
+
+local function produce(building: string, n: number)
+	out[building] += n
+	Progression.addXp(Config, data, building, n)
+end
+
+local function addEarnings(amount: number)
+	data.money += amount
+	data.earned += amount
+	income += amount
+end
+
+-- Seaux et réservoir : l'eau coûte tant qu'il n'y a pas de forage
+local function payWater(units: number)
+	if value("tank", "drill") == 0 then
+		data.money = math.max(0, data.money - units * Config.Field.waterPrice)
+	end
+	Progression.addXp(Config, data, "tank", units)
+end
+
+----------------------------------------------------------------------------------------------------
+-- Production automatique
+
+local farmerCarry = 0
+local batchCarry = { coop = 0, mill = 0, bakery = 0 }
+
+local function automation()
+	if data.owned.farmer then
+		local tiles, cycle = Progression.farmCycle(Config, data)
+		farmerCarry += tiles / cycle
+		local n = math.min(math.floor(farmerCarry), capacity("field") - out.field, seedCount())
+		if n > 0 then
+			farmerCarry -= n
+			data.seeds[1] -= n
+			produce("field", n)
+			payWater(n)
+		end
+		farmerCarry = math.min(farmerCarry, tiles)
+	end
+	for _, building in WORKSHOPS do
+		if data.owned[building] then
+			local recipe = Config.Recipes[building]
+			local ovens = if building == "bakery" then value("bakery", "ovens") else 1
+			local rate = value(building, "speed") / recipe.seconds * ovens
+			batchCarry[building] = math.min(batchCarry[building] + rate, ovens + rate)
+			while batchCarry[building] >= 1 do
+				local ready = out[building] < capacity(building) and (water[building] >= recipe.water)
+				for item, need in recipe.inputs do
+					if inp[building][item] < need then
+						ready = false
+					end
+				end
+				if not ready then
+					break
+				end
+				batchCarry[building] -= 1
+				for item, need in recipe.inputs do
+					inp[building][item] -= need
+				end
+				water[building] -= recipe.water
+				local bonus = if building == "coop" then value("coop", "grinder") else 0
+				produce(building, 1 + bonus)
+			end
+			-- L'employé ou les tuyaux abreuvent le bâtiment
+			if (data.owned[EMPLOYEE[building]] or value("tank", "pipes") >= 2) and water[building] < Config.BuildingWater then
+				payWater(Config.BuildingWater - water[building])
+				water[building] = Config.BuildingWater
+			end
+		end
+	end
+	-- Convoyeurs
+	for key, belt in Config.Belts do
+		if data.owned[key] and data.owned[belt.to] then
+			local room = value(belt.to, "input") - inp[belt.to][belt.item]
+			local n = math.max(0, math.min(belt.perSecond, out[belt.from], room))
+			out[belt.from] -= n
+			inp[belt.to][belt.item] += n
+		end
+	end
+end
+
+-- Transporteurs et employés : amènent les entrées, rangent les produits
+local function carriers()
+	local perSecond = 0
+	if data.owned.porter then
+		perSecond = value("barn", "porters") * value("barn", "cart") * 100 * value("barn", "speed") / Config.Workers.porter.tripSeconds
+	end
+	for _, building in WORKSHOPS do
+		if data.owned[building] then
+			local employee = if data.owned[EMPLOYEE[building]] then value(building, "worker") * 100 / Config.Workers.carry.tripSeconds else 0
+			for item in Config.Recipes[building].inputs do
+				local room = value(building, "input") - inp[building][item]
+				local speed = perSecond + employee
+				for from, product in PRODUCT do
+					if product == item and speed > 0 and room > 0 then
+						local n = math.min(speed, room, out[from])
+						out[from] -= n
+						inp[building][item] += n
+						room -= n
+						speed -= n
+					end
+				end
+				if speed > 0 and room > 0 then
+					local n = math.min(speed, room, shelf[item])
+					shelf[item] -= n
+					inp[building][item] += n
+				end
+			end
+		end
+	end
+	-- Le reste va au stockage
+	if data.owned.porter then
+		local used = 0
+		for _, n in shelf do
+			used += n / 100
+		end
+		for building, product in PRODUCT do
+			local room = (value("barn", "capacity") - used) * 100
+			local n = math.max(0, math.min(perSecond, out[building], room))
+			out[building] -= n
+			shelf[product] += n
+			Progression.addXp(Config, data, "barn", n)
+			used += n / 100
+		end
+	end
+end
+
+----------------------------------------------------------------------------------------------------
+-- Vente
+
+-- Part d'un produit gardée pour nourrir les bâtiments qui en ont besoin
+local function reserved(item: string): number
+	local total = 0
+	for _, building in WORKSHOPS do
+		local need = data.owned[building] and Config.Recipes[building].inputs[item]
+		if need then
+			total += math.max(0, value(building, "input") * 0.5 - inp[building][item])
+		end
+	end
+	return total
+end
+
+local function sellable(item: string): number
+	local n = shelf[item]
+	for building, product in PRODUCT do
+		if product == item then
+			n += out[building]
+		end
+	end
+	return math.max(0, n - reserved(item))
+end
+
+local function takeFromStock(item: string, n: number)
+	local taken = math.min(n, shelf[item])
+	shelf[item] -= taken
+	for building, product in PRODUCT do
+		if product == item then
+			local more = math.min(n - taken, out[building])
+			out[building] -= more
+			taken += more
+		end
+	end
+end
+
+local ITEMS = { "brioche", "flour", "egg", "wheat" }
+
+-- Vend jusqu'à slots caisses, les plus chères d'abord
+local function sell(slots: number): number
+	local amount = 0
+	for _, item in ITEMS do
+		local box = 100
+		for building, product in PRODUCT do
+			if product == item then
+				box = Progression.crateSize(Config, data, building)
+			end
+		end
+		while slots > 0 and sellable(item) >= 1 do
+			local n = math.min(box, sellable(item))
+			takeFromStock(item, n)
+			amount += n * Config.Items[item].price * RARITY_BONUS
+			slots -= 1
+		end
+	end
+	return amount
+end
+
+local function sellableValue(): number
+	local total = 0
+	for _, item in ITEMS do
+		total += sellable(item) * Config.Items[item].price * RARITY_BONUS
+	end
+	return total
+end
+
+-- Les graines pour la prochaine fournée du champ
+local function buySeeds()
+	local wanted = math.min(value("field", "input"), value("field", "plots") * 64 * 3) - seedCount()
+	local n = math.max(0, math.min(wanted, math.floor(data.money / Config.SeedPrice)))
+	data.money -= n * Config.SeedPrice
+	data.seeds[1] += n
+end
+
+----------------------------------------------------------------------------------------------------
+-- Achats : un bouton dès qu'on peut le payer, sinon une amélioration pas trop chère
+
+local function shop()
+	local goal = math.huge
+	for _, button in Config.Buttons do
+		if button.key ~= "truck" and Progression.buttonState(Config, data, button) == "ready" then
+			if Progression.buy(Config, data, button.key) then
+				mark("achat : " .. button.key)
+				return true
+			end
+			goal = math.min(goal, button.price)
+		end
+	end
+	local best, bestBuilding, bestCost = nil, nil, math.huge
+	for _, building in Config.BuildingOrder do
+		for _, branch in Config.Trees[building] do
+			local block = Progression.upgradeBlock(Config, data, building, branch.key)
+			if not block then
+				local cost = branch.costs[Progression.rank(data, building, branch.key) + 1]
+				if cost < bestCost then
+					best, bestBuilding, bestCost = branch.key, building, cost
+				end
+			end
+		end
+	end
+	if best and bestCost <= math.max(goal * 0.22, 3) then
+		Progression.upgrade(Config, data, bestBuilding :: string, best)
+		return true
+	end
+	return false
+end
+
+----------------------------------------------------------------------------------------------------
+-- Le joueur : une activité à la fois
+
+local busy = 0
+local onDone: (() -> ())? = nil
+local lastSale = 0
+
+local function start(seconds: number, fn: () -> ())
+	busy = seconds * HESITATION
+	onDone = fn
+end
+
+local function speed(): number
+	local vehicle = Progression.bestVehicle(Config, data)
+	return if vehicle then Config.Vehicles[vehicle].speed else Config.WalkSpeed
+end
+
+local function slots(): number
+	local vehicle = Progression.bestVehicle(Config, data)
+	return if vehicle then Config.Vehicles[vehicle].slots else Config.HandSlots
+end
+
+local firstSale = true
+
+local function choose()
+	local seconds = 2 * VILLAGE / speed() + 6
+	local worth = sellableValue()
+	local dry = seedCount() < 16 and data.money >= 16 * Config.SeedPrice
+	local fullEnough = worth >= math.max(3, data.money * 0.1) or out.field >= capacity("field") * 0.9
+	if not data.owned.courier and (dry or (worth > 0.5 and (fullEnough or time - lastSale > 240))) then
+		start(seconds, function()
+			local amount = sell(slots())
+			if amount > 0 then
+				data.sales += 1
+				if data.sales == 1 then
+					mark("première vente")
+				end
+			end
+			addEarnings(amount)
+			buySeeds()
+			lastSale = time
+		end)
+		return
+	end
+	-- Verser un seau dans un bâtiment à sec, tant que ni employé ni tuyaux ne le font
+	for _, building in WORKSHOPS do
+		if data.owned[building] and not data.owned[EMPLOYEE[building]] and water[building] < Config.Recipes[building].water then
+			start(YARD_TRIP, function()
+				payWater(Config.BuildingWater - water[building])
+				water[building] = Config.BuildingWater
+			end)
+			return
+		end
+	end
+	-- Porter soi-même les entrées tant que personne ne le fait
+	if not data.owned.porter then
+		for _, building in WORKSHOPS do
+			if data.owned[building] and not data.owned[EMPLOYEE[building]] then
+				local wheatNeed = value(building, "input") - (inp[building].wheat or value(building, "input"))
+				local from = out.field
+				if wheatNeed > 40 and from > 40 then
+					start(YARD_TRIP, function()
+						local n = math.min(slots() * 100, out.field, value(building, "input") - inp[building].wheat)
+						out.field -= n
+						inp[building].wheat += n
+						local recipe = Config.Recipes[building]
+						if recipe.water > 0 then
+							payWater(Config.BuildingWater - water[building])
+							water[building] = Config.BuildingWater
+						end
+						-- Et il ramasse ce qui est prêt
+					end)
+					return
+				end
+			end
+		end
+	end
+	if not data.owned.farmer and seedCount() > 0 and out.field < capacity("field") then
+		-- Un tour de champ à la main. La toute première fois : une petite rangée, pour vendre vite.
+		local tools = Config.Tools[value("field", "tools")]
+		local tiles = math.min(value("field", "plots") * 64, seedCount(), capacity("field") - out.field)
+		if firstSale then
+			tiles = math.min(tiles, 12)
+		end
+		local hoe = tiles / tools.hoe ^ 2
+		local pour = tiles / tools.pour ^ 2
+		local refills = math.max(0, math.ceil(tiles / tools.can) - 1)
+		local work = (hoe + tiles + pour + tiles) * TAP + refills * 8
+		local grow = Config.Field.growSeconds / value("field", "speed")
+		local wait = math.max(0, grow - pour * TAP)
+		start(work + wait, function()
+			data.seeds[1] -= tiles
+			produce("field", tiles)
+			payWater(tiles)
+			if firstSale then
+				firstSale = false
+				lastSale = -1000
+			end
+		end)
+		return
+	end
+	start(5, function() end)
+end
+
+----------------------------------------------------------------------------------------------------
+
+local LIMIT = 12 * 3600
+local nextReport = 600
+local reports = {}
+while time < LIMIT and not data.owned.baker do
+	time += 1
+	automation()
+	carriers()
+	if data.owned.courier and time % Config.Workers.courier.tripSeconds == 0 then
+		local amount = sell(slots())
+		addEarnings(amount)
+		data.sales += 1
+		buySeeds()
+	end
+	busy -= 1
+	if busy <= 0 then
+		if onDone then
+			onDone()
+			onDone = nil
+		end
+		while shop() do
+		end
+		choose()
+	end
+	if time >= nextReport then
+		table.insert(reports, { time, income / 10, data.money })
+		income = 0
+		nextReport += 600
+	end
+end
+
+local function clock(seconds: number): string
+	return string.format("%d:%02d:%02d", seconds // 3600, seconds // 60 % 60, seconds % 60)
+end
+
+print("Jalons")
+for _, entry in milestones do
+	print(string.format("  %s  %s", clock(entry[1]), entry[2]))
+end
+print("Revenu moyen ($/min), toutes les 10 min")
+local line = {}
+for _, report in reports do
+	table.insert(line, string.format("%s=%.1f", clock(report[1]), report[2]))
+end
+print("  " .. table.concat(line, "  "))
+print(string.format("Fin à %s, boulanger %s", clock(time), if data.owned.baker then "engagé" else "PAS atteint"))
+local levels = {}
+for _, building in Config.BuildingOrder do
+	table.insert(levels, building .. " " .. Progression.buildingLevel(Config, data, building))
+end
+print("Niveaux : " .. table.concat(levels, ", "))
