@@ -8,6 +8,7 @@ local Modeles = script.Parent.Parent.Modeles
 local Batiments = require(Modeles.Batiments)
 local Bloc = require(Modeles.Bloc)
 local Nature = require(Modeles.Nature)
+local Routes = require(Modeles.Routes)
 local Session = require(script.Parent.Session)
 local WorldService = require(script.Parent.WorldService)
 
@@ -99,9 +100,9 @@ function PlotService.refresh(farm: Farm, data: any)
 				if key == "field" then
 					return nil
 				end
-				return Batiments.ruin(buildings, key, base)
+				return Batiments.ruin(buildings, key, base, Config.Farm.buildings[key].scale)
 			end
-			return Batiments.build(buildings, key, base, data.upgrades[key] or {}, data.owned)
+			return Batiments.build(buildings, key, base, data.upgrades[key] or {}, data.owned, Config.Farm.buildings[key].scale)
 		end)
 	end
 	local plots = if data then Progression.value(Config, data, "field", "plots") else 0
@@ -123,34 +124,50 @@ local function buildFarm(index: number): Farm
 	local folder = Bloc.folder(workspace, "Ferme" .. index)
 	local decor = Bloc.folder(folder, "Decor")
 	Bloc.folder(folder, "Batiments")
-	local half = Config.Map.farmSize / 2
+	local halfWidth = Config.Map.farmWidth / 2
+	local halfDepth = Config.Map.farmDepth / 2
+	local lane = Config.Farm.laneWidth / 2
+	local gate = lane + 2
 	local function at(x: number, z: number): Vector3
 		return (cf * CFrame.new(x, 0, z)).Position
 	end
-	local ground = Bloc.part(decor, Vector3.new(half * 2, 0.1, half * 2), cf * CFrame.new(0, 0.02, 0), Color3.fromRGB(128, 172, 78), Enum.Material.Grass)
+	local ground = Bloc.part(decor, Vector3.new(halfWidth * 2, 0.1, halfDepth * 2), cf * CFrame.new(0, 0.02, 0), Color3.fromRGB(128, 172, 78), Enum.Material.LeafyGrass)
 	ground.CastShadow = false
-	-- Clôture, avec l'entrée côté village
-	Nature.fence(decor, at(-half, -half), at(-8, -half))
-	Nature.fence(decor, at(8, -half), at(half, -half))
-	Nature.fence(decor, at(-half, -half), at(-half, half))
-	Nature.fence(decor, at(half, -half), at(half, half))
-	Nature.fence(decor, at(-half, half), at(half, half))
-	-- Allées
-	Nature.path(decor, at(0, -half), at(0, -1), 9, 0.1)
-	Nature.path(decor, at(-48, -4), at(48, -4), 6, 0.09)
-	Nature.path(decor, at(-40, -36), at(40, -36), 5, 0.08)
-	Nature.path(decor, at(-40, -66), at(40, -66), 5, 0.07)
+	-- Clôture, avec l'entrée côté route
+	Nature.fence(decor, at(-halfWidth, -halfDepth), at(-gate, -halfDepth))
+	Nature.fence(decor, at(gate, -halfDepth), at(halfWidth, -halfDepth))
+	Nature.fence(decor, at(-halfWidth, -halfDepth), at(-halfWidth, halfDepth))
+	Nature.fence(decor, at(halfWidth, -halfDepth), at(halfWidth, halfDepth))
+	Nature.fence(decor, at(-halfWidth, halfDepth), at(halfWidth, halfDepth))
+	-- Allée goudronnée, accès au garage, puis allées de terre entre les rangées
+	local garage = Config.Farm.garage
+	Routes.road(decor, at(0, -halfDepth), at(0, Config.Farm.laneEnd), Config.Farm.laneWidth)
+	Routes.road(decor, at(-lane, garage[2] - 21), at(garage[1] + 16, garage[2] - 21), 10)
+	Batiments.garage(decor, cf * CFrame.new(garage[1], 0, garage[2]))
+	for _, z in Config.Farm.paths do
+		Nature.path(decor, at(-halfWidth + 6, z), at(-lane, z), 7, 0.1)
+		Nature.path(decor, at(lane, z), at(halfWidth - 6, z), 7, 0.1)
+	end
 	local random = Random.new(index)
-	for _ = 1, 24 do
+	for _ = 1, 60 do
 		local side = if random:NextNumber() < 0.5 then -1 else 1
-		Nature.bush(decor, at(side * (half - 2.5), random:NextNumber(-half + 4, half - 4)), random)
+		Nature.bush(decor, at(side * (halfWidth - 2.5), random:NextNumber(-halfDepth + 4, halfDepth - 4)), random)
+	end
+	-- Le fond, encore sauvage : la place des futurs bâtiments
+	for _ = 1, 60 do
+		local spot = at(random:NextNumber(-halfWidth + 8, halfWidth - 8), random:NextNumber(Config.Farm.laneEnd + 28, halfDepth - 6))
+		if random:NextNumber() < 0.5 then
+			Nature.weeds(decor, spot, random)
+		else
+			Nature.flower(decor, spot, Color3.fromHSV(random:NextNumber(), 0.55, 1))
+		end
 	end
 	-- Portail avec le nom du propriétaire
 	local wood = Color3.fromRGB(120, 82, 52)
-	for _, x in { -8, 8 } do
-		Bloc.part(decor, Vector3.new(1.4, 11, 1.4), cf * CFrame.new(x, 5.5, -half), wood, Enum.Material.Wood)
+	for _, x in { -gate, gate } do
+		Bloc.part(decor, Vector3.new(1.6, 14, 1.6), cf * CFrame.new(x, 7, -halfDepth), wood, Enum.Material.Wood)
 	end
-	local board = Bloc.part(decor, Vector3.new(17.4, 2.8, 0.8), cf * CFrame.new(0, 10, -half), Color3.fromRGB(240, 222, 180), Enum.Material.Wood)
+	local board = Bloc.part(decor, Vector3.new(gate * 2 + 1.6, 3.2, 0.9), cf * CFrame.new(0, 12.6, -halfDepth), Color3.fromRGB(240, 222, 180), Enum.Material.Wood)
 	local front = Bloc.paint(board, "🌿 🌿 🌿", Enum.NormalId.Front, Color3.fromRGB(80, 52, 30))
 	local back = Bloc.paint(board, "🌿 🌿 🌿", Enum.NormalId.Back, Color3.fromRGB(80, 52, 30))
 	front:GetPropertyChangedSignal("Text"):Connect(function()

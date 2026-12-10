@@ -1,10 +1,12 @@
--- Village central : place, fontaine, échoppe du marchand, tableau des prix et maisons.
+-- Village central : place, fontaine, échoppe du marchand, tableau des prix, commerces et maisons.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Bloc = require(script.Parent.Bloc)
+local Commerces = require(script.Parent.Commerces)
 local Nature = require(script.Parent.Nature)
 local Personnage = require(script.Parent.Personnage)
+local Routes = require(script.Parent.Routes)
 
 local Village = {}
 
@@ -36,6 +38,8 @@ local function fountain(parent: Instance)
 	drops.SpreadAngle = Vector2.new(25, 25)
 	drops.Acceleration = Vector3.new(0, -26, 0)
 	drops.Parent = spout
+	model.WorldPivot = CFrame.new(0, 0, 0)
+	model:ScaleTo(1.6)
 end
 
 -- L'échoppe du marchand, façade vers la fontaine
@@ -97,26 +101,24 @@ local function priceBoard(parent: Instance, base: CFrame)
 	local screen = Bloc.part(model, Vector3.new(16.4, 9.4, 0.3), base * CFrame.new(0, 7.2, -0.05), Color3.fromRGB(42, 58, 46), Enum.Material.SmoothPlastic)
 	screen.Name = "Ecran"
 	screen:AddTag("TableauPrix")
-	Bloc.roof(model, 19.5, 1.8, 3, base * CFrame.new(0, 12.5, 0.2), RED, Enum.Material.Slate)
+	Bloc.roof(model, 19.5, 1.8, 3, base * CFrame.new(0, 12.5, 0.2), RED, Enum.Material.RoofShingles)
 end
 
 local function house(parent: Instance, base: CFrame, wall: Color3, roof: Color3)
 	local model = Bloc.model(parent, "Maison")
-	Bloc.part(model, Vector3.new(12, 8, 10), base * CFrame.new(0, 4, 0), wall, Enum.Material.SmoothPlastic)
-	Bloc.roof(model, 13.5, 5, 12, base * CFrame.new(0, 8, 0), roof, Enum.Material.Slate)
-	Bloc.part(model, Vector3.new(2.6, 4.6, 0.3), base * CFrame.new(0, 2.3, -5.1), DARK_WOOD, Enum.Material.Wood)
-	for _, x in { -3.8, 3.8 } do
-		Bloc.part(model, Vector3.new(2.2, 2.2, 0.3), base * CFrame.new(x, 4.6, -5.1), Color3.fromRGB(160, 215, 245), Enum.Material.Glass)
-		Bloc.part(model, Vector3.new(2.6, 0.5, 0.7), base * CFrame.new(x, 3.2, -5.3), WOOD, Enum.Material.Wood)
+	Bloc.part(model, Vector3.new(12, 8, 10), base * CFrame.new(0, 4, 0), wall, Enum.Material.Plaster)
+	Bloc.timber(model, 12, 8, 10, base, DARK_WOOD)
+	Bloc.roof(model, 13.5, 5, 12, base * CFrame.new(0, 8, 0), roof)
+	-- Porte, son encadrement, sa poignée et une marche
+	Bloc.part(model, Vector3.new(3.2, 5, 0.2), base * CFrame.new(0, 2.5, -5.1), CREAM, Enum.Material.Wood)
+	Bloc.part(model, Vector3.new(2.6, 4.6, 0.3), base * CFrame.new(0, 2.3, -5.2), DARK_WOOD, Enum.Material.WoodPlanks)
+	Bloc.ghost(Bloc.ball(model, 0.35, base * CFrame.new(0.8, 2.2, -5.45), Color3.fromRGB(255, 195, 50), Enum.Material.Metal))
+	Bloc.part(model, Vector3.new(4, 0.4, 1.4), base * CFrame.new(0, 0.2, -5.7), STONE, Enum.Material.Slate)
+	for _, x in { -3.7, 3.7 } do
+		Bloc.window(model, base * CFrame.new(x, 4.6, -5.1), roof)
 	end
-	Bloc.part(model, Vector3.new(1.4, 4, 1.4), base * CFrame.new(3.8, 11.5, 1.5), STONE, Enum.Material.Brick)
-end
-
-local function lamp(parent: Instance, position: Vector3)
-	Bloc.cylinder(parent, 8, 0.5, CFrame.new(position + Vector3.new(0, 4, 0)), Color3.fromRGB(60, 62, 70), Enum.Material.Metal)
-	local bulb = Bloc.ball(parent, 1.4, CFrame.new(position + Vector3.new(0, 8.4, 0)), Color3.fromRGB(255, 225, 150), Enum.Material.Neon)
-	bulb.CastShadow = false
-	bulb:AddTag("Lampe")
+	Bloc.part(model, Vector3.new(1.4, 4, 1.4), base * CFrame.new(3.8, 11.5, 1.5), Color3.fromRGB(165, 90, 70), Enum.Material.Brick)
+	Bloc.part(model, Vector3.new(1.8, 0.4, 1.8), base * CFrame.new(3.8, 13.7, 1.5), STONE, Enum.Material.Slate)
 end
 
 local function bench(parent: Instance, base: CFrame)
@@ -127,32 +129,76 @@ local function bench(parent: Instance, base: CFrame)
 	end
 end
 
+-- Point au sol d'un lieu de Config.Map, façade tournée vers le centre
+local function facing(spot: { number }, height: number): CFrame
+	local position = Vector3.new(spot[1], height, spot[2])
+	return CFrame.lookAt(position, Vector3.new(0, height, 0))
+end
+
 function Village.build(parent: Instance)
 	local village = Bloc.model(parent, "Village")
-	local plaza = Bloc.cylinder(village, 0.2, 92, CFrame.new(0, 0.1, 0), Color3.fromRGB(190, 180, 165), Enum.Material.Cobblestone)
+	local radius = Config.Map.plaza / 2
+	local plaza = Bloc.cylinder(village, 1, Config.Map.plaza, CFrame.new(0, 0, 0), Color3.fromRGB(190, 180, 165), Enum.Material.Cobblestone)
 	plaza.Name = "Place"
 	fountain(village)
 
-	local merchant = Vector3.new(Config.Map.merchant[1], 0.2, Config.Map.merchant[2])
-	stall(village, CFrame.lookAt(merchant, Vector3.new(0, 0.2, 0)))
-	local board = Vector3.new(Config.Map.board[1], 0.2, Config.Map.board[2])
-	priceBoard(village, CFrame.lookAt(board, Vector3.new(0, 0.2, 0)))
+	stall(village, facing(Config.Map.merchant, 0.5))
+	priceBoard(village, facing(Config.Map.board, 0.5))
+	Commerces.market(village, facing(Config.Map.market, 0))
+	Commerces.vehicleShop(village, facing(Config.Map.vehicleShop, 0))
+	Commerces.rankings(village, facing(Config.Map.rankings, 0))
 
-	-- Maisons et décor dans les quatre coins, entre les chemins
 	local walls = { CREAM, Color3.fromRGB(240, 205, 170), Color3.fromRGB(205, 225, 235), Color3.fromRGB(235, 220, 160) }
 	local roofs = { RED, Color3.fromRGB(80, 120, 180), Color3.fromRGB(190, 100, 70), Color3.fromRGB(100, 140, 90) }
 	local random = Random.new(7)
+	local houses = 0
+	local function addHouse(x: number, z: number, look: Vector3)
+		houses += 1
+		local position = Vector3.new(x, 0, z)
+		house(village, CFrame.lookAt(position, position + look), walls[houses % #walls + 1], roofs[houses % #roofs + 1])
+	end
+	-- Maisons le long de la boucle, façade vers l'intérieur du village
+	for _, side in { -1, 1 } do
+		for _, along in { -52, -28, 28, 52 } do
+			addHouse(along, side * 120, Vector3.new(0, 0, -side))
+			addHouse(side * 120, along, Vector3.new(-side, 0, 0))
+		end
+	end
+	-- Un coin libre de commerce reçoit deux maisons de plus : celui du tableau des prix
+	addHouse(-90, -64, Vector3.new(1, 0, 0))
+	addHouse(-64, -90, Vector3.new(0, 0, 1))
+	addHouse(-96, -96, Vector3.new(1, 0, 1))
+
+	-- Décor autour de la place, dans les quatre coins entre les rues
 	for i = 1, 4 do
 		local angle = math.rad(45 + 90 * (i - 1))
 		local direction = Vector3.new(math.cos(angle), 0, math.sin(angle))
-		house(village, CFrame.lookAt(direction * 56, Vector3.zero), walls[i], roofs[i])
-		lamp(village, direction * 36)
 		local side = Vector3.new(-direction.Z, 0, direction.X)
-		bench(village, CFrame.lookAt(direction * 26 + side * 9, Vector3.zero))
-		Nature.tree(village, direction * 58 + side * 15, random)
-		Nature.tree(village, direction * 58 - side * 15, random)
-		for j = -2, 2 do
-			Nature.flower(village, direction * 47 + side * (j * 1.6), Color3.fromHSV(random:NextNumber(), 0.6, 1))
+		Routes.lamp(village, direction * (radius - 4) + Vector3.new(0, 0.5, 0))
+		for _, offset in { -13, 13 } do
+			bench(village, CFrame.lookAt(direction * (radius - 12) + side * offset + Vector3.new(0, 0.5, 0), Vector3.new(0, 0.5, 0)))
+			Nature.tree(village, direction * (radius + 9) + side * (offset * 2.1), random)
+		end
+		for j = -5, 5 do
+			Nature.flower(village, direction * (radius + 3) + side * (j * 1.7), Color3.fromHSV(random:NextNumber(), 0.6, 1))
+		end
+	end
+	-- Arbres et buissons dans les jardins, aux quatre angles
+	for _, x in { -1, 1 } do
+		for _, z in { -1, 1 } do
+			for _, spot in { { 122, 122 }, { 122, 82 }, { 82, 122 }, { 40, 92 }, { 92, 40 } } do
+				local position = Vector3.new(x * spot[1], 0, z * spot[2])
+				local clear = true
+				for _, place in { Config.Map.vehicleShop, Config.Map.market, Config.Map.rankings } do
+					if (position - Vector3.new(place[1], 0, place[2])).Magnitude < 38 then
+						clear = false
+					end
+				end
+				if clear then
+					Nature.tree(village, position, random)
+					Nature.bush(village, position + Vector3.new(5, 0, 3), random)
+				end
+			end
 		end
 	end
 end

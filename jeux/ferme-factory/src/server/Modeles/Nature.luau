@@ -23,18 +23,20 @@ function Nature.tree(parent: Instance, position: Vector3, random: Random)
 	if random:NextNumber() < 0.4 then
 		local color = Color3.fromRGB(52, 115, 72)
 		for i, size in { 7, 5.4, 3.8, 2 } do
-			local layer = Bloc.cylinder(model, 2.2 * scale, size * scale, base * CFrame.new(0, (4 + i * 1.9) * scale, 0), color, Enum.Material.Grass)
-			layer.CastShadow = i == 1
+			local layer = Bloc.cylinder(model, 2.2 * scale, size * scale, base * CFrame.new(0, (4 + i * 1.9) * scale, 0), color:Lerp(Color3.fromRGB(110, 170, 90), (i - 1) * 0.12), Enum.Material.LeafyGrass)
+			layer.CastShadow = true
 		end
 	else
 		local color = leaf(random)
-		Bloc.ball(model, 6.5 * scale, base * CFrame.new(0, 7 * scale, 0), color, Enum.Material.Grass)
-		for _ = 1, 2 do
-			local offset = Vector3.new(random:NextNumber(-2, 2), random:NextNumber(5.5, 8.5), random:NextNumber(-2, 2)) * scale
-			local ball = Bloc.ball(model, 4.2 * scale, base * CFrame.new(offset), color:Lerp(leaf(random), 0.5), Enum.Material.Grass)
+		Bloc.ball(model, 6.5 * scale, base * CFrame.new(0, 7 * scale, 0), color, Enum.Material.LeafyGrass)
+		for _ = 1, 4 do
+			local offset = Vector3.new(random:NextNumber(-2.4, 2.4), random:NextNumber(5.5, 9), random:NextNumber(-2.4, 2.4)) * scale
+			local ball = Bloc.ball(model, random:NextNumber(3, 4.4) * scale, base * CFrame.new(offset), color:Lerp(leaf(random), 0.5), Enum.Material.LeafyGrass)
 			Bloc.ghost(ball)
 		end
 	end
+	-- Racines évasées au pied du tronc
+	Bloc.ghost(Bloc.cylinder(model, 0.7 * scale, 2.2 * scale, base * CFrame.new(0, 0.35 * scale, 0), TRUNK, Enum.Material.Wood))
 end
 
 function Nature.bush(parent: Instance, position: Vector3, random: Random)

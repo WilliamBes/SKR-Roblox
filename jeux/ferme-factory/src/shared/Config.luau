@@ -215,54 +215,83 @@ Config.Vehicles = {
 }
 
 ----------------------------------------------------------------------------------------------------
--- Carte (en studs). Les positions d'une ferme sont données depuis son centre, { x, z } :
--- z négatif vers le village, z positif vers le fond.
+-- Carte (en studs). Le village est un carré au centre, entouré d'une route en boucle. Les quatre
+-- fermes donnent sur cette route et s'étendent vers l'extérieur.
 
 Config.Map = {
-	farmDistance = 150, -- du centre du village au centre d'une ferme
-	farmSize = 144,
-	limit = 330, -- bord du monde
-	trees = 260,
-	clockTime = 14.2, -- heure du jour affichée
-	merchant = { 16, 12 }, -- position du marchand, depuis le centre du village
-	board = { -18, -12 }, -- tableau des prix
+	ring = 150, -- du centre du village au milieu de la route en boucle
+	roadWidth = 24,
+	streetWidth = 18, -- rues qui vont de la boucle à la place
+	sidewalk = 6,
+	farmDistance = 328, -- du centre du village au centre d'une ferme
+	farmWidth = 240,
+	farmDepth = 320,
+	limit = 540, -- bord du monde
+	trees = 480,
+	plaza = 110, -- diamètre de la place centrale
+	-- Lieux du village, { x, z } depuis son centre
+	merchant = { 30, 22 },
+	board = { -32, -24 }, -- tableau des prix
+	market = { 80, 80 }, -- étals autour du marchand
+	vehicleShop = { -86, 86 },
+	rankings = { 82, -82 }, -- classements des joueurs
 }
 
+-- Éclairage réaliste de fin d'après-midi : ombres longues, reflets, halo du soleil
+Config.Light = {
+	clockTime = 15.9, -- heure du jour affichée
+	latitude = 28, -- inclinaison de la course du soleil
+	brightness = 3,
+	exposure = 0.05,
+	ambient = { 60, 60, 72 },
+	outdoorAmbient = { 105, 115, 135 }, -- ombres légèrement bleutées
+	shadowSoftness = 0.12,
+	diffuse = 1, -- part de la couleur du ciel dans les ombres (0 à 1)
+	specular = 0.4, -- force des reflets (0 à 1) : au-delà, l'herbe paraît grise à contre-jour
+	atmosphere = { density = 0.25, offset = 0.15, haze = 0.6, glare = 0.25, color = { 200, 218, 242 }, decay = { 150, 175, 215 } },
+	bloom = { intensity = 0.4, size = 24, threshold = 1.6 },
+	sunRays = { intensity = 0.06, spread = 0.7 },
+	colors = { saturation = 0.18, contrast = 0.1, tint = { 255, 246, 232 } },
+	clouds = { cover = 0.55, density = 0.3 },
+}
+
+-- Positions d'une ferme, { x, z } depuis son centre : z négatif vers la route, z positif vers le fond.
+-- x négatif : les bâtiments ; x positif : les champs. On commence près de la route.
 Config.Farm = {
-	spawn = { 0, -50 },
-	tile = 4, -- côté d'une case du champ
+	spawn = { 0, -142 },
+	tile = 5, -- côté d'une case du champ
+	laneWidth = 16, -- allée goudronnée centrale
+	laneEnd = 108, -- fin de l'allée, vers le fond
+	paths = { -75, -1, 73 }, -- allées de terre entre deux rangées
 	-- Centre de chaque parcelle, dans l'ordre d'achat
-	parcels = { { 0, 18 }, { -36, 18 }, { 36, 18 }, { 0, 54 }, { -36, 54 }, { 36, 54 } },
-	-- at : centre ; turn : orientation en degrés (la façade regarde l'allée centrale) ;
+	parcels = { { 34, -112 }, { 80, -112 }, { 34, -38 }, { 80, -38 }, { 34, 36 }, { 80, 36 } },
+	-- at : centre ; turn : orientation en degrés (0 = façade vers la route) ; scale : taille du modèle ;
 	-- input, output : zones de chargement et de déchargement ; panel : panneau d'améliorations
 	buildings = {
-		tank = { at = { -22, -16 }, turn = 0, fill = { -22, -26 }, panel = { -33, -6 } },
-		field = { at = { 0, 36 }, turn = 0, output = { 22, -6 }, panel = { 9, -6 } },
-		coop = { at = { -56, -20 }, turn = -90, input = { -40, -29 }, output = { -40, -12 }, panel = { -40, -20.5 } },
-		barn = { at = { 56, -20 }, turn = 90, input = { 40, -29 }, output = { 40, -12 }, panel = { 40, -20.5 } },
-		mill = { at = { 56, -52 }, turn = 90, input = { 40, -61 }, output = { 40, -44 }, panel = { 40, -52.5 } },
-		bakery = { at = { -56, -52 }, turn = -90, input = { -40, -61 }, output = { -40, -44 }, panel = { -40, -52.5 } },
+		tank = { at = { -36, -112 }, turn = 0, scale = 1.3, fill = { -36, -128 }, panel = { -18, -128 } },
+		field = { at = { 57, -38 }, turn = 0, scale = 1, output = { 16, -75 }, panel = { 16, -134 } },
+		barn = { at = { -62, -34 }, turn = 0, scale = 2.3, input = { -80, -62 }, output = { -44, -62 }, panel = { -62, -62 } },
+		coop = { at = { -36, 40 }, turn = 0, scale = 1.5, input = { -50, 14 }, output = { -22, 14 }, panel = { -36, 14 } },
+		mill = { at = { -88, 40 }, turn = 0, scale = 1.5, input = { -102, 14 }, output = { -74, 14 }, panel = { -88, 14 } },
+		bakery = { at = { -42, 112 }, turn = 0, scale = 1.7, input = { -58, 86 }, output = { -26, 86 }, panel = { -42, 86 } },
 	},
-	-- Emplacement de chaque bouton d'achat
+	-- Emplacement de chaque bouton d'achat. Les véhicules s'achètent au magasin du village.
 	buttons = {
-		coop = { -50, -20 },
-		barn = { 50, -20 },
-		mill = { 50, -52 },
-		bakery = { -50, -52 },
-		farmer = { -9, -6 },
-		keeper = { -30, -20 },
-		porter = { 30, -20 },
-		artisan = { 30, -52 },
-		courier = { 30, -36 },
-		baker = { -30, -52 },
-		beltMill = { 22, -44 },
-		beltFlour = { -22, -60 },
-		beltEgg = { -30, -36 },
-		bike = { 12, -62 },
-		car = { 20, -62 },
-		truck = { 28, -62 },
+		coop = { -36, 28 },
+		barn = { -62, -52 },
+		mill = { -88, 28 },
+		bakery = { -42, 98 },
+		farmer = { 16, -112 },
+		keeper = { -18, 12 },
+		porter = { -26, -62 },
+		artisan = { -70, 12 },
+		courier = { -98, -62 },
+		baker = { -20, 84 },
+		beltMill = { 16, -1 },
+		beltFlour = { -70, 73 },
+		beltEgg = { -24, 73 },
 	},
-	parking = { -12, -62 },
+	garage = { -88, -116 }, -- où les véhicules du joueur se garent
 }
 
 ----------------------------------------------------------------------------------------------------

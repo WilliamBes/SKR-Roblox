@@ -2,6 +2,12 @@
   "name": "FermeFactory",
   "tree": {
     "$className": "DataModel",
+    "Lighting": {
+      "$properties": {
+        "LightingStyle": { "Enum": 0 },
+        "PrioritizeLightingQuality": { "Bool": true }
+      }
+    },
     "ReplicatedStorage": {
       "Shared": { "$path": "src/shared" },
       "Commun": { "$path": "../../commun/shared" }
