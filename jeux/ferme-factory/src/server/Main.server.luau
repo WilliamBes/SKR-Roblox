@@ -1,5 +1,11 @@
--- Point d'entrée du serveur : chaque service se branche sur la session, puis les joueurs sont chargés.
+-- Point d'entrée du serveur : construit le monde, branche chaque service sur la session, puis charge les joueurs.
 local Services = script.Parent.Services
 local Session = require(Services.Session)
+local WorldService = require(Services.WorldService)
+local PlotService = require(Services.PlotService)
+
+WorldService.init()
+-- En premier : les autres services ont besoin de la ferme du joueur
+PlotService.init()
 
 Session.start()

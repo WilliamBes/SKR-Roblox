@@ -15,7 +15,9 @@ Changelog.sections = {
 
 -- Pas encore en ligne
 Changelog.upcoming = {
-	features = {},
+	features = {
+		"Explore the village and its four farms. Yours is waiting to be restored.",
+	},
 	visuals = {},
 	balance = {},
 	fixes = {},

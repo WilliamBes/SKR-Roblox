@@ -44,20 +44,20 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 
 ## Étapes
 
-### 0. Socle (`chore/ferme-socle`)
+### 0. Socle (`chore/ferme-socle`) — fait
 
 - `default.project.json`, arborescence `src/shared`, `src/server/Services`, `src/client`, `tests`.
 - `Config`, `Lang` (squelette), `Changelog` (vide jusqu'à la publication), `Main.server.luau`, chargement des données.
 - `CLAUDE.md` du jeu, `README.md`, copie de `docs/checklist-jeu.md` en `CHECKLIST.md`.
 - Créer la place dans Studio et l'expérience sur Roblox : seule action qui demande un compte de l'équipe.
 
-### 1. Logique pure et simulation (`chore/ferme-logique`)
+### 1. Logique pure et simulation (`chore/ferme-logique`) — fait
 
 - Tous les modules du tableau ci-dessus, avec leurs tests.
 - `outils/simulation.sh` : joueur moyen (vitesse de clic, trajets), sortie = temps jusqu'à chaque jalon.
 - Premier passage d'équilibrage sur les valeurs de départ de la spec.
 
-### 2. Carte (`feat/ferme-carte`)
+### 2. Carte (`feat/ferme-carte`) — fait
 
 - Village central (marchand, tableau des prix), 4 emplacements de ferme, forêts, chemins.
 - `PlotService` : attribution d'une ferme à l'arrivée, libération au départ, respawn « Retour à ma ferme ».
