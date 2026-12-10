@@ -1,0 +1,29 @@
+-- Historique des versions mises en ligne, de la plus récente à la plus ancienne. Une mise en ligne = une version.
+-- Entre deux mises en ligne, les notes s'accumulent dans `upcoming`, que le joueur ne voit pas
+-- (règle dans le CLAUDE.md racine).
+-- Les notes parlent au joueur, jamais d'un changement interne ou technique. Elles sont écrites en anglais
+-- seulement : elles s'affichent telles quelles dans les Réglages, sans passer par Lang.
+local Changelog = {}
+
+-- Rubriques d'une version, dans l'ordre d'affichage
+Changelog.sections = {
+	{ key = "features", title = "New" },
+	{ key = "visuals", title = "Visuals" },
+	{ key = "balance", title = "Balance" },
+	{ key = "fixes", title = "Fixes" },
+}
+
+-- Pas encore en ligne
+Changelog.upcoming = {
+	features = {},
+	visuals = {},
+	balance = {},
+	fixes = {},
+}
+
+-- Vide tant que le jeu n'a pas été publié. La première publication crée la version 1.0.0.
+Changelog.entries = {} :: { { version: string, date: string, [string]: any } }
+
+Changelog.version = if Changelog.entries[1] then Changelog.entries[1].version else nil
+
+return Changelog
