@@ -16,7 +16,7 @@ local Inventaire = {}
 local SLOT = 84 -- côté d'une case de la barre
 local GAP = 12
 local PILL = 34 -- largeur d'un compteur de rareté
-local ICONS = { hoe = "⛏️", seed = "🌱", can = "🪣" }
+local ICONS = { hoe = "⛏️", seed = "🌱", can = "💧" } -- Roblox n'affiche pas l'émoji du seau
 local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three }
 local WORK_KEY = Enum.KeyCode.F
 local RESEND = 0.6 -- secondes avant de redemander le même geste, le temps que le serveur réponde

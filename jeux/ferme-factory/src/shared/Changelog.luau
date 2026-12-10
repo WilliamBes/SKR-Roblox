@@ -20,6 +20,8 @@ Changelog.upcoming = {
 		"The village has market stalls, a vehicle shop and a rankings corner.",
 		"Work your field: hoe the soil, plant wheat seeds, water them and watch them grow.",
 		"Pack your harvest into crates and carry them in your arms.",
+		"Sell your crates to the village merchant. Prices change every minute: check the price board.",
+		"Buy seed bags and open them to find rare and legendary seeds.",
 	},
 	visuals = {
 		"Realistic lighting with long shadows, soft clouds and a warm sun.",

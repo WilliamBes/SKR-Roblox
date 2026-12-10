@@ -76,7 +76,7 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 - Caisses visibles, prises partiellement remplies, portées dans les bras (1).
 - Barre d'inventaire custom.
 
-### 4. Marchand (`feat/ferme-marchand`)
+### 4. Marchand (`feat/ferme-marchand`) — fait
 
 - Prix serveur mis à jour chaque minute, tableau avec courbe.
 - Vente des caisses portées. Rareté × 3 / × 10.
