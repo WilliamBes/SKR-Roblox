@@ -3,10 +3,36 @@
 -- DataStore : pas de tableau à trous, pas de clé numérique isolée.
 local Donnees = {}
 
-function Donnees.new(_config: any): any
-	return {
+function Donnees.new(config: any): any
+	local data = {
 		lastSeen = 0, -- heure de la dernière visite
+		money = config.StartMoney,
+		sales = 0, -- ventes réalisées
+		earned = 0, -- argent gagné depuis le début
+		started = false, -- le sac de graines offert a été donné
+		owned = {} :: { [string]: boolean }, -- bâtiments, employés, véhicules et convoyeurs achetés
+		xp = {} :: { [string]: number }, -- XP de chaque bâtiment
+		upgrades = {}, -- upgrades[bâtiment][branche] = rang
+		seeds = { 0, 0, 0 }, -- graines de blé par rareté
+		seedChoice = 1, -- rareté plantée
+		can = 0, -- eau dans le seau
+		tankWater = 0, -- eau pompée par le forage, dans le réservoir
+		plots = {}, -- parcelles du champ (voir Champ)
+		input = {}, -- input[bâtiment] = stock d'entrée (voir Caisses)
+		output = {}, -- output[bâtiment] = stock de sortie
+		water = {}, -- water[bâtiment] = réserve d'eau
+		progress = {}, -- avancement des fournées
+		barn = {}, -- caisses rangées au stockage
+		carried = {}, -- caisses portées par le joueur ou son véhicule
+		vehicle = "", -- véhicule sorti ("" : à pied)
 	}
+	for _, key in config.StartOwned do
+		data.owned[key] = true
+	end
+	for _, building in config.BuildingOrder do
+		data.xp[building] = 0
+	end
+	return data
 end
 
 return Donnees

@@ -1,0 +1,113 @@
+-- Cases d'une parcelle. Module pur : l'heure est toujours donnée par l'appelant.
+-- Une case : { s = état, r = rareté de la graine, t = heure de maturité, w = arrosée }.
+local Champ = {}
+
+Champ.DIRT = 0
+Champ.TILLED = 1
+Champ.PLANTED = 2
+
+function Champ.newPlot(size: number): { any }
+	local cells = {}
+	for i = 1, size * size do
+		cells[i] = { s = Champ.DIRT }
+	end
+	return cells
+end
+
+function Champ.hoe(cell: any): boolean
+	if cell.s ~= Champ.DIRT then
+		return false
+	end
+	cell.s = Champ.TILLED
+	return true
+end
+
+-- Une graine plantée pousse au ralenti tant qu'elle n'est pas arrosée
+function Champ.plant(cell: any, rarity: number, now: number, growSeconds: number, drySlowdown: number): boolean
+	if cell.s ~= Champ.TILLED then
+		return false
+	end
+	cell.s = Champ.PLANTED
+	cell.r = rarity
+	cell.w = false
+	cell.t = now + growSeconds * drySlowdown
+	return true
+end
+
+function Champ.isRipe(cell: any, now: number): boolean
+	return cell.s == Champ.PLANTED and now >= cell.t
+end
+
+function Champ.needsWater(cell: any, now: number): boolean
+	return cell.s == Champ.PLANTED and not cell.w and now < cell.t
+end
+
+-- Arroser divise le temps qui reste
+function Champ.water(cell: any, now: number, drySlowdown: number): boolean
+	if not Champ.needsWater(cell, now) then
+		return false
+	end
+	cell.w = true
+	cell.t = now + (cell.t - now) / drySlowdown
+	return true
+end
+
+-- Récolte une case mûre : elle redevient de la terre. Renvoie la rareté de la graine, ou nil.
+function Champ.harvest(cell: any, now: number): number?
+	if not Champ.isRipe(cell, now) then
+		return nil
+	end
+	local rarity = cell.r
+	cell.s = Champ.DIRT
+	cell.r, cell.t, cell.w = nil, nil, nil
+	return rarity
+end
+
+-- Cases d'un carré de côté width autour de la case index, gardé à l'intérieur de la parcelle
+function Champ.area(index: number, size: number, width: number): { number }
+	local x = (index - 1) % size
+	local y = (index - 1) // size
+	local startX = math.clamp(x - (width - 1) // 2, 0, size - width)
+	local startY = math.clamp(y - (width - 1) // 2, 0, size - width)
+	local cells = {}
+	for dy = 0, width - 1 do
+		for dx = 0, width - 1 do
+			table.insert(cells, (startY + dy) * size + startX + dx + 1)
+		end
+	end
+	return cells
+end
+
+-- Prochain travail du fermier : récolter, arroser, planter puis labourer.
+-- can : { harvest, water, plant }, ce que la ferme permet en ce moment.
+-- Renvoie la parcelle, la case et le geste, ou nil s'il n'y a rien à faire.
+function Champ.nextTask(plots: { { any } }, now: number, can: any): (number?, number?, string?)
+	local tasks = {
+		{ name = "harvest", allowed = can.harvest, test = function(cell)
+			return Champ.isRipe(cell, now)
+		end },
+		{ name = "water", allowed = can.water, test = function(cell)
+			return Champ.needsWater(cell, now)
+		end },
+		{ name = "plant", allowed = can.plant, test = function(cell)
+			return cell.s == Champ.TILLED
+		end },
+		{ name = "hoe", allowed = can.plant, test = function(cell)
+			return cell.s == Champ.DIRT
+		end },
+	}
+	for _, task in tasks do
+		if task.allowed then
+			for p, cells in plots do
+				for i, cell in cells do
+					if task.test(cell) then
+						return p, i, task.name
+					end
+				end
+			end
+		end
+	end
+	return nil, nil, nil
+end
+
+return Champ

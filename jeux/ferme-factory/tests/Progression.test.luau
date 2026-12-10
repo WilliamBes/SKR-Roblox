@@ -1,0 +1,82 @@
+local Config = require("../src/shared/Config")
+local Donnees = require("../src/shared/Donnees")
+local Progression = require("../src/shared/Progression")
+
+local curve = { base = 20, power = 1.8 }
+assert(Progression.level(0, curve) == 1, "niveau 1 au départ")
+assert(Progression.level(19, curve) == 1 and Progression.level(20, curve) == 2, "niveau 2 à 20 XP")
+for level = 1, 30 do
+	assert(Progression.level(Progression.xpFor(level, curve), curve) == level, "seuil exact du niveau " .. level)
+end
+
+-- Chaque branche de chaque arbre est complète
+for building, tree in Config.Trees do
+	assert(Config.Levels[building], "courbe de niveaux : " .. building)
+	for _, branch in tree do
+		local label = building .. "." .. branch.key
+		assert(#branch.values == #branch.costs + 1, "une valeur de plus que de prix : " .. label)
+		assert(#branch.levels == #branch.costs, "un niveau par prix : " .. label)
+		if branch.employee then
+			assert(Progression.button(Config, branch.employee), "employé achetable : " .. label)
+		end
+	end
+end
+-- Chaque condition de bouton désigne quelque chose qui s'achète ou qu'on a au départ
+for _, button in Config.Buttons do
+	for _, needed in button.requires.owned or {} do
+		assert(Progression.button(Config, needed), "condition inconnue : " .. needed)
+	end
+	for building in button.requires.level or {} do
+		assert(Config.Levels[building], "niveau d'un bâtiment inconnu : " .. building)
+	end
+end
+
+local data = Donnees.new(Config)
+assert(data.owned.field and data.owned.tank and not data.owned.coop, "on commence avec le champ et le réservoir")
+assert(Progression.value(Config, data, "field", "plots") == 1, "une parcelle")
+assert(Progression.crateSize(Config, data, "field") == 100, "caisses de 100")
+
+data.money = 0
+assert(Progression.upgradeBlock(Config, data, "field", "tools") == "level", "niveau d'abord")
+data.xp.field = 100000
+assert(Progression.upgradeBlock(Config, data, "field", "tools") == "money", "puis l'argent")
+data.money = 1000
+assert(Progression.upgrade(Config, data, "field", "tools"), "achat")
+assert(Progression.value(Config, data, "field", "tools") == 2 and data.money == 997, "rang 1, argent débité")
+assert(Progression.upgrade(Config, data, "field", "tools"), "rang 2")
+assert(Progression.upgradeBlock(Config, data, "field", "tools") == "max", "au maximum")
+assert(Progression.upgradeBlock(Config, data, "field", "worker") == "employee", "il faut le fermier")
+assert(Progression.upgradeBlock(Config, data, "coop", "speed") == "building", "il faut le poulailler")
+local bought, total = Progression.count(Config, data, "field")
+assert(bought == 2 and total > 20, "compteur d'améliorations")
+
+data = Donnees.new(Config)
+local coop = Progression.button(Config, "coop")
+assert(Progression.buttonState(Config, data, coop) == "hidden", "caché avant la première vente")
+data.sales = 1
+assert(Progression.buttonState(Config, data, coop) == "ready", "montré après la première vente")
+data.money = 0
+assert(not Progression.buy(Config, data, "coop"), "pas assez d'argent")
+data.money = 100
+assert(Progression.buy(Config, data, "coop") and data.owned.coop, "acheté")
+assert(not Progression.buy(Config, data, "coop"), "pas deux fois")
+
+data.sales = 5
+local farmer = Progression.button(Config, "farmer")
+local state, building, level = Progression.buttonState(Config, data, farmer)
+assert(state == "locked" and building == "field" and level == 5, "visible mais verrouillé par le niveau")
+assert(not Progression.buy(Config, data, "farmer"), "verrouillé : pas d'achat")
+
+assert(Progression.addXp(Config, data, "field", 20) == 2, "monte au niveau 2")
+assert(Progression.addXp(Config, data, "field", 1) == nil, "sans changer de niveau")
+
+assert(Progression.friendMultiplier(0, Config.Friends) == 1, "seul")
+assert(math.abs(Progression.friendMultiplier(7, Config.Friends) - 1.3) < 1e-9, "au plus 3 amis")
+
+assert(Progression.carrySlots(Config, data) == 1, "une caisse dans les bras")
+data.owned.bike = true
+assert(Progression.bestVehicle(Config, data) == "bike", "vélo")
+data.vehicle = "bike"
+assert(Progression.carrySlots(Config, data) == 2, "deux caisses sur le vélo")
+
+print("Progression OK")

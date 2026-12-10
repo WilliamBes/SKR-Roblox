@@ -1,0 +1,192 @@
+-- Niveaux, améliorations et boutons d'achat. Module pur : config = Config, data = sauvegarde du joueur.
+local Progression = {}
+
+-- XP totale à atteindre pour être au niveau level
+function Progression.xpFor(level: number, curve: any): number
+	return math.ceil(curve.base * (level - 1) ^ curve.power)
+end
+
+-- Niveau, XP acquise dans ce niveau, XP que demande ce niveau
+function Progression.level(xp: number, curve: any): (number, number, number)
+	local level = math.max(1, math.floor((xp / curve.base) ^ (1 / curve.power)) + 1)
+	while level > 1 and xp < Progression.xpFor(level, curve) do
+		level -= 1
+	end
+	while xp >= Progression.xpFor(level + 1, curve) do
+		level += 1
+	end
+	local from = Progression.xpFor(level, curve)
+	return level, xp - from, Progression.xpFor(level + 1, curve) - from
+end
+
+function Progression.buildingLevel(config: any, data: any, building: string): number
+	local level = Progression.level(data.xp[building] or 0, config.Levels[building])
+	return level
+end
+
+-- Ajoute de l'XP à un bâtiment ; renvoie son nouveau niveau s'il vient de monter
+function Progression.addXp(config: any, data: any, building: string, amount: number): number?
+	local before = Progression.buildingLevel(config, data, building)
+	data.xp[building] = (data.xp[building] or 0) + amount
+	local after = Progression.buildingLevel(config, data, building)
+	return if after > before then after else nil
+end
+
+function Progression.branch(config: any, building: string, key: string): any
+	for _, branch in config.Trees[building] or {} do
+		if branch.key == key then
+			return branch
+		end
+	end
+	return nil
+end
+
+function Progression.rank(data: any, building: string, key: string): number
+	local ranks = data.upgrades[building]
+	return ranks and ranks[key] or 0
+end
+
+-- Effet actuel d'une branche
+function Progression.value(config: any, data: any, building: string, key: string): number
+	local branch = Progression.branch(config, building, key)
+	local rank = math.min(Progression.rank(data, building, key), #branch.costs)
+	return branch.values[rank + 1]
+end
+
+-- Capacité des caisses d'un bâtiment (compacteur)
+function Progression.crateSize(config: any, data: any, building: string): number
+	if Progression.branch(config, building, "compactor") then
+		return Progression.value(config, data, building, "compactor")
+	end
+	return 100
+end
+
+-- Ce qui empêche d'acheter le rang suivant : nil si rien, sinon "building", "employee", "max",
+-- "level" (avec le niveau demandé) ou "money" (avec le prix)
+function Progression.upgradeBlock(config: any, data: any, building: string, key: string): (string?, any)
+	local branch = Progression.branch(config, building, key)
+	if not branch or not data.owned[building] then
+		return "building", nil
+	end
+	if branch.employee and not data.owned[branch.employee] then
+		return "employee", branch.employee
+	end
+	local rank = Progression.rank(data, building, key)
+	if rank >= #branch.costs then
+		return "max", nil
+	end
+	if Progression.buildingLevel(config, data, building) < branch.levels[rank + 1] then
+		return "level", branch.levels[rank + 1]
+	end
+	if data.money < branch.costs[rank + 1] then
+		return "money", branch.costs[rank + 1]
+	end
+	return nil, nil
+end
+
+function Progression.upgrade(config: any, data: any, building: string, key: string): boolean
+	if Progression.upgradeBlock(config, data, building, key) then
+		return false
+	end
+	local branch = Progression.branch(config, building, key)
+	local rank = Progression.rank(data, building, key)
+	data.money -= branch.costs[rank + 1]
+	data.upgrades[building] = data.upgrades[building] or {}
+	data.upgrades[building][key] = rank + 1
+	return true
+end
+
+-- Améliorations achetées et total, pour le compteur « 15 / 30 »
+function Progression.count(config: any, data: any, building: string): (number, number)
+	local bought, total = 0, 0
+	for _, branch in config.Trees[building] do
+		bought += math.min(Progression.rank(data, building, branch.key), #branch.costs)
+		total += #branch.costs
+	end
+	return bought, total
+end
+
+function Progression.button(config: any, key: string): any
+	for _, button in config.Buttons do
+		if button.key == key then
+			return button
+		end
+	end
+	return nil
+end
+
+-- "owned" (déjà acheté), "hidden" (pas encore à montrer), "locked" (visible, niveau trop bas :
+-- avec le bâtiment et le niveau demandés) ou "ready"
+function Progression.buttonState(config: any, data: any, button: any): (string, string?, number?)
+	if data.owned[button.key] then
+		return "owned", nil, nil
+	end
+	local requires = button.requires
+	if requires.sales and data.sales < requires.sales then
+		return "hidden", nil, nil
+	end
+	for _, needed in requires.owned or {} do
+		if not data.owned[needed] then
+			return "hidden", nil, nil
+		end
+	end
+	local levels = requires.level or {}
+	for _, building in config.BuildingOrder do
+		local level = levels[building]
+		if level then
+			if not data.owned[building] then
+				return "hidden", nil, nil
+			end
+			if Progression.buildingLevel(config, data, building) < level then
+				return "locked", building, level
+			end
+		end
+	end
+	return "ready", nil, nil
+end
+
+function Progression.buy(config: any, data: any, key: string): boolean
+	local button = Progression.button(config, key)
+	if not button or Progression.buttonState(config, data, button) ~= "ready" or data.money < button.price then
+		return false
+	end
+	data.money -= button.price
+	data.owned[key] = true
+	return true
+end
+
+-- Cases du champ et durée en secondes d'un tour complet du fermier (ses gestes, puis la pousse)
+function Progression.farmCycle(config: any, data: any): (number, number)
+	local tiles = Progression.value(config, data, "field", "plots") * config.Field.size ^ 2
+	local tools = config.Tools[Progression.value(config, data, "field", "tools")]
+	-- Avec les tuyaux, plus besoin d'arroser
+	local pour = if Progression.value(config, data, "tank", "pipes") > 0 then 0 else 1 / tools.pour ^ 2
+	local actions = 1 / tools.hoe ^ 2 + 1 + pour + 1
+	local work = tiles * actions * config.Workers.farmer.actionSeconds / Progression.value(config, data, "field", "worker")
+	local grow = config.Field.growSeconds / Progression.value(config, data, "field", "speed")
+	return tiles, work + grow
+end
+
+-- Multiplicateur des ventes et de l'XP selon les amis présents sur le serveur
+function Progression.friendMultiplier(count: number, friends: any): number
+	return 1 + math.clamp(count, 0, friends.max) * friends.bonus
+end
+
+-- Meilleur véhicule acheté, ou nil
+function Progression.bestVehicle(config: any, data: any): string?
+	local best = nil
+	for _, key in config.VehicleOrder do
+		if data.owned[key] then
+			best = key
+		end
+	end
+	return best
+end
+
+-- Caisses que le joueur peut emporter, selon le véhicule sorti
+function Progression.carrySlots(config: any, data: any): number
+	local vehicle = config.Vehicles[data.vehicle]
+	return if vehicle then vehicle.slots else config.HandSlots
+end
+
+return Progression
