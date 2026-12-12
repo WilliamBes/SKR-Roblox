@@ -11,6 +11,7 @@ local Travail = require(ReplicatedStorage.Shared.Travail)
 local Modeles = script.Parent.Parent.Modeles
 local Bloc = require(Modeles.Bloc)
 local Caisse = require(Modeles.Caisse)
+local Marquage = require(Modeles.Marquage)
 local CarryService = require(script.Parent.CarryService)
 local PlotService = require(script.Parent.PlotService)
 local Session = require(script.Parent.Session)
@@ -20,6 +21,7 @@ local FieldService = {}
 local DIRT = Color3.fromRGB(158, 116, 78)
 local TILLED = Color3.fromRGB(118, 80, 52)
 local WET = Color3.fromRGB(80, 55, 40)
+local SOIL = Color3.fromRGB(124, 88, 60) -- la terre sous la parcelle, entre les cases
 
 type Field = {
 	folder: Folder,
@@ -51,6 +53,10 @@ local function buildParcel(farm: PlotService.Farm, field: Field, p: number): { P
 	local side = Config.Farm.tile
 	local spot = Config.Farm.parcels[p]
 	local tiles = {}
+	local width = size * side + 2
+	local soil = Bloc.part(model, Vector3.new(width, 0.12, width), PlotService.at(farm, spot, 0.07), SOIL, Enum.Material.Ground)
+	soil.Name = "Terre"
+	soil.CastShadow = false
 	for index = 1, size * size do
 		local x = (index - 1) % size
 		local z = (index - 1) // size
@@ -144,11 +150,9 @@ local function atOwnPrompt(player: Player, farm: PlotService.Farm, prompt: Proxi
 	return Session.data(player)
 end
 
--- Zone colorée au sol, avec son panneau et son invite, réservée au propriétaire de la ferme
-local function zone(parent: Instance, farm: PlotService.Farm, spot: { number }, color: Color3, sign: string, icon: string, prompt: string): (Part, ProximityPrompt)
-	local pad = Bloc.part(parent, Vector3.new(9, 0.2, 6), PlotService.at(farm, spot, 0.2), color, Enum.Material.Neon)
-	pad.Transparency = 0.65
-	Bloc.ghost(pad)
+-- Zone marquée au sol, avec son panneau et son invite, réservée au propriétaire de la ferme
+local function zone(parent: Instance, farm: PlotService.Farm, spot: { number }, sign: string, icon: string, prompt: string): (Part, ProximityPrompt)
+	local pad = Marquage.build(parent, PlotService.at(farm, spot), Config.Farm.zone[1], Config.Farm.zone[2])
 	Bloc.sign(pad, sign, 5.5, icon)
 	local press = Bloc.prompt(pad, prompt, "Action")
 	press.MaxActivationDistance = 10
@@ -160,8 +164,8 @@ local function build(farm: PlotService.Farm)
 	local folder = Bloc.folder(farm.folder, "Parcelles")
 	local zones = Bloc.folder(farm.folder, "Zones")
 	local buildings = Config.Farm.buildings
-	local water, fill = zone(zones, farm, buildings.tank.fill, Color3.fromRGB(80, 170, 240), "sign_water", "💧", "prompt_fill")
-	local output, take = zone(zones, farm, buildings.field.output, Color3.fromRGB(255, 205, 70), "sign_harvest", "🌾", "prompt_take")
+	local water, fill = zone(zones, farm, buildings.tank.fill, "sign_water", "💧", "prompt_fill")
+	local output, take = zone(zones, farm, buildings.field.output, "sign_harvest", "🌾", "prompt_take")
 	fields[farm.index] = { folder = folder, tiles = {}, fill = water, output = output, take = take, crates = {} }
 
 	fill.Triggered:Connect(function(player)

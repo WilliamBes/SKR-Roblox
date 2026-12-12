@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Bloc = require(script.Parent.Bloc)
 local Commerces = require(script.Parent.Commerces)
+local Marquage = require(script.Parent.Marquage)
 local Nature = require(script.Parent.Nature)
 local Personnage = require(script.Parent.Personnage)
 local Routes = require(script.Parent.Routes)
@@ -77,11 +78,8 @@ local function stall(parent: Instance, base: CFrame)
 	merchant:PivotTo(at(0, 0.4, 0))
 
 	-- Zone devant le comptoir : vendre ses caisses, acheter des graines
-	local zone = Bloc.part(model, Vector3.new(11, 0.2, 5), at(0, 0.15, -7.5), Color3.fromRGB(255, 214, 90), Enum.Material.Neon)
+	local zone = Marquage.build(model, at(0, 0, -7.5), 11, 5)
 	zone.Name = "ZoneVente"
-	zone.Transparency = 0.6
-	zone.CanCollide = false
-	zone.CastShadow = false
 	Bloc.sign(counter, "sign_merchant", 11)
 	local sell = Bloc.prompt(counter, "prompt_sell", "Vendre")
 	sell.MaxActivationDistance = 12

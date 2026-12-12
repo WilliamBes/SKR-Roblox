@@ -1,12 +1,32 @@
--- Les caisses que chaque joueur porte, accrochées à son personnage.
+-- Ce que chaque joueur tient : ses caisses dans les bras, sinon l'outil choisi dans la main.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Travail = require(ReplicatedStorage.Shared.Travail)
 local Modeles = script.Parent.Parent.Modeles
 local Bloc = require(Modeles.Bloc)
 local Caisse = require(Modeles.Caisse)
+local Outils = require(Modeles.Outils)
 local Session = require(script.Parent.Session)
 
 local CarryService = {}
 
--- Redessine les caisses dans les bras du joueur, d'après sa sauvegarde
+local held: { [Player]: string } = {} -- outil choisi par chaque joueur
+
+-- Met l'outil choisi dans la main ; kind nil : les mains sont prises
+local function showTool(character: Model, kind: string?)
+	local current = character:FindFirstChild("Outil")
+	if current then
+		if current:GetAttribute("Kind") == kind then
+			return
+		end
+		current:Destroy()
+	end
+	if kind then
+		Outils.build(kind).Parent = character
+	end
+end
+
+-- Redessine ce que le joueur tient, d'après sa sauvegarde et son outil choisi
 function CarryService.show(player: Player)
 	local data = Session.data(player)
 	local character = player.Character
@@ -18,7 +38,9 @@ function CarryService.show(player: Player)
 	if old then
 		old:Destroy()
 	end
-	if not data or #data.carried == 0 then
+	local empty = not data or #data.carried == 0
+	showTool(character, if data and empty then held[player] or Travail.TOOLS[1] else nil)
+	if empty then
 		return
 	end
 	local model = Bloc.model(nil, "Caisses")
@@ -41,6 +63,15 @@ function CarryService.show(player: Player)
 end
 
 function CarryService.init()
+	Session.onAction("hold", function(player, _data, tool)
+		if type(tool) == "string" and table.find(Travail.TOOLS, tool) then
+			held[player] = tool
+			CarryService.show(player)
+		end
+	end)
+	Session.onLeave(function(player)
+		held[player] = nil
+	end)
 	Session.onJoin(function(player)
 		player.CharacterAdded:Connect(function(character)
 			if character:WaitForChild("HumanoidRootPart", 10) then

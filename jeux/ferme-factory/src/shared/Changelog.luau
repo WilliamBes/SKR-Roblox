@@ -25,13 +25,17 @@ Changelog.upcoming = {
 		"Level up your field and water tank, then step on the golden pad to open their upgrade tree.",
 		"Upgrade your tools, storage, crate size and growth speed, and expand your field up to 6 plots.",
 		"Add a drill for free water, and pipes that water your field for you.",
+		"Your character holds the hoe, the seed bag or the watering bucket you pick.",
 	},
 	visuals = {
 		"Realistic lighting with long shadows, soft clouds and a warm sun.",
 		"Richer buildings: tiled roofs, timber beams, shutters and flower boxes.",
 		"Your field and water tank grow bigger and fancier as you upgrade them.",
+		"Fields sit on real dirt, and loading zones are painted on concrete like a warehouse dock.",
 	},
-	balance = {},
+	balance = {
+		"Dry wheat grows very slowly: water it to harvest 10 times faster.",
+	},
 	fixes = {},
 }
 
