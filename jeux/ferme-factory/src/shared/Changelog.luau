@@ -27,6 +27,7 @@ Changelog.upcoming = {
 		"Add a drill for free water, and pipes that water your field for you.",
 		"Your character holds the hoe, the seed bag or the watering bucket you pick.",
 		"Hire a farmer: they hoe, plant, water and harvest your field for you. Keep seeds in stock!",
+		"New players get a friendly guide: a bouncing arrow and a glowing trail lead you to your first sale.",
 	},
 	visuals = {
 		"Meet your cartoon farmer: straw hat, checkered shirt, big boots and lively moves.",

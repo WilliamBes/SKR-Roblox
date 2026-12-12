@@ -256,6 +256,18 @@ Config.Vehicles = {
 }
 
 ----------------------------------------------------------------------------------------------------
+-- Tutoriel, jusqu'à la première vente
+
+Config.Tutorial = {
+	cells = 6, -- cases à labourer, planter, arroser puis récolter
+	interval = 0.25, -- secondes entre deux vérifications
+	spacing = 4.5, -- studs entre deux chevrons de la traînée
+	chevrons = 40, -- chevrons dessinés au plus
+	speed = 6, -- studs par seconde : les chevrons glissent vers le but
+	fountain = 20, -- la traînée passe à cette distance du centre du village
+}
+
+----------------------------------------------------------------------------------------------------
 -- Carte (en studs). Le village est un carré au centre, entouré d'une route en boucle. Les quatre
 -- fermes donnent sur cette route et s'étendent vers l'extérieur.
 

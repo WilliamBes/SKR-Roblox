@@ -122,6 +122,18 @@ Lang.en = {
 	hint_needLevel = "Reach level {1} first.",
 	hint_needHire = "Hire the {1} first.",
 	hint_needFirst = "Buy {1} first.",
+
+	tut_hoe = "Hoe the soil",
+	tut_plant = "Plant your seeds",
+	tut_water = "Water your seeds",
+	tut_fill = "Fill your bucket at the water tank",
+	tut_harvest = "Harvest your wheat",
+	tut_wait = "Your wheat is growing…",
+	tut_take = "Take your crate",
+	tut_sell = "Sell it to the merchant",
+	tut_seeds = "Buy seeds from the merchant",
+	tut_pick = "Pick your {1}",
+	tut_done = "Well done! Sell more crates to unlock new things.",
 }
 
 return Lang
