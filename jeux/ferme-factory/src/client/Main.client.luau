@@ -1,4 +1,5 @@
 -- Point d'entrée du client : crée le contexte partagé, démarre les modules d'interface, puis écoute le serveur.
+local Admin = require(script.Parent.Admin)
 local Animations = require(script.Parent.Animations)
 local ArbreAmeliorations = require(script.Parent.ArbreAmeliorations)
 local BoutiqueGraines = require(script.Parent.BoutiqueGraines)
@@ -17,6 +18,7 @@ local ctx: any = Contexte.new()
 ctx.fenetres = Fenetres.new(ctx.gui)
 
 Hud.start(ctx)
+Admin.start(ctx)
 Messages.start(ctx)
 Panneaux.start(ctx)
 Animations.start(ctx)

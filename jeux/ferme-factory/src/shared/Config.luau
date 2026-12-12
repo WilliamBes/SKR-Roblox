@@ -14,6 +14,8 @@ Config.Studio = {
 	owned = {}, -- achats déjà faits, par exemple { "coop", "farmer" }
 	upgrades = {}, -- rangs déjà achetés, par exemple { field = { plots = 5 } }
 }
+-- Argent du joueur tant que le mode admin est allumé (bouton affiché dans Studio seulement)
+Config.AdminMoney = 1e9
 
 -- Nombre d'actions du client acceptées par seconde et par joueur
 Config.ActionLimit = 30

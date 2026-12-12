@@ -57,6 +57,7 @@ function PlayerData.new(storeName: string, template: { [string]: any }, options:
 	self._kickMessage = options and options.kickMessage
 	self._noSave = options ~= nil and options.noSave == true
 	self._profiles = {} :: { [Player]: any }
+	self._skipped = setmetatable({}, { __mode = "k" }) :: any -- joueurs à ne plus sauvegarder
 	self._loadedEvent = Instance.new("BindableEvent")
 	-- Un BindableEvent envoie une copie des tables : on ne transmet que le joueur, et chaque abonné
 	-- reçoit la vraie table de données, celle qui sera sauvegardée
@@ -155,7 +156,7 @@ function PlayerData:_save(player: Player): boolean
 	if not data then
 		return false
 	end
-	if self._noSave then
+	if self._noSave or self._skipped[player] then
 		return true
 	end
 	if self._offline then
@@ -165,6 +166,11 @@ function PlayerData:_save(player: Player): boolean
 		self._store:SetAsync(self:_key(player), data, { player.UserId })
 	end)
 	return ok
+end
+
+-- Plus aucune écriture pour ce joueur jusqu'à son départ (triche de test : la vraie sauvegarde reste intacte)
+function PlayerData:skipSave(player: Player)
+	self._skipped[player] = true
 end
 
 function PlayerData:get(player: Player)
