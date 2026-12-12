@@ -4,6 +4,7 @@ Nom de travail. Un jeu de gestion de ferme : produire à la main, vendre, achete
 
 - Spécifications : [specifications.md](specifications.md)
 - Plan et avancement : [plan-implementation.md](plan-implementation.md)
+- Direction artistique (dessin animé, couleurs vibrantes) : [direction-artistique.md](direction-artistique.md)
 
 ## Lancer le jeu
 
@@ -29,7 +30,8 @@ Réglages de la place à faire une fois : 4 joueurs maximum par serveur, et « S
 - Marchand du village : vente des caisses portées (rare × 3, légendaire × 10), prix communs au serveur qui changent chaque minute, tableau des prix avec la courbe des 30 dernières minutes. Sacs de 1, 5 ou 25 graines avec animation d'ouverture et bouton « Odds » (chances). Qui n'a plus rien pour repartir reçoit quelques graines.
 
 - Niveaux et améliorations : chaque bâtiment gagne de l'expérience (niveau affiché au-dessus). Marcher sur la pastille dorée devant lui ouvre son arbre d'améliorations en alvéoles (glisser, zoom). Champ : jusqu'à 6 parcelles, meilleurs outils, stockage, réserve de graines, vitesse de pousse, caisses plus grandes. Réservoir : forage (eau gratuite), capacité, tuyaux qui arrosent le champ. Les bâtiments changent d'allure avec les améliorations.
-- Boutons d'achat au sol (poulailler, fermier…) : ils apparaissent selon la progression, marqués « Coming soon » tant que le contenu n'est pas fait.
+- Fermier : une fois engagé, il laboure, plante, arrose et récolte le champ, rang par rang. Il utilise les graines de la ferme et puise son eau au réservoir (payante sans forage) ; une bulle au-dessus de sa tête dit ce qui lui manque. Sa vitesse s'améliore dans l'arbre du champ.
+- Boutons d'achat au sol (poulailler, stockage…) : ils apparaissent selon la progression, marqués « Coming soon » tant que le contenu n'est pas fait.
 
 La boucle complète est jouable à la main : cultiver, vendre, racheter des graines, améliorer.
 

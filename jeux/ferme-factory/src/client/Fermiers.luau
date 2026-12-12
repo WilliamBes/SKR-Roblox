@@ -1,0 +1,360 @@
+-- Les fermiers à l'écran : chacun marche jusqu'au but posé par le serveur (tag « Fermier ») et fait
+-- le geste en cours, outil en main. Une bulle dit ce qui l'arrête.
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local ModeleFermier = require(script.Parent.ModeleFermier)
+local UI = require(script.Parent.Composants)
+
+local Fermiers = {}
+
+local rad = math.rad
+local GESTURE = 0.62 -- durée d'un geste à l'écran, en secondes
+local STATUS = { noSeed = "🌱", full = "📦", noWater = "seau" } -- ce qui l'arrête, en bulle
+local TOOL_OF = { hoe = "hoe", plant = "seed", water = "can", harvest = "sickle", idle = "hoe" }
+local WATER = Color3.fromRGB(110, 190, 245)
+local SEED = Color3.fromRGB(245, 205, 90)
+local WHEAT = Color3.fromRGB(240, 200, 80)
+
+type Piece = { part: BasePart, joint: string, offset: CFrame }
+type Rig = {
+	model: Model,
+	pieces: { Piece },
+	tools: { [string]: { model: Model, parts: { BasePart }, offsets: { CFrame } } },
+	bits: { BasePart }, -- gouttes, graines ou brins qui volent
+	bubble: BillboardGui,
+	bubbleIcon: Frame,
+	position: Vector3,
+	yaw: number,
+	clock: number,
+	stride: number,
+	status: string,
+}
+
+----------------------------------------------------------------------------------------------------
+-- Poses : angles en degrés de chaque articulation. Positif vers l'avant pour un bras ou une cuisse,
+-- "bend" penche le buste en avant.
+
+local function smooth(t: number): number
+	return t * t * (3 - 2 * t)
+end
+
+local function mix(a: number, b: number, t: number): number
+	return a + (b - a) * t
+end
+
+-- Monte lentement puis retombe vite : 0 (levé) → 1 (frappé)
+local function strike(phase: number): number
+	if phase < 0.6 then
+		return 1 - smooth(phase / 0.6)
+	elseif phase < 0.8 then
+		return smooth((phase - 0.6) / 0.2)
+	end
+	return 1
+end
+
+local function pose(action: string, phase: number, clock: number): any
+	local p: any = { bend = 0, turn = 0, drop = 0, headPitch = 0, headYaw = 0, armL = 4, armR = 4, foreL = 8, foreR = 8, rollL = -4, rollR = 4, thighL = 0, thighR = 0, shinL = 0, shinR = 0, tool = 0 }
+	if action == "walk" then
+		local swing = math.sin(phase * math.pi * 2)
+		p.thighL, p.thighR = swing * 36, -swing * 36
+		p.shinL, p.shinR = -math.max(0, -math.cos(phase * math.pi * 2)) * 48, -math.max(0, math.cos(phase * math.pi * 2)) * 48
+		p.armL, p.armR = -swing * 30, swing * 14 + 28
+		p.foreL, p.foreR = 22, 30
+		p.bend = 7
+		p.drop = -math.abs(math.cos(phase * math.pi * 2)) * 0.14 + 0.1
+		p.tool = 52 -- outil sur l'épaule
+	elseif action == "hoe" then
+		local t = strike(phase)
+		p.armR, p.armL = mix(125, 42, t), mix(118, 36, t)
+		p.foreR, p.foreL = mix(28, 8, t), mix(30, 12, t)
+		p.rollL, p.rollR = 20, -14
+		p.bend = mix(-4, 36, t)
+		p.thighL, p.shinL = mix(8, 24, t), mix(-6, -22, t)
+		p.thighR, p.shinR = -10, mix(0, -8, t)
+		p.drop = -t * 0.2
+		p.headPitch = mix(-6, 12, t)
+		p.tool = mix(25, -84, t)
+	elseif action == "plant" then
+		-- La main droite puise dans le sac tenu à gauche, puis sème devant
+		local t = 0.5 - 0.5 * math.cos(phase * math.pi * 2)
+		p.armL, p.foreL, p.rollL = 34, 58, 6
+		p.armR, p.foreR, p.rollR = mix(28, 66, t), mix(70, 6, t), mix(-34, 22, t)
+		p.bend = mix(14, 30, t)
+		p.thighL, p.shinL, p.drop = 22, -34, -0.24
+		p.thighR, p.shinR = -14, -26
+		p.headPitch, p.turn = 18, mix(-12, 10, t)
+	elseif action == "water" then
+		local sway = math.sin(phase * math.pi * 2)
+		p.armR, p.foreR, p.rollR = 62 + sway * 5, 22, -12 + sway * 10
+		p.armL, p.foreL, p.rollL = 40, 34, 16
+		p.bend, p.headPitch, p.turn = 18, 14, sway * 8
+		p.thighL, p.shinL, p.thighR = 14, -16, -8
+		p.tool = -52 + sway * 8
+	elseif action == "harvest" then
+		-- Accroupi : la faucille balaie de droite à gauche, l'autre main tient les tiges
+		local t = strike(phase)
+		p.bend, p.drop = 40, -0.55
+		p.thighL, p.shinL = 52, -72
+		p.thighR, p.shinR = 8, -70
+		p.armL, p.foreL, p.rollL = 62, 14, 14
+		p.armR, p.foreR, p.rollR = 64, mix(46, 22, t), mix(42, -40, t)
+		p.turn = mix(26, -26, t)
+		p.headPitch = 14
+		p.tool = -74
+	else
+		-- Au repos, appuyé sur sa houe ; de temps en temps il s'essuie le front
+		local breathe = math.sin(clock * 2)
+		p.bend = 3 + breathe * 1.2
+		p.armR, p.foreR, p.rollR = 24, 44, 8
+		p.armL, p.foreL = 4 + breathe * 2, 10
+		p.headYaw = math.sin(clock * 0.45) * 32
+		p.tool = 35
+		local wipe = (clock % 7) - 5
+		if wipe > 0 then
+			local t = smooth(math.clamp(math.min(wipe, 2 - wipe) * 2.5, 0, 1))
+			p.armL, p.foreL, p.rollL = mix(p.armL, 92, t), mix(10, 118, t), mix(-4, 26 + math.sin(clock * 9) * 8, t)
+			p.headPitch, p.headYaw = -8 * t, p.headYaw * (1 - t)
+		end
+	end
+	return p
+end
+
+----------------------------------------------------------------------------------------------------
+
+-- Repère de chaque articulation pour une pose, à partir des pieds
+local function solve(base: CFrame, p: any): { [string]: CFrame }
+	local rotation = {
+		hips = CFrame.identity,
+		torso = CFrame.Angles(0, rad(p.turn), 0) * CFrame.Angles(rad(-p.bend), 0, 0),
+		head = CFrame.Angles(0, rad(p.headYaw), 0) * CFrame.Angles(rad(-p.headPitch), 0, 0),
+		thighL = CFrame.Angles(rad(p.thighL), 0, 0),
+		thighR = CFrame.Angles(rad(p.thighR), 0, 0),
+		shinL = CFrame.Angles(rad(p.shinL), 0, 0),
+		shinR = CFrame.Angles(rad(p.shinR), 0, 0),
+		armL = CFrame.Angles(rad(p.armL), 0, rad(p.rollL)),
+		armR = CFrame.Angles(rad(p.armR), 0, rad(p.rollR)),
+		foreL = CFrame.Angles(rad(p.foreL), 0, 0),
+		foreR = CFrame.Angles(rad(p.foreR), 0, 0),
+	}
+	local joints: { [string]: CFrame } = {}
+	local bind: { [string]: Vector3 } = {}
+	for _, joint in ModeleFermier.joints do
+		bind[joint.name] = joint.at
+		local from
+		if joint.parent then
+			from = joints[joint.parent] * CFrame.new(joint.at - bind[joint.parent])
+		else
+			from = base * CFrame.new(joint.at + Vector3.new(0, p.drop, 0))
+		end
+		joints[joint.name] = from * rotation[joint.name]
+	end
+	return joints
+end
+
+local function makeRig(parent: Instance): Rig
+	local model, pieces = ModeleFermier.build(parent)
+	local tools = {}
+	local templates = ReplicatedStorage:WaitForChild("OutilsFermier")
+	for _, template in templates:GetChildren() do
+		local copy = template:Clone()
+		local parts, offsets = {}, {}
+		for _, part in copy:GetChildren() do
+			if part:IsA("BasePart") then
+				table.insert(parts, part)
+				table.insert(offsets, part.CFrame)
+			end
+		end
+		tools[template.Name] = { model = copy, parts = parts, offsets = offsets }
+	end
+	local bits = {}
+	for i = 1, 9 do
+		local bit = ModeleFermier.part(model, Vector3.one * 0.16, CFrame.identity, WATER)
+		bit.Name = "Eclat" .. i
+		bit.Transparency = 1
+		bits[i] = bit
+	end
+	local top = model:FindFirstChildWhichIsA("BasePart") :: BasePart
+	local bubble = UI.make("BillboardGui", {
+		Name = "Bulle",
+		Size = UDim2.fromOffset(62, 70),
+		StudsOffsetWorldSpace = Vector3.new(0, 7.2, 0),
+		MaxDistance = 110,
+		AlwaysOnTop = true,
+		Enabled = false,
+		Parent = model,
+	})
+	UI.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(31, 54),
+		Size = UDim2.fromOffset(16, 16),
+		Rotation = 45,
+		BackgroundColor3 = UI.Colors.cream,
+		Parent = bubble,
+	}, { UI.stroke(UI.Colors.dark, 2) })
+	local face = UI.make("Frame", {
+		Size = UDim2.fromOffset(58, 56),
+		Position = UDim2.fromOffset(2, 2),
+		BackgroundColor3 = UI.Colors.cream,
+		ZIndex = 2,
+		Parent = bubble,
+	}, { UI.corner(18), UI.stroke(UI.Colors.dark, 3) })
+	local bubbleIcon = UI.emoji(face, "🌱", UDim2.fromScale(0.5, 0.5), 40)
+	bubble.Adornee = top
+	return { model = model, pieces = pieces, tools = tools, bits = bits, bubble = bubble, bubbleIcon = bubbleIcon, position = Vector3.zero, yaw = 0, clock = 0, stride = 0, status = "" }
+end
+
+-- Ce qui vole pendant le geste : eau du seau, graines semées, brins coupés
+local function scatter(rig: Rig, action: string, phase: number, base: CFrame, spout: CFrame)
+	for i, bit in rig.bits do
+		local show, cf, color, size = false, base, WATER, Vector3.one * 0.16
+		local t = (phase * 2 + i / #rig.bits) % 1
+		local spread = (i % 3 - 1) * 0.3
+		if action == "water" then
+			show, color, size = true, WATER, Vector3.new(0.13, 0.26, 0.13)
+			local from = spout.Position
+			cf = CFrame.new(from) * base.Rotation * CFrame.new(spread * t, -t * t * math.max(0, from.Y - base.Position.Y), -t * 0.9)
+		elseif action == "plant" and phase > 0.3 then
+			local s = math.clamp((phase - 0.3) * 1.7 + (i % 3) * 0.08, 0, 1)
+			show, color, size = s < 0.98, SEED, Vector3.one * 0.13
+			cf = base * CFrame.new(0.5 + spread * (1 + s * 3), 2.4 - s * s * 2.3, -1.3 - s * 1.2 - (i % 2) * 0.3)
+		elseif action == "harvest" and phase > 0.65 then
+			local s = (phase - 0.65) / 0.35
+			show, color, size = true, WHEAT, Vector3.new(0.07, 0.4, 0.07)
+			local angle = i * 2.4
+			cf = base * CFrame.new(math.cos(angle) * s * 1.6, 0.8 + math.sin(s * math.pi) * 1.1, -2 + math.sin(angle) * s) * CFrame.Angles(s * 4 + i, i, 0)
+		end
+		bit.Transparency = if show then 0 else 1
+		if show then
+			bit.Color = color
+			bit.Size = size
+			bit.CFrame = cf
+		end
+	end
+end
+
+function Fermiers.start(ctx: any)
+	local folder = Instance.new("Folder")
+	folder.Name = "Employes"
+	folder.Parent = workspace
+	local camera = workspace.CurrentCamera
+	local rigs: { [BasePart]: Rig } = {}
+
+	local function track(anchor: Instance)
+		if not anchor:IsA("BasePart") or rigs[anchor] then
+			return
+		end
+		local rig = makeRig(folder)
+		if not anchor:IsDescendantOf(workspace) then
+			rig.model:Destroy()
+			return
+		end
+		local goal = anchor:GetAttribute("Goal") :: CFrame
+		rig.position = goal.Position
+		local look = goal.LookVector
+		rig.yaw = math.atan2(-look.X, -look.Z)
+		rigs[anchor] = rig
+	end
+	local function forget(anchor: Instance)
+		local rig = rigs[anchor :: BasePart]
+		if rig then
+			rig.model:Destroy()
+			for _, tool in rig.tools do
+				tool.model:Destroy()
+			end
+			rigs[anchor :: BasePart] = nil
+		end
+	end
+	CollectionService:GetInstanceAddedSignal("Fermier"):Connect(track)
+	CollectionService:GetInstanceRemovedSignal("Fermier"):Connect(forget)
+	for _, anchor in CollectionService:GetTagged("Fermier") do
+		task.spawn(track, anchor)
+	end
+
+	local parts: { BasePart } = {}
+	local frames: { CFrame } = {}
+	RunService.Heartbeat:Connect(function(dt)
+		table.clear(parts)
+		table.clear(frames)
+		local eye = camera.CFrame.Position
+		for anchor, rig in rigs do
+			local goal = anchor:GetAttribute("Goal") :: CFrame
+			local offset = goal.Position - rig.position
+			local distance = offset.Magnitude
+			local far = (rig.position - eye).Magnitude > Config.Workers.farmer.drawDistance
+			if far then
+				rig.position = goal.Position
+				continue
+			end
+			rig.clock += dt
+			-- Il se hâte quand le serveur le devance
+			local speed = math.max(Config.Workers.farmer.walkSpeed, distance / 0.15)
+			local step = math.min(distance, speed * dt)
+			local action = (anchor:GetAttribute("Action") or "idle") :: string
+			-- D'une case à sa voisine, il glisse sans interrompre son geste
+			local walking = distance > Config.Farm.tile * 1.3
+			local look = goal.LookVector
+			if distance > 0.02 then
+				rig.position += offset.Unit * step
+			end
+			if walking then
+				look = offset.Unit
+				rig.stride += step / 5.5
+			end
+			local yaw = math.atan2(-look.X, -look.Z)
+			local turn = (yaw - rig.yaw + math.pi) % (2 * math.pi) - math.pi
+			rig.yaw += turn * math.min(1, dt * 14)
+
+			local shown = if walking then "walk" else action
+			local phase = if walking then rig.stride % 1 else (rig.clock / GESTURE) % 1
+			local base = CFrame.new(rig.position) * CFrame.Angles(0, rig.yaw, 0)
+			local p = pose(shown, phase, rig.clock)
+			local joints = solve(base, p)
+			for _, piece in rig.pieces do
+				table.insert(parts, piece.part)
+				table.insert(frames, joints[piece.joint] * piece.offset)
+			end
+
+			-- L'outil du geste en cours ; le sac de graines se tient à gauche
+			local wanted = TOOL_OF[action] or "hoe"
+			local hand = joints[if wanted == "seed" then "foreL" else "foreR"] * CFrame.new(ModeleFermier.hand)
+			local grip = CFrame.new(hand.Position) * base.Rotation * CFrame.Angles(rad(p.tool), 0, 0)
+			if wanted == "seed" then
+				grip = CFrame.new(hand.Position) * base.Rotation * CFrame.new(0, 0.75, -0.15)
+			end
+			for kind, tool in rig.tools do
+				tool.model.Parent = if kind == wanted then rig.model else nil
+				if kind == wanted then
+					for i, part in tool.parts do
+						table.insert(parts, part)
+						table.insert(frames, grip * tool.offsets[i])
+					end
+				end
+			end
+			-- Bord du seau, d'où tombe l'eau
+			scatter(rig, shown, phase, base, grip * CFrame.new(0, -0.8, -0.75))
+
+			local status = (anchor:GetAttribute("Status") or "") :: string
+			if status ~= rig.status then
+				rig.status = status
+				rig.bubble.Enabled = STATUS[status] ~= nil
+				if STATUS[status] then
+					UI.setEmoji(rig.bubbleIcon, STATUS[status])
+				end
+			end
+			rig.bubble.StudsOffsetWorldSpace = Vector3.new(0, 7.2 + math.sin(rig.clock * 3) * 0.15, 0)
+		end
+		workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+	end)
+
+	-- Le fermier qu'on vient d'engager salue dans un message
+	ctx.onEvent("bought", function(key: string)
+		if key == "farmer" then
+			ctx.message(ctx.tr("msg_farmerStarts"), "good")
+		end
+	end)
+end
+
+return Fermiers

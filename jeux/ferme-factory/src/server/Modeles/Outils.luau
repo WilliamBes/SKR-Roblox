@@ -163,7 +163,32 @@ function builders.can(model: Instance)
 	end
 end
 
--- kind : un des outils de Travail.TOOLS
+-- Faucille du fermier : manche verni, virole de laiton et lame courbe à tranchant clair
+function builders.sickle(model: Instance)
+	Bloc.cylinder(model, 0.9, 0.24, CFrame.new(0, -0.05, 0), HANDLE, Enum.Material.Wood)
+	Bloc.ball(model, 0.34, CFrame.new(0, -0.52, 0), TIE, Enum.Material.Wood)
+	for _, y in { -0.3, -0.05, 0.2 } do
+		Bloc.cylinder(model, 0.06, 0.27, CFrame.new(0, y, 0), TIE, Enum.Material.Fabric)
+	end
+	Bloc.cylinder(model, 0.18, 0.32, CFrame.new(0, 0.48, 0), SEED, Enum.Material.Metal)
+	Bloc.cylinder(model, 0.3, 0.12, CFrame.new(0, 0.68, 0), DARK, Enum.Material.Metal)
+	-- Lame : un arc de segments qui s'affine vers la pointe, devant la main
+	local radius, steps = 0.78, 12
+	local center = Vector3.new(0, 0.82, -radius)
+	local function point(i: number): Vector3
+		local angle = math.rad(-4 + 230 * i / steps)
+		return center + Vector3.new(0, math.sin(angle) * radius, math.cos(angle) * radius)
+	end
+	for i = 1, steps do
+		local from, to = point(i - 1), point(i)
+		local width = 0.26 * (1 - 0.75 * (i - 1) / steps)
+		local cf = CFrame.lookAt((from + to) / 2, to, center - (from + to) / 2)
+		Bloc.part(model, Vector3.new(0.07, width, (to - from).Magnitude + 0.04), cf, STEEL, Enum.Material.Metal)
+		Bloc.part(model, Vector3.new(0.04, 0.05, (to - from).Magnitude + 0.04), cf * CFrame.new(0, width / 2, 0), EDGE, Enum.Material.Metal)
+	end
+end
+
+-- kind : un des outils de Travail.TOOLS, ou "sickle" pour le fermier
 function Outils.build(kind: string): Tool
 	local tool = Instance.new("Tool")
 	tool.Name = "Outil"

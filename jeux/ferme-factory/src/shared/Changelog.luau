@@ -26,8 +26,10 @@ Changelog.upcoming = {
 		"Upgrade your tools, storage, crate size and growth speed, and expand your field up to 6 plots.",
 		"Add a drill for free water, and pipes that water your field for you.",
 		"Your character holds the hoe, the seed bag or the watering bucket you pick.",
+		"Hire a farmer: they hoe, plant, water and harvest your field for you. Keep seeds in stock!",
 	},
 	visuals = {
+		"Meet your cartoon farmer: straw hat, checkered shirt, big boots and lively moves.",
 		"Realistic lighting with long shadows, soft clouds and a warm sun.",
 		"Richer buildings: tiled roofs, timber beams, shutters and flower boxes.",
 		"Your field and water tank grow bigger and fancier as you upgrade them.",

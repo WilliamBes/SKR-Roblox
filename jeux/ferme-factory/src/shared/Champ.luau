@@ -94,10 +94,23 @@ function Champ.area(index: number, size: number, width: number): { number }
 	return cells
 end
 
+-- Case à visiter en k-ième position quand on parcourt la parcelle en serpentin : un rang dans un sens,
+-- le suivant dans l'autre, pour que deux cases à la suite soient toujours voisines
+function Champ.serpentine(k: number, size: number): number
+	local row = (k - 1) // size
+	local column = (k - 1) % size
+	if row % 2 == 1 then
+		column = size - 1 - column
+	end
+	return row * size + column + 1
+end
+
 -- Prochain travail du fermier : récolter, arroser, planter puis labourer.
 -- can : { harvest, water, plant }, ce que la ferme permet en ce moment.
+-- current : parcelle où il se trouve. Il y finit ce qu'il peut faire avant d'en changer.
+-- last : son dernier geste { p, index, action }. Il le continue jusqu'au bout du rang avant d'en changer.
 -- Renvoie la parcelle, la case et le geste, ou nil s'il n'y a rien à faire.
-function Champ.nextTask(plots: { { any } }, now: number, can: any): (number?, number?, string?)
+function Champ.nextTask(plots: { { any } }, now: number, can: any, current: number?, last: any): (number?, number?, string?)
 	local tasks = {
 		{ name = "harvest", allowed = can.harvest, test = function(cell)
 			return Champ.isRipe(cell, now)
@@ -112,11 +125,44 @@ function Champ.nextTask(plots: { { any } }, now: number, can: any): (number?, nu
 			return cell.s == Champ.DIRT
 		end },
 	}
-	for _, task in tasks do
-		if task.allowed then
-			for p, cells in plots do
-				for i, cell in cells do
-					if task.test(cell) then
+	if last and plots[last.p] then
+		for _, task in tasks do
+			if task.name ~= last.action or not task.allowed then
+				continue
+			end
+			local cells = plots[last.p]
+			local size = math.floor(math.sqrt(#cells) + 0.5)
+			local first = (last.index - 1) // size * size
+			for k = first + 1, first + size do
+				local i = Champ.serpentine(k, size)
+				if task.test(cells[i]) then
+					return last.p, i, task.name
+				end
+			end
+		end
+	end
+	local order = {}
+	if current and plots[current] then
+		table.insert(order, { current })
+	end
+	local others = {}
+	for p in plots do
+		if p ~= current then
+			table.insert(others, p)
+		end
+	end
+	table.insert(order, others)
+	for _, group in order do
+		for _, task in tasks do
+			if not task.allowed then
+				continue
+			end
+			for _, p in group do
+				local cells = plots[p]
+				local size = math.floor(math.sqrt(#cells) + 0.5)
+				for k = 1, #cells do
+					local i = Champ.serpentine(k, size)
+					if task.test(cells[i]) then
 						return p, i, task.name
 					end
 				end
