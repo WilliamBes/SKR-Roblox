@@ -12,6 +12,10 @@ Jeu de ferme et d'usine. Spec : `specifications.md`. Plan : `plan-implementation
 - `src/client/Contexte.luau` : ce que les modules d'interface partagent (`ctx.state`, `ctx.send`, `ctx.tr`).
 - `outils/simulation.sh` : temps jusqu'à chaque jalon.
 
+## Direction artistique
+
+Tout visuel suit `direction-artistique.md` (dessin animé, couleurs vibrantes, surfaces lisses, textures dessinées). La lire avant de créer ou retoucher un modèle, un effet ou un écran.
+
 ## Règles
 
 - Le client demande (`ctx.send`), le serveur vérifie distance, argent, niveau et place avant d'agir.
