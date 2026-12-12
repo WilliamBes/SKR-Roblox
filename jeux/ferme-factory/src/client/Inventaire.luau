@@ -47,8 +47,11 @@ function Inventaire.start(ctx: any)
 	end
 
 	local function choose(tool: string)
-		selected = tool
-		highlight()
+		if tool ~= selected then
+			selected = tool
+			highlight()
+			ctx.send("hold", tool) -- le personnage le prend en main
+		end
 	end
 
 	for i, tool in Travail.TOOLS do

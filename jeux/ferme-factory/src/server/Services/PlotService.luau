@@ -145,8 +145,8 @@ local function buildFarm(index: number): Farm
 	Routes.road(decor, at(-lane, garage[2] - 21), at(garage[1] + 16, garage[2] - 21), 10)
 	Batiments.garage(decor, cf * CFrame.new(garage[1], 0, garage[2]))
 	for _, z in Config.Farm.paths do
-		Nature.path(decor, at(-halfWidth + 6, z), at(-lane, z), 7, 0.1)
-		Nature.path(decor, at(lane, z), at(halfWidth - 6, z), 7, 0.1)
+		Nature.path(decor, at(-halfWidth + 6, z), at(-lane, z), Config.Farm.pathWidth, 0.1)
+		Nature.path(decor, at(lane, z), at(halfWidth - 6, z), Config.Farm.pathWidth, 0.1)
 	end
 	local random = Random.new(index)
 	for _ = 1, 60 do

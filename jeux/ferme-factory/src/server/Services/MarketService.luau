@@ -48,7 +48,7 @@ function MarketService.init()
 	local village = workspace:FindFirstChild("Monde") :: Instance
 	local merchant = village:FindFirstChild("Marchand", true) :: Instance
 	local counter = merchant:FindFirstChild("Comptoir") :: BasePart
-	local zone = merchant:FindFirstChild("ZoneVente") :: BasePart
+	local zone = merchant:FindFirstChild("ZoneVente", true) :: BasePart
 
 	local sell = counter:FindFirstChild("Vendre") :: ProximityPrompt
 	sell.Triggered:Connect(function(player)

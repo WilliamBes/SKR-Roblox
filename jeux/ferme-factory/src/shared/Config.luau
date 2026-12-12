@@ -84,7 +84,7 @@ Config.BuildingWater = 100 -- réserve d'eau d'un bâtiment qui en consomme
 Config.Field = {
 	size = 8, -- cases par côté d'une parcelle
 	growSeconds = 30, -- pousse d'un plant arrosé
-	drySlowdown = 2, -- sans eau, la pousse dure 2 fois plus
+	drySlowdown = 10, -- sans eau, la pousse dure 10 fois plus
 	reach = 26, -- distance maximale pour agir sur une case, en studs
 	waterPrice = 0.004, -- $ par unité d'eau tirée au réservoir sans forage
 	workInterval = 0.2, -- secondes entre deux gestes quand le joueur garde le bouton appuyé
@@ -298,6 +298,8 @@ Config.Farm = {
 	laneWidth = 16, -- allée goudronnée centrale
 	laneEnd = 108, -- fin de l'allée, vers le fond
 	paths = { -75, -1, 73 }, -- allées de terre entre deux rangées
+	pathWidth = 7,
+	zone = { 9, 6 }, -- zone de chargement ou de déchargement : largeur, profondeur
 	-- Centre de chaque parcelle, dans l'ordre d'achat
 	parcels = { { 34, -112 }, { 80, -112 }, { 34, -38 }, { 80, -38 }, { 34, 36 }, { 80, 36 } },
 	-- at : centre ; turn : orientation en degrés (0 = façade vers la route) ; scale : taille du modèle ;
@@ -305,7 +307,7 @@ Config.Farm = {
 	-- label : { x, z, hauteur } du niveau écrit au-dessus du bâtiment
 	buildings = {
 		tank = { at = { -36, -112 }, turn = 0, scale = 1.3, fill = { -36, -128 }, panel = { -18, -128 }, label = { -36, -112, 19 } },
-		field = { at = { 57, -38 }, turn = 0, scale = 1, output = { 16, -75 }, panel = { 18, -143 }, label = { 34, -112, 13 } },
+		field = { at = { 57, -38 }, turn = 0, scale = 1, output = { 20, -85 }, panel = { 18, -143 }, label = { 34, -112, 13 } },
 		barn = { at = { -62, -34 }, turn = 0, scale = 2.3, input = { -80, -62 }, output = { -44, -62 }, panel = { -62, -62 }, label = { -62, -34, 28 } },
 		coop = { at = { -36, 40 }, turn = 0, scale = 1.5, input = { -50, 14 }, output = { -22, 14 }, panel = { -36, 14 }, label = { -36, 40, 22 } },
 		mill = { at = { -88, 40 }, turn = 0, scale = 1.5, input = { -102, 14 }, output = { -74, 14 }, panel = { -88, 14 }, label = { -88, 40, 32 } },
