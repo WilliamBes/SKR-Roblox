@@ -36,7 +36,7 @@ function Arbre.effect(config: any, key: string, value: number): string
 	elseif key == "drill" then
 		return value .. "/s"
 	elseif key == "pipes" then
-		return ({ "—", "🌾", "🌾🐔" })[value + 1]
+		return ({ "—", "🌾", "🌾 🐔" })[value + 1]
 	elseif key == "grinder" then
 		return "+" .. math.floor(value * 100 + 0.5) .. "%"
 	end

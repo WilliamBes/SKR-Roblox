@@ -52,7 +52,8 @@ local function popHarvest(parent: Instance, position: Vector3, rarity: number)
 	anchor.Parent = parent
 	local gui = UI.make("BillboardGui", { Size = UDim2.fromOffset(90, 34), AlwaysOnTop = true, Parent = anchor })
 	local color = if rarity > 1 then UI.rgb(Config.Rarities[rarity].color) else Color3.new(1, 1, 1)
-	UI.text({ Size = UDim2.fromScale(1, 1), Text = "+1 " .. Config.Items.wheat.icon, TextColor3 = color, Parent = gui })
+	UI.text({ Size = UDim2.fromScale(0.6, 1), Text = "+1", TextColor3 = color, Parent = gui })
+	UI.emoji(gui, Config.Items.wheat.icon, UDim2.fromScale(0.78, 0.5), 32)
 	TweenService:Create(anchor, TweenInfo.new(0.8), { Position = anchor.Position + Vector3.new(0, 3, 0) }):Play()
 	task.delay(0.8, anchor.Destroy, anchor)
 end

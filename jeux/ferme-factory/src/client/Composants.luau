@@ -1,5 +1,9 @@
 -- Briques de l'interface : surfaces bombées avec épaisseur et reflet, dans des tons de ferme.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+
+local Dessins = require(ReplicatedStorage.Shared.Dessins)
+local Icone = require(ReplicatedStorage.Shared.Icone)
 
 local Composants = {}
 
@@ -64,18 +68,38 @@ function Composants.text(props): TextLabel
 	return make("TextLabel", props, { make("UIStroke", { Color = DARK, Thickness = 2 }) })
 end
 
--- Emoji (icônes du jeu)
-function Composants.emoji(parent: GuiObject, text: string, position: UDim2, size: number, zIndex: number?): TextLabel
-	return make("TextLabel", {
+-- Change l'icône d'un cadre posé par Composants.emoji. Les icônes du jeu sont dessinées (voir
+-- shared/Dessins) ; les autres restent des émojis écrits.
+function Composants.setEmoji(holder: GuiObject, text: string)
+	holder:ClearAllChildren()
+	if Dessins.icons[text] then
+		Icone.fill(holder, text, holder:GetAttribute("Pixels") :: number)
+		return
+	end
+	make("TextLabel", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = text,
+		TextScaled = true,
+		ZIndex = holder.ZIndex,
+		Parent = holder,
+	})
+end
+
+-- Icône du jeu, centrée sur position
+function Composants.emoji(parent: GuiObject, text: string, position: UDim2, size: number, zIndex: number?): Frame
+	local holder = make("Frame", {
+		Name = "Icone",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = position,
 		Size = UDim2.fromOffset(size, size),
 		BackgroundTransparency = 1,
-		Text = text,
-		TextScaled = true,
 		ZIndex = zIndex or 3,
 		Parent = parent,
 	})
+	holder:SetAttribute("Pixels", size)
+	Composants.setEmoji(holder, text)
+	return holder
 end
 
 -- Pose une surface bombée dans holder et renvoie sa face, où placer le contenu

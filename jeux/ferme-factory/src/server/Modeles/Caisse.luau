@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Icone = require(ReplicatedStorage.Shared.Icone)
 local Bloc = require(script.Parent.Bloc)
 
 local Caisse = {}
@@ -29,13 +30,11 @@ local function face(part: BasePart, side: Enum.NormalId, crate: any)
 	gui.PixelsPerStud = 50
 	gui.LightInfluence = 1
 
-	local logo = Instance.new("TextLabel")
+	local logo = Instance.new("Frame")
 	logo.AnchorPoint = Vector2.new(0.5, 0)
 	logo.Position = UDim2.fromScale(0.5, 0.08)
 	logo.Size = UDim2.fromOffset(52, 52)
 	logo.BackgroundColor3 = Color3.fromRGB(250, 240, 215)
-	logo.Text = Config.Items[crate.item].icon
-	logo.TextScaled = true
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 12)
 	corner.Parent = logo
@@ -44,6 +43,7 @@ local function face(part: BasePart, side: Enum.NormalId, crate: any)
 	border.Thickness = 6
 	border.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	border.Parent = logo
+	Icone.draw(logo, Config.Items[crate.item].icon, { position = UDim2.fromScale(0.5, 0.5), size = UDim2.fromOffset(46, 46), pixels = 46 })
 	logo.Parent = gui
 
 	local count = Instance.new("TextLabel")

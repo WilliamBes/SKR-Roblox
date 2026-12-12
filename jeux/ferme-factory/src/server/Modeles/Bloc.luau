@@ -1,4 +1,9 @@
 -- Briques pour construire les modèles en code : pièces ancrées, aux surfaces lisses.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Dessins = require(ReplicatedStorage.Shared.Dessins)
+local Icone = require(ReplicatedStorage.Shared.Icone)
+
 local Bloc = {}
 
 function Bloc.rgb(color: { number }): Color3
@@ -119,7 +124,17 @@ function Bloc.folder(parent: Instance, name: string): Folder
 	return folder
 end
 
--- Texte ou emoji peint sur une face
+-- Largeur et hauteur d'une face, en studs
+local function faceSize(size: Vector3, face: Enum.NormalId): (number, number)
+	if face == Enum.NormalId.Left or face == Enum.NormalId.Right then
+		return size.Z, size.Y
+	elseif face == Enum.NormalId.Top or face == Enum.NormalId.Bottom then
+		return size.X, size.Z
+	end
+	return size.X, size.Y
+end
+
+-- Texte ou icônes peints sur une face. Un texte fait d'icônes du jeu est dessiné.
 function Bloc.paint(part: BasePart, text: string, face: Enum.NormalId, color: Color3?): TextLabel
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = face
@@ -134,6 +149,15 @@ function Bloc.paint(part: BasePart, text: string, face: Enum.NormalId, color: Co
 	label.Font = Enum.Font.FredokaOne
 	label.TextColor3 = color or Color3.new(1, 1, 1)
 	label.Parent = gui
+	local keys = Dessins.split(text)
+	if keys then
+		label.Text = ""
+		local width, height = faceSize(part.Size, face)
+		local side = math.min(height, width / #keys) * 0.92 * gui.PixelsPerStud
+		for i, key in keys do
+			Icone.draw(gui, key, { position = UDim2.fromScale((i - 0.5) / #keys, 0.5), size = UDim2.fromOffset(side, side), pixels = side })
+		end
+	end
 	gui.Parent = part
 	return label
 end

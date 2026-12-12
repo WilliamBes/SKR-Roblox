@@ -16,35 +16,10 @@ local Inventaire = {}
 local SLOT = 84 -- côté d'une case de la barre
 local GAP = 12
 local PILL = 34 -- largeur d'un compteur de rareté
-local ICONS = { seed = "🌱", can = "💧" } -- Roblox n'affiche pas l'émoji du seau, ni celui de la houe
+local ICONS = { hoe = "houe", seed = "🌱", can = "seau" }
 local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three }
 local WORK_KEY = Enum.KeyCode.F
 local RESEND = 0.6 -- secondes avant de redemander le même geste, le temps que le serveur réponde
-
--- Houe dessinée : manche en biais, virole et large lame tournée vers le bas
-local function hoeIcon(parent: Instance)
-	local box = UI.make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.4),
-		Size = UDim2.fromOffset(44, 44),
-		BackgroundTransparency = 1,
-		Parent = parent,
-	})
-	local function bar(x: number, y: number, width: number, height: number, rotation: number, color: Color3)
-		UI.make("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(x, y),
-			Size = UDim2.fromOffset(width, height),
-			Rotation = rotation,
-			BackgroundColor3 = color,
-			BorderSizePixel = 0,
-			Parent = box,
-		}, { UI.corner(3), UI.stroke(UI.Colors.dark, 2) })
-	end
-	bar(19, 25, 46, 7, -45, Color3.fromRGB(226, 172, 108))
-	bar(33, 11, 10, 10, -45, Color3.fromRGB(110, 118, 134))
-	bar(38, 21, 13, 24, -20, Color3.fromRGB(214, 222, 234))
-end
 
 function Inventaire.start(ctx: any)
 	local player = ctx.player
@@ -89,11 +64,7 @@ function Inventaire.start(ctx: any)
 			choose(tool)
 		end)
 		slots[tool] = button
-		if ICONS[tool] then
-			UI.emoji(face, ICONS[tool], UDim2.fromScale(0.5, 0.4), 42)
-		else
-			hoeIcon(face)
-		end
+		UI.emoji(face, ICONS[tool], UDim2.fromScale(0.5, 0.38), 48)
 		details[tool] = UI.text({ Position = UDim2.new(0, 4, 1, -27), Size = UDim2.new(1, -8, 0, 23), Text = ctx.tr("tool_" .. tool), Parent = face })
 	end
 	highlight()
