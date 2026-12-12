@@ -52,12 +52,13 @@ local function build(ctx: any, screen: BasePart): { [string]: Cell }
 			Parent = gui,
 		}, { UI.corner(12) })
 		UI.text({
-			Position = UDim2.fromOffset(8, 6),
-			Size = UDim2.new(0.4, 0, 0, 30),
-			Text = Config.Items[item].icon .. " " .. ctx.tr("item_" .. item),
+			Position = UDim2.fromOffset(46, 6),
+			Size = UDim2.new(0.43, -50, 0, 30),
+			Text = ctx.tr("item_" .. item),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Parent = frame,
 		})
+		UI.emoji(frame, Config.Items[item].icon, UDim2.fromOffset(25, 22), 36)
 		local price = UI.text({ Position = UDim2.new(0.43, 0, 0, 6), Size = UDim2.new(0.31, 0, 0, 30), Text = "", TextColor3 = UI.Colors.cash, Parent = frame })
 		local change = UI.text({ Position = UDim2.new(0.75, 0, 0, 10), Size = UDim2.new(0.24, 0, 0, 22), Text = "", Parent = frame })
 		local chart = UI.make("Frame", {

@@ -77,7 +77,7 @@ function BoutiqueGraines.start(ctx: any)
 	ok.button.Name = "OK"
 
 	-- La carte se retourne : elle s'écrase, change de face puis reprend sa largeur
-	local function reveal(card: Frame, icon: TextLabel, side: number, rarity: number)
+	local function reveal(card: Frame, icon: Frame, side: number, rarity: number)
 		if not card.Parent then
 			return
 		end
@@ -85,7 +85,7 @@ function BoutiqueGraines.start(ctx: any)
 		task.wait(0.1)
 		local info = Config.Rarities[rarity]
 		card.BackgroundColor3 = UI.rgb(info.color)
-		icon.Text = "🌱"
+		UI.setEmoji(icon, "🌱")
 		-- Le nom de la rareté ne tient que sur les grandes cartes
 		if side >= 80 then
 			icon.Position = UDim2.fromScale(0.5, 0.38)

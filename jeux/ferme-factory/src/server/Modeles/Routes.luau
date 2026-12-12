@@ -88,7 +88,9 @@ function Routes.build(parent: Instance)
 		Routes.road(folder, from, axis * inner, map.streetWidth, true)
 		dashes(folder, from + axis * 4, axis * inner)
 		-- Entrée de la ferme
-		Routes.road(folder, axis * outer, axis * (map.farmDistance - map.farmDepth / 2), Config.Farm.laneWidth)
+		local gate = axis * (map.farmDistance - map.farmDepth / 2)
+		Routes.road(folder, axis * outer, gate, Config.Farm.laneWidth, true)
+		dashes(folder, axis * outer, gate)
 		-- Lampadaires : le long de la boucle et de la rue
 		for _, along in { -110, -55, -18, 18, 55, 110 } do
 			Routes.lamp(folder, axis * (outer + walk / 2) + side * along)

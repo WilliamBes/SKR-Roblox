@@ -1,6 +1,9 @@
 -- Textes écrits dans le monde, dans la langue du joueur : panneaux flottants et invites à appuyer.
 -- Le serveur marque les pièces (tags « Panneau » et « Invite ») et donne les clés de texte.
 local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Dessins = require(ReplicatedStorage.Shared.Dessins)
 
 local UI = require(script.Parent.Composants)
 
@@ -45,10 +48,18 @@ function Panneaux.start(ctx: any)
 		})
 		local icon = part:GetAttribute("SignIcon") or ""
 		local label = UI.text({ Size = UDim2.fromScale(1, 1), Text = "", TextColor3 = UI.Colors.cream, Parent = gui })
+		-- Une icône dessinée se pose au-dessus du texte
+		local drawn = Dessins.icons[icon] ~= nil
+		if drawn then
+			gui.Size = UDim2.fromOffset(190, 98)
+			label.Position = UDim2.fromOffset(0, 46)
+			label.Size = UDim2.new(1, 0, 0, 52)
+			UI.emoji(gui, icon, UDim2.new(0.5, 0, 0, 23), 44)
+		end
 		-- SignValue : un compteur que le serveur tient à jour, écrit sous le nom
 		local function write()
 			local text = ctx.tr(part:GetAttribute("SignKey"))
-			if icon ~= "" then
+			if icon ~= "" and not drawn then
 				text = icon .. " " .. text
 			end
 			local value = part:GetAttribute("SignValue")

@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Arbre = require(ReplicatedStorage.Shared.Arbre)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Dessins = require(ReplicatedStorage.Shared.Dessins)
 local Marche = require(ReplicatedStorage.Shared.Marche)
 local Progression = require(ReplicatedStorage.Shared.Progression)
 local UI = require(script.Parent.Composants)
@@ -51,6 +52,24 @@ local function label(parent: GuiObject, y: number, height: number, text: string,
 		ZIndex = 3,
 		Parent = parent,
 	})
+end
+
+-- Dessin d'une branche ou d'un bâtiment, à la même place relative qu'un texte de la case
+local function picture(cell: GuiObject, y: number, height: number, key: string)
+	UI.emoji(cell, key, UDim2.fromScale(0.5, y + height / 2), math.floor(cell.Size.Y.Offset * height * 1.15), 3)
+end
+
+-- Ce que donne un rang : un texte, ou les icônes de ce qu'il concerne
+local function gain(cell: GuiObject, y: number, height: number, text: string)
+	local keys = Dessins.split(text)
+	if not keys then
+		label(cell, y, height, text)
+		return
+	end
+	local side = math.floor(cell.Size.Y.Offset * height)
+	for i, key in keys do
+		UI.emoji(cell, key, UDim2.new(0.5, (i - (#keys + 1) / 2) * side, y + height / 2, 0), side, 3)
+	end
 end
 
 local function branchName(ctx: any, building: string, key: string): string
@@ -170,8 +189,8 @@ function ArbreAmeliorations.start(ctx: any)
 		local color = UI.rgb(branch.color)
 		local ready = not block and not soon
 		local cell = hex(branch.key, x, y, HEIGHT, if ready then WHITE else color, color:Lerp(UI.Colors.dark, 0.2), true) :: TextButton
-		label(cell, 0.13, 0.26, branch.icon)
-		label(cell, 0.39, 0.25, Arbre.effect(Config, branch.key, branch.values[rank + 2]))
+		picture(cell, 0.09, 0.26, branch.icon)
+		gain(cell, 0.39, 0.25, Arbre.effect(Config, branch.key, branch.values[rank + 2]))
 		local text, tint = Marche.money(branch.costs[rank + 1]), AFFORDABLE
 		if soon then
 			text, tint = "🔨", GOLD
@@ -231,7 +250,7 @@ function ArbreAmeliorations.start(ctx: any)
 					nextCell(state, branch, x, y)
 				elseif kind == "bought" then
 					local cell = hex(branch.key .. n, x, y, HEIGHT, color:Lerp(UI.Colors.dark, 0.35), color, false)
-					label(cell, 0.17, 0.4, branch.icon)
+					picture(cell, 0.17, 0.4, branch.icon)
 					label(cell, 0.6, 0.26, tostring(n))
 				else
 					local cell = hex(branch.key .. n, x, y, HEIGHT, color:Lerp(UI.Colors.dark, 0.35), color:Lerp(UI.Colors.dark, 0.7), false)
@@ -252,7 +271,7 @@ function ArbreAmeliorations.start(ctx: any)
 			UI.text({ Position = UDim2.fromOffset(0, 27), Size = UDim2.new(1, 0, 0, 19), Text = ctx.tr("tree_now", { Arbre.effect(Config, branch.key, branch.values[rank + 1]) }), Parent = caption })
 		end
 		local center = hex("Centre", 0, 0, HEIGHT + 14, GOLD, UI.Colors.panel, false)
-		label(center, 0.22, 0.56, Config.BuildingIcons[building])
+		picture(center, 0.22, 0.56, Config.BuildingIcons[building])
 	end
 
 	local function refresh(state: any)
