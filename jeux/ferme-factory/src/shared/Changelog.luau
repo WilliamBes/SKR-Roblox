@@ -33,6 +33,9 @@ Changelog.upcoming = {
 		"Your field and water tank grow bigger and fancier as you upgrade them.",
 		"Fields sit on real dirt, and loading zones are painted on concrete like a warehouse dock.",
 		"Lush wheat with leaves and grainy ears, framed fields, a real hoe and brighter, detailed crates.",
+		"Detailed water tanks with their steel cage and blue valve, a new metal bucket and seed bag.",
+		"A real main road on your farm: markings, stone curbs, crossings, little lights and a barrier.",
+		"New hand-drawn icons for tools, goods, buildings and upgrades.",
 		"Your farm comes alive: grass, flowers, hay bales, pumpkins and a roofed gate with lanterns.",
 	},
 	balance = {
