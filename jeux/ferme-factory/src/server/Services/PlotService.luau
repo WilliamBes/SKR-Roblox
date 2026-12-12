@@ -5,6 +5,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Progression = require(ReplicatedStorage.Shared.Progression)
 local T = require(ReplicatedStorage.Shared.T)
 local Modeles = script.Parent.Parent.Modeles
+local Allee = require(Modeles.Allee)
 local Batiments = require(Modeles.Batiments)
 local Bloc = require(Modeles.Bloc)
 local Jardin = require(Modeles.Jardin)
@@ -142,7 +143,7 @@ local function buildFarm(index: number): Farm
 	Nature.fence(decor, at(-halfWidth, halfDepth), at(halfWidth, halfDepth))
 	-- Allée goudronnée, accès au garage, puis allées de terre entre les rangées
 	local garage = Config.Farm.garage
-	Routes.road(decor, at(0, -halfDepth), at(0, Config.Farm.laneEnd), Config.Farm.laneWidth)
+	Allee.build(decor, cf, -halfDepth, Config.Farm.laneEnd)
 	Routes.road(decor, at(-lane, garage[2] - 21), at(garage[1] + 16, garage[2] - 21), 10)
 	Batiments.garage(decor, cf * CFrame.new(garage[1], 0, garage[2]))
 	for _, z in Config.Farm.paths do
