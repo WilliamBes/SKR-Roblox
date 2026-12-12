@@ -59,7 +59,7 @@ data.money, data.xp.tank = 1000, 100000
 assert(select(2, Progression.upgradeBlock(Config, data, "tank", "capacity")) == "drill", "le forage d'abord")
 assert(Progression.upgrade(Config, data, "tank", "drill") and Progression.upgrade(Config, data, "tank", "capacity"), "puis la capacité")
 
-assert(Progression.rankSoon(Config, "field", "worker", 1), "fermier pas encore là")
+assert(not Progression.rankSoon(Config, "field", "worker", 1), "le fermier est là, sa vitesse aussi")
 assert(not Progression.rankSoon(Config, "tank", "pipes", 1) and Progression.rankSoon(Config, "tank", "pipes", 2), "un seul rang de tuyaux")
 assert(not Progression.rankSoon(Config, "field", "tools", 2), "le reste est disponible")
 for key in Config.Soon.buttons do

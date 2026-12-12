@@ -116,6 +116,7 @@ Lang.en = {
 	msg_levelUp = "{1} reached level {2}!",
 	msg_bought = "You got: {1}!",
 	msg_upgraded = "{1} upgraded!",
+	msg_farmerStarts = "Your farmer gets to work! Keep seeds in stock.",
 	hint_soon = "Coming soon!",
 	hint_level = "Level up first!",
 	hint_needLevel = "Reach level {1} first.",

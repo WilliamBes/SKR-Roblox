@@ -7,6 +7,7 @@ local CarryService = require(Services.CarryService)
 local FieldService = require(Services.FieldService)
 local MarketService = require(Services.MarketService)
 local ProgressService = require(Services.ProgressService)
+local FarmerService = require(Services.FarmerService)
 
 WorldService.init()
 -- En premier : les autres services ont besoin de la ferme du joueur
@@ -15,5 +16,6 @@ CarryService.init()
 FieldService.init()
 MarketService.init()
 ProgressService.init()
+FarmerService.init()
 
 Session.start()

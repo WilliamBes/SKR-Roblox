@@ -107,4 +107,47 @@ assert(Travail.putBack(Config, data, "field", "wheat") and data.carried[1].n == 
 data.carried = {}
 assert(select(2, Travail.takeCrate(Config, { carried = {}, output = {}, vehicle = "", upgrades = {} }, "field")) == "empty", "rien à prendre")
 
+-- Le fermier : labourer, planter, arroser, attendre, récolter
+data = Donnees.new(Config)
+data.seeds, data.money = { 5, 0, 0 }, 1
+Travail.ensurePlots(Config, data)
+local function farm(now: number): string?
+	local task, reason = Travail.farmerTask(Config, data, now, 1)
+	if not task then
+		return reason
+	end
+	Travail.farmerWork(Config, data, task, now, low)
+	return task.action
+end
+assert(farm(0) == "hoe" and farm(0) == "plant" and farm(0) == "water", "dans l'ordre du joueur")
+assert(math.abs(data.money - (1 - Config.Field.waterPrice)) < 1e-9 and data.xp.tank == 1, "l'eau du fermier se paie")
+assert(data.can == 0, "il n'utilise pas le seau du joueur")
+assert(farm(30) == "harvest" and Caisses.count(data.output.field) == 1, "il récolte dans les caisses du champ")
+
+data.tankWater, data.money = 5, 0
+farm(40)
+farm(40)
+assert(farm(40) == "water" and data.tankWater == 4, "l'eau pompée d'abord, gratuite")
+
+data.plots = {}
+Travail.ensurePlots(Config, data)
+data.seeds = { 0, 0, 0 }
+assert(farm(0) == "noSeed", "sans graines, il le dit")
+data.seeds = { 1, 0, 0 }
+data.output.field = { wheat = { 150, 0, 0 } }
+for _, cell in data.plots[1] do
+	cell.s, cell.r, cell.t, cell.w = Champ.PLANTED, 1, 0, true
+end
+assert(farm(1) == "full", "caisses pleines, il le dit")
+data.output.field = {}
+data.tankWater, data.money = 0, 0
+for _, cell in data.plots[1] do
+	cell.t, cell.w = 100, false
+end
+assert(farm(1) == "noWater", "sans eau ni argent, il le dit")
+for _, cell in data.plots[1] do
+	cell.w = true
+end
+assert(farm(1) == nil, "tout pousse : il attend")
+
 print("Travail OK")

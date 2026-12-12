@@ -41,4 +41,26 @@ assert(i == 3 and action == "harvest", "récolter en premier")
 p, i, action = Champ.nextTask(plots, 100, { harvest = false, water = false, plant = false })
 assert(p == nil, "rien de permis")
 
+assert(Champ.serpentine(8, 8) == 8 and Champ.serpentine(9, 8) == 16 and Champ.serpentine(17, 8) == 17, "en serpentin")
+
+-- Le fermier finit sa parcelle avant d'aller récolter ailleurs
+local two = { Champ.newPlot(8), Champ.newPlot(8) }
+Champ.hoe(two[1][1])
+Champ.plant(two[1][1], 1, 0, 30, 2)
+p, i, action = Champ.nextTask(two, 100, { harvest = true, water = true, plant = true }, 2)
+assert(p == 2 and action == "hoe", "il reste sur sa parcelle")
+p, i, action = Champ.nextTask(two, 100, { harvest = true, water = false, plant = false }, 2)
+assert(p == 1 and action == "harvest", "rien à faire ici : il change")
+
+-- Il continue son geste jusqu'au bout du rang, en serpentin
+local row = { Champ.newPlot(8) }
+Champ.hoe(row[1][1])
+p, i, action = Champ.nextTask(row, 0, { harvest = true, water = true, plant = true }, 1, { p = 1, index = 1, action = "hoe" })
+assert(i == 2 and action == "hoe", "le rang d'abord, avant de planter")
+for k = 2, 8 do
+	Champ.hoe(row[1][k])
+end
+p, i, action = Champ.nextTask(row, 0, { harvest = true, water = true, plant = true }, 1, { p = 1, index = 8, action = "hoe" })
+assert(i == 1 and action == "plant", "rang fini : il plante")
+
 print("Champ OK")

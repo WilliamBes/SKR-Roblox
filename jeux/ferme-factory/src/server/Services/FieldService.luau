@@ -241,6 +241,22 @@ local function work(player: Player, data: any, tool: any, p: any, index: any)
 	Session.changed(player)
 end
 
+-- La case index de la parcelle p, si elle est construite
+function FieldService.tile(farm: PlotService.Farm, p: number, index: number): Part?
+	local tiles = fields[farm.index].tiles[p]
+	return tiles and tiles[index]
+end
+
+-- Redessine des cases modifiées par un employé
+function FieldService.repaint(farm: PlotService.Farm, data: any, p: number, cells: { number })
+	local tiles = fields[farm.index].tiles[p]
+	if tiles then
+		for _, i in cells do
+			paint(tiles[i], data.plots[p][i])
+		end
+	end
+end
+
 -- À appeler quand les bras du joueur changent loin de son champ (vente) : l'invite à la sortie
 -- propose de nouveau de prendre une caisse
 function FieldService.refreshOutput(player: Player)

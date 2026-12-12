@@ -212,11 +212,11 @@ Config.Buttons = {
 -- d'ici ce qu'elle livre. La simulation ignore cette liste.
 Config.Soon = {
 	buttons = {
-		coop = true, farmer = true, barn = true, keeper = true, porter = true, mill = true, beltMill = true,
+		coop = true, barn = true, keeper = true, porter = true, mill = true, beltMill = true,
 		artisan = true, courier = true, bakery = true, beltFlour = true, beltEgg = true, baker = true,
 	},
 	-- Nombre de rangs déjà disponibles dans ces branches
-	ranks = { field = { worker = 0 }, tank = { pipes = 1 } },
+	ranks = { tank = { pipes = 1 } },
 }
 
 -- Pastilles au sol : boutons d'achat et panneaux d'amélioration, distances en studs
@@ -230,7 +230,10 @@ Config.Pads = {
 -- Employés, transport et véhicules
 
 Config.Workers = {
-	farmer = { actionSeconds = 0.35 }, -- durée d’un geste (il profite des outils améliorés)
+	-- actionSeconds : durée d’un geste (il profite des outils améliorés) ; runSpeed : studs par seconde
+	-- quand il change de parcelle ; retry : secondes avant de regarder de nouveau s'il n'a rien à faire ;
+	-- drawDistance : au-delà, le personnage n'est pas animé (téléphones)
+	farmer = { actionSeconds = 0.35, runSpeed = 30, retry = 0.5, walkSpeed = 16, drawDistance = 260 },
 	carry = { tripSeconds = 14 }, -- aller-retour d'un employé qui va chercher une caisse
 	porter = { tripSeconds = 14 },
 	courier = { tripSeconds = 40 },

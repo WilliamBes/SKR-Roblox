@@ -137,6 +137,63 @@ function Travail.work(config: any, data: any, tool: string, p: number, index: nu
 	return result
 end
 
+-- Le fermier choisit son prochain geste, comme un joueur : il récolte s'il reste de la place,
+-- arrose s'il peut avoir de l'eau, plante et laboure s'il reste des graines.
+-- current : parcelle où il se trouve ; last : son dernier geste.
+-- Renvoie { p, index, action }, ou nil et ce qui le bloque : "full", "noSeed", "noWater" ou nil
+-- (il attend que le blé pousse).
+function Travail.farmerTask(config: any, data: any, now: number, current: number?, last: any): (any, string?)
+	local can = {
+		harvest = Caisses.count(Travail.stock(data, "field")) < Progression.value(config, data, "field", "output"),
+		water = Progression.value(config, data, "tank", "pipes") <= 0 and (data.tankWater >= 1 or data.money >= config.Field.waterPrice),
+		plant = Travail.seedCount(data) > 0,
+	}
+	local p, index, action = Champ.nextTask(data.plots, now, can, current, last)
+	if p then
+		return { p = p, index = index, action = action }, nil
+	end
+	for _, plot in data.plots do
+		for _, cell in plot do
+			if not can.harvest and Champ.isRipe(cell, now) then
+				return nil, "full"
+			elseif not can.plant and cell.s ~= Champ.PLANTED then
+				return nil, "noSeed"
+			elseif not can.water and Champ.needsWater(cell, now) and Progression.value(config, data, "tank", "pipes") <= 0 then
+				return nil, "noWater"
+			end
+		end
+	end
+	return nil, nil
+end
+
+-- Le fermier fait le geste choisi. Il a son propre arrosoir, rempli au réservoir aux mêmes
+-- conditions que le seau du joueur. Renvoie le même résultat que Travail.work.
+function Travail.farmerWork(config: any, data: any, task: any, now: number, random: () -> number): any
+	if task.action ~= "water" then
+		local tool = if task.action == "plant" then "seed" else "hoe"
+		return Travail.work(config, data, tool, task.p, task.index, now, random)
+	end
+	local result: any = { cells = {} :: { number } }
+	local plot = data.plots[task.p]
+	for _, i in Champ.area(task.index, config.Field.size, Travail.tools(config, data).pour) do
+		if not plot or not Champ.needsWater(plot[i], now) then
+			continue
+		end
+		if data.tankWater >= 1 then
+			data.tankWater -= 1
+		elseif data.money >= config.Field.waterPrice then
+			data.money -= config.Field.waterPrice
+		else
+			result.reason = "noWater"
+			break
+		end
+		Champ.water(plot[i], now, config.Field.drySlowdown)
+		Progression.addXp(config, data, "tank", 1)
+		table.insert(result.cells, i)
+	end
+	return result
+end
+
 -- Le forage pompe de l'eau dans le réservoir, jusqu'à sa capacité
 function Travail.pump(config: any, data: any, seconds: number)
 	local rate = Progression.value(config, data, "tank", "drill")
