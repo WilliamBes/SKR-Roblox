@@ -10,7 +10,7 @@ Ligne directrice du jeu. Tout ce qui se voit (personnages, bâtiments, objets, e
 2. **Couleurs vibrantes.** Franches, saturées, claires. Chaque objet a une couleur dominante et une couleur d'accent qui tranche. Jamais de gris terne, de brun sale ni d'ensemble tout sombre.
 3. **Surfaces lisses.** Matière `SmoothPlastic` par défaut. Pas de matière Roblox à grain (`Fabric`, `Leather`, `Grass`…) sur les personnages et les objets : elles assombrissent, brouillent et font « réaliste ». `Neon` seulement pour ce qui doit attirer l'œil.
 4. **Textures dessinées, franches.** Peu de motifs, gros et contrastés : larges carreaux, grosses surpiqûres, rayures, pièces cousues, pois. Ils sont faits en code sur les faces (`SurfaceGui`), jamais avec des images mises en ligne. Un motif invisible à 15 studs est trop fin.
-5. **Contour sombre** (`Highlight`, sans remplissage) sur les personnages et ce qui guide le joueur. Couleur prune très foncée, pas noir pur. Roblox en affiche 31 au maximum à la fois : ne pas en mettre sur le décor.
+5. **Contour sombre** (`Highlight`, sans remplissage) sur les personnages et ce qui guide le joueur. Couleur prune très foncée, pas noir pur. Roblox en affiche 31 au maximum à la fois : ne pas en mettre sur le décor. Il peut ne pas apparaître sur un appareil réglé au plus bas : la forme et la couleur doivent suffire sans lui.
 6. **Expressions et mouvements exagérés.** Grands yeux avec reflets, joues roses, sourcils visibles. Les gestes ont de l'élan et du rebond.
 7. **Détail lisible.** Beaucoup de petites pièces bienvenues si elles restent nettes. Détails fins affichés seulement de près, pour les téléphones.
 

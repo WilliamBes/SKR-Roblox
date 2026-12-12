@@ -68,6 +68,13 @@ function Inventaire.start(ctx: any)
 		details[tool] = UI.text({ Position = UDim2.new(0, 4, 1, -27), Size = UDim2.new(1, -8, 0, 23), Text = ctx.tr("tool_" .. tool), Parent = face })
 	end
 	highlight()
+	-- Le tutoriel montre la case à toucher
+	ctx.toolSelected = function(): string
+		return selected
+	end
+	ctx.toolButton = function(tool: string): TextButton
+		return slots[tool]
+	end
 
 	-- Au-dessus des graines, un compteur par rareté : le toucher choisit la graine à planter
 	local seedSlot = table.find(Travail.TOOLS, "seed") :: number

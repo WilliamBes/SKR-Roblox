@@ -9,6 +9,7 @@ function Donnees.new(config: any): any
 		money = config.StartMoney,
 		sales = 0, -- ventes réalisées
 		earned = 0, -- argent gagné depuis le début
+		tutorial = 0, -- dernière étape du tutoriel atteinte (voir Tutoriel)
 		started = false, -- le sac de graines offert a été donné
 		owned = {} :: { [string]: boolean }, -- bâtiments, employés, véhicules et convoyeurs achetés
 		xp = {} :: { [string]: number }, -- XP de chaque bâtiment

@@ -98,7 +98,7 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 - Retirer le fermier de `Config.Soon` (bouton `farmer` et branche `worker` du champ).
 - Simulation : vérifier ≈ 20 min jusqu'au fermier.
 
-### 7. Tutoriel, partie 1 (`feat/ferme-tutoriel`)
+### 7. Tutoriel, partie 1 (`feat/ferme-tutoriel`) — fait
 
 - Flèche et traînée au sol jusqu'à la première vente de blé.
 - Entonnoir `AnalyticsService` à chaque étape.
