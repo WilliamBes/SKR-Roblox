@@ -11,6 +11,7 @@ local Travail = require(ReplicatedStorage.Shared.Travail)
 local Modeles = script.Parent.Parent.Modeles
 local Bloc = require(Modeles.Bloc)
 local Caisse = require(Modeles.Caisse)
+local Decor = require(Modeles.Decor)
 local Marquage = require(Modeles.Marquage)
 local CarryService = require(script.Parent.CarryService)
 local PlotService = require(script.Parent.PlotService)
@@ -57,6 +58,7 @@ local function buildParcel(farm: PlotService.Farm, field: Field, p: number): { P
 	local soil = Bloc.part(model, Vector3.new(width, 0.12, width), PlotService.at(farm, spot, 0.07), SOIL, Enum.Material.Ground)
 	soil.Name = "Terre"
 	soil.CastShadow = false
+	Decor.fieldBorder(model, PlotService.at(farm, spot), width)
 	for index = 1, size * size do
 		local x = (index - 1) % size
 		local z = (index - 1) // size

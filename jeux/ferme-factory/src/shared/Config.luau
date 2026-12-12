@@ -92,6 +92,7 @@ Config.Field = {
 	buttonRadius = 14, -- le bouton « travailler » apparaît à cette distance d'une de ses cases
 	stages = { 20, 8 }, -- secondes restantes sous lesquelles le plant grandit d'un cran
 	drawDistance = 220, -- au-delà, les plants ne sont pas dessinés (téléphones)
+	detailDistance = 50, -- en deçà, grains, feuilles et cailloux sont dessinés (téléphones)
 }
 Config.ShownCrates = 6 -- caisses visibles à la sortie du champ
 -- Outils selon le rang « tools » : côté de la zone de la houe, côté de la zone du seau, contenance du seau
@@ -330,6 +331,8 @@ Config.Farm = {
 		beltEgg = { -24, 73 },
 	},
 	garage = { -88, -116 }, -- où les véhicules du joueur se garent
+	-- Petits détails semés au sol sur chaque ferme (à réduire si un téléphone peine)
+	decor = { tufts = 260, flowerPatches = 34, pebbles = 70, lawnPatches = 24 },
 }
 
 ----------------------------------------------------------------------------------------------------
