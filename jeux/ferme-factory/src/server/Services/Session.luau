@@ -26,6 +26,7 @@ local loaded: { [Player]: any } = {}
 local dirty: { [Player]: boolean } = {}
 local calls: { [Player]: { second: number, count: number } } = {}
 local hints: { [Player]: { [string]: number } } = {}
+local admins: { [Player]: number } = {} -- mode admin allumé : argent d'avant, rendu à l'extinction
 
 local function remote(name: string): RemoteEvent
 	local event = Instance.new("RemoteEvent")
@@ -125,7 +126,11 @@ local function allowed(player: Player): boolean
 end
 
 local function sendState(player: Player, data: any)
+	if admins[player] then
+		data.money = Config.AdminMoney -- remis au maximum après chaque dépense
+	end
 	local state = {}
+	state.admin = admins[player] ~= nil
 	for key, value in data do
 		if not HIDDEN[key] then
 			state[key] = value
@@ -140,6 +145,19 @@ end
 local function testMode(): boolean
 	local test = Config.Studio
 	return RunService:IsStudio() and (test.money > 0 or test.sales > 0 or test.xp > 0 or #test.owned > 0 or next(test.upgrades) ~= nil)
+end
+
+-- Allume ou éteint l'argent illimité. Dès le premier allumage, plus rien n'est sauvegardé pour ce
+-- joueur : ce qu'il achète avec cet argent ne doit pas finir dans sa vraie sauvegarde.
+local function toggleAdmin(player: Player, data: any)
+	store:skipSave(player)
+	if admins[player] then
+		data.money = admins[player]
+		admins[player] = nil
+	else
+		admins[player] = data.money
+	end
+	Session.changed(player)
 end
 
 -- Donne au joueur ce que le mode test prévoit
@@ -181,6 +199,10 @@ end
 
 function Session.start()
 	remotes.Parent = ReplicatedStorage
+	-- Hors de Studio, la demande « admin » n'existe pas : un joueur ne peut pas l'obtenir
+	if RunService:IsStudio() then
+		Session.onAction("admin", toggleAdmin)
+	end
 
 	actionRemote.OnServerEvent:Connect(function(player: Player, name: unknown, ...: any)
 		if type(name) ~= "string" or not allowed(player) then
@@ -211,6 +233,7 @@ function Session.start()
 		dirty[player] = nil
 		calls[player] = nil
 		hints[player] = nil
+		admins[player] = nil
 	end)
 
 	store = PlayerData.new(Config.DataStoreName, Donnees.new(Config), {

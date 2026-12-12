@@ -13,6 +13,8 @@ Nom de travail. Un jeu de gestion de ferme : produire à la main, vendre, achete
 
 Réglages de la place à faire une fois : 4 joueurs maximum par serveur, et « Studio Access to API Services » activé pour tester la sauvegarde.
 
+**Mode admin** (dans Studio seulement) : le bouton « ADMIN ∞ », à droite de l'argent, allume ou éteint l'argent illimité. Une fois utilisé, plus rien n'est sauvegardé jusqu'à la fin de la partie, pour ne pas abîmer la vraie sauvegarde. Les joueurs du jeu en ligne n'ont ni le bouton ni la possibilité de le déclencher.
+
 ## Ce qui est fait
 
 - Socle : sauvegarde des joueurs et communication entre le serveur et l'écran du joueur.
