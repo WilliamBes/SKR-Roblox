@@ -1,6 +1,7 @@
 -- Modèles des bâtiments, construits selon les rangs achetés dans chaque branche : chaque branche
 -- change quelque chose de visible. base : au sol, au centre du bâtiment, façade vers -Z.
 local Bloc = require(script.Parent.Bloc)
+local CuveEau = require(script.Parent.CuveEau)
 local Decor = require(script.Parent.Decor)
 local Nature = require(script.Parent.Nature)
 
@@ -124,32 +125,21 @@ end
 
 local builders: { [string]: (Model, (number, number, number) -> CFrame, Ranks, any, number) -> () } = {}
 
--- Réservoir : tonne sur roues, puis citerne, puis château d'eau ; derrick du forage ; tuyaux
+-- Réservoir : une cuve à eau, puis deux, puis trois empilées, puis château d'eau ; derrick ; tuyaux
 function builders.tank(model, at, ranks, _owned, scale)
 	local capacity = rank(ranks, "capacity")
 	if capacity == 0 then
-		Bloc.part(model, Vector3.new(7, 0.5, 4), at(0, 1.6, 0), DARK_WOOD, Enum.Material.WoodPlanks)
-		for _, x in { -2.2, 2.2 } do
-			for _, z in { -2.4, 2.4 } do
-				Bloc.cylinder(model, 0.6, 2.6, at(x, 1.3, z) * CFrame.Angles(math.rad(90), 0, 0), OLD_WOOD, Enum.Material.Wood)
-			end
-		end
-		local barrel = Bloc.cylinder(model, 6.4, 3.8, at(0, 3.7, 0) * CFrame.Angles(0, 0, math.rad(90)), WOOD, Enum.Material.WoodPlanks)
-		barrel.Name = "Cuve"
-		for _, x in { -2.2, 0, 2.2 } do
-			Bloc.cylinder(model, 0.3, 4, at(x, 3.7, 0) * CFrame.Angles(0, 0, math.rad(90)), METAL, Enum.Material.Metal)
-		end
-		Bloc.part(model, Vector3.new(0.6, 0.6, 1.4), at(0, 2.7, -2.4), METAL, Enum.Material.Metal)
+		CuveEau.build(model, at(0, 0, 0))
 	elseif capacity <= 2 then
-		local height = 5 + capacity * 1.8
-		Bloc.cylinder(model, 0.8, 9, at(0, 0.4, 0), STONE, Enum.Material.Concrete)
-		local body = Bloc.cylinder(model, height, 7, at(0, 0.8 + height / 2, 0), if capacity == 1 then METAL else BLUE, Enum.Material.Metal)
-		body.Name = "Cuve"
-		for i = 1, 3 do
-			Bloc.ghost(Bloc.cylinder(model, 0.3, 7.3, at(0, 0.8 + height * i / 4, 0), DARK_WOOD, Enum.Material.Metal))
+		local half = CuveEau.WIDTH / 2 + 0.2
+		Bloc.part(model, Vector3.new(half * 4 + 0.8, 0.4, CuveEau.DEPTH + 1), at(0, 0.2, 0), STONE, Enum.Material.Concrete)
+		CuveEau.build(model, at(-half, 0.4, 0))
+		CuveEau.build(model, at(half, 0.4, 0))
+		if capacity == 2 then
+			-- La troisième repose sur les deux autres, reliée à elles par un tuyau
+			CuveEau.build(model, at(0, 0.4 + CuveEau.HEIGHT + 0.05, 0))
+			Bloc.ghost(Bloc.cylinder(model, CuveEau.HEIGHT, 0.3, at(0, 0.4 + CuveEau.HEIGHT / 2 + 0.9, -CuveEau.DEPTH / 2 - 0.3), WATER, Enum.Material.Metal))
 		end
-		Bloc.ball(model, 7, at(0, 0.8 + height, 0), METAL, Enum.Material.Metal)
-		Bloc.part(model, Vector3.new(0.6, 0.6, 1.4), at(0, 1.8, -4), METAL, Enum.Material.Metal)
 	else
 		local legs = 9 + (capacity - 3) * 3
 		for _, x in { -3, 3 } do
