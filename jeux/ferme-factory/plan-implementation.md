@@ -91,7 +91,7 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 - Améliorations du champ et du réservoir : buffers, vitesse, compacteur, parcelles (jusqu'à 6), houe et arrosoir.
 - Évolution visuelle du champ et du réservoir (stades par branche).
 
-### 6. Automatisation du champ (`feat/ferme-fermier`)
+### 6. Automatisation du champ (`feat/ferme-fermier`) — fait
 
 - Fermier PNJ : labourer, planter, arroser, récolter.
 - Forage (eau gratuite) et tuyaux (arrosage automatique) : faits à l'étape 5.
