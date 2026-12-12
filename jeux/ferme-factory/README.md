@@ -31,6 +31,7 @@ Réglages de la place à faire une fois : 4 joueurs maximum par serveur, et « S
 
 - Niveaux et améliorations : chaque bâtiment gagne de l'expérience (niveau affiché au-dessus). Marcher sur la pastille dorée devant lui ouvre son arbre d'améliorations en alvéoles (glisser, zoom). Champ : jusqu'à 6 parcelles, meilleurs outils, stockage, réserve de graines, vitesse de pousse, caisses plus grandes. Réservoir : forage (eau gratuite), capacité, tuyaux qui arrosent le champ. Les bâtiments changent d'allure avec les améliorations.
 - Fermier : une fois engagé, il laboure, plante, arrose et récolte le champ, rang par rang. Il utilise les graines de la ferme et puise son eau au réservoir (payante sans forage) ; une bulle au-dessus de sa tête dit ce qui lui manque. Sa vitesse s'améliore dans l'arbre du champ.
+- Tutoriel des débuts : une carte dit quoi faire, une flèche et une traînée au sol mènent au bon endroit et un doigt montre l'outil à prendre, jusqu'à la première vente. Chaque étape est comptée dans les statistiques Roblox (entonnoir d'arrivée).
 - Boutons d'achat au sol (poulailler, stockage…) : ils apparaissent selon la progression, marqués « Coming soon » tant que le contenu n'est pas fait.
 
 La boucle complète est jouable à la main : cultiver, vendre, racheter des graines, améliorer.
