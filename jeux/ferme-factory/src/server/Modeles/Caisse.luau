@@ -9,12 +9,12 @@ local Caisse = {}
 
 Caisse.SIZE = Vector3.new(2.3, 1.7, 1.9)
 
--- Du plus petit au plus gros compacteur
+-- Du plus petit au plus gros compacteur. trim : arêtes et détails.
 local STYLES = {
-	{ upTo = 100, color = Color3.fromRGB(196, 150, 100), material = Enum.Material.Cardboard },
-	{ upTo = 250, color = Color3.fromRGB(150, 102, 62), material = Enum.Material.WoodPlanks },
-	{ upTo = 500, color = Color3.fromRGB(165, 175, 185), material = Enum.Material.Metal },
-	{ upTo = math.huge, color = Color3.fromRGB(255, 195, 50), material = Enum.Material.Metal },
+	{ upTo = 100, kind = "carton", color = Color3.fromRGB(226, 178, 118), trim = Color3.fromRGB(194, 144, 92), material = Enum.Material.SmoothPlastic },
+	{ upTo = 250, kind = "bois", color = Color3.fromRGB(216, 164, 104), trim = Color3.fromRGB(176, 122, 72), material = Enum.Material.WoodPlanks },
+	{ upTo = 500, kind = "metal", color = Color3.fromRGB(202, 212, 224), trim = Color3.fromRGB(140, 152, 170), material = Enum.Material.Metal },
+	{ upTo = math.huge, kind = "or", color = Color3.fromRGB(255, 214, 80), trim = Color3.fromRGB(222, 160, 36), material = Enum.Material.Metal },
 }
 
 -- Ce qui oblige à reconstruire la caisse ; le nombre d'objets, lui, se change sur place
@@ -69,6 +69,55 @@ function Caisse.update(model: Model, crate: any)
 	end
 end
 
+-- Arêtes, couvercle et finitions propres à chaque matière, autour du corps
+local function details(model: Instance, cf: CFrame, style: any, rarity: Color3)
+	local size = Caisse.SIZE
+	local half = size / 2
+	local function piece(dimensions: Vector3, x: number, y: number, z: number, color: Color3, material: Enum.Material?)
+		return Bloc.part(model, dimensions, cf * CFrame.new(x, y, z), color, material or style.material)
+	end
+
+	if style.kind == "carton" then
+		-- Deux rabats, ruban qui retombe devant et derrière, plis du bas, poignées découpées
+		for _, side in { -1, 1 } do
+			piece(Vector3.new(half.X - 0.03, 0.09, size.Z + 0.08), side * (half.X / 2 + 0.02), half.Y + 0.04, 0, style.color)
+			piece(Vector3.new(0.06, 0.1, size.Z + 0.1), side * half.X, half.Y + 0.04, 0, style.trim)
+			piece(Vector3.new(size.X + 0.04, 0.09, 0.05), 0, -half.Y + 0.05, side * half.Z, style.trim)
+			piece(Vector3.new(0.05, 0.09, size.Z), side * half.X, -half.Y + 0.05, 0, style.trim)
+			piece(Vector3.new(0.05, 0.2, 0.62), side * (half.X + 0.01), half.Y - 0.3, 0, Color3.fromRGB(140, 104, 68))
+			piece(Vector3.new(0.44, 0.24, 0.05), 0, half.Y - 0.08, side * (half.Z + 0.02), rarity)
+		end
+		piece(Vector3.new(0.44, 0.04, size.Z + 0.14), 0, half.Y + 0.11, 0, rarity)
+		for _, x in { -1, 1 } do
+			for _, z in { -1, 1 } do
+				piece(Vector3.new(0.06, size.Y, 0.06), x * half.X, 0, z * half.Z, style.trim)
+			end
+		end
+		return
+	end
+
+	-- Caisses rigides : cadre sur les douze arêtes, couvercle en lattes et clous ou rivets aux coins
+	for _, a in { -1, 1 } do
+		for _, b in { -1, 1 } do
+			piece(Vector3.new(0.2, size.Y + 0.1, 0.2), a * half.X, 0, b * half.Z, style.trim)
+			piece(Vector3.new(size.X + 0.2, 0.18, 0.18), 0, a * half.Y, b * half.Z, style.trim)
+			piece(Vector3.new(0.18, 0.18, size.Z), a * half.X, b * half.Y, 0, style.trim)
+			for _, y in { -1, 1 } do
+				Bloc.ball(model, 0.14, cf * CFrame.new(a * (half.X + 0.04), y * (half.Y - 0.2), b * (half.Z + 0.06)), Color3.fromRGB(240, 240, 235), Enum.Material.Metal)
+			end
+		end
+	end
+	for i = -1, 1 do
+		piece(Vector3.new(size.X / 3 - 0.08, 0.1, size.Z - 0.1), i * size.X / 3, half.Y + 0.03, 0, style.color)
+	end
+	piece(Vector3.new(0.42, 0.05, size.Z + 0.16), 0, half.Y + 0.11, 0, rarity, Enum.Material.SmoothPlastic)
+	if style.kind == "or" then
+		for _, side in { -1, 1 } do
+			Bloc.ball(model, 0.3, cf * CFrame.new(side * 0.6, half.Y + 0.12, 0), rarity, Enum.Material.Glass)
+		end
+	end
+end
+
 -- cf : centre de la caisse
 function Caisse.build(parent: Instance, crate: any, cf: CFrame): Model
 	local model = Bloc.model(parent, "Caisse")
@@ -83,9 +132,7 @@ function Caisse.build(parent: Instance, crate: any, cf: CFrame): Model
 	local body = Bloc.part(model, size, cf, style.color, style.material)
 	body.Name = "Corps"
 	model.PrimaryPart = body
-	-- Rabats et ruban du dessus
-	Bloc.part(model, Vector3.new(size.X + 0.1, 0.15, size.Z + 0.1), cf * CFrame.new(0, size.Y / 2, 0), style.color:Lerp(Color3.new(0, 0, 0), 0.2), style.material)
-	Bloc.part(model, Vector3.new(0.45, 0.08, size.Z + 0.15), cf * CFrame.new(0, size.Y / 2 + 0.1, 0), Bloc.rgb(Config.Rarities[crate.rarity].color))
+	details(model, cf, style, Bloc.rgb(Config.Rarities[crate.rarity].color))
 	for _, side in { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right } do
 		face(body, side, crate)
 	end

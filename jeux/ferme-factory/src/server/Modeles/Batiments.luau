@@ -1,6 +1,7 @@
 -- Modèles des bâtiments, construits selon les rangs achetés dans chaque branche : chaque branche
 -- change quelque chose de visible. base : au sol, au centre du bâtiment, façade vers -Z.
 local Bloc = require(script.Parent.Bloc)
+local Decor = require(script.Parent.Decor)
 local Nature = require(script.Parent.Nature)
 
 local Batiments = {}
@@ -427,8 +428,32 @@ function Batiments.fallow(parent: Instance, center: CFrame, size: number, seed: 
 	for _ = 1, 22 do
 		Nature.weeds(model, (center * CFrame.new(random:NextNumber(-half, half), 0, random:NextNumber(-half, half))).Position, random)
 	end
+	local function somewhere(): Vector3
+		return (center * CFrame.new(random:NextNumber(-half, half), 0, random:NextNumber(-half, half))).Position
+	end
 	for _ = 1, 5 do
-		Nature.rock(model, (center * CFrame.new(random:NextNumber(-half, half), 0, random:NextNumber(-half, half))).Position, random)
+		Nature.rock(model, somewhere(), random)
+	end
+	-- Terre retournée par endroits, souches, tronc couché et piquets de la future parcelle
+	for i = 1, 7 do
+		Bloc.ghost(Bloc.cylinder(model, 0.02, random:NextNumber(4, 9), CFrame.new(somewhere() + Vector3.new(0, 0.11 + i * 0.004, 0)), Color3.fromRGB(150, 116, 76), Enum.Material.Ground))
+	end
+	for _ = 1, 2 do
+		Decor.stump(model, somewhere(), random)
+	end
+	Decor.log(model, somewhere(), random)
+	local edge = size / 2
+	for _, x in { -edge, 0, edge } do
+		for _, z in { -edge, 0, edge } do
+			if x ~= 0 or z ~= 0 then
+				local stake = center * CFrame.new(x, 0, z)
+				Bloc.ghost(Bloc.part(model, Vector3.new(0.35, 1.5, 0.35), stake * CFrame.new(0, 0.75, 0), DARK_WOOD, Enum.Material.Wood))
+				Bloc.ghost(Bloc.part(model, Vector3.new(0.45, 0.3, 0.45), stake * CFrame.new(0, 1.4, 0), RED, Enum.Material.Fabric))
+			end
+		end
+	end
+	for turn = 0, 3 do
+		Bloc.ghost(Bloc.part(model, Vector3.new(size, 0.08, 0.08), center * CFrame.Angles(0, turn * math.pi / 2, 0) * CFrame.new(0, 1.15, edge), WHITE, Enum.Material.Fabric))
 	end
 	return model
 end

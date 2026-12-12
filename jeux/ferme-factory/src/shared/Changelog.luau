@@ -32,6 +32,8 @@ Changelog.upcoming = {
 		"Richer buildings: tiled roofs, timber beams, shutters and flower boxes.",
 		"Your field and water tank grow bigger and fancier as you upgrade them.",
 		"Fields sit on real dirt, and loading zones are painted on concrete like a warehouse dock.",
+		"Lush wheat with leaves and grainy ears, framed fields, a real hoe and brighter, detailed crates.",
+		"Your farm comes alive: grass, flowers, hay bales, pumpkins and a roofed gate with lanterns.",
 	},
 	balance = {
 		"Dry wheat grows very slowly: water it to harvest 10 times faster.",

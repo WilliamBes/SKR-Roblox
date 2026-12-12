@@ -28,6 +28,7 @@ Plusieurs personnes travaillent ici, chacune avec son Claude. Certaines ne sont 
 - Tout texte affiché au joueur passe par `Lang`. Nouvelle clé : déléguer à `traducteur`.
 - Serveur autoritaire : le client demande, le serveur vérifie (argent, prix, cooldowns) avant d'agir.
 - Interface : doit marcher sur téléphone (tactile, petit écran).
+- Modèles 3D : très détaillés (formes, arêtes, petites pièces), jugés sur capture, sans peser sur le téléphone (détail surtout de près). Les anciens sont repris petit à petit, sur demande.
 - Logique pure (calculs, formatage) : module sans API Roblox, testé dans un `*.test.luau`.
 
 ## Version et changelog

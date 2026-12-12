@@ -7,6 +7,7 @@ local T = require(ReplicatedStorage.Shared.T)
 local Modeles = script.Parent.Parent.Modeles
 local Batiments = require(Modeles.Batiments)
 local Bloc = require(Modeles.Bloc)
+local Jardin = require(Modeles.Jardin)
 local Nature = require(Modeles.Nature)
 local Routes = require(Modeles.Routes)
 local Session = require(script.Parent.Session)
@@ -162,12 +163,8 @@ local function buildFarm(index: number): Farm
 			Nature.flower(decor, spot, Color3.fromHSV(random:NextNumber(), 0.55, 1))
 		end
 	end
-	-- Portail avec le nom du propriétaire
-	local wood = Color3.fromRGB(120, 82, 52)
-	for _, x in { -gate, gate } do
-		Bloc.part(decor, Vector3.new(1.6, 14, 1.6), cf * CFrame.new(x, 7, -halfDepth), wood, Enum.Material.Wood)
-	end
-	local board = Bloc.part(decor, Vector3.new(gate * 2 + 1.6, 3.2, 0.9), cf * CFrame.new(0, 12.6, -halfDepth), Color3.fromRGB(240, 222, 180), Enum.Material.Wood)
+	-- Pelouse, objets et portail avec le nom du propriétaire
+	local board = Jardin.build(decor, cf, index, gate)
 	local front = Bloc.paint(board, "🌿 🌿 🌿", Enum.NormalId.Front, Color3.fromRGB(80, 52, 30))
 	local back = Bloc.paint(board, "🌿 🌿 🌿", Enum.NormalId.Back, Color3.fromRGB(80, 52, 30))
 	front:GetPropertyChangedSignal("Text"):Connect(function()
