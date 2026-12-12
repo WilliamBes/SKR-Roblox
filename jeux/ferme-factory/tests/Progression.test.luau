@@ -95,4 +95,13 @@ assert(Progression.bestVehicle(Config, data) == "bike", "vélo")
 data.vehicle = "bike"
 assert(Progression.carrySlots(Config, data) == 2, "deux caisses sur le vélo")
 
+-- Mode admin : plus aucun niveau d'XP exigé, les autres conditions tiennent toujours
+local admin: any = { admin = true, money = 1e9, sales = 0, xp = {}, upgrades = {}, owned = { field = true } }
+for _, button in Config.Buttons do
+	assert(Progression.buttonState(Config, admin, button) ~= "locked", "admin : " .. button.key)
+end
+for _, branch in Config.Trees.field do
+	assert(Progression.upgradeBlock(Config, admin, "field", branch.key) ~= "level", "admin : " .. branch.key)
+end
+
 print("Progression OK")

@@ -147,15 +147,17 @@ local function testMode(): boolean
 	return RunService:IsStudio() and (test.money > 0 or test.sales > 0 or test.xp > 0 or #test.owned > 0 or next(test.upgrades) ~= nil)
 end
 
--- Allume ou éteint l'argent illimité. Dès le premier allumage, plus rien n'est sauvegardé pour ce
+-- Allume ou éteint l'argent illimité et la levée des niveaux d'XP. Dès le premier allumage, plus rien n'est sauvegardé pour ce
 -- joueur : ce qu'il achète avec cet argent ne doit pas finir dans sa vraie sauvegarde.
 local function toggleAdmin(player: Player, data: any)
 	store:skipSave(player)
 	if admins[player] then
 		data.money = admins[player]
 		admins[player] = nil
+		data.admin = nil
 	else
 		admins[player] = data.money
+		data.admin = true -- lu par Progression ; jamais sauvegardé (skipSave ci-dessus)
 	end
 	Session.changed(player)
 end

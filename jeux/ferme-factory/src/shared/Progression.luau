@@ -24,6 +24,11 @@ function Progression.buildingLevel(config: any, data: any, building: string): nu
 	return level
 end
 
+-- Le niveau (XP) du bâtiment suffit-il ? En mode admin (data.admin), toujours.
+function Progression.hasLevel(config: any, data: any, building: string, level: number): boolean
+	return data.admin == true or Progression.buildingLevel(config, data, building) >= level
+end
+
 -- Ajoute de l'XP à un bâtiment ; renvoie son nouveau niveau s'il vient de monter
 function Progression.addXp(config: any, data: any, building: string, amount: number): number?
 	local before = Progression.buildingLevel(config, data, building)
@@ -79,7 +84,7 @@ function Progression.upgradeBlock(config: any, data: any, building: string, key:
 	if rank >= #branch.costs then
 		return "max", nil
 	end
-	if Progression.buildingLevel(config, data, building) < branch.levels[rank + 1] then
+	if not Progression.hasLevel(config, data, building, branch.levels[rank + 1]) then
 		return "level", branch.levels[rank + 1]
 	end
 	if data.money < branch.costs[rank + 1] then
@@ -148,7 +153,7 @@ function Progression.buttonState(config: any, data: any, button: any): (string, 
 			if not data.owned[building] then
 				return "hidden", nil, nil
 			end
-			if Progression.buildingLevel(config, data, building) < level then
+			if not Progression.hasLevel(config, data, building, level) then
 				return "locked", building, level
 			end
 		end
