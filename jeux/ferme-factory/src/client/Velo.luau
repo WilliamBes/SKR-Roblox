@@ -89,6 +89,31 @@ function Velo.start(ctx: any)
 	context.Parent = ReplicatedStorage
 	action.Pressed:Connect(toggle)
 
+	-- Le saut fait descendre : Espace, A à la manette ou le bouton de saut du téléphone
+	task.spawn(function()
+		local jump: Instance? = game:GetService("StarterPlayer")
+		for _, name in { "PlayerModule", "InputContexts", "CharacterContext", "JumpAction" } do
+			jump = jump and jump:WaitForChild(name, 30) -- les scripts de joueur arrivent parfois tard
+		end
+		if not jump then
+			-- Scripts de joueur sans actions : Espace et A liés ici
+			local own = Instance.new("InputAction")
+			own.Name = "descendre"
+			for _, key in { Enum.KeyCode.Space, Enum.KeyCode.ButtonA } do
+				local binding = Instance.new("InputBinding")
+				binding.KeyCode = key
+				binding.Parent = own
+			end
+			own.Parent = context
+			jump = own
+		end
+		(jump :: InputAction).Pressed:Connect(function()
+			if riding then
+				toggle()
+			end
+		end)
+	end)
+
 	local riders: { [Player]: Rider } = {}
 	Players.PlayerRemoving:Connect(function(player)
 		riders[player] = nil
