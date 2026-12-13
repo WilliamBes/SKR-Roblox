@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Bloc = require(script.Parent.Bloc)
+local Velo = require(script.Parent.Velo)
 
 local Commerces = {}
 
@@ -77,19 +78,6 @@ local function wheel(parent: Instance, cf: CFrame, diameter: number, thickness: 
 	Bloc.ghost(Bloc.cylinder(parent, thickness + 0.1, diameter * 0.45, turned, C.jaune, METAL))
 end
 
-local function bike(parent: Instance, base: CFrame)
-	local model = Bloc.model(parent, "VeloExpo")
-	local at = placer(base)
-	wheel(model, at(0, 1.2, -1.7), 2.4, 0.3)
-	wheel(model, at(0, 1.2, 1.7), 2.4, 0.3)
-	Bloc.part(model, Vector3.new(0.3, 0.3, 3.4), at(0, 1.5, 0), C.rouge, METAL)
-	Bloc.part(model, Vector3.new(0.3, 1.8, 0.3), at(0, 2.2, 0.7), C.rouge, METAL)
-	Bloc.part(model, Vector3.new(0.3, 2, 0.3), at(0, 2.3, -1.4) * CFrame.Angles(math.rad(15), 0, 0), C.rouge, METAL)
-	Bloc.box(model, Vector3.new(0.7, 0.3, 1.1), at(0, 3.2, 0.8), C.cuir)
-	Bloc.box(model, Vector3.new(1.8, 0.24, 0.24), at(0, 3.4, -1.7), C.fer)
-	Bloc.box(model, Vector3.new(1.5, 0.8, 1.2), at(0, 2.4, 2.1), C.boisClair, WOOD, { haut = { 1.15, 1.1 } })
-end
-
 local function car(parent: Instance, base: CFrame, color: Color3)
 	local model = Bloc.model(parent, "VoitureExpo")
 	local at = placer(base)
@@ -161,7 +149,7 @@ function Commerces.vehicleShop(parent: Instance, base: CFrame)
 	Bloc.sign(banner, "sign_vehicles", 7)
 	Bloc.ghost(Bloc.part(model, Vector3.new(46.4, 0.4, 1.3), at(0, 9.1, 5.6), C.creme, WOOD))
 	-- Exposition
-	bike(model, at(-16, 0.35, -10) * CFrame.Angles(0, math.rad(60), 0))
+	Velo.build(model, at(-16, 0.35, -10) * CFrame.Angles(0, math.rad(60), 0)).Name = "VeloExpo"
 	car(model, at(-2, 0.35, -10) * CFrame.Angles(0, math.rad(25), 0), C.rouge)
 	truck(model, at(15, 0.35, -9) * CFrame.Angles(0, math.rad(-25), 0))
 	-- Fanions

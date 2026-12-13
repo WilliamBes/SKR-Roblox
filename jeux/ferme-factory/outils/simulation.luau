@@ -130,7 +130,9 @@ local function carriers()
 	end
 	for _, building in WORKSHOPS do
 		if data.owned[building] then
-			local employee = if data.owned[EMPLOYEE[building]] then value(building, "worker") * 100 / Config.Workers.carry.tripSeconds else 0
+			-- L'artisan et le boulanger n'ont pas encore leurs réglages : ceux de l'éleveur
+			local worker = Config.Workers[EMPLOYEE[building]] or Config.Workers.keeper
+			local employee = if data.owned[EMPLOYEE[building]] then value(building, "worker") * 100 / worker.tripSeconds else 0
 			for item in Config.Recipes[building].inputs do
 				local room = value(building, "input") - inp[building][item]
 				local speed = perSecond + employee

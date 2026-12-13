@@ -49,8 +49,15 @@ function ModeleFermier.part(parent: Instance, size: Vector3, cf: CFrame, color: 
 	return part
 end
 
+-- Les employés partagent ce personnage, en d'autres couleurs
+ModeleFermier.styles = {
+	farmer = { shirt = SHIRT, band = C.rouge, scarf = C.feuille, moustache = true },
+	keeper = { shirt = C.bleu, band = C.turquoise, scarf = C.jaune, moustache = false },
+}
+
 -- Construit le personnage. Renvoie le modèle et ses pièces, avec l'articulation de chacune.
-function ModeleFermier.build(parent: Instance?): (Model, { { part: BasePart, joint: string, offset: CFrame } })
+function ModeleFermier.build(parent: Instance?, kind: string?): (Model, { { part: BasePart, joint: string, offset: CFrame } })
+	local style = ModeleFermier.styles[kind or "farmer"]
 	local model = Instance.new("Model")
 	model.Name = "Fermier"
 	local pieces = {}
@@ -131,7 +138,7 @@ function ModeleFermier.build(parent: Instance?): (Model, { { part: BasePart, joi
 	------------------------------------------------------------------------------------------------
 	-- Buste : chemise à carreaux, plastron à poche, bretelles, boutons jaunes et foulard vert
 	current = "torso"
-	motif(Textures.plaid(block(1.94, 1.5, 1.08, at(0, 2.98, 0.02), SHIRT, 0.1), 0.1))
+	motif(Textures.plaid(block(1.94, 1.5, 1.08, at(0, 2.98, 0.02), style.shirt, 0.1), 0.1))
 	motif(Textures.bib(block(1.24, 1.02, 0.14, at(0, 2.7, -0.55), C.jean, 0.05), 0.05))
 	block(0.66, 0.44, 0.06, at(0, 2.6, -0.64), C.jeanClair:Lerp(C.jean, 0.5), 0.02)
 	block(1.24, 0.7, 0.14, at(0, 2.54, 0.58), C.jean, 0.05)
@@ -141,8 +148,8 @@ function ModeleFermier.build(parent: Instance?): (Model, { { part: BasePart, joi
 		block(0.28, 1.2, 0.12, at(side * 0.5, 3.18, 0.58), C.jean, 0.04)
 		block(0.26, 0.26, 0.1, at(side * 0.5, 3.1, -0.63), C.jaune, 0.05)
 	end
-	block(1.16, 0.26, 0.96, at(0, 3.8, 0), C.feuille, 0.08)
-	block(0.36, 0.34, 0.16, at(0, 3.66, -0.55), C.feuille, 0.06)
+	block(1.16, 0.26, 0.96, at(0, 3.8, 0), style.scarf, 0.08)
+	block(0.36, 0.34, 0.16, at(0, 3.66, -0.55), style.scarf, 0.06)
 
 	------------------------------------------------------------------------------------------------
 	-- Bras : manche à carreaux retroussée, avant-bras nu, gros gants
@@ -151,7 +158,7 @@ function ModeleFermier.build(parent: Instance?): (Model, { { part: BasePart, joi
 		local x = side * 1.32
 		local outer = if side < 0 then Enum.NormalId.Left else Enum.NormalId.Right
 		current = "arm" .. name
-		motif(Textures.plaid(block(0.7, 1.16, 0.78, at(x, 3.13, 0), SHIRT, 0.08), 0.08, { Enum.NormalId.Front, Enum.NormalId.Back, outer }))
+		motif(Textures.plaid(block(0.7, 1.16, 0.78, at(x, 3.13, 0), style.shirt, 0.08), 0.08, { Enum.NormalId.Front, Enum.NormalId.Back, outer }))
 
 		current = "fore" .. name
 		block(0.76, 0.24, 0.84, at(x, 2.56, 0), C.creme, 0.05)
@@ -168,7 +175,7 @@ function ModeleFermier.build(parent: Instance?): (Model, { { part: BasePart, joi
 	Visage.humain(function(part: BasePart)
 		part.Parent = model
 		add(part)
-	end, head, { moustache = true })
+	end, head, { moustache = style.moustache })
 	for _, side in { -1, 1 } do
 		block(0.18, 0.96, 1.02, head * at(side * 0.91, 0.4, 0.38), C.cheveux, 0.05)
 		block(0.16, 0.5, 0.66, head * at(side * 0.9, 0.62, -0.42), C.cheveux, 0.05)
@@ -184,7 +191,7 @@ function ModeleFermier.build(parent: Instance?): (Model, { { part: BasePart, joi
 	cone(10, 1.45, 3.44, 0.16, hat * at(0, 0.08, 0), C.paille)
 	cone(10, 1, 3.44, 0.14, hat * at(0, 0.22, 0), C.paille)
 	block(1.9, 0.9, 1.8, hat * at(0, 0.55, 0), C.paille, 0.14, { 0.8, 0.8 })
-	block(1.96, 0.28, 1.86, hat * at(0, 0.34, 0), C.rouge, 0.06)
+	block(1.96, 0.28, 1.86, hat * at(0, 0.34, 0), style.band, 0.06)
 	for i = 0, 2 do
 		block(0.26, 0.26, 0.24, hat * at(1.02 + i * 0.07, 0.6 + i * 0.22, -0.28) * CFrame.Angles(0, 0, -0.35), C.ble, 0.04, { 1.3, 1.3 })
 	end

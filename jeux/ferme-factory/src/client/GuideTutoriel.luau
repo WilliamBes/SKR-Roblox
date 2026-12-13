@@ -5,12 +5,16 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Champ = require(ReplicatedStorage.Shared.Champ)
+local Marche = require(ReplicatedStorage.Shared.Marche)
+local Tutoriel = require(ReplicatedStorage.Shared.Tutoriel)
 local Fleche = require(script.Parent.Fleche)
 local UI = require(script.Parent.Composants)
 
 local GuideTutoriel = {}
 
-local ICONS = { hoe = "houe", plant = "🌱", water = "seau", fill = "💧", harvest = "🌾", wait = "🌾", take = "📦", sell = "💰", seeds = "🌱" }
+local ICONS = { hoe = "houe", plant = "🌱", water = "seau", fill = "💧", harvest = "🌾", wait = "🌾", take = "📦", sell = "💰", seeds = "🌱", buycoop = "🐔", feed = "🐔", hatch = "🥚", egg = "🥚" }
+-- Où mène la flèche pour chaque objectif hors du champ : la clé de l'état qui donne le lieu
+local PLACES = { fill = "fill", take = "output", buycoop = "coopButton", feed = "coopInput", hatch = "coopOutput", egg = "coopOutput" }
 local TOOL = { hoe = "hoe", plant = "seed", water = "can" } -- outil à tenir pour l'objectif
 local FIELD = { hoe = true, plant = true, water = true, harvest = true, wait = true }
 local OBJECTIVES = 6 -- points de la carte
@@ -91,8 +95,15 @@ function GuideTutoriel.start(ctx: any)
 			pop.Scale = 0.7
 		end
 		if guide then
+			-- Un point par objectif de la partie en cours : le blé, puis le poulailler
+			local second = state.tutorial >= Tutoriel.WHEAT_DONE
+			local first = if second then Tutoriel.WHEAT_DONE - 1 else 0
+			local count = if second then #Tutoriel.STEPS - Tutoriel.WHEAT_DONE else OBJECTIVES
+			local current = state.tutorial - first
 			for i, dot in dots do
-				dot.BackgroundColor3 = if i < state.tutorial then LEAF elseif i == state.tutorial then UI.Colors.cream else UI.Colors.chip
+				dot.Visible = i <= count
+				dot.Position = UDim2.new(0, 150 + (i - 1) * 30 + (OBJECTIVES - count) * 15, 1, -22)
+				dot.BackgroundColor3 = if i < current then LEAF elseif i == current then UI.Colors.cream else UI.Colors.chip
 			end
 		end
 	end)
@@ -119,12 +130,8 @@ function GuideTutoriel.start(ctx: any)
 		local goal = guide.goal
 		if FIELD[goal] then
 			return nearestTile(goal, position)
-		elseif goal == "fill" then
-			return guide.fill
-		elseif goal == "take" then
-			return guide.output
 		end
-		return guide.merchant
+		return guide[PLACES[goal] or "merchant"]
 	end
 
 	local arrow = Fleche.new()
@@ -154,6 +161,9 @@ function GuideTutoriel.start(ctx: any)
 		local text = if pick then ctx.tr("tut_pick", { ctx.tr("tool_" .. tool) }) else ctx.tr("tut_" .. goal)
 		if not pick and guide.done then
 			text ..= "  " .. guide.done .. "/" .. guide.total
+		elseif not pick and guide.save then
+			-- L'argent réuni pour le poulailler
+			text ..= "  🐔 " .. Marche.money(guide.save.money) .. " / " .. Marche.money(guide.save.price)
 		end
 		title.Text = text
 

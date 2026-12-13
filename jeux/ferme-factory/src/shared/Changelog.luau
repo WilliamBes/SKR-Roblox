@@ -27,7 +27,10 @@ Changelog.upcoming = {
 		"Add a drill for free water, and pipes that water your field for you.",
 		"Your character holds the hoe, the seed bag or the watering bucket you pick.",
 		"Hire a farmer: they hoe, plant, water and harvest your field for you. Keep seeds in stock!",
-		"New players get a friendly guide: a bouncing arrow and a glowing trail lead you to your first sale.",
+		"New players get a friendly guide: a bouncing arrow and a glowing trail lead you to your first sale, then your first egg.",
+		"Everyone gets a free bike: ride faster and carry two crates on its racks.",
+		"Build the chicken coop: bring wheat and water, collect eggs and upgrade it.",
+		"Hire a chicken keeper who brings wheat and water to your hens.",
 	},
 	visuals = {
 		"Meet your cartoon farmer: straw hat, checkered shirt, big boots and lively moves.",

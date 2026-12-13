@@ -6,7 +6,6 @@ local Boutique = require(ReplicatedStorage.Shared.Boutique)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Marche = require(ReplicatedStorage.Shared.Marche)
 local CarryService = require(script.Parent.CarryService)
-local FieldService = require(script.Parent.FieldService)
 local Session = require(script.Parent.Session)
 
 local MarketService = {}
@@ -62,7 +61,6 @@ function MarketService.init()
 			return
 		end
 		CarryService.show(player)
-		FieldService.refreshOutput(player)
 		Session.notify(player, "msg_sold", { Marche.money(amount) }, "good")
 		Session.changed(player)
 	end)

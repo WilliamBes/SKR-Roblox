@@ -17,6 +17,7 @@ local Marquage = require(Modeles.Marquage)
 local CarryService = require(script.Parent.CarryService)
 local PlotService = require(script.Parent.PlotService)
 local Session = require(script.Parent.Session)
+local VehicleService = require(script.Parent.VehicleService)
 
 local FieldService = {}
 
@@ -89,27 +90,13 @@ local function showOutput(farm: PlotService.Farm, data: any)
 	if data then
 		list = Caisses.list(Travail.stock(data, "field"), Config.ItemOrder, Progression.crateSize(Config, data, "field"), Config.ShownCrates)
 	end
-	for i = 1, Config.ShownCrates do
-		local crate = list[i]
-		local shown = field.crates[i]
-		if shown and (not crate or Caisse.key(crate) ~= shown.key) then
-			shown.model:Destroy()
-			field.crates[i] = nil
-			shown = nil
-		end
-		if crate and shown then
-			Caisse.update(shown.model, crate)
-		elseif crate then
-			local column, row = (i - 1) % 3, (i - 1) // 3
-			local cf = field.output.CFrame * CFrame.new((column - 1) * 2.7, Caisse.SIZE.Y / 2 + 0.1, row * 2.3 - 1.1)
-			field.crates[i] = { key = Caisse.key(crate), model = Caisse.build(field.folder, crate, cf) }
-		end
-	end
+	Caisse.pile(field.folder, field.crates, list, field.output, Config.ShownCrates)
 	if data then
 		local count = math.floor(Caisses.count(Travail.stock(data, "field")))
 		field.output:SetAttribute("SignValue", count .. " / " .. Progression.value(Config, data, "field", "output"))
-		local full = #data.carried >= Progression.carrySlots(Config, data)
-		field.take:SetAttribute("TextKey", if full then "prompt_putback" else "prompt_take")
+		local top = data.carried[#data.carried]
+		local putBack = #data.carried >= Progression.carrySlots(Config, data) and top.item == "wheat"
+		field.take:SetAttribute("TextKey", if putBack then "prompt_putback" else "prompt_take")
 	else
 		field.output:SetAttribute("SignValue", nil)
 	end
@@ -160,22 +147,13 @@ local function atOwnPrompt(player: Player, farm: PlotService.Farm, prompt: Proxi
 	return Session.data(player)
 end
 
--- Zone marquée au sol, avec son panneau et son invite, réservée au propriétaire de la ferme
-local function zone(parent: Instance, farm: PlotService.Farm, spot: { number }, sign: string, icon: string, prompt: string): (Part, ProximityPrompt)
-	local pad = Marquage.build(parent, PlotService.at(farm, spot), Config.Farm.zone[1], Config.Farm.zone[2])
-	Bloc.sign(pad, sign, 5.5, icon)
-	local press = Bloc.prompt(pad, prompt, "Action")
-	press.MaxActivationDistance = 10
-	press:SetAttribute("FarmOnly", true)
-	return pad, press
-end
-
 local function build(farm: PlotService.Farm)
 	local folder = Bloc.folder(farm.folder, "Parcelles")
 	local zones = Bloc.folder(farm.folder, "Zones")
 	local buildings = Config.Farm.buildings
-	local water, fill = zone(zones, farm, buildings.tank.fill, "sign_water", "💧", "prompt_fill")
-	local output, take = zone(zones, farm, buildings.field.output, "sign_harvest", "🌾", "prompt_take")
+	local size = Config.Farm.zone
+	local water, fill = Marquage.zone(zones, PlotService.at(farm, buildings.tank.fill), size, "sign_water", "💧", "prompt_fill")
+	local output, take = Marquage.zone(zones, PlotService.at(farm, buildings.field.output), size, "sign_harvest", "🌾", "prompt_take")
 	fields[farm.index] = { folder = folder, tiles = {}, fill = water, output = output, take = take, crates = {} }
 
 	fill.Triggered:Connect(function(player)
@@ -222,6 +200,10 @@ local function work(player: Player, data: any, tool: any, p: any, index: any)
 	if not farm or type(tool) ~= "string" or type(p) ~= "number" or type(index) ~= "number" then
 		return
 	end
+	-- On ne travaille pas le champ depuis le vélo : on en descend
+	if data.vehicle ~= "" and not VehicleService.dismount(player) then
+		return
+	end
 	local field = fields[farm.index]
 	local tiles = field.tiles[p]
 	local tile = tiles and tiles[index]
@@ -265,8 +247,7 @@ function FieldService.repaint(farm: PlotService.Farm, data: any, p: number, cell
 	end
 end
 
--- À appeler quand les bras du joueur changent loin de son champ (vente) : l'invite à la sortie
--- propose de nouveau de prendre une caisse
+-- Appelée quand ce que porte le joueur change : l'invite à la sortie dit « prendre » ou « reposer »
 function FieldService.refreshOutput(player: Player)
 	local farm = PlotService.get(player)
 	local data = Session.data(player)
@@ -280,6 +261,7 @@ function FieldService.init()
 		build(farm)
 	end
 	PlotService.onRefresh(draw)
+	CarryService.onShow(FieldService.refreshOutput)
 	Session.onJoin(function(player, data)
 		if Travail.starterBag(Config, data, chance) then
 			Session.notify(player, "msg_starter", { Config.StartSeeds }, "good")

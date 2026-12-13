@@ -1,5 +1,5 @@
--- Les fermiers à l'écran : chacun marche jusqu'au but posé par le serveur (tag « Fermier ») et fait
--- le geste en cours, outil en main. Une bulle dit ce qui l'arrête.
+-- Les employés à l'écran (fermier, éleveur) : chacun marche jusqu'au but posé par le serveur (tag
+-- « Fermier ») et fait le geste en cours, outil en main. Une bulle dit ce qui l'arrête.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -12,14 +12,17 @@ local Fermiers = {}
 
 local rad = math.rad
 local GESTURE = 0.62 -- durée d'un geste à l'écran, en secondes
-local STATUS = { noSeed = "🌱", full = "📦", noWater = "seau" } -- ce qui l'arrête, en bulle
-local TOOL_OF = { hoe = "hoe", plant = "seed", water = "can", harvest = "sickle", idle = "hoe" }
+local STATUS = { noSeed = "🌱", noWheat = "🌾", full = "📦", noWater = "seau" } -- ce qui l'arrête, en bulle
+-- L'outil de chaque geste ; "" : les mains libres. L'éleveur n'a pas de houe au repos.
+local TOOL_OF = { hoe = "hoe", plant = "seed", water = "can", harvest = "sickle", idle = "hoe", take = "" }
+local KEEPER_TOOL_OF = { plant = "seed", water = "can" }
 local WATER = Color3.fromRGB(110, 190, 245)
 local SEED = Color3.fromRGB(245, 205, 90)
 local WHEAT = Color3.fromRGB(240, 200, 80)
 
 type Piece = { part: BasePart, joint: string, offset: CFrame }
 type Rig = {
+	kind: string,
 	model: Model,
 	pieces: { Piece },
 	tools: { [string]: { model: Model, parts: { BasePart }, offsets: { CFrame } } },
@@ -93,6 +96,15 @@ local function pose(action: string, phase: number, clock: number): any
 		p.bend, p.headPitch, p.turn = 18, 14, sway * 8
 		p.thighL, p.shinL, p.thighR = 14, -16, -8
 		p.tool = -52 + sway * 8
+	elseif action == "take" then
+		-- Accroupi, les deux mains en avant : il prend ou ramasse
+		local t = 0.5 - 0.5 * math.cos(phase * math.pi * 2)
+		p.bend, p.drop = 26 + t * 14, -0.3 - t * 0.2
+		p.thighL, p.shinL = 42, -64
+		p.thighR, p.shinR = 14, -62
+		p.armL, p.armR = mix(46, 66, t), mix(46, 66, t)
+		p.foreL, p.foreR = 28, 28
+		p.headPitch = 16
 	elseif action == "harvest" then
 		-- Accroupi : la faucille balaie de droite à gauche, l'autre main tient les tiges
 		local t = strike(phase)
@@ -154,8 +166,8 @@ local function solve(base: CFrame, p: any): { [string]: CFrame }
 	return joints
 end
 
-local function makeRig(parent: Instance): Rig
-	local model, pieces = ModeleFermier.build(parent)
+local function makeRig(parent: Instance, kind: string): Rig
+	local model, pieces = ModeleFermier.build(parent, kind)
 	local tools = {}
 	local templates = ReplicatedStorage:WaitForChild("OutilsFermier")
 	for _, template in templates:GetChildren() do
@@ -203,7 +215,7 @@ local function makeRig(parent: Instance): Rig
 	}, { UI.corner(18), UI.stroke(UI.Colors.dark, 3) })
 	local bubbleIcon = UI.emoji(face, "🌱", UDim2.fromScale(0.5, 0.5), 40)
 	bubble.Adornee = top
-	return { model = model, pieces = pieces, tools = tools, bits = bits, bubble = bubble, bubbleIcon = bubbleIcon, position = Vector3.zero, yaw = 0, clock = 0, stride = 0, status = "" }
+	return { kind = kind, model = model, pieces = pieces, tools = tools, bits = bits, bubble = bubble, bubbleIcon = bubbleIcon, position = Vector3.zero, yaw = 0, clock = 0, stride = 0, status = "" }
 end
 
 -- Ce qui vole pendant le geste : eau du seau, graines semées, brins coupés
@@ -246,7 +258,7 @@ function Fermiers.start(ctx: any)
 		if not anchor:IsA("BasePart") or rigs[anchor] then
 			return
 		end
-		local rig = makeRig(folder)
+		local rig = makeRig(folder, (anchor:GetAttribute("Kind") :: string?) or "farmer")
 		if not anchor:IsDescendantOf(workspace) then
 			rig.model:Destroy()
 			return
@@ -289,8 +301,8 @@ function Fermiers.start(ctx: any)
 				continue
 			end
 			rig.clock += dt
-			-- Il se hâte quand le serveur le devance
-			local speed = math.max(Config.Workers.farmer.walkSpeed, distance / 0.15)
+			-- L'allure vient du serveur pour les longs trajets ; sinon il se hâte quand on le devance
+			local speed = (anchor:GetAttribute("Speed") :: number?) or math.max(Config.Workers.farmer.walkSpeed, distance / 0.15)
 			local step = math.min(distance, speed * dt)
 			local action = (anchor:GetAttribute("Action") or "idle") :: string
 			-- D'une case à sa voisine, il glisse sans interrompre son geste
@@ -311,6 +323,9 @@ function Fermiers.start(ctx: any)
 			local phase = if walking then rig.stride % 1 else (rig.clock / GESTURE) % 1
 			local base = CFrame.new(rig.position) * CFrame.Angles(0, rig.yaw, 0)
 			local p = pose(shown, phase, rig.clock)
+			if walking and action == "water" then
+				p.tool = 0 -- le seau se porte droit, pas sur l'épaule
+			end
 			local joints = solve(base, p)
 			for _, piece in rig.pieces do
 				table.insert(parts, piece.part)
@@ -318,7 +333,7 @@ function Fermiers.start(ctx: any)
 			end
 
 			-- L'outil du geste en cours ; le sac de graines se tient à gauche
-			local wanted = TOOL_OF[action] or "hoe"
+			local wanted = if rig.kind == "keeper" then KEEPER_TOOL_OF[action] or "" else TOOL_OF[action] or "hoe"
 			local hand = joints[if wanted == "seed" then "foreL" else "foreR"] * CFrame.new(ModeleFermier.hand)
 			local grip = CFrame.new(hand.Position) * base.Rotation * CFrame.Angles(rad(p.tool), 0, 0)
 			if wanted == "seed" then
@@ -349,10 +364,10 @@ function Fermiers.start(ctx: any)
 		workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 	end)
 
-	-- Le fermier qu'on vient d'engager salue dans un message
+	-- L'employé qu'on vient d'engager salue dans un message
 	ctx.onEvent("bought", function(key: string)
-		if key == "farmer" then
-			ctx.message(ctx.tr("msg_farmerStarts"), "good")
+		if ModeleFermier.styles[key] then
+			ctx.message(ctx.tr("msg_" .. key .. "Starts"), "good")
 		end
 	end)
 end

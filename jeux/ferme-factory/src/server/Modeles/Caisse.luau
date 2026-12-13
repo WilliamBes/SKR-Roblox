@@ -184,4 +184,25 @@ function Caisse.build(parent: Instance, crate: any, cf: CFrame): Model
 	return model
 end
 
+-- Tient à jour la pile de caisses posée sur une zone : list, les caisses à montrer (max au plus) ;
+-- shown, ce qui est déjà construit
+function Caisse.pile(parent: Instance, shown: { [number]: { key: string, model: Model } }, list: { any }, pad: BasePart, max: number)
+	for i = 1, max do
+		local crate = list[i]
+		local current = shown[i]
+		if current and (not crate or Caisse.key(crate) ~= current.key) then
+			current.model:Destroy()
+			shown[i] = nil
+			current = nil
+		end
+		if crate and current then
+			Caisse.update(current.model, crate)
+		elseif crate then
+			local column, row = (i - 1) % 3, (i - 1) // 3
+			local cf = pad.CFrame * CFrame.new((column - 1) * 2.7, Caisse.SIZE.Y / 2 + 0.1, row * 2.3 - 1.1)
+			shown[i] = { key = Caisse.key(crate), model = Caisse.build(parent, crate, cf) }
+		end
+	end
+end
+
 return Caisse

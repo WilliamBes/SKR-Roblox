@@ -17,12 +17,14 @@ local function check(player: Player, data: any)
 	for _, step in Tutoriel.advance(Config, data, now) do
 		StatsService.onboarding(player, step, Tutoriel.STEPS[step])
 		Session.changed(player)
-		if step == #Tutoriel.STEPS then
+		if step == Tutoriel.WHEAT_DONE then
 			Session.notify(player, "tut_done", nil, "good")
+		elseif step == #Tutoriel.STEPS then
+			Session.notify(player, "tut_allDone", nil, "good")
 		end
 	end
 	local guide = Tutoriel.guide(Config, data, now)
-	local key = if guide then guide.goal .. ":" .. tostring(guide.done) else ""
+	local key = if guide then guide.goal .. ":" .. tostring(guide.done) .. ":" .. tostring(guide.save and guide.save.money) else ""
 	if key ~= shown[player] then
 		shown[player] = key
 		Session.changed(player)
@@ -44,6 +46,9 @@ function TutorialService.init()
 			guide.merchant = sell.Position
 			guide.fill = PlotService.at(farm, places.tank.fill).Position
 			guide.output = PlotService.at(farm, places.field.output).Position
+			guide.coopButton = PlotService.at(farm, Config.Farm.buttons.coop).Position
+			guide.coopInput = PlotService.at(farm, places.coop.input).Position
+			guide.coopOutput = PlotService.at(farm, places.coop.output).Position
 			state.guide = guide
 		end
 	end)
