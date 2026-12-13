@@ -4,6 +4,7 @@
     "$className": "DataModel",
     "Lighting": {
       "$properties": {
+        "Technology": { "Enum": 4 },
         "LightingStyle": { "Enum": 0 },
         "PrioritizeLightingQuality": { "Bool": true }
       }
