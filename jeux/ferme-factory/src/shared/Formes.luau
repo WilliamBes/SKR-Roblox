@@ -239,6 +239,27 @@ function Formes.prisme(sides: number): BasePart
 	end) or plain(Enum.PartType.Cylinder)
 end
 
+-- Touffe d'herbe : trois brins pointus en éventail, environ 1 de haut, à étirer avec Size.
+-- variant : sa disposition
+function Formes.touffe(variant: number): BasePart
+	return obtain(`touffe:{variant}`, function()
+		local random = Random.new(variant)
+		local faces: { Face } = {}
+		for i = 1, 3 do
+			local yaw = i / 3 * math.pi * 2 + random:NextNumber(-0.4, 0.4)
+			local out = Vector3.new(math.cos(yaw), 0, math.sin(yaw))
+			local side = Vector3.new(-out.Z, 0, out.X)
+			local foot = out * 0.1
+			local tip = out * random:NextNumber(0.3, 0.55) + Vector3.new(0, random:NextNumber(0.65, 1), 0)
+			local a, b, c = foot - side * 0.16, foot + side * 0.16, foot + out * 0.14
+			table.insert(faces, { points = { a, b, tip }, out = -out })
+			table.insert(faces, { points = { b, c, tip }, out = out + side })
+			table.insert(faces, { points = { c, a, tip }, out = out - side })
+		end
+		return faces, painted
+	end) or plain(Enum.PartType.Block)
+end
+
 -- Disque plat de taille 1, face vers -Z, sans ombre peinte : yeux, joues, bouches (voir Visage).
 -- Size : largeur, hauteur, épaisseur.
 function Formes.pastille(): BasePart

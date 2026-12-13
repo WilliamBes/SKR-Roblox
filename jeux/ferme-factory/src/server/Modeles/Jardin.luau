@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Palette = require(ReplicatedStorage.Shared.Palette)
+local Prairie = require(ReplicatedStorage.Shared.Prairie)
 local Bloc = require(script.Parent.Bloc)
 local Decor = require(script.Parent.Decor)
 local Velo = require(script.Parent.Velo)
@@ -14,54 +15,6 @@ local C = Palette.couleurs
 local WOOD = Enum.Material.Wood
 local METAL = Enum.Material.Metal
 
--- Vrai si un disque de rayon radius autour de (x, z), depuis le centre de la ferme, est sur l'herbe libre
-local function free(x: number, z: number, radius: number): boolean
-	local farm = Config.Farm
-	local function box(cx: number, cz: number, halfWidth: number, halfDepth: number): boolean
-		return math.abs(x - cx) < halfWidth + radius and math.abs(z - cz) < halfDepth + radius
-	end
-	local halfWidth, halfDepth = Config.Map.farmWidth / 2, Config.Map.farmDepth / 2
-	if math.abs(x) > halfWidth - 2 - radius or math.abs(z) > halfDepth - 2 - radius then
-		return false
-	end
-	local lane = farm.laneWidth / 2 + 1
-	local garage = farm.garage
-	if box(0, (farm.laneEnd - halfDepth) / 2, lane, (farm.laneEnd + halfDepth) / 2) or box(garage[1], garage[2], 19, 17) or box((garage[1] + 16 - lane) / 2, garage[2] - 21, (-lane - garage[1] - 16) / 2, 6) then
-		return false
-	end
-	if box(farm.bikeSpot[1], farm.bikeSpot[2], 6, 4) then
-		return false
-	end
-	for _, path in farm.paths do
-		if math.abs(z - path) < farm.pathWidth / 2 + 1 + radius then
-			return false
-		end
-	end
-	local parcel = Config.Field.size * farm.tile / 2 + 2
-	for _, spot in farm.parcels do
-		if box(spot[1], spot[2], parcel, parcel) then
-			return false
-		end
-	end
-	for key, building in farm.buildings do
-		if key ~= "field" and box(building.at[1], building.at[2], 20, 15) then
-			return false
-		end
-		for _, name in { "fill", "input", "output", "panel" } do
-			local spot = (building :: any)[name]
-			if spot and box(spot[1], spot[2], 6, 5) then
-				return false
-			end
-		end
-	end
-	for _, spot in farm.buttons do
-		if box(spot[1], spot[2], 6, 6) then
-			return false
-		end
-	end
-	return true
-end
-
 local function sow(cf: CFrame, random: Random, count: number, radius: number, place: (Vector3, number) -> ())
 	local halfWidth, halfDepth = Config.Map.farmWidth / 2, Config.Map.farmDepth / 2
 	local placed = 0
@@ -71,7 +24,7 @@ local function sow(cf: CFrame, random: Random, count: number, radius: number, pl
 		end
 		local x = random:NextNumber(-halfWidth, halfWidth)
 		local z = random:NextNumber(-halfDepth, halfDepth)
-		if free(x, z, radius) then
+		if Prairie.free(Config, x, z, radius) then
 			placed += 1
 			place((cf * CFrame.new(x, 0.07, z)).Position, placed)
 		end
@@ -115,9 +68,6 @@ function Jardin.build(parent: Instance, cf: CFrame, seed: number, halfGate: numb
 	sow(cf, random, settings.lawnPatches, 7, function(position, i)
 		Decor.lawnPatch(garden, position, random:NextNumber(7, 14), i * 0.0012, random)
 	end)
-	sow(cf, random, settings.tufts, 0.5, function(position)
-		Decor.tuft(garden, position, random)
-	end)
 	sow(cf, random, settings.flowerPatches, 2, function(position)
 		Decor.flowers(garden, position, random)
 	end)
@@ -135,6 +85,7 @@ function Jardin.build(parent: Instance, cf: CFrame, seed: number, halfGate: numb
 		local place = at(yard[1], yard[2], 8) * CFrame.new(0, 0.03, 0)
 		local patch = Bloc.ghost(Bloc.taper(garden, 0.04, yard[3], 1, place, C.chemin, nil, 11))
 		patch.Size = Vector3.new(yard[3], 0.04, yard[4])
+		patch.CanQuery = true -- pas d'herbe touffue sur la terre battue
 	end
 	Decor.mailbox(garden, at(-13.5, 4, 0))
 	Decor.hayBale(garden, at(15, 6, 8))

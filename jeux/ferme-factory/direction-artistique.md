@@ -75,7 +75,7 @@ C'est `src/shared/Visage.luau` : ne pas redessiner un visage à la main.
 | --- | --- |
 | Bâtiments | soubassement en pierre, murs en planches, poteaux et poutres apparents, toit en bardeaux à rives crème, fenêtres à croisillons, volets et jardinières |
 | Machines | corps turquoise ou rouge sur pieds `fer`, pièces mobiles jaunes, cuves à pans, tuyaux à 6 pans |
-| Nature | troncs et feuillages à facettes, herbe **lisse**, touffes pointues à plat, fleurs cubiques |
+| Nature | troncs et feuillages à facettes, herbe **lisse** couverte d’une prairie de touffes pointues (`client/Herbe`), fleurs cubiques |
 | Sol | herbe lisse ; chemins et cour en terre battue lisse, bords irréguliers (polygones à 9 à 11 côtés) ; terre des champs en `Ground` |
 | Personnages | jambes courtes, grosses bottes, mains pleines, chapeau à pans posé en arrière pour éclairer le visage |
 | Animaux | en blocs à arête cassée, couleurs franches, pattes et bec ou museau bien visibles |
