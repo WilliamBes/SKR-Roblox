@@ -54,6 +54,7 @@ function Boutique.buyBag(config: any, data: any, count: number, random: () -> nu
 		return nil, block
 	end
 	data.money = math.max(0, data.money - Boutique.bagPrice(config, count))
+	data.bags += 1
 	local seeds = Rarete.openBag(config.SeedOdds, count, random)
 	for _, rarity in seeds do
 		data.seeds[rarity] += 1

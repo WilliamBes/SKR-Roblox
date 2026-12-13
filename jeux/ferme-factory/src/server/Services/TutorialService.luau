@@ -46,6 +46,7 @@ function TutorialService.init()
 			guide.merchant = sell.Position
 			guide.fill = PlotService.at(farm, places.tank.fill).Position
 			guide.output = PlotService.at(farm, places.field.output).Position
+			guide.bike = PlotService.at(farm, Config.Farm.bikeSpot).Position
 			guide.coopButton = PlotService.at(farm, Config.Farm.buttons.coop).Position
 			guide.coopInput = PlotService.at(farm, places.coop.input).Position
 			guide.coopOutput = PlotService.at(farm, places.coop.output).Position

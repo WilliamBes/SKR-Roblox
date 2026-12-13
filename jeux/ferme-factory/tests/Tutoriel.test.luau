@@ -1,4 +1,5 @@
 local Atelier = require("../src/shared/Atelier")
+local Boutique = require("../src/shared/Boutique")
 local Config = require("../src/shared/Config")
 local Donnees = require("../src/shared/Donnees")
 local Travail = require("../src/shared/Travail")
@@ -50,11 +51,17 @@ assert(goal(30) == "harvest", "mûr : récolter")
 work("hoe", 30)
 assert(advance(30) == "harvest" and goal(30) == "take", "prendre la caisse")
 Travail.takeCrate(Config, data, "field")
-assert(advance(30) == "take" and goal(30) == "sell", "vendre")
+assert(advance(30) == "take" and goal(30) == "ride", "monter à vélo")
+data.vehicle = "bike"
+assert(advance(30) == "ride" and goal(30) == "sell", "vendre")
+data.vehicle = ""
 Travail.putBack(Config, data, "field", "wheat")
 assert(advance(30) == "" and goal(30) == "take", "caisse reposée : la reprendre, sans reculer d'étape")
 data.sales = 1
-assert(advance(30) == "sell", "première vente")
+assert(advance(30) == "sell" and goal(30) == "seeds", "première vente, puis acheter des graines")
+data.money = 1
+assert(Boutique.buyBag(Config, data, 1, low))
+assert(advance(30) == "seeds" and data.tutorial == Tutoriel.WHEAT_DONE, "premier sac")
 
 -- Deuxième partie : le poulailler jusqu'au premier œuf
 data.carried = {}

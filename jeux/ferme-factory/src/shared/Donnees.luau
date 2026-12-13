@@ -8,6 +8,7 @@ function Donnees.new(config: any): any
 		lastSeen = 0, -- heure de la dernière visite
 		money = config.StartMoney,
 		sales = 0, -- ventes réalisées
+		bags = 0, -- sacs de graines achetés
 		earned = 0, -- argent gagné depuis le début
 		tutorial = 0, -- dernière étape du tutoriel atteinte (voir Tutoriel)
 		started = false, -- le sac de graines offert a été donné
