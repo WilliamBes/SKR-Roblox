@@ -19,9 +19,9 @@ local SOON = Color3.fromRGB(255, 160, 70)
 
 type Site = {
 	folder: Folder,
-	pads: { [string]: Part }, -- panneaux d'amélioration, par bâtiment
+	pads: { [string]: BasePart }, -- panneaux d'amélioration, par bâtiment
 	anchors: { [string]: Part }, -- points d'où s'affichent les niveaux
-	buttons: { [string]: Part }, -- boutons d'achat visibles
+	buttons: { [string]: BasePart }, -- boutons d'achat visibles
 }
 
 local sites: { [number]: Site } = {}
@@ -29,13 +29,13 @@ local levels: { [Player]: { [string]: number } } = {} -- niveaux déjà annoncé
 local standing: { [Player]: string? } = {} -- bouton sur lequel se tient le joueur
 
 -- Pastille ronde au sol : un socle foncé et un dessus lumineux, que cette fonction renvoie
-local function disc(parent: Instance, name: string, cf: CFrame, color: Color3): Part
+local function disc(parent: Instance, name: string, cf: CFrame, color: Color3): BasePart
 	local model = Bloc.model(parent, name)
 	Bloc.cylinder(model, 0.5, 8, cf * CFrame.new(0, 0.25, 0), BASE)
 	return Bloc.cylinder(model, 0.3, 6.4, cf * CFrame.new(0, 0.6, 0), color, Enum.Material.Neon)
 end
 
-local function upgradePad(farm: PlotService.Farm, key: string): Part
+local function upgradePad(farm: PlotService.Farm, key: string): BasePart
 	local spot = Config.Farm.buildings[key].panel
 	local pad = disc(sites[farm.index].folder, "Amelioration_" .. key, PlotService.at(farm, spot), UPGRADE)
 	pad:SetAttribute("Building", key)
@@ -96,7 +96,7 @@ local function update(farm: PlotService.Farm, data: any)
 				pad:SetAttribute("Price", button.price)
 				site.buttons[key] = pad
 			end
-			local part = pad :: Part
+			local part = pad :: BasePart
 			local soon = Config.Soon.buttons[key] == true
 			part.Color = if soon then SOON elseif state == "locked" then LOCKED else READY
 			part:SetAttribute("Soon", soon)

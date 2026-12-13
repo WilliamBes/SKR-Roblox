@@ -99,7 +99,7 @@ local function priceBoard(parent: Instance, base: CFrame)
 	local screen = Bloc.part(model, Vector3.new(16.4, 9.4, 0.3), base * CFrame.new(0, 7.2, -0.05), Color3.fromRGB(42, 58, 46), Enum.Material.SmoothPlastic)
 	screen.Name = "Ecran"
 	screen:AddTag("TableauPrix")
-	Bloc.roof(model, 19.5, 1.8, 3, base * CFrame.new(0, 12.5, 0.2), RED, Enum.Material.RoofShingles)
+	Bloc.roof(model, 19.5, 1.8, 3, base * CFrame.new(0, 12.5, 0.2), RED)
 end
 
 local function house(parent: Instance, base: CFrame, wall: Color3, roof: Color3)

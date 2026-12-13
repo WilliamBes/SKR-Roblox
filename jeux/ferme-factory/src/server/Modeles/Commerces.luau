@@ -164,7 +164,7 @@ local function rankingBoard(parent: Instance, cf: CFrame, stat: string, icon: st
 	screen:AddTag("Classement")
 	Bloc.paint(screen, icon .. "\n🥇 ———\n🥈 ———\n🥉 ———", Enum.NormalId.Front)
 	Bloc.sign(screen, key, 9)
-	Bloc.roof(parent, 15.6, 1.8, 3, cf * CFrame.new(0, 15.2, 0.2), BLUE, Enum.Material.RoofShingles)
+	Bloc.roof(parent, 15.6, 1.8, 3, cf * CFrame.new(0, 15.2, 0.2), BLUE)
 end
 
 -- Coin des classements : temps de jeu, argent, et un podium
