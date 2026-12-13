@@ -1,20 +1,23 @@
--- Textures dessinées sur les faces des pièces, façon dessin animé (voir direction-artistique.md) :
--- larges carreaux, grosses surpiqûres, poches. Aucune image à mettre en ligne : tout est fait de
--- cadres, placés en studs sur la face.
+-- Textures des vêtements, façon dessin animé (voir direction-artistique.md) : carreaux, surpiqûres.
+-- Aucune image à mettre en ligne : tout est fait de cadres, placés en studs sur la face. Les motifs ne
+-- tiennent pas sur un MeshPart : ils sont dessinés sur un calque invisible posé sur ses faces plates,
+-- rentré de la largeur de l'arête. Chaque fonction renvoie les calques qu'elle a créés.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Palette = require(ReplicatedStorage.Shared.Palette)
+
 local Textures = {}
 
+local C = Palette.couleurs
 local PPU = 60 -- pixels par stud
 local FAR = 110 -- au-delà, le motif n'est plus dessiné (téléphones)
+local LIFT = 0.012 -- le calque dépasse à peine de la face
 local SIDES = { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right }
 
-local CREAM = Color3.fromRGB(255, 244, 214)
-local SHADE = Color3.fromRGB(150, 14, 50)
-local GOLD = Color3.fromRGB(255, 208, 50)
-local DENIM_DARK = Color3.fromRGB(20, 72, 170)
-local DENIM_LIGHT = Color3.fromRGB(130, 196, 255)
+type Draw = (gui: SurfaceGui, width: number, height: number) -> ()
 
--- Toile d'une face, avec sa largeur et sa hauteur en studs
-local function canvas(part: BasePart, face: Enum.NormalId): (SurfaceGui, number, number)
+-- Toile d'une face
+local function canvas(part: BasePart, face: Enum.NormalId): SurfaceGui
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "Motif" .. face.Name
 	gui.Face = face
@@ -23,13 +26,38 @@ local function canvas(part: BasePart, face: Enum.NormalId): (SurfaceGui, number,
 	gui.LightInfluence = 1
 	gui.MaxDistance = FAR
 	gui.Parent = part
+	return gui
+end
+
+-- Un calque pour l'avant et l'arrière, un pour les flancs ; edge : largeur de l'arête de la pièce
+local function layers(part: BasePart, edge: number, faces: { Enum.NormalId }, draw: Draw): { BasePart }
 	local size = part.Size
-	if face == Enum.NormalId.Left or face == Enum.NormalId.Right then
-		return gui, size.Z, size.Y
-	elseif face == Enum.NormalId.Top or face == Enum.NormalId.Bottom then
-		return gui, size.X, size.Z
+	local result: { BasePart } = {}
+	for _, flank in { false, true } do
+		local layer: Part? = nil
+		for _, face in faces do
+			if (face == Enum.NormalId.Left or face == Enum.NormalId.Right) ~= flank then
+				continue
+			end
+			if not layer then
+				local new = Instance.new("Part")
+				new.Anchored = true
+				new.CanCollide = false
+				new.CanQuery = false
+				new.CanTouch = false
+				new.CastShadow = false
+				new.Transparency = 1
+				new.Size = if flank then Vector3.new(size.X + LIFT, size.Y - edge * 2, size.Z - edge * 2) else Vector3.new(size.X - edge * 2, size.Y - edge * 2, size.Z + LIFT)
+				new.CFrame = part.CFrame
+				new.Parent = part.Parent
+				table.insert(result, new)
+				layer = new
+			end
+			local calque = layer :: Part
+			draw(canvas(calque, face), if flank then calque.Size.Z else calque.Size.X, calque.Size.Y)
+		end
 	end
-	return gui, size.X, size.Y
+	return result
 end
 
 -- Rectangle en studs depuis le coin haut gauche de la face
@@ -46,78 +74,65 @@ end
 
 -- Gros points de couture le long d'une ligne droite, horizontale ou verticale
 local function stitches(gui: SurfaceGui, x: number, y: number, length: number, vertical: boolean)
-	local step = 0.15
+	local step = 0.16
 	for i = 0, math.floor(length / step) - 1 do
 		if vertical then
-			rect(gui, x, y + i * step, 0.05, step * 0.6, GOLD)
+			rect(gui, x, y + i * step, 0.045, step * 0.6, C.paille)
 		else
-			rect(gui, x + i * step, y, step * 0.6, 0.05, GOLD)
+			rect(gui, x + i * step, y, step * 0.6, 0.045, C.paille)
 		end
 	end
 end
 
--- Chemise à larges carreaux : bandes sombres croisées et liserés crème
-function Textures.plaid(part: BasePart)
-	local step = 0.52
-	for _, face in SIDES do
-		local gui, width, height = canvas(part, face)
-		for x = 0.1, width - 0.2, step do
-			rect(gui, x, 0, 0.2, height, SHADE, 0.45)
-			rect(gui, x + 0.32, 0, 0.05, height, CREAM, 0.15)
+-- Larges carreaux : bandes sombres croisées et liserés jaunes
+local function squares(gui: SurfaceGui, width: number, height: number)
+	local dark = Palette.sombre(C.rouge, 0.55)
+	for x = 0.06, width, 0.42 do
+		rect(gui, x, 0, math.min(0.18, width - x), height, dark, 0.5)
+		if x + 0.31 < width then
+			rect(gui, x + 0.27, 0, 0.04, height, C.jaune, 0.25)
 		end
-		for y = 0.14, height - 0.2, step do
-			rect(gui, 0, y, width, 0.2, SHADE, 0.45)
-			rect(gui, 0, y + 0.32, width, 0.05, CREAM, 0.15)
+	end
+	for y = 0.06, height, 0.42 do
+		rect(gui, 0, y, width, math.min(0.18, height - y), dark, 0.5)
+		if y + 0.31 < height then
+			rect(gui, 0, y + 0.27, width, 0.04, C.jaune, 0.25)
 		end
 	end
 end
 
--- Toile de jean : reflet clair en haut, ombre en bas, grosses surpiqûres sur les côtés
-function Textures.denim(part: BasePart, faces: { Enum.NormalId }?)
-	local list: { Enum.NormalId } = faces or SIDES
-	for _, face in list do
-		local gui, width, height = canvas(part, face)
-		rect(gui, 0, 0, width, height * 0.22, DENIM_LIGHT, 0.6)
-		rect(gui, 0, height * 0.82, width, height * 0.18, DENIM_DARK, 0.55)
-		stitches(gui, 0.08, 0.05, height - 0.1, true)
-		stitches(gui, width - 0.13, 0.05, height - 0.1, true)
-		stitches(gui, 0.1, height - 0.13, width - 0.2, false)
-	end
+-- Chemise à larges carreaux
+function Textures.plaid(part: BasePart, edge: number, faces: { Enum.NormalId }?): { BasePart }
+	return layers(part, edge, faces or SIDES, squares)
 end
 
--- Plastron : surpiqûre tout autour et grosse poche, avec une carotte brodée
-function Textures.bib(part: BasePart, face: Enum.NormalId)
-	local gui, width, height = canvas(part, face)
-	rect(gui, 0, 0, width, height * 0.16, DENIM_LIGHT, 0.6)
-	stitches(gui, 0.08, 0.08, width - 0.16, false)
-	stitches(gui, 0.08, 0.1, height - 0.2, true)
-	stitches(gui, width - 0.13, 0.1, height - 0.2, true)
-	local left, top, w, h = width * 0.2, height * 0.34, width * 0.6, height * 0.54
-	local pocket = rect(gui, left, top, w, h, DENIM_DARK, 0.35)
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 0.2 * PPU)
-	corner.Parent = pocket
-	stitches(gui, left + 0.08, top + 0.08, w - 0.16, false)
-	-- Carotte et ses fanes
-	local x, y = width / 2, top + h * 0.3
-	for i = 0, 4 do
-		local wide = 0.24 - i * 0.04
-		rect(gui, x - wide / 2, y + i * 0.07, wide, 0.075, Color3.fromRGB(255, 138, 30))
-	end
-	for _, side in { -1, 0, 1 } do
-		rect(gui, x + side * 0.08 - 0.03, y - 0.12 + math.abs(side) * 0.03, 0.06, 0.13, Color3.fromRGB(86, 200, 64))
-	end
+-- Toile de jean : grosses surpiqûres sur les côtés
+function Textures.denim(part: BasePart, edge: number, faces: { Enum.NormalId }?): { BasePart }
+	return layers(part, edge, faces or SIDES, function(gui, width, height)
+		stitches(gui, 0.04, 0.05, height - 0.05, true)
+		stitches(gui, width - 0.085, 0.05, height - 0.05, true)
+	end)
+end
+
+-- Plastron : surpiqûre tout autour
+function Textures.bib(part: BasePart, edge: number): { BasePart }
+	return layers(part, edge, { Enum.NormalId.Front }, function(gui, width, height)
+		stitches(gui, 0.06, 0.05, width - 0.1, false)
+		stitches(gui, 0.06, height - 0.09, width - 0.1, false)
+		stitches(gui, 0.04, 0.1, height - 0.16, true)
+		stitches(gui, width - 0.085, 0.1, height - 0.16, true)
+	end)
 end
 
 -- Pièce rapportée sur un genou, à carreaux, cousue tout autour
-function Textures.patch(part: BasePart, face: Enum.NormalId)
-	local gui, width, height = canvas(part, face)
-	rect(gui, width * 0.4, 0, width * 0.2, height, SHADE, 0.5)
-	rect(gui, 0, height * 0.4, width, height * 0.2, SHADE, 0.5)
-	stitches(gui, 0.04, 0.03, width - 0.08, false)
-	stitches(gui, 0.04, height - 0.08, width - 0.08, false)
-	stitches(gui, 0.03, 0.05, height - 0.1, true)
-	stitches(gui, width - 0.08, 0.05, height - 0.1, true)
+function Textures.patch(part: BasePart, edge: number): { BasePart }
+	return layers(part, edge, { Enum.NormalId.Front }, function(gui, width, height)
+		squares(gui, width, height)
+		stitches(gui, 0.03, 0.02, width - 0.04, false)
+		stitches(gui, 0.03, height - 0.06, width - 0.04, false)
+		stitches(gui, 0.02, 0.05, height - 0.06, true)
+		stitches(gui, width - 0.06, 0.05, height - 0.06, true)
+	end)
 end
 
 return Textures

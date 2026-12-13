@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 
 local Champ = require(ReplicatedStorage.Shared.Champ)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Palette = require(ReplicatedStorage.Shared.Palette)
 local Plants = require(script.Parent.Plants)
 local UI = require(script.Parent.Composants)
 
@@ -51,7 +52,7 @@ local function popHarvest(parent: Instance, position: Vector3, rarity: number)
 	anchor.Position = position + Vector3.new(0, 2.5, 0)
 	anchor.Parent = parent
 	local gui = UI.make("BillboardGui", { Size = UDim2.fromOffset(90, 34), AlwaysOnTop = true, Parent = anchor })
-	local color = if rarity > 1 then UI.rgb(Config.Rarities[rarity].color) else Color3.new(1, 1, 1)
+	local color = if rarity > 1 then UI.rgb(Config.Rarities[rarity].color) else Palette.couleurs.creme
 	UI.text({ Size = UDim2.fromScale(0.6, 1), Text = "+1", TextColor3 = color, Parent = gui })
 	UI.emoji(gui, Config.Items.wheat.icon, UDim2.fromScale(0.78, 0.5), 32)
 	TweenService:Create(anchor, TweenInfo.new(0.8), { Position = anchor.Position + Vector3.new(0, 3, 0) }):Play()

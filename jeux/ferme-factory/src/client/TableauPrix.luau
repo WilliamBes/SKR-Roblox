@@ -47,7 +47,7 @@ local function build(ctx: any, screen: BasePart): { [string]: Cell }
 		local frame = UI.make("Frame", {
 			Position = UDim2.fromOffset(10 + column * (cellWidth + 10), 54 + row * (cellHeight + 6)),
 			Size = UDim2.fromOffset(cellWidth, cellHeight),
-			BackgroundColor3 = Color3.fromRGB(26, 38, 30),
+			BackgroundColor3 = Color3.fromRGB(96, 72, 62),
 			BorderSizePixel = 0,
 			Parent = gui,
 		}, { UI.corner(12) })

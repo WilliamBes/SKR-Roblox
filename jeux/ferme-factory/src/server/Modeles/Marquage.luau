@@ -1,16 +1,16 @@
--- Zone de chargement ou de déchargement, façon marquage de quai : dalle de béton, cadre jaune et
--- hachures blanches en biais.
+-- Zone de chargement ou de déchargement : une estrade basse en planches, dont les quatre coins sont
+-- marqués en jaune.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Palette = require(ReplicatedStorage.Shared.Palette)
 local Bloc = require(script.Parent.Bloc)
 
 local Marquage = {}
 
-local CONCRETE = Color3.fromRGB(128, 130, 132)
-local YELLOW = Color3.fromRGB(245, 196, 40)
-local WHITE = Color3.fromRGB(232, 232, 226)
+local C = Palette.couleurs
 
-local LINE = 0.45 -- largeur du cadre
-local HATCH = 0.3 -- largeur d'une hachure
-local STEP = 2 -- écart entre deux hachures
+local CORNER = 1.6 -- longueur d'une branche de coin
+local LINE = 0.45 -- largeur d'une branche de coin
 
 -- cf : au sol, au centre de la zone. Renvoie une pièce invisible qui porte le panneau et les invites.
 function Marquage.build(parent: Instance, cf: CFrame, width: number, depth: number): Part
@@ -18,24 +18,23 @@ function Marquage.build(parent: Instance, cf: CFrame, width: number, depth: numb
 	local function piece(size: Vector3, at: CFrame, color: Color3, material: Enum.Material?)
 		Bloc.ghost(Bloc.part(model, size, cf * at, color, material))
 	end
-	piece(Vector3.new(width, 0.2, depth), CFrame.new(0, 0.1, 0), CONCRETE, Enum.Material.Concrete)
-	for _, side in { -1, 1 } do
-		piece(Vector3.new(width, 0.06, LINE), CFrame.new(0, 0.22, side * (depth - LINE) / 2), YELLOW)
-		piece(Vector3.new(LINE, 0.06, depth - LINE * 2), CFrame.new(side * (width - LINE) / 2, 0.22, 0), YELLOW)
+	-- Planches voisines, de teintes différentes et un peu décalées
+	local count = math.clamp(math.round(width / 1.8), 3, 8)
+	local plank = width / count
+	for i = 1, count do
+		local x = -width / 2 + (i - 0.5) * plank
+		local tint = C.boisClair:Lerp(C.bois, (i * 5 % 4) / 3)
+		piece(Vector3.new(plank - 0.08, 0.2, depth - (i * 7 % 3) * 0.12), CFrame.new(x, 0.1, 0), tint, Enum.Material.Wood)
 	end
-	-- Chaque hachure suit z = x + shift, coupée aux bords intérieurs du cadre
-	local halfWidth, halfDepth = width / 2 - LINE - 0.3, depth / 2 - LINE - 0.3
-	for shift = -(halfWidth + halfDepth) + STEP / 2, halfWidth + halfDepth, STEP do
-		local from = math.max(-halfWidth, -halfDepth - shift)
-		local to = math.min(halfWidth, halfDepth - shift)
-		if to - from > 0.6 then
-			local middle = (from + to) / 2
-			local at = CFrame.new(middle, 0.21, middle + shift) * CFrame.Angles(0, math.rad(45), 0)
-			piece(Vector3.new(HATCH, 0.04, (to - from) * math.sqrt(2)), at, WHITE)
+	for _, sideX in { -1, 1 } do
+		for _, sideZ in { -1, 1 } do
+			local x, z = sideX * width / 2, sideZ * depth / 2
+			piece(Vector3.new(CORNER, 0.14, LINE), CFrame.new(x - sideX * CORNER / 2, 0.19, z - sideZ * LINE / 2), C.jaune)
+			piece(Vector3.new(LINE, 0.14, CORNER - LINE), CFrame.new(x - sideX * LINE / 2, 0.19, z - sideZ * (CORNER + LINE) / 2), C.jaune)
 		end
 	end
 
-	local pad = Bloc.ghost(Bloc.part(model, Vector3.new(width, 0.2, depth), cf * CFrame.new(0, 0.2, 0), YELLOW))
+	local pad = Bloc.ghost(Bloc.part(model, Vector3.new(width, 0.2, depth), cf * CFrame.new(0, 0.2, 0), C.jaune))
 	pad.Transparency = 1
 	return pad
 end

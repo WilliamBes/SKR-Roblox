@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Palette = require(ReplicatedStorage.Shared.Palette)
 local Progression = require(ReplicatedStorage.Shared.Progression)
 local Travail = require(ReplicatedStorage.Shared.Travail)
 local Bloc = require(script.Parent.Parent.Modeles.Bloc)
@@ -11,11 +12,11 @@ local Session = require(script.Parent.Session)
 
 local ProgressService = {}
 
-local BASE = Color3.fromRGB(70, 60, 55)
-local UPGRADE = Color3.fromRGB(255, 205, 70)
-local READY = Color3.fromRGB(90, 235, 130)
-local LOCKED = Color3.fromRGB(150, 150, 150)
-local SOON = Color3.fromRGB(255, 160, 70)
+local C = Palette.couleurs
+local UPGRADE = C.jaune
+local READY = C.feuille
+local LOCKED = C.acier
+local SOON = C.orange
 
 type Site = {
 	folder: Folder,
@@ -28,10 +29,15 @@ local sites: { [number]: Site } = {}
 local levels: { [Player]: { [string]: number } } = {} -- niveaux déjà annoncés
 local standing: { [Player]: string? } = {} -- bouton sur lequel se tient le joueur
 
--- Pastille ronde au sol : un socle foncé et un dessus lumineux, que cette fonction renvoie
+-- Pastille au sol à douze pans : un socle foncé, une bordure de lattes et un dessus lumineux, que
+-- cette fonction renvoie
 local function disc(parent: Instance, name: string, cf: CFrame, color: Color3): BasePart
 	local model = Bloc.model(parent, name)
-	Bloc.cylinder(model, 0.5, 8, cf * CFrame.new(0, 0.25, 0), BASE)
+	Bloc.cylinder(model, 0.5, 8, cf * CFrame.new(0, 0.25, 0), C.boisSombre, Enum.Material.Wood)
+	for i = 1, 12 do
+		local at = cf * CFrame.Angles(0, i * math.pi / 6, 0) * CFrame.new(0, 0.58, -3.5)
+		Bloc.ghost(Bloc.part(model, Vector3.new(1.92, 0.22, 0.68), at, if i % 2 == 0 then C.bois else C.boisClair, Enum.Material.Wood))
+	end
 	return Bloc.cylinder(model, 0.3, 6.4, cf * CFrame.new(0, 0.6, 0), color, Enum.Material.Neon)
 end
 

@@ -3,14 +3,15 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Palette = require(ReplicatedStorage.Shared.Palette)
 local Bloc = require(script.Parent.Bloc)
 local Decor = require(script.Parent.Decor)
 
 local Jardin = {}
 
-local STONE = Color3.fromRGB(165, 162, 158)
-local WOOD = Color3.fromRGB(120, 82, 52)
-local IRON = Color3.fromRGB(62, 66, 78)
+local C = Palette.couleurs
+local WOOD = Enum.Material.Wood
+local METAL = Enum.Material.Metal
 
 -- Vrai si un disque de rayon radius autour de (x, z), depuis le centre de la ferme, est sur l'herbe libre
 local function free(x: number, z: number, radius: number): boolean
@@ -78,25 +79,26 @@ end
 local function gate(parent: Instance, cf: CFrame, halfGate: number): Part
 	for _, side in { -1, 1 } do
 		local x = side * halfGate
-		Bloc.part(parent, Vector3.new(2.4, 1.4, 2.4), cf * CFrame.new(x, 0.7, 0), STONE, Enum.Material.Cobblestone)
-		Bloc.ghost(Bloc.part(parent, Vector3.new(2.7, 0.3, 2.7), cf * CFrame.new(x, 1.5, 0), STONE, Enum.Material.Concrete))
-		Bloc.part(parent, Vector3.new(1.6, 14, 1.6), cf * CFrame.new(x, 7, 0), WOOD, Enum.Material.Wood)
+		Bloc.box(parent, Vector3.new(2.4, 1.4, 2.4), cf * CFrame.new(x, 0.7, 0), C.pierre, Enum.Material.Slate, { arete = 0.25 })
+		Bloc.ghost(Bloc.box(parent, Vector3.new(2.7, 0.35, 2.7), cf * CFrame.new(x, 1.5, 0), Palette.clair(C.pierre, 0.25), Enum.Material.Slate))
+		Bloc.box(parent, Vector3.new(1.6, 14, 1.6), cf * CFrame.new(x, 7, 0), C.bois, WOOD, { arete = 0.2 })
 		for _, y in { 2.3, 10.4 } do
-			Bloc.ghost(Bloc.part(parent, Vector3.new(1.8, 0.35, 1.8), cf * CFrame.new(x, y, 0), IRON, Enum.Material.Metal))
+			Bloc.ghost(Bloc.part(parent, Vector3.new(1.8, 0.35, 1.8), cf * CFrame.new(x, y, 0), C.fer, METAL)).Reflectance = 0.08
 		end
-		Bloc.ghost(Bloc.part(parent, Vector3.new(0.6, 4, 0.6), cf * CFrame.new(x - side * 1.6, 9.6, 0) * CFrame.Angles(0, 0, side * math.rad(45)), WOOD, Enum.Material.Wood))
+		local brace = cf * CFrame.new(x - side * 1.6, 9.6, 0) * CFrame.Angles(0, 0, side * math.rad(45))
+		Bloc.ghost(Bloc.part(parent, Vector3.new(0.6, 4, 0.6), brace, C.boisSombre, WOOD))
 		-- Lanterne sur le devant
 		local lamp = cf * CFrame.new(x, 7.2, -1.5)
-		Bloc.ghost(Bloc.part(parent, Vector3.new(0.18, 0.18, 1), lamp * CFrame.new(0, 1, 0.5), IRON, Enum.Material.Metal))
-		Bloc.ghost(Bloc.part(parent, Vector3.new(0.7, 0.9, 0.7), lamp, Color3.fromRGB(255, 214, 130), Enum.Material.Neon))
-		for _, y in { -0.55, 0.55 } do
-			Bloc.ghost(Bloc.part(parent, Vector3.new(0.95, 0.2, 0.95), lamp * CFrame.new(0, y, 0), IRON, Enum.Material.Metal))
-		end
+		Bloc.ghost(Bloc.part(parent, Vector3.new(0.18, 0.18, 1), lamp * CFrame.new(0, 1, 0.5), C.fer, METAL))
+		Bloc.ghost(Bloc.box(parent, Vector3.new(0.7, 0.9, 0.7), lamp, C.lampe, Enum.Material.Neon, { uni = true }))
+		-- Toit pointu et fond de la lanterne
+		Bloc.ghost(Bloc.taper(parent, 0.45, 1.45, 0, lamp * CFrame.new(0, 0.68, 0), C.fer, METAL, 4))
+		Bloc.ghost(Bloc.part(parent, Vector3.new(0.9, 0.2, 0.9), lamp * CFrame.new(0, -0.55, 0), C.fer, METAL))
 	end
-	Bloc.roof(parent, halfGate * 2 + 4, 1.8, 3.4, cf * CFrame.new(0, 14.3, 0), Color3.fromRGB(190, 70, 56))
-	local board = Bloc.part(parent, Vector3.new(halfGate * 2 + 1.6, 3.2, 0.9), cf * CFrame.new(0, 12.6, 0), Color3.fromRGB(240, 222, 180), Enum.Material.Wood)
+	Bloc.roof(parent, halfGate * 2 + 4, 1.8, 3.4, cf * CFrame.new(0, 14.3, 0), C.rouge)
+	local board = Bloc.part(parent, Vector3.new(halfGate * 2 + 1.6, 3.2, 0.9), cf * CFrame.new(0, 12.6, 0), Palette.clair(C.boisClair, 0.45), WOOD)
 	for _, y in { -1.75, 1.75 } do
-		Bloc.ghost(Bloc.part(parent, Vector3.new(halfGate * 2 + 1.8, 0.35, 1.1), cf * CFrame.new(0, 12.6 + y, 0), WOOD, Enum.Material.Wood))
+		Bloc.ghost(Bloc.part(parent, Vector3.new(halfGate * 2 + 1.8, 0.35, 1.1), cf * CFrame.new(0, 12.6 + y, 0), C.boisSombre, WOOD))
 	end
 	return board
 end
@@ -123,6 +125,12 @@ function Jardin.build(parent: Instance, cf: CFrame, seed: number, halfGate: numb
 	local edge = -Config.Map.farmDepth / 2
 	local function at(x: number, z: number, turn: number): CFrame
 		return cf * CFrame.new(x, 0.07, edge + z) * CFrame.Angles(0, math.rad(turn), 0)
+	end
+	-- Terre battue sous les objets : deux taches à 11 côtés, très plates
+	for _, yard in { { 19, 8.5, 18, 13 }, { -15.5, 6.5, 9, 10 } } do
+		local place = at(yard[1], yard[2], 8) * CFrame.new(0, 0.03, 0)
+		local patch = Bloc.ghost(Bloc.taper(garden, 0.04, yard[3], 1, place, C.chemin, nil, 11))
+		patch.Size = Vector3.new(yard[3], 0.04, yard[4])
 	end
 	Decor.mailbox(garden, at(-13.5, 4, 0))
 	Decor.hayBale(garden, at(15, 6, 8))
