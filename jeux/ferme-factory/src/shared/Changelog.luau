@@ -36,6 +36,7 @@ Changelog.upcoming = {
 		"Choose how much wheat goes to your hens or to the barn in the new Flows menu.",
 	},
 	visuals = {
+		"The meadow is now thick with grass tufts and little flowers.",
 		"Meet your cartoon farmer: straw hat, checkered shirt, big boots and lively moves.",
 		"Realistic lighting with long shadows, soft clouds and a warm sun.",
 		"Richer buildings: tiled roofs, timber beams, shutters and flower boxes.",

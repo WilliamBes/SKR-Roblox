@@ -410,7 +410,23 @@ Config.Farm = {
 		drop = { coop = { -50, 17 }, barn = { -80, -65 } },
 	},
 	-- Petits détails semés au sol sur chaque ferme (à réduire si un téléphone peine)
-	decor = { tufts = 260, flowerPatches = 34, pebbles = 70, lawnPatches = 24 },
+	decor = { flowerPatches = 34, pebbles = 70, lawnPatches = 55 },
+}
+
+-- Prairie touffue, dessinée par chaque appareil autour de la caméra (voir client/Herbe). Par carré de
+-- cell studs de côté : tufts touffes (de height studs de haut) et, avec la chance flowers, un bouquet.
+-- radius : distance dessinée. touch… : valeurs sur téléphone. Toutes les interval secondes, au plus
+-- batch carrés nouveaux.
+Config.Grass = {
+	cell = 16,
+	tufts = 36,
+	touchTufts = 18,
+	radius = 88,
+	touchRadius = 56,
+	height = { 0.55, 1.3 },
+	flowers = 0.5,
+	interval = 0.1,
+	batch = 6,
 }
 
 ----------------------------------------------------------------------------------------------------

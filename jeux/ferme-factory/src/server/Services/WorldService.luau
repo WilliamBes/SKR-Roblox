@@ -141,6 +141,7 @@ function WorldService.init()
 	local limit = Config.Map.limit
 	local ground = Bloc.part(world, Vector3.new(limit * 2 + 120, 4, limit * 2 + 120), CFrame.new(0, -2, 0), GRASS)
 	ground.Name = "Sol"
+	ground:AddTag("Herbe") -- la prairie y pousse (voir client/Herbe)
 	Routes.build(world)
 	Village.build(world)
 	forest(Bloc.folder(world, "Foret"))

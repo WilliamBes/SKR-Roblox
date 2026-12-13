@@ -139,6 +139,8 @@ local function buildFarm(index: number): Farm
 	end
 	local ground = Bloc.part(decor, Vector3.new(halfWidth * 2, 0.1, halfDepth * 2), cf * CFrame.new(0, 0.02, 0), C.herbe)
 	ground.CastShadow = false
+	ground.Name = "Pelouse"
+	ground:AddTag("Herbe")
 	-- Clôture, avec l'entrée côté route
 	Nature.fence(decor, at(-halfWidth, -halfDepth), at(-gate, -halfDepth))
 	Nature.fence(decor, at(gate, -halfDepth), at(halfWidth, -halfDepth))

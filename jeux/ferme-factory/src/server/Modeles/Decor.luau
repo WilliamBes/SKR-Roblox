@@ -11,7 +11,6 @@ local C = Palette.couleurs
 local WOOD = Enum.Material.Wood
 local METAL = Enum.Material.Metal
 
-local BLADES = { Palette.sombre(C.herbe, 0.1), Palette.sombre(C.herbe, 0.02), Palette.sombre(C.feuille, 0.08) }
 local PATCHES = { Palette.sombre(C.herbe, 0.04), Palette.clair(C.herbe, 0.09), Palette.clair(C.herbe, 0.04) }
 local PETALS = { C.creme, C.jaune, C.rose, C.violet }
 local PEBBLES = { C.pierre, Palette.clair(C.pierre, 0.2), Palette.clair(C.chemin, 0.15) }
@@ -28,17 +27,6 @@ function Decor.blade(parent: Instance, width: number, height: number, thickness:
 	-- Les quatre pans n'occupent que 0,71 fois la taille
 	part.Size = Vector3.new(width * 1.41, height, thickness * 1.41)
 	return part
-end
-
--- Touffe d'herbe
-function Decor.tuft(parent: Instance, position: Vector3, random: Random)
-	local color = BLADES[random:NextInteger(1, #BLADES)]
-	local yaw = random:NextNumber(0, 6.28)
-	for i = 0, 2 do
-		local height = random:NextNumber(0.6, 1.25)
-		local cf = CFrame.new(position) * CFrame.Angles(0, yaw + i * 2.1, 0) * CFrame.Angles(0, 0, random:NextNumber(0.15, 0.55))
-		Decor.blade(parent, 0.28, height, 0.12, cf * CFrame.new(0, height / 2, 0), color)
-	end
 end
 
 -- Quelques fleurs cubiques serrées de la même couleur
