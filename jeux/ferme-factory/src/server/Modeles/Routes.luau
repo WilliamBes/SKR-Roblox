@@ -3,14 +3,16 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Palette = require(ReplicatedStorage.Shared.Palette)
 local Bloc = require(script.Parent.Bloc)
 
 local Routes = {}
 
-local ASPHALT = Color3.fromRGB(62, 64, 70)
-local YELLOW = Color3.fromRGB(245, 200, 70)
-local WHITE = Color3.fromRGB(228, 228, 222)
-local SIDEWALK = Color3.fromRGB(180, 176, 168)
+local C = Palette.couleurs
+local ASPHALT = C.goudron
+local YELLOW = C.jaune
+local WHITE = C.creme
+local SIDEWALK = C.pierre
 
 -- Hauteur du dessus de chaque couche : les routes passent par-dessus les trottoirs
 local SIDEWALK_TOP = 0.3
@@ -36,7 +38,7 @@ end
 
 -- Goudron entre deux points, avec ses bandes blanches sur les bords si edges
 function Routes.road(parent: Instance, from: Vector3, to: Vector3, width: number, edges: boolean?)
-	strip(parent, from, to, width, Routes.TOP, ASPHALT, Enum.Material.Asphalt)
+	strip(parent, from, to, width, Routes.TOP, ASPHALT)
 	if edges then
 		local direction = (to - from).Unit
 		local side = Vector3.new(-direction.Z, 0, direction.X) * (width / 2 - 1)
@@ -57,13 +59,14 @@ local function square(parent: Instance, radius: number, width: number, top: numb
 end
 
 function Routes.lamp(parent: Instance, position: Vector3)
-	local metal = Color3.fromRGB(55, 58, 66)
-	Bloc.cylinder(parent, 0.8, 1.3, CFrame.new(position + Vector3.new(0, 0.4, 0)), metal, Enum.Material.Metal)
+	local metal = C.fer
+	Bloc.taper(parent, 0.8, 1.5, 0.65, CFrame.new(position + Vector3.new(0, 0.4, 0)), metal, Enum.Material.Metal, 8)
 	Bloc.cylinder(parent, 9, 0.45, CFrame.new(position + Vector3.new(0, 4.5, 0)), metal, Enum.Material.Metal)
-	local bulb = Bloc.ball(parent, 1.3, CFrame.new(position + Vector3.new(0, 9.4, 0)), Color3.fromRGB(255, 225, 150), Enum.Material.Neon)
+	-- Lanterne à six pans, évasée vers le haut, sous un chapeau pointu
+	local bulb = Bloc.taper(parent, 1.2, 1.4, 1.3, CFrame.new(position + Vector3.new(0, 9.5, 0)), C.lampe, Enum.Material.Neon, 6)
 	bulb.CastShadow = false
 	bulb:AddTag("Lampe")
-	Bloc.cylinder(parent, 0.35, 1.8, CFrame.new(position + Vector3.new(0, 10.15, 0)), metal, Enum.Material.Metal)
+	Bloc.taper(parent, 0.55, 2, 0.2, CFrame.new(position + Vector3.new(0, 10.35, 0)), metal, Enum.Material.Metal, 6)
 end
 
 function Routes.build(parent: Instance)
@@ -73,9 +76,9 @@ function Routes.build(parent: Instance)
 	local outer = ring + width / 2
 	local inner = ring - width / 2
 
-	square(folder, ring, width, Routes.TOP, ASPHALT, Enum.Material.Asphalt)
-	square(folder, outer + walk / 2, walk, SIDEWALK_TOP, SIDEWALK, Enum.Material.Pavement)
-	square(folder, inner - walk / 2, walk, SIDEWALK_TOP, SIDEWALK, Enum.Material.Pavement)
+	square(folder, ring, width, Routes.TOP, ASPHALT)
+	square(folder, outer + walk / 2, walk, SIDEWALK_TOP, SIDEWALK, Enum.Material.Slate)
+	square(folder, inner - walk / 2, walk, SIDEWALK_TOP, SIDEWALK, Enum.Material.Slate)
 	square(folder, outer - 1, 0.4, LINE_TOP, WHITE)
 	square(folder, inner + 1, 0.4, LINE_TOP, WHITE)
 

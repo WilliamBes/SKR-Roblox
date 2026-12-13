@@ -102,6 +102,7 @@ Ce que les scripts côté client construisent suit les mêmes règles avec `Form
 
 - **Formes fabriquées au démarrage.** `Formes` crée des maillages, ce qui prend quelques millisecondes et fait attendre l'appelant. Après `Formes.fermer()`, une forme encore inconnue est remplacée par une pièce simple. Une forme de `Bloc.box` se fabrique **par taille** : jamais de taille tirée au hasard, et les modèles construits en cours de partie doivent avoir été chauffés au démarrage.
 - **Réglage du jeu en ligne.** Sur le jeu publié, il faut activer « Allow Mesh / Image APIs » (Experience Settings > Security). Sans lui, les formes sont remplacées par des blocs et cylindres simples.
+- **Démarrage.** `Formes.preparer` fabrique les formes plusieurs à la fois : construire à blanc dedans ce qui en demande beaucoup. La mémoire des maillages modifiables est petite sur l'appareil d'un joueur : `Formes` n'en ouvre que quelques-uns à la fois là-bas, et le client doit fabriquer le moins de formes différentes possible.
 - **Toujours passer par `Formes`** pour un maillage : un `EditableMesh` non figé n'a pas d'ombre et n'est pas vu par les joueurs.
 - **Téléphone.** Ombres coupées et collisions désactivées sur les petites pièces (`Bloc.ghost`). Surveiller le nombre de pièces, surtout ce qui se répète (arbres, cultures, clôtures).
 

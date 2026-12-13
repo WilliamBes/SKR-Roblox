@@ -3,6 +3,7 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Palette = require(ReplicatedStorage.Shared.Palette)
 local Modeles = script.Parent.Parent.Modeles
 local Bloc = require(Modeles.Bloc)
 local Nature = require(Modeles.Nature)
@@ -11,7 +12,7 @@ local Village = require(Modeles.Village)
 
 local WorldService = {}
 
-local GRASS = Color3.fromRGB(104, 168, 76)
+local GRASS = Palette.couleurs.herbe
 
 -- Position d'une ferme : autour du village, la face avant (-Z) tournée vers lui
 function WorldService.farmCFrame(index: number): CFrame
@@ -66,7 +67,11 @@ local function borders(parent: Instance)
 		-- Collines à l'horizon
 		for i = -6, 6 do
 			local along = Vector3.new(side.Z, 0, side.X) * (i * limit / 6)
-			local hill = Bloc.ball(parent, 66 + (i % 3) * 24, CFrame.new(side * (limit + 55) + along + Vector3.new(0, -17, 0)), GRASS:Lerp(Color3.fromRGB(60, 120, 90), 0.35), Enum.Material.Grass)
+			-- Colline à facettes, plus large que haute, son grand côté le long du bord
+			local width = 66 + (i % 3) * 24
+			local at = side * (limit + 55) + along + Vector3.new(0, 0.15 * width - 17, 0)
+			local color = if i % 2 == 0 then Palette.clair(GRASS, 0.1) else Palette.sombre(GRASS, 0.06)
+			local hill = Bloc.facets(parent, "colline", Vector3.new(width * 1.5, width * 0.7, width), CFrame.lookAt(at, at - side), color, i)
 			Bloc.ghost(hill)
 		end
 	end
@@ -134,7 +139,7 @@ function WorldService.init()
 	end
 	local world = Bloc.folder(workspace, "Monde")
 	local limit = Config.Map.limit
-	local ground = Bloc.part(world, Vector3.new(limit * 2 + 120, 4, limit * 2 + 120), CFrame.new(0, -2, 0), GRASS, Enum.Material.LeafyGrass)
+	local ground = Bloc.part(world, Vector3.new(limit * 2 + 120, 4, limit * 2 + 120), CFrame.new(0, -2, 0), GRASS)
 	ground.Name = "Sol"
 	Routes.build(world)
 	Village.build(world)

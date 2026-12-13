@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Palette = require(ReplicatedStorage.Shared.Palette)
 local Progression = require(ReplicatedStorage.Shared.Progression)
 local T = require(ReplicatedStorage.Shared.T)
 local Modeles = script.Parent.Parent.Modeles
@@ -15,6 +16,9 @@ local Session = require(script.Parent.Session)
 local WorldService = require(script.Parent.WorldService)
 
 local PlotService = {}
+
+local C = Palette.couleurs
+local PETALS = { C.creme, C.jaune, C.rose, C.violet, C.orange, C.bleuClair }
 
 export type Farm = {
 	index: number,
@@ -133,7 +137,7 @@ local function buildFarm(index: number): Farm
 	local function at(x: number, z: number): Vector3
 		return (cf * CFrame.new(x, 0, z)).Position
 	end
-	local ground = Bloc.part(decor, Vector3.new(halfWidth * 2, 0.1, halfDepth * 2), cf * CFrame.new(0, 0.02, 0), Color3.fromRGB(128, 172, 78), Enum.Material.LeafyGrass)
+	local ground = Bloc.part(decor, Vector3.new(halfWidth * 2, 0.1, halfDepth * 2), cf * CFrame.new(0, 0.02, 0), C.herbe)
 	ground.CastShadow = false
 	-- Clôture, avec l'entrée côté route
 	Nature.fence(decor, at(-halfWidth, -halfDepth), at(-gate, -halfDepth))
@@ -161,13 +165,13 @@ local function buildFarm(index: number): Farm
 		if random:NextNumber() < 0.5 then
 			Nature.weeds(decor, spot, random)
 		else
-			Nature.flower(decor, spot, Color3.fromHSV(random:NextNumber(), 0.55, 1))
+			Nature.flower(decor, spot, PETALS[random:NextInteger(1, #PETALS)])
 		end
 	end
 	-- Pelouse, objets et portail avec le nom du propriétaire
 	local board = Jardin.build(decor, cf, index, gate)
-	local front = Bloc.paint(board, "🌿 🌿 🌿", Enum.NormalId.Front, Color3.fromRGB(80, 52, 30))
-	local back = Bloc.paint(board, "🌿 🌿 🌿", Enum.NormalId.Back, Color3.fromRGB(80, 52, 30))
+	local front = Bloc.paint(board, "🌿 🌿 🌿", Enum.NormalId.Front, C.encre)
+	local back = Bloc.paint(board, "🌿 🌿 🌿", Enum.NormalId.Back, C.encre)
 	front:GetPropertyChangedSignal("Text"):Connect(function()
 		back.Text = front.Text
 	end)

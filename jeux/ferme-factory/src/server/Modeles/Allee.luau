@@ -3,21 +3,23 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Palette = require(ReplicatedStorage.Shared.Palette)
 local Bloc = require(script.Parent.Bloc)
 local Routes = require(script.Parent.Routes)
 
 local Allee = {}
 
-local WHITE = Color3.fromRGB(230, 230, 222)
-local YELLOW = Color3.fromRGB(246, 196, 55)
-local STONE = Color3.fromRGB(196, 190, 178)
-local STONE_DARK = Color3.fromRGB(168, 162, 152)
-local GRAVEL = Color3.fromRGB(172, 150, 118)
-local TAR = Color3.fromRGB(46, 48, 54)
-local IRON = Color3.fromRGB(78, 82, 92)
-local WOOD = Color3.fromRGB(150, 102, 62)
-local RED = Color3.fromRGB(206, 68, 52)
-local GLOW = Color3.fromRGB(255, 218, 140)
+local C = Palette.couleurs
+local WHITE = C.creme
+local YELLOW = C.jaune
+local STONE = C.pierre
+local STONE_DARK = Palette.sombre(C.pierre, 0.12)
+local GRAVEL = C.chemin
+local TAR = Palette.sombre(C.goudron, 0.22)
+local IRON = C.fer
+local WOOD = C.bois
+local RED = C.rouge
+local GLOW = C.lampe
 
 local TOP = Routes.TOP
 local PAINT = TOP + 0.03
@@ -44,7 +46,7 @@ function Allee.build(parent: Instance, cf: CFrame, from: number, to: number)
 	for _ = 1, 14 do
 		local x = random:NextNumber(-half + 2.5, half - 2.5)
 		local z = random:NextNumber(from + 12, to - 8)
-		flat(random:NextNumber(1.5, 3.5), random:NextNumber(2, 5), x, z, TOP + 0.008, TAR, Enum.Material.Asphalt, random:NextNumber(-8, 8))
+		flat(random:NextNumber(1.5, 3.5), random:NextNumber(2, 5), x, z, TOP + 0.008, TAR, nil, random:NextNumber(-8, 8))
 	end
 
 	-- Lignes de rive et pointillés du milieu
@@ -83,9 +85,9 @@ function Allee.build(parent: Instance, cf: CFrame, from: number, to: number)
 			index += 1
 			if not open(side, at, length) then
 				local color = if index % 2 == 0 then STONE else STONE_DARK
-				piece(Vector3.new(0.75, 0.5, length - 0.14), side * (half + 0.38), 0.25, at, color, Enum.Material.Concrete)
-				piece(Vector3.new(0.5, 0.08, length - 0.3), side * (half + 0.38), 0.53, at, color, Enum.Material.Concrete)
-				flat(1.5, length, side * (half + 1.5), at, 0.13, GRAVEL, Enum.Material.Pebble)
+				piece(Vector3.new(0.75, 0.5, length - 0.14), side * (half + 0.38), 0.25, at, color, Enum.Material.Slate)
+				piece(Vector3.new(0.5, 0.08, length - 0.3), side * (half + 0.38), 0.53, at, color, Enum.Material.Slate)
+				flat(1.5, length, side * (half + 1.5), at, 0.13, GRAVEL)
 			end
 			start += CURB
 		end
@@ -93,7 +95,7 @@ function Allee.build(parent: Instance, cf: CFrame, from: number, to: number)
 		-- Bouches d'égout au ras de la bordure
 		for at = from + 34, to - 10, 58 do
 			if not open(side, at, 3) then
-				flat(1.3, 2.4, side * (half - 0.7), at, PAINT + 0.01, IRON, Enum.Material.DiamondPlate)
+				flat(1.3, 2.4, side * (half - 0.7), at, PAINT + 0.01, IRON, Enum.Material.Metal)
 				for slot = -2, 2 do
 					flat(1, 0.16, side * (half - 0.7), at + slot * 0.42, PAINT + 0.02, TAR)
 				end
@@ -109,7 +111,7 @@ function Allee.build(parent: Instance, cf: CFrame, from: number, to: number)
 		for at = from + 24, to - 6, 34 do
 			if not open(side, at, 3) then
 				local x = side * (half + 1.7)
-				Bloc.ghost(Bloc.cylinder(model, 0.3, 0.9, cf * CFrame.new(x, 0.25, at), STONE_DARK, Enum.Material.Concrete))
+				Bloc.ghost(Bloc.cylinder(model, 0.3, 0.9, cf * CFrame.new(x, 0.25, at), STONE_DARK, Enum.Material.Slate))
 				Bloc.ghost(Bloc.cylinder(model, 1.7, 0.28, cf * CFrame.new(x, 1.2, at), IRON, Enum.Material.Metal))
 				Bloc.ghost(Bloc.cylinder(model, 0.45, 0.5, cf * CFrame.new(x, 2.25, at), GLOW, Enum.Material.Neon))
 				Bloc.ghost(Bloc.cylinder(model, 0.14, 0.9, cf * CFrame.new(x, 2.55, at), IRON, Enum.Material.Metal))
@@ -128,7 +130,7 @@ function Allee.build(parent: Instance, cf: CFrame, from: number, to: number)
 
 	-- Plaques d'égout au milieu de la chaussée
 	for _, spot in { { 3.6, from + 52 }, { -3.8, from + 148 }, { 3.2, to - 34 } } do
-		Bloc.ghost(Bloc.cylinder(model, 0.1, 2.6, cf * CFrame.new(spot[1], PAINT - 0.04, spot[2]), IRON, Enum.Material.DiamondPlate))
+		Bloc.ghost(Bloc.cylinder(model, 0.1, 2.6, cf * CFrame.new(spot[1], PAINT - 0.04, spot[2]), IRON, Enum.Material.Metal))
 		Bloc.ghost(Bloc.cylinder(model, 0.1, 2, cf * CFrame.new(spot[1], PAINT - 0.03, spot[2]), TAR, Enum.Material.Metal))
 		for _, turn in { 0, 90 } do
 			flat(0.14, 1.8, spot[1], spot[2], PAINT + 0.03, IRON, Enum.Material.Metal, turn)
@@ -138,7 +140,7 @@ function Allee.build(parent: Instance, cf: CFrame, from: number, to: number)
 	-- Barrière au bout : poteaux, deux lisses à bandes rouges et blanches, lampes
 	local end_ = to + 0.6
 	for _, x in { -half + 0.4, 0, half - 0.4 } do
-		piece(Vector3.new(0.6, 2.6, 0.6), x, 1.3, end_, WOOD, Enum.Material.Wood)
+		Bloc.ghost(Bloc.box(model, Vector3.new(0.6, 2.6, 0.6), cf * CFrame.new(x, 1.3, end_), WOOD, Enum.Material.Wood))
 		piece(Vector3.new(0.75, 0.2, 0.75), x, 2.7, end_, IRON, Enum.Material.Metal)
 		piece(Vector3.new(0.35, 0.35, 0.35), x, 2.97, end_, RED, Enum.Material.Neon)
 	end
@@ -147,7 +149,7 @@ function Allee.build(parent: Instance, cf: CFrame, from: number, to: number)
 	for _, y in { 1.1, 2.05 } do
 		for i = 1, stripes do
 			local x = -width / 2 + (i - 0.5) * width / stripes
-			piece(Vector3.new(width / stripes, 0.5, 0.25), x, y, end_ - 0.42, if i % 2 == 0 then WHITE else RED, Enum.Material.WoodPlanks)
+			piece(Vector3.new(width / stripes, 0.5, 0.25), x, y, end_ - 0.42, if i % 2 == 0 then WHITE else RED, Enum.Material.Wood)
 		end
 	end
 	-- La barrière arrête le joueur

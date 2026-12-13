@@ -5,24 +5,27 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Chemin = require(ReplicatedStorage.Shared.Chemin)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Formes = require(ReplicatedStorage.Shared.Formes)
+local Palette = require(ReplicatedStorage.Shared.Palette)
 
 local Fleche = {}
 
-local YELLOW = Color3.fromRGB(255, 204, 40)
-local LIGHT = Color3.fromRGB(255, 240, 130)
-local ORANGE = Color3.fromRGB(255, 138, 30)
-local CREAM = Color3.fromRGB(255, 244, 214)
-local OUTLINE = Color3.fromRGB(48, 26, 52)
+local C = Palette.couleurs
+local YELLOW = C.jaune
+local LIGHT = Palette.clair(C.jaune, 0.45)
+local ORANGE = C.orange
+local CREAM = C.creme
+local OUTLINE = C.encre
 local SEGMENTS = 18 -- de l'anneau au sol
 
-local function part(parent: Instance, size: Vector3, color: Color3, material: Enum.Material?, wedge: boolean?): BasePart
-	local piece: BasePart = if wedge then Instance.new("WedgePart") else Instance.new("Part")
-	piece.Anchored = true
+-- Pièce taillée, à arête cassée et sans ombre peinte. Tailles fixes (voir Fleche.prechauffer).
+-- top : largeurs du haut par rapport au bas.
+local function part(parent: Instance, size: Vector3, color: Color3, material: Enum.Material?, edge: number, top: { number }?): BasePart
+	local piece = Formes.boite(size, { arete = edge, haut = top, uni = true })
 	piece.CanCollide = false
 	piece.CanQuery = false
 	piece.CanTouch = false
 	piece.CastShadow = false
-	piece.Size = size
 	piece.Color = color
 	piece.Material = material or Enum.Material.SmoothPlastic
 	piece.Parent = parent
@@ -44,20 +47,24 @@ local function arrow(): Model
 	local function place(piece: BasePart, cf: CFrame)
 		piece.CFrame = cf
 	end
-	-- Pointe : deux coins dos à dos forment le triangle
-	for _, side in { -1, 1 } do
-		local tip = part(model, Vector3.new(0.9, 1.7, 1.5), YELLOW, nil, true)
-		place(tip, CFrame.fromMatrix(Vector3.new(side * 0.75, 0.85, 0), Vector3.new(0, 0, -side), -Vector3.yAxis))
-		local shine = part(model, Vector3.new(0.96, 0.85, 0.6), LIGHT, nil, true)
-		place(shine, CFrame.fromMatrix(Vector3.new(side * 0.3, 1.26, 0), Vector3.new(0, 0, -side), -Vector3.yAxis))
-	end
-	place(part(model, Vector3.new(1.3, 1.7, 0.9), YELLOW), CFrame.new(0, 2.55, 0))
-	place(part(model, Vector3.new(0.4, 1.7, 0.96), LIGHT), CFrame.new(-0.3, 2.55, 0))
+	-- Pointe : un bloc taillé en triangle, retourné, et son reflet
+	local down = CFrame.Angles(0, 0, math.pi)
+	place(part(model, Vector3.new(3, 1.7, 0.9), YELLOW, nil, 0.1, { 0.06, 1 }), CFrame.new(0, 0.85, 0) * down)
+	place(part(model, Vector3.new(1.2, 0.86, 0.96), LIGHT, nil, 0.06, { 0.1, 1 }), CFrame.new(0, 1.26, 0) * down)
+	place(part(model, Vector3.new(1.3, 1.7, 0.9), YELLOW, nil, 0.12), CFrame.new(0, 2.55, 0))
+	place(part(model, Vector3.new(0.4, 1.5, 0.96), LIGHT, nil, 0.08), CFrame.new(-0.3, 2.5, 0))
 	for _, y in { 3.1, 3.4 } do
-		place(part(model, Vector3.new(1.36, 0.14, 0.96), ORANGE), CFrame.new(0, y - 0.35, 0))
+		place(part(model, Vector3.new(1.36, 0.14, 0.96), ORANGE, nil, 0.04), CFrame.new(0, y - 0.35, 0))
 	end
-	local cap = part(model, Vector3.new(0.9, 1.3, 1.3), ORANGE)
-	;(cap :: Part).Shape = Enum.PartType.Cylinder
+	-- Coiffe à pans
+	local cap = Formes.prisme(8)
+	cap.CanCollide = false
+	cap.CanQuery = false
+	cap.CanTouch = false
+	cap.CastShadow = false
+	cap.Size = Vector3.new(0.9, 1.3, 1.3)
+	cap.Color = ORANGE
+	cap.Parent = model
 	place(cap, CFrame.new(0, 3.4, 0) * CFrame.Angles(0, math.rad(90), 0))
 	model.WorldPivot = CFrame.identity
 	outline(model)
@@ -69,11 +76,25 @@ local function chevron(parent: Instance): { BasePart }
 	local pieces = {}
 	-- Deux branches, chacune faite d'un trait jaune, de son liseré orange et d'un reflet
 	for _ = 1, 2 do
-		table.insert(pieces, part(parent, Vector3.new(0.55, 0.16, 1.9), YELLOW, Enum.Material.Neon))
-		table.insert(pieces, part(parent, Vector3.new(0.85, 0.1, 2.2), ORANGE))
-		table.insert(pieces, part(parent, Vector3.new(0.18, 0.18, 1.3), CREAM, Enum.Material.Neon))
+		table.insert(pieces, part(parent, Vector3.new(0.56, 0.16, 1.9), YELLOW, Enum.Material.Neon, 0.04))
+		table.insert(pieces, part(parent, Vector3.new(0.86, 0.1, 2.2), ORANGE, nil, 0.03))
+		table.insert(pieces, part(parent, Vector3.new(0.18, 0.18, 1.3), CREAM, Enum.Material.Neon, 0.04))
 	end
 	return pieces
+end
+
+-- Un des traits de l'anneau posé aux pieds du but
+local function ringMark(parent: Instance, color: Color3): BasePart
+	return part(parent, Vector3.new(0.8, 0.14, 0.34), color, Enum.Material.Neon, 0.04)
+end
+
+-- Fabrique les formes de la flèche, de l'anneau et des chevrons : à appeler avant Formes.fermer()
+function Fleche.prechauffer()
+	local folder = Instance.new("Folder")
+	arrow().Parent = folder
+	ringMark(folder, YELLOW)
+	chevron(folder)
+	folder:Destroy()
 end
 
 export type Guide = {
@@ -88,7 +109,7 @@ function Fleche.new(): Guide
 	pointer.Parent = folder
 	local ring = {}
 	for i = 1, SEGMENTS do
-		ring[i] = part(folder, Vector3.new(0.8, 0.14, 0.34), if i % 2 == 0 then YELLOW else CREAM, Enum.Material.Neon)
+		ring[i] = ringMark(folder, if i % 2 == 0 then YELLOW else CREAM)
 	end
 	local marks = Instance.new("Folder")
 	marks.Name = "Trainee"

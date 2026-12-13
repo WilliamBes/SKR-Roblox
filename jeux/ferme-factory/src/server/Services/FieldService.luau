@@ -6,6 +6,7 @@ local Caisses = require(ReplicatedStorage.Shared.Caisses)
 local Champ = require(ReplicatedStorage.Shared.Champ)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Marche = require(ReplicatedStorage.Shared.Marche)
+local Palette = require(ReplicatedStorage.Shared.Palette)
 local Progression = require(ReplicatedStorage.Shared.Progression)
 local Travail = require(ReplicatedStorage.Shared.Travail)
 local Modeles = script.Parent.Parent.Modeles
@@ -19,10 +20,17 @@ local Session = require(script.Parent.Session)
 
 local FieldService = {}
 
-local DIRT = Color3.fromRGB(158, 116, 78)
-local TILLED = Color3.fromRGB(118, 80, 52)
-local WET = Color3.fromRGB(80, 55, 40)
-local SOIL = Color3.fromRGB(124, 88, 60) -- la terre sous la parcelle, entre les cases
+local C = Palette.couleurs
+
+-- La matière Ground assombrit : couleur éclaircie d'autant, comme le fait Bloc. Les cases sont
+-- repeintes après leur création, d'où ce calcul ici.
+local function soilColor(color: Color3): Color3
+	return Color3.new(math.min(1, color.R * 1.7), math.min(1, color.G * 1.7), math.min(1, color.B * 1.7))
+end
+
+local DIRT = soilColor(C.terre:Lerp(C.chemin, 0.4))
+local TILLED = soilColor(C.terre)
+local WET = soilColor(Palette.sombre(C.terre, 0.35))
 
 type Field = {
 	folder: Folder,
@@ -55,7 +63,7 @@ local function buildParcel(farm: PlotService.Farm, field: Field, p: number): { P
 	local spot = Config.Farm.parcels[p]
 	local tiles = {}
 	local width = size * side + 2
-	local soil = Bloc.part(model, Vector3.new(width, 0.12, width), PlotService.at(farm, spot, 0.07), SOIL, Enum.Material.Ground)
+	local soil = Bloc.part(model, Vector3.new(width, 0.12, width), PlotService.at(farm, spot, 0.07), Palette.sombre(C.terre, 0.1), Enum.Material.Ground)
 	soil.Name = "Terre"
 	soil.CastShadow = false
 	Decor.fieldBorder(model, PlotService.at(farm, spot), width)
