@@ -24,6 +24,8 @@ function Donnees.new(config: any): any
 		water = {}, -- water[bâtiment] = réserve d'eau
 		progress = {}, -- avancement des fournées
 		barn = {}, -- caisses rangées au stockage
+		flows = {}, -- flows[source][destination] = pourcentage réglé (voir Transport)
+		hauling = {}, -- hauling[porteur] = ce qu'il transporte (voir Transport)
 		carried = {}, -- caisses portées par le joueur ou son véhicule
 		vehicle = "", -- véhicule sorti ("" : à pied)
 	}

@@ -97,6 +97,15 @@ Config.Field = {
 	detailDistance = 50, -- en deçà, grains, feuilles et cailloux sont dessinés (téléphones)
 }
 Config.ShownCrates = 6 -- caisses visibles à la sortie du champ
+
+-- Transporteurs : ce que chaque bâtiment source produit, où cela peut aller (seules les destinations
+-- achetées comptent) et les parts de départ. FlowOrder : ordre des sources dans le menu.
+Config.FlowOrder = { "field", "coop" }
+Config.Flows = {
+	field = { item = "wheat", to = { "coop", "barn" }, default = { coop = 50, barn = 50 } },
+	coop = { item = "egg", to = { "barn" }, default = { barn = 100 } },
+}
+
 -- Outils selon le rang « tools » : côté de la zone de la houe, côté de la zone du seau, contenance du seau
 Config.Tools = {
 	{ hoe = 1, pour = 1, can = 16 },
@@ -211,7 +220,7 @@ Config.Buttons = {
 -- d'ici ce qu'elle livre. La simulation ignore cette liste.
 Config.Soon = {
 	buttons = {
-		barn = true, porter = true, mill = true, beltMill = true, artisan = true, courier = true,
+		mill = true, beltMill = true, artisan = true, courier = true,
 		bakery = true, beltFlour = true, beltEgg = true, baker = true, car = true, truck = true,
 	},
 	-- Nombre de rangs déjà disponibles dans ces branches
@@ -239,7 +248,9 @@ Config.Workers = {
 	-- tripSeconds : aller-retour d'un employé qui va chercher sa charge ; gesture : durée d'un geste à
 	-- l'arrivée ; rest : secondes avant de regarder de nouveau s'il n'a rien à porter
 	keeper = { tripSeconds = 14, gesture = 1.6, rest = 1.5 },
-	porter = { tripSeconds = 14 },
+	-- minRoom : part de la réserve d'un atelier qui doit être libre pour qu'un voyage parte ; minLoad :
+	-- objets à attendre avant d'aller les chercher
+	porter = { tripSeconds = 14, gesture = 1.2, rest = 1.5, minSpeed = 12, minRoom = 0.25, minLoad = 5 },
 	courier = { tripSeconds = 40 },
 }
 
@@ -362,6 +373,14 @@ Config.Farm = {
 		beltEgg = { -24, 73 },
 	},
 	garage = { -88, -116 }, -- où les véhicules du joueur se garent
+	-- Les transporteurs : l'allée qu'ils empruntent (x), leurs places d'attente devant le stockage, et où
+	-- ils se tiennent pour prendre ou déposer à chaque lieu
+	porter = {
+		lane = -5,
+		homes = { { -56, -70 }, { -50, -70 }, { -44, -70 } },
+		take = { field = { 20, -82 }, coop = { -22, 17 }, barn = { -44, -65 } },
+		drop = { coop = { -50, 17 }, barn = { -80, -65 } },
+	},
 	-- Petits détails semés au sol sur chaque ferme (à réduire si un téléphone peine)
 	decor = { tufts = 260, flowerPatches = 34, pebbles = 70, lawnPatches = 24 },
 }

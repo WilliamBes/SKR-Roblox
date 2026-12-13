@@ -1,4 +1,4 @@
--- Les employés à l'écran (fermier, éleveur) : chacun marche jusqu'au but posé par le serveur (tag
+-- Les employés à l'écran (fermier, éleveur, transporteurs) : chacun marche jusqu'au but posé par le serveur (tag
 -- « Fermier ») et fait le geste en cours, outil en main. Une bulle dit ce qui l'arrête.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -34,6 +34,9 @@ type Rig = {
 	clock: number,
 	stride: number,
 	status: string,
+	cart: Model?, -- la charrette d'un transporteur
+	crates: { Model }, -- les caisses qu'il porte
+	loadKey: string,
 }
 
 ----------------------------------------------------------------------------------------------------
@@ -215,7 +218,7 @@ local function makeRig(parent: Instance, kind: string): Rig
 	}, { UI.corner(18), UI.stroke(UI.Colors.dark, 3) })
 	local bubbleIcon = UI.emoji(face, "🌱", UDim2.fromScale(0.5, 0.5), 40)
 	bubble.Adornee = top
-	return { kind = kind, model = model, pieces = pieces, tools = tools, bits = bits, bubble = bubble, bubbleIcon = bubbleIcon, position = Vector3.zero, yaw = 0, clock = 0, stride = 0, status = "" }
+	return { kind = kind, model = model, pieces = pieces, tools = tools, bits = bits, bubble = bubble, bubbleIcon = bubbleIcon, position = Vector3.zero, yaw = 0, clock = 0, stride = 0, status = "", crates = {}, loadKey = "" }
 end
 
 -- Ce qui vole pendant le geste : eau du seau, graines semées, brins coupés
@@ -243,6 +246,85 @@ local function scatter(rig: Rig, action: string, phase: number, base: CFrame, sp
 			bit.Color = color
 			bit.Size = size
 			bit.CFrame = cf
+		end
+	end
+end
+
+----------------------------------------------------------------------------------------------------
+-- Ce qu'emporte un transporteur : des caisses dans les bras, ou sur sa charrette
+
+-- Bras en avant, sur les brancards de la charrette ou autour d'une caisse
+local function carry(p: any, cart: boolean)
+	if cart then
+		p.armL, p.armR, p.foreL, p.foreR = 30, 30, 10, 10
+	else
+		p.armL, p.armR, p.foreL, p.foreR = 52, 52, 36, 36
+		p.rollL, p.rollR = 4, -4
+	end
+end
+
+local function copy(name: string, parent: Instance): Model?
+	-- Le serveur les fabrique avant l'arrivée des joueurs ; pas d'attente, on est dans la boucle d'affichage
+	local folder = ReplicatedStorage:FindFirstChild("ObjetsPorteurs")
+	local template = folder and folder:FindFirstChild(name)
+	if not template then
+		return nil
+	end
+	local model = template:Clone()
+	model.Parent = parent
+	return model
+end
+
+-- Tient à jour la charrette et les caisses d'après le repère (Cart : caisses par voyage ;
+-- Load : « article.rareté.nombre » séparés par des virgules)
+local function equip(rig: any, anchor: BasePart)
+	local wanted = ((anchor:GetAttribute("Cart") :: number?) or 1) > 1
+	if wanted and not rig.cart then
+		rig.cart = copy("Charrette", rig.model)
+	elseif not wanted and rig.cart then
+		rig.cart:Destroy()
+		rig.cart = nil
+	end
+	local load = (anchor:GetAttribute("Load") or "") :: string
+	if load == rig.loadKey then
+		return
+	end
+	rig.loadKey = load
+	for _, crate in rig.crates do
+		crate:Destroy()
+	end
+	table.clear(rig.crates)
+	for _, entry in string.split(load, ",") do
+		local item, rarity, n = table.unpack(string.split(entry, "."))
+		local crate = item ~= "" and copy(item .. "." .. rarity, rig.model)
+		if crate then
+			for _, label in crate:GetDescendants() do
+				if label:IsA("TextLabel") and label.Name == "Compte" then
+					label.Text = n
+				end
+			end
+			table.insert(rig.crates, crate)
+		end
+	end
+end
+
+-- Place la charrette devant lui et les caisses dessus, sinon la caisse contre lui
+local function haul(rig: any, base: CFrame, parts: { BasePart }, frames: { CFrame })
+	local function place(model: Model, cf: CFrame)
+		table.insert(parts, model.PrimaryPart :: BasePart)
+		table.insert(frames, cf)
+	end
+	if rig.cart then
+		local ground = base * CFrame.new(0, 0, -4.4)
+		-- La pièce principale de la charrette est son plateau
+		place(rig.cart, ground * CFrame.new(0, 1.3, 0))
+		for i, crate in rig.crates do
+			local layer, row = (i - 1) // 2, (i - 1) % 2
+			place(crate, ground * CFrame.new(0, 2.35 + layer * 1.75, (row - 0.5) * 2))
+		end
+	else
+		for i, crate in rig.crates do
+			place(crate, base * CFrame.new(0, 2.5 + (i - 1) * 1.75, -1.6))
 		end
 	end
 end
@@ -326,6 +408,13 @@ function Fermiers.start(ctx: any)
 			if walking and action == "water" then
 				p.tool = 0 -- le seau se porte droit, pas sur l'épaule
 			end
+			if rig.kind == "porter" then
+				equip(rig, anchor)
+				if rig.cart or #rig.crates > 0 then
+					carry(p, rig.cart ~= nil)
+				end
+				haul(rig, base, parts, frames)
+			end
 			local joints = solve(base, p)
 			for _, piece in rig.pieces do
 				table.insert(parts, piece.part)
@@ -333,7 +422,7 @@ function Fermiers.start(ctx: any)
 			end
 
 			-- L'outil du geste en cours ; le sac de graines se tient à gauche
-			local wanted = if rig.kind == "keeper" then KEEPER_TOOL_OF[action] or "" else TOOL_OF[action] or "hoe"
+			local wanted = if rig.kind == "porter" then "" elseif rig.kind == "keeper" then KEEPER_TOOL_OF[action] or "" else TOOL_OF[action] or "hoe"
 			local hand = joints[if wanted == "seed" then "foreL" else "foreR"] * CFrame.new(ModeleFermier.hand)
 			local grip = CFrame.new(hand.Position) * base.Rotation * CFrame.Angles(rad(p.tool), 0, 0)
 			if wanted == "seed" then
