@@ -6,6 +6,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Bloc = require(script.Parent.Bloc)
 local Decor = require(script.Parent.Decor)
+local Velo = require(script.Parent.Velo)
 
 local Jardin = {}
 
@@ -26,6 +27,9 @@ local function free(x: number, z: number, radius: number): boolean
 	local lane = farm.laneWidth / 2 + 1
 	local garage = farm.garage
 	if box(0, (farm.laneEnd - halfDepth) / 2, lane, (farm.laneEnd + halfDepth) / 2) or box(garage[1], garage[2], 19, 17) or box((garage[1] + 16 - lane) / 2, garage[2] - 21, (-lane - garage[1] - 16) / 2, 6) then
+		return false
+	end
+	if box(farm.bikeSpot[1], farm.bikeSpot[2], 6, 4) then
 		return false
 	end
 	for _, path in farm.paths do
@@ -139,9 +143,11 @@ function Jardin.build(parent: Instance, cf: CFrame, seed: number, halfGate: numb
 	Decor.barrel(garden, at(23, 5.5, 0))
 	Decor.barrel(garden, at(25, 7, 0))
 	Decor.wheelbarrow(garden, at(14, 13, 115))
-	for i, spot in { { -16, 5, 1.8 }, { -18.2, 6.4, 2.4 }, { -17, 8.4, 1.4 } } do
+	for i, spot in { { -20.5, 5, 1.8 }, { -22.7, 6.4, 2.4 }, { -21.5, 8.4, 1.4 } } do
 		Decor.pumpkin(garden, at(spot[1], spot[2], i * 50), spot[3])
 	end
+
+	Velo.parking(garden, cf * CFrame.new(Config.Farm.bikeSpot[1], 0, Config.Farm.bikeSpot[2]))
 
 	return gate(parent, cf * CFrame.new(0, 0, edge), halfGate)
 end

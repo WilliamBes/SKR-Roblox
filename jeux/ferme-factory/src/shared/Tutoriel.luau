@@ -1,4 +1,4 @@
--- Le tutoriel : jusqu'à la première vente de blé, puis jusqu'au premier œuf. Module pur :
+-- Le tutoriel : le blé, le vélo, la première vente et le premier sac de graines, puis le premier œuf. Module pur :
 -- config = Config, data = sauvegarde. data.tutorial = dernière étape atteinte (0 : pas commencé).
 -- Elle ne recule jamais.
 local Atelier = require("./Atelier")
@@ -10,9 +10,9 @@ local Travail = require("./Travail")
 local Tutoriel = {}
 
 -- Étapes de l'entonnoir, dans l'ordre. La première est l'arrivée, chaque autre un objectif réussi.
-Tutoriel.STEPS = { "join", "hoe", "plant", "water", "harvest", "take", "sell", "coop", "feed", "egg" }
+Tutoriel.STEPS = { "join", "hoe", "plant", "water", "harvest", "take", "ride", "sell", "seeds", "coop", "feed", "egg" }
 -- Dernière étape de la première partie (le blé)
-Tutoriel.WHEAT_DONE = table.find(Tutoriel.STEPS, "sell") :: number
+Tutoriel.WHEAT_DONE = table.find(Tutoriel.STEPS, "seeds") :: number
 
 -- Ce qu'il y a dans le champ et dans les bras
 local function survey(data: any, now: number): any
@@ -77,7 +77,9 @@ local function reached(config: any, data: any, field: any): number
 		field.watered >= cells or (field.planted >= cells and field.dry == 0),
 		field.wheat >= cells or (field.wheat > 0 and field.planted == 0),
 		field.carried > 0,
+		field.carried > 0 and data.vehicle ~= "",
 		data.sales >= 1,
+		data.sales >= 1 and data.bags >= 1,
 		coop,
 		coop and (laid or fed(config, data)),
 		-- Le premier œuf est ramassé
@@ -108,7 +110,8 @@ function Tutoriel.advance(config: any, data: any, now: number): { number }
 end
 
 -- Ce qu'il faut faire maintenant : { goal, done, total, save }, ou nil quand le tutoriel est fini.
--- goal : "hoe", "plant", "water", "fill", "harvest", "wait", "take", "sell", "seeds" (en acheter),
+-- goal : "hoe", "plant", "water", "fill", "harvest", "wait", "take", "ride" (le vélo), "sell",
+-- "seeds" (en acheter),
 -- "buycoop", "feed", "hatch" (l'œuf arrive) ou "egg" (le ramasser).
 -- done et total : l'avancée de l'objectif, quand il se compte. save : { money, price } quand il faut
 -- d'abord réunir une somme.
@@ -173,6 +176,13 @@ function Tutoriel.guide(config: any, data: any, now: number): any
 		return reap()
 	elseif objective == "take" then
 		return if field.stock > 0 then goal("take") else reap()
+	elseif objective == "ride" then
+		if field.carried > 0 then
+			return goal("ride")
+		end
+		return if field.stock > 0 then goal("take") else reap()
+	elseif objective == "seeds" then
+		return goal("seeds")
 	elseif objective == "coop" then
 		local price = Progression.button(config, "coop").price
 		if data.money + 1e-9 >= price then

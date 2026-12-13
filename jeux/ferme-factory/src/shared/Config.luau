@@ -265,9 +265,36 @@ Config.HandSlots = 1 -- caisses portées dans les bras
 Config.WalkSpeed = 16
 Config.VehicleOrder = { "bike", "car", "truck" }
 -- Vélo : où il attend au garage (depuis le centre du garage) et cadence des jambes, en tours par stud
-Config.Bike = { parked = { -10, -6 }, pedal = 0.055 }
+Config.Bike = { pedal = 0.055 }
 Config.Vehicles = {
-	bike = { slots = 2, speed = 26 },
+	-- Conduite (voir shared/Conduite et client/Pilotage). speed, reverse : studs/s. accel, brake, drag
+	-- (élan perdu joystick lâché) : studs/s². turn : rotation maximale en rad/s, turnSpeed : vitesse à
+	-- partir de laquelle le guidon répond à fond, pivot : sa part à l'arrêt, cornering : limite en virage
+	-- rapide, cornerSlow : part de vitesse perdue pour tourner sec, behind : angle qui fait freiner.
+	-- grip : adhérence de côté, lean : inclinaison maximale (radians). wheels : roues avant et arrière,
+	-- en studs depuis le milieu. suspension : raideur, step : marche franchie, travel : débattement.
+	-- upright : vivacité du redressement.
+	bike = {
+		slots = 2,
+		speed = 26,
+		reverse = 6,
+		accel = 18,
+		brake = 45,
+		drag = 7,
+		turn = 2.8,
+		turnSpeed = 8,
+		pivot = 0.35,
+		cornering = 55,
+		cornerSlow = 0.45,
+		behind = 2.4,
+		grip = 9,
+		lean = 0.45,
+		wheels = { 2.3, 2.2 },
+		suspension = 14,
+		step = 1.4,
+		travel = 1,
+		upright = 40,
+	},
 	car = { slots = 6, speed = 36 },
 	truck = { slots = 20, speed = 32 },
 }
@@ -372,7 +399,8 @@ Config.Farm = {
 		beltFlour = { -70, 73 },
 		beltEgg = { -24, 73 },
 	},
-	garage = { -88, -116 }, -- où les véhicules du joueur se garent
+	garage = { -88, -116 }, -- où les voitures et camions du joueur se garent
+	bikeSpot = { -16, -148 }, -- place du vélo, près de l'entrée (à droite en arrivant de la route)
 	-- Les transporteurs : l'allée qu'ils empruntent (x), leurs places d'attente devant le stockage, et où
 	-- ils se tiennent pour prendre ou déposer à chaque lieu
 	porter = {

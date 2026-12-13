@@ -12,12 +12,12 @@ local UI = require(script.Parent.Composants)
 
 local GuideTutoriel = {}
 
-local ICONS = { hoe = "houe", plant = "🌱", water = "seau", fill = "💧", harvest = "🌾", wait = "🌾", take = "📦", sell = "💰", seeds = "🌱", buycoop = "🐔", feed = "🐔", hatch = "🥚", egg = "🥚" }
+local ICONS = { hoe = "houe", plant = "🌱", water = "seau", fill = "💧", harvest = "🌾", wait = "🌾", take = "📦", ride = "🚲", sell = "💰", seeds = "🌱", buycoop = "🐔", feed = "🐔", hatch = "🥚", egg = "🥚" }
 -- Où mène la flèche pour chaque objectif hors du champ : la clé de l'état qui donne le lieu
-local PLACES = { fill = "fill", take = "output", buycoop = "coopButton", feed = "coopInput", hatch = "coopOutput", egg = "coopOutput" }
+local PLACES = { fill = "fill", take = "output", ride = "bike", buycoop = "coopButton", feed = "coopInput", hatch = "coopOutput", egg = "coopOutput" }
 local TOOL = { hoe = "hoe", plant = "seed", water = "can" } -- outil à tenir pour l'objectif
 local FIELD = { hoe = true, plant = true, water = true, harvest = true, wait = true }
-local OBJECTIVES = 6 -- points de la carte
+local OBJECTIVES = Tutoriel.WHEAT_DONE - 1 -- points de la carte, au plus
 local SMALL_SCREEN, SMALL_CARD = 500, 0.75 -- sous cette hauteur (téléphone), la carte rétrécit et monte
 local PLUM = Color3.fromRGB(48, 26, 52)
 local SUN = Color3.fromRGB(255, 204, 40)
@@ -95,7 +95,7 @@ function GuideTutoriel.start(ctx: any)
 			pop.Scale = 0.7
 		end
 		if guide then
-			-- Un point par objectif de la partie en cours : le blé, puis le poulailler
+			-- Un point par objectif de la partie en cours : le blé et la vente, puis le poulailler
 			local second = state.tutorial >= Tutoriel.WHEAT_DONE
 			local first = if second then Tutoriel.WHEAT_DONE - 1 else 0
 			local count = if second then #Tutoriel.STEPS - Tutoriel.WHEAT_DONE else OBJECTIVES

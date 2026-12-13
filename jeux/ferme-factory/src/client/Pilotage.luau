@@ -1,0 +1,206 @@
+-- La physique du véhicule du joueur, simulée sur son appareil : suspension sur les deux roues,
+-- moteur, freins, adhérence des pneus et inclinaison. Le personnage ne marche plus : ce sont des
+-- forces qui le poussent, et la gravité comme les chocs sont ceux de Roblox.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Conduite = require(ReplicatedStorage.Shared.Conduite)
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local Pilotage = {}
+
+local LOST = 0.6 -- écart de cap (radians) au-delà duquel on repart de l'orientation réelle
+local MAX_LIFT = 4 -- poussée maximale de la suspension, en multiple de la gravité
+
+type Ride = {
+	character: Model,
+	humanoid: Humanoid,
+	root: BasePart,
+	car: any,
+	yaw: number,
+	lean: number,
+	force: VectorForce,
+	align: AlignOrientation,
+	parts: { Instance },
+	ground: RaycastParams,
+}
+
+local function yawOf(cf: CFrame): number
+	local look = cf.LookVector
+	return math.atan2(-look.X, -look.Z)
+end
+
+local function mount(character: Model, humanoid: Humanoid, root: BasePart, car: any): Ride
+	humanoid.PlatformStand = true
+	local center = Instance.new("Attachment")
+	center.Name = "Pilotage"
+	center.Parent = root
+
+	local force = Instance.new("VectorForce")
+	force.Attachment0 = center
+	force.RelativeTo = Enum.ActuatorRelativeTo.World
+	force.ApplyAtCenterOfMass = true
+	force.Force = Vector3.zero
+	force.Parent = root
+
+	local align = Instance.new("AlignOrientation")
+	align.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	align.Attachment0 = center
+	align.MaxTorque = 1e6
+	align.Responsiveness = car.upright
+	align.CFrame = root.CFrame.Rotation
+	align.Parent = root
+
+	-- Carrosserie invisible : le vélo dépasse du personnage et ne doit pas traverser les murs. Elle
+	-- reste au-dessus des petites marches, que la suspension franchit.
+	local rest = humanoid.HipHeight + root.Size.Y / 2
+	local body = Instance.new("Part")
+	body.Name = "Carrosserie"
+	body.Size = Vector3.new(1.6, 1.8, car.wheels[1] + car.wheels[2] + 1.3)
+	body.Transparency = 1
+	body.Massless = true
+	body.CanQuery = false
+	body.CanTouch = false
+	body.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.1, 0.1, 100, 1)
+	local offset = CFrame.new(0, -rest + car.step + body.Size.Y / 2, 0)
+	body.CFrame = root.CFrame * offset
+	local weld = Instance.new("Weld")
+	weld.Part0 = root
+	weld.Part1 = body
+	weld.C0 = offset
+	weld.Parent = body
+	body.Parent = character
+
+	local ground = RaycastParams.new()
+	ground.FilterType = Enum.RaycastFilterType.Exclude
+	ground.FilterDescendantsInstances = { character }
+	ground.RespectCanCollide = true
+
+	return {
+		character = character,
+		humanoid = humanoid,
+		root = root,
+		car = car,
+		yaw = yawOf(root.CFrame),
+		lean = 0,
+		force = force,
+		align = align,
+		parts = { force, align, center, body },
+		ground = ground,
+	}
+end
+
+local function unmount(ride: Ride)
+	for _, part in ride.parts do
+		part:Destroy()
+	end
+	local root, humanoid = ride.root, ride.humanoid
+	if root.Parent and humanoid.Parent and humanoid.Health > 0 then
+		-- Redresse le personnage avant de lui rendre ses jambes
+		root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, yawOf(root.CFrame), 0)
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+		humanoid.PlatformStand = false
+		humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+	end
+end
+
+local function drive(ride: Ride, wish: Vector3, dt: number)
+	local car, root = ride.car, ride.root
+	local actual = yawOf(root.CFrame)
+	if math.abs(Conduite.angle(actual - ride.yaw)) > LOST then
+		ride.yaw = actual
+	end
+	local forward = CFrame.Angles(0, ride.yaw, 0).LookVector
+	local right = forward:Cross(Vector3.yAxis)
+	local velocity = root.AssemblyLinearVelocity
+	local speed = velocity:Dot(forward)
+
+	-- Le sol sous chaque roue : sa hauteur et la pente
+	local rest = ride.humanoid.HipHeight + root.Size.Y / 2
+	local heights = {}
+	for i, reach in { car.wheels[1], -car.wheels[2] } do
+		local from = root.Position + forward * reach + Vector3.new(0, car.step - rest, 0)
+		local hit = workspace:Raycast(from, Vector3.new(0, -(car.step + car.travel), 0), ride.ground)
+		heights[i] = hit and hit.Position.Y
+	end
+	local front, back = heights[1], heights[2]
+	local floor = if front and back then (front + back) / 2 else front or back
+	local pitch = if front and back then math.atan2(front - back, car.wheels[1] + car.wheels[2]) else 0
+	local grounded = floor ~= nil and root.Position.Y - floor - rest < car.travel
+
+	local push = math.min(1, wish.Magnitude)
+	local angle = if push > 0 then Conduite.angle(math.atan2(-wish.X, -wish.Z) - ride.yaw) else 0
+	local accel, turn = Conduite.step(car, speed, angle, push)
+	local lean = 0
+	if grounded then
+		ride.yaw += turn * dt
+		lean = Conduite.lean(car, speed, turn, workspace.Gravity)
+		-- Ressort et amortisseur ; les pneus annulent la glissade de côté
+		local height = root.Position.Y - (floor :: number) - rest
+		local spring = workspace.Gravity - car.suspension * car.suspension * height - 2 * car.suspension * velocity.Y
+		local lift = math.clamp(spring, 0, workspace.Gravity * MAX_LIFT)
+		local side = -velocity:Dot(right) * car.grip
+		ride.force.Force = (forward * accel + right * side + Vector3.yAxis * lift) * root.AssemblyMass
+	else
+		ride.force.Force = Vector3.zero
+	end
+	ride.lean += (lean - ride.lean) * math.min(1, dt * 8)
+	ride.align.CFrame = CFrame.Angles(0, ride.yaw, 0) * CFrame.Angles(pitch, 0, 0) * CFrame.Angles(0, 0, ride.lean)
+end
+
+function Pilotage.start()
+	local player = Players.LocalPlayer
+	local moveAction: InputAction? = nil -- scripts de joueur à base d'InputAction
+	local controls: any = nil -- anciens scripts de joueur
+	task.spawn(function()
+		local module = player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", 10)
+		if module then
+			controls = (require(module :: ModuleScript) :: any):GetControls()
+		end
+	end)
+
+	-- Le joystick ou les touches, avant de tenir compte de la caméra : X à droite, -Z devant
+	local function stick(): Vector3
+		if not moveAction then
+			local scripts = game:GetService("StarterPlayer"):FindFirstChild("PlayerModule")
+			moveAction = scripts and scripts:FindFirstChild("MoveAction", true) :: InputAction?
+		end
+		if moveAction then
+			local state = moveAction:GetState() :: Vector2
+			return Vector3.new(state.X, 0, -state.Y)
+		end
+		return if controls then controls:GetMoveVector() else Vector3.zero
+	end
+
+	-- La direction voulue dans le monde : le joystick ou les touches, vus depuis la caméra
+	local function wanted(): Vector3
+		-- Essais dans Studio : un attribut du joueur remplace le joystick
+		local forced = RunService:IsStudio() and player:GetAttribute("EssaiDirection")
+		if typeof(forced) == "Vector3" then
+			return forced
+		end
+		local _, yaw = workspace.CurrentCamera.CFrame:ToEulerAnglesYXZ()
+		return CFrame.Angles(0, yaw, 0):VectorToWorldSpace(stick())
+	end
+
+	local ride: Ride? = nil
+	RunService.PreSimulation:Connect(function(dt)
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local riding = character ~= nil and character:FindFirstChild("Velo") ~= nil and humanoid ~= nil and humanoid.Health > 0 and root ~= nil and root:IsA("BasePart")
+		if ride and (not riding or ride.character ~= character) then
+			unmount(ride)
+			ride = nil
+		end
+		if not riding then
+			return
+		end
+		ride = ride or mount(character :: Model, humanoid :: Humanoid, root :: BasePart, Config.Vehicles.bike)
+		drive(ride :: Ride, wanted(), math.min(dt, 1 / 20))
+	end)
+end
+
+return Pilotage

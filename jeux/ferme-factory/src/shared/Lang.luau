@@ -148,6 +148,7 @@ Lang.en = {
 	tut_harvest = "Harvest your wheat",
 	tut_wait = "Your wheat is growing…",
 	tut_take = "Take your crate",
+	tut_ride = "Hop on your bike",
 	tut_sell = "Sell it to the merchant",
 	tut_seeds = "Buy seeds from the merchant",
 	tut_pick = "Pick your {1}",
