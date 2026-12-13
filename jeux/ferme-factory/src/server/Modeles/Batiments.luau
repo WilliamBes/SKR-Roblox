@@ -335,7 +335,7 @@ function builders.barn(model, at, ranks)
 		Bloc.part(model, Vector3.new(1, height, 1), at(x, height / 2, -2), WHITE, Enum.Material.Wood)
 	end
 	Bloc.part(model, Vector3.new(width + 1, 0.9, 0.9), at(0, height - 0.4, -2), WHITE, Enum.Material.Wood)
-	Bloc.roof(model, width + 2, 4 + capacity * 0.4, 11, at(0, height, 2), if capacity >= 3 then BLUE else DARK_WOOD, Enum.Material.RoofShingles)
+	Bloc.roof(model, width + 2, 4 + capacity * 0.4, 11, at(0, height, 2), if capacity >= 3 then BLUE else DARK_WOOD)
 	for i = 1, 2 + capacity do
 		Bloc.cylinder(model, 2.2, 2.2, at(-width / 2 - 2.5, 1.1 + ((i - 1) // 3) * 2, 5 - ((i - 1) % 3) * 2.6) * CFrame.Angles(0, 0, math.rad(90)), STRAW, Enum.Material.Grass)
 	end
@@ -377,7 +377,7 @@ function Batiments.garage(parent: Instance, base: CFrame): Model
 			Bloc.part(model, Vector3.new(0.9, 9, 0.9), at(x, 4.5, z), DARK_WOOD, Enum.Material.Wood)
 		end
 	end
-	Bloc.roof(model, 36, 3.5, 16, at(0, 9, 8), RED, Enum.Material.RoofShingles)
+	Bloc.roof(model, 36, 3.5, 16, at(0, 9, 8), RED)
 	return model
 end
 

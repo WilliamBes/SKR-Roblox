@@ -290,22 +290,22 @@ Config.Map = {
 	rankings = { 82, -82 }, -- classements des joueurs
 }
 
--- Éclairage réaliste de fin d'après-midi : ombres longues, reflets, halo du soleil
+-- Éclairage réaliste, soleil chaud d'après-midi (voir direction-artistique.md)
 Config.Light = {
-	clockTime = 15.9, -- heure du jour affichée
-	latitude = 28, -- inclinaison de la course du soleil
+	clockTime = 15.2, -- heure du jour affichée
+	latitude = -14, -- inclinaison de la course du soleil
 	brightness = 3,
-	exposure = 0.05,
-	ambient = { 60, 60, 72 },
-	outdoorAmbient = { 105, 115, 135 }, -- ombres légèrement bleutées
-	shadowSoftness = 0.12,
-	diffuse = 1, -- part de la couleur du ciel dans les ombres (0 à 1)
-	specular = 0.4, -- force des reflets (0 à 1) : au-delà, l'herbe paraît grise à contre-jour
-	atmosphere = { density = 0.25, offset = 0.15, haze = 0.6, glare = 0.25, color = { 200, 218, 242 }, decay = { 150, 175, 215 } },
-	bloom = { intensity = 0.4, size = 24, threshold = 1.6 },
-	sunRays = { intensity = 0.06, spread = 0.7 },
-	colors = { saturation = 0.18, contrast = 0.1, tint = { 255, 246, 232 } },
-	clouds = { cover = 0.55, density = 0.3 },
+	exposure = 0.1,
+	ambient = { 46, 38, 40 },
+	outdoorAmbient = { 122, 112, 120 }, -- ombres chaudes et claires
+	shadowSoftness = 0.2,
+	diffuse = 0.9, -- part de la couleur du ciel dans les ombres (0 à 1)
+	specular = 0.6, -- force des reflets (0 à 1)
+	atmosphere = { density = 0.24, offset = 0.2, haze = 0.3, glare = 0.2, color = { 255, 240, 220 }, decay = { 190, 205, 225 } },
+	bloom = { intensity = 0.3, size = 24, threshold = 1.7 },
+	sunRays = { intensity = 0.04, spread = 0.7 },
+	colors = { saturation = 0.1, contrast = 0.08, tint = { 255, 247, 234 } },
+	clouds = { cover = 0.55, density = 0.25 },
 }
 
 -- Positions d'une ferme, { x, z } depuis son centre : z négatif vers la route, z positif vers le fond.

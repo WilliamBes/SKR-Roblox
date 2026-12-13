@@ -64,7 +64,7 @@ function ModeleFermier.part(parent: Instance, size: Vector3, cf: CFrame, color: 
 end
 
 -- Construit le personnage. Renvoie le modèle et ses pièces, avec l'articulation de chacune.
-function ModeleFermier.build(parent: Instance): (Model, { { part: BasePart, joint: string, offset: CFrame } })
+function ModeleFermier.build(parent: Instance?): (Model, { { part: BasePart, joint: string, offset: CFrame } })
 	local model = Instance.new("Model")
 	model.Name = "Fermier"
 	local pieces = {}

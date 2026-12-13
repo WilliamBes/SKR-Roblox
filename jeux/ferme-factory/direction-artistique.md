@@ -1,45 +1,117 @@
 # Ferme Factory : direction artistique
 
-Ligne directrice du jeu. Tout ce qui se voit (personnages, bâtiments, objets, effets, interface) la suit. À relire avant de créer ou retoucher un visuel.
+Ligne directrice du jeu. Tout ce qui se voit (personnages, bâtiments, objets, décor, effets, interface) la suit. À relire avant de créer ou retoucher un visuel.
 
-**En une phrase : un dessin animé joyeux, rond et très coloré, lisible sur un téléphone.**
+**En une phrase : un dessin animé taillé dans le bois, coloré et chaud, détaillé sans être réaliste, lisible sur un téléphone.**
 
-## Les sept règles
+L'objectif qui passe avant tout : **une seule famille**. Deux objets faits par deux sessions différentes doivent sembler sortir de la même main.
 
-1. **Formes rondes et généreuses.** Angles adoucis, volumes trapus. Chez un personnage : grosse tête, gros yeux, grosses mains, grosses bottes, jambes courtes. La silhouette se reconnaît de loin.
-2. **Couleurs vibrantes.** Franches, saturées, claires. Chaque objet a une couleur dominante et une couleur d'accent qui tranche. Jamais de gris terne, de brun sale ni d'ensemble tout sombre.
-3. **Surfaces lisses.** Matière `SmoothPlastic` par défaut. Pas de matière Roblox à grain (`Fabric`, `Leather`, `Grass`…) sur les personnages et les objets : elles assombrissent, brouillent et font « réaliste ». `Neon` seulement pour ce qui doit attirer l'œil.
-4. **Textures dessinées, franches.** Peu de motifs, gros et contrastés : larges carreaux, grosses surpiqûres, rayures, pièces cousues, pois. Ils sont faits en code sur les faces (`SurfaceGui`), jamais avec des images mises en ligne. Un motif invisible à 15 studs est trop fin.
-5. **Contour sombre** (`Highlight`, sans remplissage) sur les personnages et ce qui guide le joueur. Couleur prune très foncée, pas noir pur. Roblox en affiche 31 au maximum à la fois : ne pas en mettre sur le décor. Il peut ne pas apparaître sur un appareil réglé au plus bas : la forme et la couleur doivent suffire sans lui.
-6. **Expressions et mouvements exagérés.** Grands yeux avec reflets, joues roses, sourcils visibles. Les gestes ont de l'élan et du rebond.
-7. **Détail lisible.** Beaucoup de petites pièces bienvenues si elles restent nettes. Détails fins affichés seulement de près, pour les téléphones.
+## Images de référence
 
-## Palette de départ
-
-| Usage | Couleur (R, V, B) |
+| Image | Ce qu'elle montre |
 | --- | --- |
-| Rouge tomate (chemises, toits, alertes) | 240, 62, 58 |
-| Bleu vif (toile, eau, accents) | 40, 128, 240 |
-| Jaune soleil (paille, or, guidage) | 255, 204, 40 |
-| Vert prairie (végétation, validation) | 86, 200, 64 |
-| Orange carotte (boutons, fruits) | 255, 138, 30 |
-| Violet raisin (accent rare) | 164, 90, 232 |
-| Cuir caramel (bottes, ceintures) | 196, 104, 40 |
-| Crème (liserés, blancs chauds) | 255, 244, 214 |
-| Contour prune | 48, 26, 52 |
+| `references/scene.jpg` | ambiance, lumière, bâtiments, arbres, champs, sol |
+| `references/fermier.jpg` | personnage et visage |
+| `references/animaux.jpg` | animaux |
 
-Les couleurs de rareté restent celles de `Config.Rarities`.
+En cas de doute entre ce texte et une image, l'image montre l'intention.
 
-## Modèle de référence
+## Les règles
 
-Le fermier (`src/client/ModeleFermier.luau`, `src/client/Textures.luau`) : proportions, contour, motifs et couleurs. Un nouvel employé part de lui.
+### 1. Formes taillées, jamais rondes
 
-## L'existant
+- Des blocs francs avec **une seule petite arête cassée**. Jamais d'angles arrondis, de capsules ni de sphères lisses.
+- Ce qui tourne (cuves, tuyaux, seaux, roues) : **prisme à pans plats**, de 6 à 12 côtés.
+- Arbres, buissons, rochers, cailloux : **à facettes**. Sapins : cônes à pans empilés.
+- Planches et bardeaux **un par un**, de teintes voisines, un peu décalés ou de travers.
+- Silhouettes trapues et lisibles de loin : grosse tête, grosses mains, grosses bottes.
 
-Les bâtiments, le décor et les outils faits avant cette charte gardent des matières réalistes et des tons plus sourds. Les reprendre petit à petit, sur demande.
+### 2. Couleurs vives et chaudes
+
+- Toute couleur vient de `src/shared/Palette.luau`. Une nuance se fait avec `clair`, `sombre` ou `varie`, jamais avec une couleur écrite à la main.
+- Crème au lieu de blanc pur, encre au lieu de noir pur.
+- Un objet a une couleur dominante et une couleur d'accent qui tranche.
+- Chaque forme fonce un peu vers le bas, et chaque facette d'un feuillage ou d'un rocher a sa nuance : `Formes` le fait seul.
+- Les couleurs de rareté restent celles de `Config.Rarities`.
+
+### 3. Matières : veines sur le bois, le reste lisse
+
+| Matière Roblox | Pour |
+| --- | --- |
+| `Wood` | planches, poteaux, caisses, manches, clôtures, toits en bois |
+| `Slate` | pierres taillées, soubassements, dalles |
+| `Ground` | terre des champs |
+| `SmoothPlastic` | **tout le reste** : herbe, feuilles, chemins, machines, peau, tissu, animaux |
+| `Metal`, `Glass` | cerclages et vitres, avec un léger reflet (0,08 et 0,15) |
+| `Neon` | lumières et ce qui guide le joueur |
+
+`Bloc` éclaircit seul la couleur sous `Wood`, `Slate` et `Ground`, qui sinon l'assombrissent. Ne pas utiliser `Grass`, `LeafyGrass`, `Sand`, `Fabric`, `Cobblestone`, `Concrete`, `RoofShingles` ni les autres matières à grain : essayées, elles brouillent et font réaliste.
+
+### 4. Lumière
+
+Soleil d'après-midi, ombres nettes et chaudes. Les réglages sont dans `Config.Light`. Le style d'éclairage réaliste vient de `default.project.json` (`LightingStyle`, `PrioritizeLightingQuality` **et** `Technology` : sans le troisième, la place s'ouvre en éclairage doux). Roblox n'a pas de ray tracing : c'est cet éclairage qui donne les ombres et les reflets.
+
+### 5. Contour sombre : seulement sur ce qu'on doit toucher
+
+Aucun trait ni contour sur le décor, les bâtiments, les personnages ou les animaux au repos. Un `Highlight` est réservé à ce que le joueur doit toucher **maintenant** (guidage). On le supprime ensuite, on ne le désactive pas. Roblox en affiche 255 au plus par joueur.
+
+### 6. Visages : le même pour tous
+
+- Tête carrée à arête cassée, visage posé à plat.
+- Yeux noirs ovales avec **deux reflets blancs**, sourcils fins un peu inclinés, joues roses translucides, petit nez cube, petit sourire avec des dents. Moustache pour le fermier.
+- Pas d'iris de couleur, pas de gros nez, pas de blanc d'œil.
+- Les animaux ont **les mêmes yeux**.
+
+C'est `src/shared/Visage.luau` : ne pas redessiner un visage à la main.
+
+### 7. Détail : beaucoup, mais net
+
+- Beaucoup de petites pièces (charnières, clous, lattes, poignées, pieds) tant qu'elles restent lisibles. Un motif invisible à 15 studs est trop fin.
+- Motifs dessinés (carreaux, surpiqûres) avec `SurfaceGui`, jamais avec des images mises en ligne. Ils ne tiennent pas sur un `MeshPart` : les poser sur une `Part` invisible à peine plus petite, appliquée sur la face plate, rentrée de la largeur de l'arête.
+
+## Par famille
+
+| Famille | À faire |
+| --- | --- |
+| Bâtiments | soubassement en pierre, murs en planches, poteaux et poutres apparents, toit en bardeaux à rives crème, fenêtres à croisillons, volets et jardinières |
+| Machines | corps turquoise ou rouge sur pieds `fer`, pièces mobiles jaunes, cuves à pans, tuyaux à 6 pans |
+| Nature | troncs et feuillages à facettes, herbe **lisse**, touffes pointues à plat, fleurs cubiques |
+| Sol | herbe lisse ; chemins et cour en terre battue lisse, bords irréguliers (polygones à 9 à 11 côtés) ; terre des champs en `Ground` |
+| Personnages | jambes courtes, grosses bottes, mains pleines, chapeau à pans posé en arrière pour éclairer le visage |
+| Animaux | en blocs à arête cassée, couleurs franches, pattes et bec ou museau bien visibles |
+| Objets, outils, caisses | arête cassée, cerclages ou lattes, une couleur d'accent |
+| Interface | mêmes couleurs, grosses formes simples |
+
+## Les briques
+
+Construire avec elles : c'est ce qui garantit la famille.
+
+| Brique | Donne |
+| --- | --- |
+| `Bloc.part` | pavé à arêtes vives : grand ou de taille variable |
+| `Bloc.box` | pavé à arête cassée : petit ou moyen, **de taille fixe** |
+| `Bloc.cylinder`, `Bloc.taper` | prisme et tronc de cône à pans |
+| `Bloc.ball`, `Bloc.facets` | boule et formes irrégulières à facettes |
+| `Bloc.planks`, `Bloc.roof`, `Bloc.timber`, `Bloc.window` | mur en planches, toit, ossature, fenêtre |
+| `Visage.humain`, `Visage.oeil`, `Visage.pastille` | visage commun |
+| `Animaux` | les animaux de la ferme |
+
+Ce que les scripts côté client construisent suit les mêmes règles avec `Formes`, `Palette` et `Visage`.
+
+## Pièges techniques
+
+- **Formes fabriquées au démarrage.** `Formes` crée des maillages, ce qui prend quelques millisecondes et fait attendre l'appelant. Après `Formes.fermer()`, une forme encore inconnue est remplacée par une pièce simple. Une forme de `Bloc.box` se fabrique **par taille** : jamais de taille tirée au hasard, et les modèles construits en cours de partie doivent avoir été chauffés au démarrage.
+- **Réglage du jeu en ligne.** Sur le jeu publié, il faut activer « Allow Mesh / Image APIs » (Experience Settings > Security). Sans lui, les formes sont remplacées par des blocs et cylindres simples.
+- **Toujours passer par `Formes`** pour un maillage : un `EditableMesh` non figé n'a pas d'ombre et n'est pas vu par les joueurs.
+- **Téléphone.** Ombres coupées et collisions désactivées sur les petites pièces (`Bloc.ghost`). Surveiller le nombre de pièces, surtout ce qui se répète (arbres, cultures, clôtures).
+
+## Écarté, à ne pas réintroduire
+
+Style « jouet » tout rond, grands yeux colorés à gros nez, sol en herbe ou sable texturés, contour sombre sur le décor, matières réalistes et tons sourds.
 
 ## Avant de livrer un visuel
 
-- Capture de près : motifs nets, pas de pièce qui traverse une autre.
+- Capture de près : détails nets, aucune pièce qui traverse ou flotte.
 - Capture de loin : silhouette et couleurs se lisent.
+- À côté des images de référence : même famille.
 - Sur téléphone : pas de chute de fluidité.

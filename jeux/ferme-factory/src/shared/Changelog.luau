@@ -40,6 +40,7 @@ Changelog.upcoming = {
 		"A real main road on your farm: markings, stone curbs, crossings, little lights and a barrier.",
 		"New hand-drawn icons for tools, goods, buildings and upgrades.",
 		"Your farm comes alive: grass, flowers, hay bales, pumpkins and a roofed gate with lanterns.",
+		"A warm carved-wood look: chamfered shapes, wood grain, shingled roofs and faceted shapes.",
 	},
 	balance = {
 		"Dry wheat grows very slowly: water it to harvest 10 times faster.",

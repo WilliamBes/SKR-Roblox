@@ -14,7 +14,9 @@ Jeu de ferme et d'usine. Spec : `specifications.md`. Plan : `plan-implementation
 
 ## Direction artistique
 
-Tout visuel suit `direction-artistique.md` (dessin animé, couleurs vibrantes, surfaces lisses, textures dessinées). La lire avant de créer ou retoucher un modèle, un effet ou un écran.
+Tout visuel suit `direction-artistique.md` (formes taillées à arête cassée, couleurs chaudes, veines sur le bois, le reste lisse, visage commun). La lire avant de créer ou retoucher un modèle, un effet ou un écran.
+
+Briques obligatoires : `src/shared/Palette.luau` (couleurs), `src/shared/Formes.luau` (maillages), `src/shared/Visage.luau` (visages), `src/server/Modeles/Bloc.luau` (pièces), `src/server/Modeles/Animaux.luau`. Images de référence : `references/`.
 
 ## Règles
 

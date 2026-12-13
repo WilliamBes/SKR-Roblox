@@ -1,4 +1,7 @@
 -- Point d'entrée du client : crée le contexte partagé, démarre les modules d'interface, puis écoute le serveur.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Formes = require(ReplicatedStorage.Shared.Formes)
 local Admin = require(script.Parent.Admin)
 local Animations = require(script.Parent.Animations)
 local ArbreAmeliorations = require(script.Parent.ArbreAmeliorations)
@@ -11,6 +14,7 @@ local GuideTutoriel = require(script.Parent.GuideTutoriel)
 local Hud = require(script.Parent.Hud)
 local Inventaire = require(script.Parent.Inventaire)
 local Messages = require(script.Parent.Messages)
+local ModeleFermier = require(script.Parent.ModeleFermier)
 local Panneaux = require(script.Parent.Panneaux)
 local Reperes = require(script.Parent.Reperes)
 local TableauPrix = require(script.Parent.TableauPrix)
@@ -38,4 +42,8 @@ ctx.addButton("Maison", "🏠", "ui_home", UI.Colors.green, function()
 	ctx.send("home")
 end)
 
+-- Les formes du fermier et les formes étirables sont fabriquées maintenant : plus tard, rien n'attend
+Formes.prechauffer()
+ModeleFermier.build(nil):Destroy()
+Formes.fermer()
 ctx.listen()

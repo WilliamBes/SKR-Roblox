@@ -4,7 +4,7 @@ Nom de travail. Un jeu de gestion de ferme : produire à la main, vendre, achete
 
 - Spécifications : [specifications.md](specifications.md)
 - Plan et avancement : [plan-implementation.md](plan-implementation.md)
-- Direction artistique (dessin animé, couleurs vibrantes) : [direction-artistique.md](direction-artistique.md)
+- Direction artistique (formes taillées, couleurs chaudes, bois veiné) : [direction-artistique.md](direction-artistique.md)
 
 ## Lancer le jeu
 

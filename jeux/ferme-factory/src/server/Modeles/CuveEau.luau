@@ -33,7 +33,7 @@ function CuveEau.build(parent: Instance, cf: CFrame)
 		return Bloc.ghost(Bloc.part(model, size, cf * at, color, material))
 	end
 	-- Cylindre couché d'avant en arrière, pour la vanne
-	local function disc(length: number, diameter: number, at: CFrame, color: Color3, material: Enum.Material?): Part
+	local function disc(length: number, diameter: number, at: CFrame, color: Color3, material: Enum.Material?): BasePart
 		return Bloc.ghost(Bloc.cylinder(model, length, diameter, cf * at * CFrame.Angles(math.rad(90), 0, 0), color, material))
 	end
 
