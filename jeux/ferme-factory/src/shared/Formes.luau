@@ -28,21 +28,39 @@ local SEEDS = 5 -- variantes de chaque caillou ou feuillage
 local open = true
 local cache: { [string]: MeshPart } = {}
 local pending: { [string]: boolean } = {}
+local failed: { [string]: boolean } = {}
+local batch = false -- vrai pendant Formes.preparer
+local running = 0 -- fabrications demandées et pas finies
+local active = 0 -- maillages modifiables en mémoire en ce moment
+-- La mémoire des maillages modifiables est comptée et petite sur l'appareil d'un joueur : on n'en
+-- ouvre que quelques-uns à la fois. Le serveur n'a pas cette limite.
+local LIMIT = if game:GetService("RunService"):IsServer() then 40 else 3
 
 -- Copie de la forme demandée, ou nil s'il faut se contenter d'une pièce simple
 local function obtain(key: string, make: () -> ({ Face }, Tint?)): MeshPart?
 	local function build()
 		pending[key] = true
+		running += 1
+		while active >= LIMIT do
+			task.wait()
+		end
+		active += 1
 		local ok, result = pcall(function()
 			local faces, tint = make()
 			return Formes._assemble(faces, tint)
 		end)
+		active -= 1
 		if ok and result then
 			cache[key] = result
+		elseif not failed[key] then
+			-- Un seul nouvel essai : la demande a pu être refusée parce qu'il y en avait trop à la fois
+			failed[key] = true
+			pending[key] = nil
 		end
+		running -= 1
 	end
 	if not cache[key] and not pending[key] then
-		if open then
+		if open and not batch then
 			build()
 		else
 			task.spawn(build)
@@ -316,6 +334,21 @@ function Formes.facettes(kind: string, seed: number?): BasePart
 end
 
 ----------------------------------------------------------------------------------------------------
+
+-- Au démarrage : fabrique en même temps les formes que demande essai, bien plus vite qu'une par une.
+-- essai est exécuté à blanc (les formes pas encore prêtes y sont des pièces simples) : ce qu'il
+-- construit est à jeter. Les constructions suivantes trouvent les formes prêtes.
+function Formes.preparer(essai: () -> ())
+	batch = true
+	local ok, problem = pcall(essai)
+	batch = false
+	while running > 0 do
+		task.wait()
+	end
+	if not ok then
+		error(problem, 0)
+	end
+end
 
 -- Fabrique d'avance toutes les formes étirables. À appeler au tout début du démarrage.
 function Formes.prechauffer()

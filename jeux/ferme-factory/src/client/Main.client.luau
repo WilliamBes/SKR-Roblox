@@ -43,10 +43,12 @@ end)
 
 -- Les formes du fermier, des cultures, de la flèche et les formes étirables sont fabriquées maintenant :
 -- plus tard, rien n'attend
-Formes.prechauffer()
-ModeleFermier.build(nil):Destroy()
-Plants.prechauffer()
-Fleche.prechauffer()
+Formes.preparer(function()
+	Formes.prechauffer()
+	ModeleFermier.build(nil):Destroy()
+	Plants.prechauffer()
+	Fleche.prechauffer()
+end)
 Formes.fermer()
 
 -- Démarrés après la fabrication : ce qu'ils construisent doit trouver ses formes prêtes
