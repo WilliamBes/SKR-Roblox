@@ -2,6 +2,7 @@
 -- bâtiment. Le serveur marque les pièces (tags « BoutonAchat » et « Niveau »).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Marche = require(ReplicatedStorage.Shared.Marche)
 local Panneaux = require(script.Parent.Panneaux)
 local UI = require(script.Parent.Composants)
@@ -26,7 +27,8 @@ end
 
 -- Catégorie, nom, description et prix, au-dessus d'un bouton au sol
 local function purchase(ctx: any, pad: any)
-	local gui = billboard(pad, 13, 6.4, 5, 90)
+	local size = Config.Pads.label
+	local gui = billboard(pad, size.width, size.height, size.above, 90)
 	local function line(y: number, height: number, color: Color3): TextLabel
 		return UI.text({ Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, height), Text = "", TextColor3 = color, Parent = gui })
 	end

@@ -29,21 +29,27 @@ local sites: { [number]: Site } = {}
 local levels: { [Player]: { [string]: number } } = {} -- niveaux déjà annoncés
 local standing: { [Player]: string? } = {} -- bouton sur lequel se tient le joueur
 
--- Pastille au sol à douze pans : un socle foncé, une bordure de lattes et un dessus lumineux, que
--- cette fonction renvoie
-local function disc(parent: Instance, name: string, cf: CFrame, color: Color3): BasePart
+-- Pastille au sol à douze pans : un socle foncé, une bordure de lattes et un dessus lumineux.
+-- s : taille, 1 pour 8 studs de large. Renvoie le repère de la pastille (invisible) et son dessus.
+-- Le repère n'est pas tourné : le texte flottant d'une pièce couchée s'affiche à côté d'elle.
+local function disc(parent: Instance, name: string, cf: CFrame, color: Color3, s: number): (BasePart, BasePart)
 	local model = Bloc.model(parent, name)
-	Bloc.cylinder(model, 0.5, 8, cf * CFrame.new(0, 0.25, 0), C.boisSombre, Enum.Material.Wood)
+	Bloc.cylinder(model, 0.5, 8 * s, cf * CFrame.new(0, 0.25, 0), C.boisSombre, Enum.Material.Wood)
 	for i = 1, 12 do
-		local at = cf * CFrame.Angles(0, i * math.pi / 6, 0) * CFrame.new(0, 0.58, -3.5)
-		Bloc.ghost(Bloc.part(model, Vector3.new(1.92, 0.22, 0.68), at, if i % 2 == 0 then C.bois else C.boisClair, Enum.Material.Wood))
+		local at = cf * CFrame.Angles(0, i * math.pi / 6, 0) * CFrame.new(0, 0.58, -3.5 * s)
+		Bloc.ghost(Bloc.part(model, Vector3.new(1.92 * s, 0.22, 0.68 * s), at, if i % 2 == 0 then C.bois else C.boisClair, Enum.Material.Wood))
 	end
-	return Bloc.cylinder(model, 0.3, 6.4, cf * CFrame.new(0, 0.6, 0), color, Enum.Material.Neon)
+	local top = Bloc.cylinder(model, 0.3, 6.4 * s, cf * CFrame.new(0, 0.6, 0), color, Enum.Material.Neon)
+	top.Name = "Dessus"
+	local anchor = Bloc.ghost(Bloc.part(model, Vector3.one, CFrame.new((cf * CFrame.new(0, 0.6, 0)).Position), color))
+	anchor.Name = "Repere_" .. name
+	anchor.Transparency = 1
+	return anchor, top
 end
 
 local function upgradePad(farm: PlotService.Farm, key: string): BasePart
 	local spot = Config.Farm.buildings[key].panel
-	local pad = disc(sites[farm.index].folder, "Amelioration_" .. key, PlotService.at(farm, spot), UPGRADE)
+	local pad = disc(sites[farm.index].folder, "Amelioration_" .. key, PlotService.at(farm, spot), UPGRADE, 1)
 	pad:SetAttribute("Building", key)
 	pad:SetAttribute("Owner", (farm.owner :: Player).UserId)
 	Bloc.sign(pad, "sign_upgrades", 3.5, "⬆️")
@@ -96,7 +102,7 @@ local function update(farm: PlotService.Farm, data: any)
 		local pad = site.buttons[key]
 		if state == "ready" or state == "locked" then
 			if not pad then
-				pad = disc(site.folder, "Achat_" .. key, PlotService.at(farm, spot), READY)
+				pad = disc(site.folder, "Achat_" .. key, PlotService.at(farm, spot), READY, Config.Pads.buttonSize)
 				pad:SetAttribute("Key", key)
 				pad:SetAttribute("Category", button.category)
 				pad:SetAttribute("Price", button.price)
@@ -104,7 +110,8 @@ local function update(farm: PlotService.Farm, data: any)
 			end
 			local part = pad :: BasePart
 			local soon = Config.Soon.buttons[key] == true
-			part.Color = if soon then SOON elseif state == "locked" then LOCKED else READY
+			local top = (part.Parent :: Instance):FindFirstChild("Dessus") :: BasePart
+			top.Color = if soon then SOON elseif state == "locked" then LOCKED else READY
 			part:SetAttribute("Soon", soon)
 			part:SetAttribute("NeedBuilding", building)
 			part:SetAttribute("NeedLevel", level)

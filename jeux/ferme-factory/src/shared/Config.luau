@@ -221,9 +221,12 @@ Config.Soon = {
 
 -- Pastilles au sol : boutons d'achat et panneaux d'amélioration, distances en studs
 Config.Pads = {
-	radius = 4.5, -- marcher à cette distance du centre achète, ou ouvre l'arbre
+	radius = 3.6, -- marcher à cette distance du centre achète, ou ouvre l'arbre
 	height = 8, -- écart de hauteur toléré
 	leave = 14, -- l'arbre se ferme quand on s'éloigne d'autant (moins que PromptReach)
+	buttonSize = 0.75, -- taille des boutons d'achat, en part de celle des panneaux d'amélioration
+	-- Texte au-dessus d'un bouton d'achat : largeur, hauteur et élévation, en studs
+	label = { width = 9.5, height = 4.7, above = 4 },
 }
 
 ----------------------------------------------------------------------------------------------------
@@ -337,7 +340,7 @@ Config.Farm = {
 		barn = { -62, -52 },
 		mill = { -88, 28 },
 		bakery = { -42, 98 },
-		farmer = { 9, -112 },
+		farmer = { 34, -143 },
 		keeper = { -18, 12 },
 		porter = { -26, -62 },
 		artisan = { -70, 12 },
