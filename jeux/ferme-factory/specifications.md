@@ -237,7 +237,7 @@ Débloqué avec le premier transporteur.
 
 - Achetés au **magasin de véhicules** du village, garés au garage de la ferme.
 - Conduits par le joueur (joystick sur téléphone). Les caisses transportées se voient à l'arrière.
-- Vélo rapidement : 2 emplacements de caisse. Puis voiture, camion (départ : 6 et 20 caisses).
+- Vélo offert à tous dès le départ : 2 emplacements de caisse. Puis voiture, camion (départ : 6 et 20 caisses), à acheter.
 - Le livreur PNJ conduit aussi un véhicule pour la vente automatique.
 
 # 11. Interface

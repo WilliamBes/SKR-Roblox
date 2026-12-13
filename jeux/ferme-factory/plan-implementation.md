@@ -103,7 +103,7 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 - Flèche et traînée au sol jusqu'à la première vente de blé.
 - Entonnoir `AnalyticsService` à chaque étape.
 
-### 8. Poulailler (`feat/ferme-poulailler`)
+### 8. Poulailler (`feat/ferme-poulailler`) — fait
 
 - Bâtiment, zones d'entrée et de sortie, recette, broyeur, éleveur, arbre et stades visuels.
 - Tutoriel, partie 2 : jusqu'au premier œuf.
@@ -116,7 +116,7 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 
 ### 10. Véhicules et livreur (`feat/ferme-vehicules`)
 
-- Vélo (2 caisses), voiture (6), camion (20), conduits au joystick, caisses visibles.
+- Vélo (2 caisses, offert à tous) : fait à l’étape 8. Voiture (6), camion (20), conduits au joystick, caisses visibles.
 - Achat au magasin de véhicules du village (pas de bouton au sol sur la ferme).
 - Livreur PNJ : conduit au village, vend selon la règle « tout » ou « au-dessus de X ».
 
