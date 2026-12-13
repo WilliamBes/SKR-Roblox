@@ -52,8 +52,8 @@ local function workshop(config: any, data: any, building: string, employee: stri
 	local capacity = Progression.value(config, data, building, "output")
 	local input = stock(data.input, building)
 	local output = stock(data.output, building)
-	-- Avec le forage, l'employé ne manque pas d'eau
-	local endless = Progression.value(config, data, "tank", "drill") > 0
+	-- Avec le forage ou les tuyaux, le bâtiment ne manque pas d'eau
+	local endless = Progression.value(config, data, "tank", "drill") > 0 or Progression.value(config, data, "tank", "pipes") >= 2
 	local carry = data.progress[building .. "Bonus"] or 0
 	for _ = 1, batches do
 		local water = if endless then math.huge else (data.water[building] or 0)

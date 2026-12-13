@@ -28,7 +28,7 @@ end
 -- Chaque condition de bouton désigne quelque chose qui s'achète ou qu'on a au départ
 for _, button in Config.Buttons do
 	for _, needed in button.requires.owned or {} do
-		assert(Progression.button(Config, needed), "condition inconnue : " .. needed)
+		assert(Progression.button(Config, needed) or table.find(Config.StartOwned, needed), "condition inconnue : " .. needed)
 	end
 	for building in button.requires.level or {} do
 		assert(Config.Levels[building], "niveau d'un bâtiment inconnu : " .. building)
@@ -60,7 +60,9 @@ assert(select(2, Progression.upgradeBlock(Config, data, "tank", "capacity")) == 
 assert(Progression.upgrade(Config, data, "tank", "drill") and Progression.upgrade(Config, data, "tank", "capacity"), "puis la capacité")
 
 assert(not Progression.rankSoon(Config, "field", "worker", 1), "le fermier est là, sa vitesse aussi")
-assert(not Progression.rankSoon(Config, "tank", "pipes", 1) and Progression.rankSoon(Config, "tank", "pipes", 2), "un seul rang de tuyaux")
+assert(not Progression.rankSoon(Config, "tank", "pipes", 2), "le second rang de tuyaux abreuve le poulailler")
+local partial = { Soon = { ranks = { tank = { pipes = 1 } } } }
+assert(not Progression.rankSoon(partial, "tank", "pipes", 1) and Progression.rankSoon(partial, "tank", "pipes", 2), "rang à venir")
 assert(not Progression.rankSoon(Config, "field", "tools", 2), "le reste est disponible")
 for key in Config.Soon.buttons do
 	assert(Progression.button(Config, key), "bouton inconnu : " .. key)
@@ -90,8 +92,7 @@ assert(Progression.friendMultiplier(0, Config.Friends) == 1, "seul")
 assert(math.abs(Progression.friendMultiplier(7, Config.Friends) - 1.3) < 1e-9, "au plus 3 amis")
 
 assert(Progression.carrySlots(Config, data) == 1, "une caisse dans les bras")
-data.owned.bike = true
-assert(Progression.bestVehicle(Config, data) == "bike", "vélo")
+assert(Progression.bestVehicle(Config, data) == "bike", "le vélo est offert")
 data.vehicle = "bike"
 assert(Progression.carrySlots(Config, data) == 2, "deux caisses sur le vélo")
 

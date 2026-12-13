@@ -73,7 +73,7 @@ Config.RescueSeeds = 8 -- graines offertes à qui n'a plus rien pour repartir
 
 Config.BuildingOrder = { "tank", "field", "coop", "mill", "bakery", "barn" }
 Config.BuildingIcons = { tank = "💧", field = "🌾", coop = "🐔", mill = "🥣", bakery = "🍞", barn = "📦" }
-Config.StartOwned = { "tank", "field" }
+Config.StartOwned = { "tank", "field", "bike" } -- le vélo est offert à tous
 
 -- Recettes des bâtiments qui transforment. water : unités d'eau ; seconds : durée d'une fournée.
 Config.Recipes = {
@@ -191,7 +191,6 @@ Config.Trees = {
 
 Config.Buttons = {
 	{ key = "coop", category = "building", price = 5, requires = { sales = 1 } },
-	{ key = "bike", category = "vehicle", price = 4, requires = { sales = 2 } },
 	{ key = "farmer", category = "employee", price = 14, requires = { sales = 2, level = { field = 5 } } },
 	{ key = "barn", category = "building", price = 20, requires = { owned = { "coop" } } },
 	{ key = "keeper", category = "employee", price = 30, requires = { owned = { "coop" }, level = { coop = 4 } } },
@@ -212,18 +211,21 @@ Config.Buttons = {
 -- d'ici ce qu'elle livre. La simulation ignore cette liste.
 Config.Soon = {
 	buttons = {
-		coop = true, barn = true, keeper = true, porter = true, mill = true, beltMill = true,
-		artisan = true, courier = true, bakery = true, beltFlour = true, beltEgg = true, baker = true,
+		barn = true, porter = true, mill = true, beltMill = true, artisan = true, courier = true,
+		bakery = true, beltFlour = true, beltEgg = true, baker = true, car = true, truck = true,
 	},
 	-- Nombre de rangs déjà disponibles dans ces branches
-	ranks = { tank = { pipes = 1 } },
+	ranks = {},
 }
 
 -- Pastilles au sol : boutons d'achat et panneaux d'amélioration, distances en studs
 Config.Pads = {
-	radius = 4.5, -- marcher à cette distance du centre achète, ou ouvre l'arbre
+	radius = 3.6, -- marcher à cette distance du centre achète, ou ouvre l'arbre
 	height = 8, -- écart de hauteur toléré
 	leave = 14, -- l'arbre se ferme quand on s'éloigne d'autant (moins que PromptReach)
+	buttonSize = 0.75, -- taille des boutons d'achat, en part de celle des panneaux d'amélioration
+	-- Texte au-dessus d'un bouton d'achat : largeur, hauteur et élévation, en studs
+	label = { width = 9.5, height = 4.7, above = 4 },
 }
 
 ----------------------------------------------------------------------------------------------------
@@ -234,7 +236,9 @@ Config.Workers = {
 	-- quand il change de parcelle ; retry : secondes avant de regarder de nouveau s'il n'a rien à faire ;
 	-- drawDistance : au-delà, le personnage n'est pas animé (téléphones)
 	farmer = { actionSeconds = 0.35, runSpeed = 30, retry = 0.5, walkSpeed = 16, drawDistance = 260 },
-	carry = { tripSeconds = 14 }, -- aller-retour d'un employé qui va chercher une caisse
+	-- tripSeconds : aller-retour d'un employé qui va chercher sa charge ; gesture : durée d'un geste à
+	-- l'arrivée ; rest : secondes avant de regarder de nouveau s'il n'a rien à porter
+	keeper = { tripSeconds = 14, gesture = 1.6, rest = 1.5 },
 	porter = { tripSeconds = 14 },
 	courier = { tripSeconds = 40 },
 }
@@ -249,6 +253,8 @@ Config.Belts = {
 Config.HandSlots = 1 -- caisses portées dans les bras
 Config.WalkSpeed = 16
 Config.VehicleOrder = { "bike", "car", "truck" }
+-- Vélo : où il attend au garage (depuis le centre du garage) et cadence des jambes, en tours par stud
+Config.Bike = { parked = { -10, -6 }, pedal = 0.055 }
 Config.Vehicles = {
 	bike = { slots = 2, speed = 26 },
 	car = { slots = 6, speed = 36 },
@@ -256,7 +262,7 @@ Config.Vehicles = {
 }
 
 ----------------------------------------------------------------------------------------------------
--- Tutoriel, jusqu'à la première vente
+-- Tutoriel, jusqu'au premier œuf
 
 Config.Tutorial = {
 	cells = 6, -- cases à labourer, planter, arroser puis récolter
@@ -331,14 +337,22 @@ Config.Farm = {
 		mill = { at = { -88, 40 }, turn = 0, scale = 1.5, input = { -102, 14 }, output = { -74, 14 }, panel = { -88, 14 }, label = { -88, 40, 32 } },
 		bakery = { at = { -42, 112 }, turn = 0, scale = 1.7, input = { -58, 86 }, output = { -26, 86 }, panel = { -42, 86 }, label = { -42, 112, 28 } },
 	},
+	-- L'éleveur : sa place devant l'enclos, où il nourrit et ramasse, et le chemin vers le blé et l'eau
+	keeper = {
+		home = { -36, 21 },
+		feed = { -50, 17 },
+		nests = { -22, 17 },
+		wheat = { { -14, 10 }, { -8, -40 }, { 16, -80 } },
+		water = { { -24, 8 }, { -28, -56 }, { -36, -125 } },
+	},
 	-- Emplacement de chaque bouton d'achat. Les véhicules s'achètent au magasin du village.
 	buttons = {
 		coop = { -36, 28 },
 		barn = { -62, -52 },
 		mill = { -88, 28 },
 		bakery = { -42, 98 },
-		farmer = { 9, -112 },
-		keeper = { -18, 12 },
+		farmer = { 34, -143 }, -- devant la première parcelle, hors de l'allée goudronnée
+		keeper = { -16, 26 },
 		porter = { -26, -62 },
 		artisan = { -70, 12 },
 		courier = { -98, -62 },

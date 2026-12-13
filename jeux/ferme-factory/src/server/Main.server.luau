@@ -7,6 +7,7 @@ local Batiments = require(Modeles.Batiments)
 local Caisse = require(Modeles.Caisse)
 local Decor = require(Modeles.Decor)
 local Routes = require(Modeles.Routes)
+local Velo = require(Modeles.Velo)
 local Village = require(Modeles.Village)
 local Services = script.Parent.Services
 local Session = require(Services.Session)
@@ -18,6 +19,9 @@ local MarketService = require(Services.MarketService)
 local ProgressService = require(Services.ProgressService)
 local FarmerService = require(Services.FarmerService)
 local TutorialService = require(Services.TutorialService)
+local VehicleService = require(Services.VehicleService)
+local AtelierService = require(Services.AtelierService)
+local KeeperService = require(Services.KeeperService)
 
 -- Construit à blanc, puis jette, ce qui demande le plus de formes : le village, les routes, et ce qui
 -- n'apparaît qu'en cours de partie (achats, récolte). Leurs formes sont fabriquées toutes ensemble,
@@ -32,6 +36,7 @@ local function essai()
 		Caisse.build(bin, { item = "wheat", rarity = 1, n = 0, cap = cap }, CFrame.identity)
 	end
 	Decor.fieldBorder(bin, CFrame.identity, 10)
+	Velo.build(bin, CFrame.identity)
 	bin:Destroy()
 end
 
@@ -39,11 +44,16 @@ Formes.preparer(essai)
 WorldService.init()
 -- En premier : les autres services ont besoin de la ferme du joueur
 PlotService.init()
+-- Avant CarryService : à l'arrivée, la sauvegarde doit dire « à pied » avant que les caisses s'affichent
+VehicleService.init()
 CarryService.init()
 FieldService.init()
 MarketService.init()
 ProgressService.init()
+AtelierService.init()
 FarmerService.init()
+-- Après FarmerService, qui crée le dossier des employés
+KeeperService.init()
 TutorialService.init()
 
 Formes.fermer()

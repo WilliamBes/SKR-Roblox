@@ -1,3 +1,4 @@
+local Atelier = require("../src/shared/Atelier")
 local Config = require("../src/shared/Config")
 local Donnees = require("../src/shared/Donnees")
 local Travail = require("../src/shared/Travail")
@@ -53,7 +54,29 @@ assert(advance(30) == "take" and goal(30) == "sell", "vendre")
 Travail.putBack(Config, data, "field", "wheat")
 assert(advance(30) == "" and goal(30) == "take", "caisse reposée : la reprendre, sans reculer d'étape")
 data.sales = 1
-assert(advance(30) == "sell" and goal(30) == "fini", "première vente : fini")
+assert(advance(30) == "sell", "première vente")
+
+-- Deuxième partie : le poulailler jusqu'au premier œuf
+data.carried = {}
+data.money = 1
+local guide = Tutoriel.guide(Config, data, 30)
+assert(guide.save and guide.save.price == 5 and guide.done == nil, "réunir le prix du poulailler")
+data.money = 5
+assert(goal(30) == "buycoop", "l'acheter")
+data.owned.coop = true
+data.can = 0
+assert(advance(30) == "coop" and goal(30) == "fill", "de l'eau d'abord")
+data.can = 16
+data.output.field = { wheat = { 10, 0, 0 } }
+assert(goal(30) == "take", "puis du blé dans les bras")
+Travail.takeCrate(Config, data, "field")
+assert(goal(30) == "feed", "le porter au poulailler")
+Atelier.feed(Config, data, "coop")
+assert(advance(30) == "feed" and goal(30) == "hatch", "l'œuf arrive")
+Atelier.step(Config, data, "coop", 20, low)
+assert(advance(30) == "" and goal(30) == "egg", "le ramasser")
+Travail.takeCrate(Config, data, "coop")
+assert(advance(30) == "egg" and goal(30) == "fini", "premier œuf : fini")
 
 -- Une étape sautée est quand même signalée, dans l'ordre
 data = Donnees.new(Config)

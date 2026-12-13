@@ -20,6 +20,7 @@ local Panneaux = require(script.Parent.Panneaux)
 local Plants = require(script.Parent.Plants)
 local Reperes = require(script.Parent.Reperes)
 local TableauPrix = require(script.Parent.TableauPrix)
+local Velo = require(script.Parent.Velo)
 local UI = require(script.Parent.Composants)
 
 local ctx: any = Contexte.new()
@@ -40,12 +41,14 @@ ctx.addButton("Maison", "🏠", "ui_home", UI.Colors.green, function()
 	ctx.fenetres.close()
 	ctx.send("home")
 end)
+Velo.start(ctx)
 
 -- Les formes du fermier, des cultures, de la flèche et les formes étirables sont fabriquées maintenant :
 -- plus tard, rien n'attend
 Formes.preparer(function()
 	Formes.prechauffer()
 	ModeleFermier.build(nil):Destroy()
+	ModeleFermier.build(nil, "keeper"):Destroy()
 	Plants.prechauffer()
 	Fleche.prechauffer()
 end)

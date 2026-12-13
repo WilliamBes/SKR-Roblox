@@ -19,7 +19,7 @@ Réglages de la place à faire une fois : 4 joueurs maximum par serveur, et « S
 ## Ce qui est fait
 
 - Socle : sauvegarde des joueurs et communication entre le serveur et l'écran du joueur.
-- Règles du jeu (raretés, recettes, caisses, prix, niveaux, production hors ligne), testées, et simulation d'équilibrage (`outils/simulation.sh`) : première vente vers 1 min 35, fermier vers 20 min, boulangerie automatisée vers 4 h.
+- Règles du jeu (raretés, recettes, caisses, prix, niveaux, production hors ligne), testées, et simulation d'équilibrage (`outils/simulation.sh`) : première vente vers 1 min 40, poulailler vers 6 min, fermier vers 20 min, éleveur vers 33 min, boulangerie automatisée vers 4 h.
 - Carte : grand village (fontaine, marchand, tableau des prix, étals, magasin de véhicules, coin des classements) entouré d’une route goudronnée en boucle, forêts et quatre grandes fermes. Chaque joueur reçoit une ferme abandonnée (ruines et friches) avec garage, son nom au portail, et un bouton « My farm » pour y revenir. Les premiers bâtiments sont près de la route, les suivants vers le fond.
 - Éclairage réaliste (ombres longues, nuages) et bâtiments détaillés.
 - Champ à la main : labourer, planter (rareté au choix), arroser, récolter. Toucher les cases une par une, ou garder le bouton « Work » appuyé en marchant. Seau à remplir au réservoir (payant), récolte rangée en caisses à la sortie du champ, une caisse portée dans les bras. Barre d'inventaire en bas de l'écran : l'outil choisi (houe, sac de graines, seau) est tenu en main par le personnage, sauf quand il porte des caisses. Sans eau, le blé pousse 10 fois plus lentement. Les zones de chargement et de déchargement (réservoir, sortie du champ, marchand) sont marquées au sol comme un quai, hors des allées et des routes.
@@ -31,9 +31,12 @@ Réglages de la place à faire une fois : 4 joueurs maximum par serveur, et « S
 
 - Niveaux et améliorations : chaque bâtiment gagne de l'expérience (niveau affiché au-dessus). Marcher sur la pastille dorée devant lui ouvre son arbre d'améliorations en alvéoles (glisser, zoom). Champ : jusqu'à 6 parcelles, meilleurs outils, stockage, réserve de graines, vitesse de pousse, caisses plus grandes. Réservoir : forage (eau gratuite), capacité, tuyaux qui arrosent le champ. Les bâtiments changent d'allure avec les améliorations.
 - Fermier : une fois engagé, il laboure, plante, arrose et récolte le champ, rang par rang. Il utilise les graines de la ferme et puise son eau au réservoir (payante sans forage) ; une bulle au-dessus de sa tête dit ce qui lui manque. Sa vitesse s'améliore dans l'arbre du champ.
-- Tutoriel des débuts : une carte dit quoi faire, une flèche et une traînée au sol mènent au bon endroit et un doigt montre l'outil à prendre, jusqu'à la première vente. Chaque étape est comptée dans les statistiques Roblox (entonnoir d'arrivée).
-- Boutons d'achat au sol (poulailler, stockage…) : ils apparaissent selon la progression, marqués « Coming soon » tant que le contenu n'est pas fait.
+- Tutoriel des débuts : une carte dit quoi faire, une flèche et une traînée au sol mènent au bon endroit et un doigt montre l’outil à prendre, jusqu’à la première vente, puis jusqu’au premier œuf. Chaque étape est comptée dans les statistiques Roblox (entonnoir d'arrivée).
+- Vélo offert à tous, garé au garage : bouton « Bike » (touche B) pour monter ou descendre. Il roule plus vite et porte deux caisses sur ses porte-bagages. On en descend pour travailler au champ.
+- Poulailler : on apporte le blé et l’eau à sa zone d’entrée, les poules pondent, les œufs se prennent à la sortie et se vendent au marchand. Arbre d’améliorations (dont le broyeur, qui donne plus d’œufs) et stades visuels. Les tuyaux de rang 2 l’abreuvent tout seuls.
+- Éleveur : une fois engagé, il porte le blé du champ et l’eau du réservoir aux poules.
+- Boutons d'achat au sol (stockage, moulin…) : ils apparaissent selon la progression, marqués « Coming soon » tant que le contenu n'est pas fait.
 
-La boucle complète est jouable à la main : cultiver, vendre, racheter des graines, améliorer.
+La boucle complète est jouable à la main : cultiver, vendre, racheter des graines, améliorer, puis nourrir les poules et ramasser les œufs.
 
-Le magasin de véhicules et les classements sont pour l’instant des décors : l’achat et les noms des joueurs viendront plus tard.
+Le magasin de véhicules et les classements sont pour l’instant des décors : l’achat de la voiture et du camion et les noms des joueurs viendront plus tard.
