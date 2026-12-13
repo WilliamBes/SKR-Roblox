@@ -1,4 +1,4 @@
--- Le vélo du joueur : il attend au garage, ou le joueur roule dessus, caisses sur les porte-caisses.
+-- Le vélo du joueur : il attend à sa place près de l'entrée, ou le joueur roule dessus, caisses sur les porte-caisses.
 -- data.vehicle dit ce qu'il conduit ("" : à pied). Les autres véhicules viendront s'ajouter ici.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -75,8 +75,8 @@ local function showParked(farm: PlotService.Farm, data: any)
 	if model then
 		return
 	end
-	local garage, spot = Config.Farm.garage, Config.Bike.parked
-	local base = PlotService.at(farm, { garage[1] + spot[1], garage[2] + spot[2] }, 0.35)
+	-- Nez vers l'allée, prêt à partir
+	local base = PlotService.at(farm, Config.Farm.bikeSpot, 0.3) * CFrame.Angles(0, math.rad(-90), 0)
 	local built = Velo.build(farm.folder, base)
 	local seat = built.PrimaryPart :: BasePart
 	seat.CanQuery = true -- l'invite se vise sur la selle

@@ -46,6 +46,28 @@ local function wheel(model: Instance, name: string, cf: CFrame)
 	end
 end
 
+-- La place du vélo : dalle de pierre, barre en bois et panneau. cf : au sol, au milieu ; le vélo s'y
+-- gare le long de X, la barre et le panneau du côté de la route.
+function Velo.parking(parent: Instance, cf: CFrame)
+	local model = Bloc.model(parent, "PlaceVelo")
+	local function at(x: number, y: number, z: number): CFrame
+		return cf * CFrame.new(x, y, z)
+	end
+	Bloc.part(model, Vector3.new(9, 0.3, 6), at(0, 0.15, 0), C.pierre, Enum.Material.Slate)
+	for _, z in { -2.1, 2.1 } do
+		Bloc.ghost(Bloc.part(model, Vector3.new(7.6, 0.06, 0.3), at(0, 0.31, z), C.creme))
+	end
+	for _, x in { -3.2, 0, 3.2 } do
+		Bloc.box(model, Vector3.new(0.6, 2.2, 0.6), at(x, 1.4, -2.7), C.bois, WOOD)
+	end
+	Bloc.box(model, Vector3.new(7.4, 0.45, 0.45), at(0, 2.3, -2.7), C.boisClair, WOOD)
+	Bloc.box(model, Vector3.new(0.6, 5, 0.6), at(-4.4, 2.5, -2.7), C.boisSombre, WOOD)
+	local board = Bloc.part(model, Vector3.new(2.8, 2.2, 0.5), at(-4.4, 5.6, -2.7), Palette.clair(C.boisClair, 0.45), WOOD)
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		Bloc.paint(board, "🚲", face, C.encre)
+	end
+end
+
 -- Construit le vélo. Renvoie le modèle ; sa pièce principale « Selle » sert de repère.
 function Velo.build(parent: Instance?, base: CFrame): Model
 	local model = Bloc.model(parent, "Velo")

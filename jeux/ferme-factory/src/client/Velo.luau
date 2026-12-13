@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Pilotage = require(script.Parent.Pilotage)
 local UI = require(script.Parent.Composants)
 
 local Velo = {}
@@ -61,6 +62,7 @@ local function pose(rider: Rider)
 end
 
 function Velo.start(ctx: any)
+	Pilotage.start()
 	local riding = false
 	local function toggle()
 		ctx.fenetres.close()
