@@ -22,6 +22,8 @@ local TutorialService = require(Services.TutorialService)
 local VehicleService = require(Services.VehicleService)
 local AtelierService = require(Services.AtelierService)
 local KeeperService = require(Services.KeeperService)
+local StockageService = require(Services.StockageService)
+local PorterService = require(Services.PorterService)
 
 -- Construit à blanc, puis jette, ce qui demande le plus de formes : le village, les routes, et ce qui
 -- n'apparaît qu'en cours de partie (achats, récolte). Leurs formes sont fabriquées toutes ensemble,
@@ -54,6 +56,8 @@ AtelierService.init()
 FarmerService.init()
 -- Après FarmerService, qui crée le dossier des employés
 KeeperService.init()
+StockageService.init()
+PorterService.init()
 TutorialService.init()
 
 Formes.fermer()

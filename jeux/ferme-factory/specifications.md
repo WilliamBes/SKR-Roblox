@@ -156,7 +156,8 @@ Prix de marché de départ (Commun) : blé 0,10 $, œuf 0,50 $, farine 0,45 $, b
 ## Stockage
 
 - Garde des caisses de tout type. Capacité en nombre de caisses, améliorable.
-- Destination par défaut des flux (section 8).
+- Destination par défaut des flux (section 8). Au départ, le blé du champ est partagé moitié poulailler, moitié stockage (pour que les poules ne manquent pas dès le premier transporteur) ; les œufs vont au stockage.
+- Quand les sorties sont vides, les transporteurs ravitaillent les ateliers depuis le stockage, s'ils ont une part pour le produit.
 
 # 7. Améliorations des bâtiments
 

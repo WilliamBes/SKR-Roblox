@@ -1,0 +1,108 @@
+local Caisses = require("../src/shared/Caisses")
+local Config = require("../src/shared/Config")
+local Donnees = require("../src/shared/Donnees")
+local Transport = require("../src/shared/Transport")
+
+local function farm()
+	local data = Donnees.new(Config)
+	data.owned.coop, data.owned.barn, data.owned.porter = true, true, true
+	return data
+end
+
+-- Parts de départ et réglages
+local data = farm()
+local shares = Transport.shares(Config, data, "field")
+assert(shares.coop == 50 and shares.barn == 50, "moitié poulailler, moitié stockage au départ")
+assert(Transport.shares(Config, data, "coop").barn == 100, "les œufs vont au stockage")
+assert(Transport.setShare(Config, data, "field", "coop", 80) and data.flows.field.barn == 20, "le total reste à 100")
+assert(not Transport.setShare(Config, data, "field", "mill", 50), "destination pas achetée")
+assert(not Transport.setShare(Config, data, "tank", "barn", 50), "pas une source")
+assert(not Transport.setShare(Config, data, "field", "barn", 0 / 0), "valeur absurde")
+
+-- Un voyage du champ : la caisse quitte la sortie, puis arrive
+data = farm()
+data.output.field = { wheat = { 100, 0, 0 } }
+local sent = {}
+local job = Transport.choose(Config, data, sent)
+assert(job and job.from == "field" and job.item == "wheat", "du blé à porter")
+local crates = Transport.load(Config, data, "p1", job, 1, sent)
+assert(#crates == 1 and Caisses.count(data.output.field) == 100 - crates[1].n, "chargé à la sortie")
+local carried = crates[1].n
+assert(Transport.unload(Config, data, "p1") == carried and data.hauling.p1 == nil, "déposé")
+local arrived = Transport.count(data, "barn", "wheat") + Caisses.count(data.input.coop or {}, "wheat")
+assert(arrived == carried, "rien de perdu")
+
+-- Les parts sont suivies sur plusieurs voyages
+data = farm()
+Transport.setShare(Config, data, "field", "coop", 100)
+data.output.field = { wheat = { 1000, 0, 0 } }
+sent = {}
+job = Transport.choose(Config, data, sent)
+assert(job.to == "coop", "tout au poulailler")
+Transport.load(Config, data, "p1", job, 1, sent)
+assert(Transport.room(Config, data, "coop", "wheat") == 0, "ce qui est en route compte")
+assert(Transport.choose(Config, data, sent).to == "barn", "poulailler servi : le reste au stockage")
+Transport.unload(Config, data, "p1")
+assert(Transport.full(Config, data, "coop"), "poulailler plein")
+
+-- Tout est plein : on attend
+data = farm()
+data.input.coop = { wheat = { 100, 0, 0 } }
+data.output.field = { wheat = { 100, 0, 0 } }
+for i = 1, 12 do
+	data.barn[i] = { item = "egg", rarity = 1, n = 100, cap = 100 }
+end
+local none, blocked = Transport.choose(Config, data, {})
+assert(none == nil and blocked, "plein partout")
+
+-- Sorties vides : le stockage ravitaille le poulailler
+data = farm()
+data.barn = { { item = "wheat", rarity = 2, n = 150, cap = 250 } }
+sent = {}
+job = Transport.choose(Config, data, sent)
+assert(job.from == "barn" and job.to == "coop", "ravitaillement")
+Transport.load(Config, data, "p1", job, 4, sent)
+Transport.unload(Config, data, "p1")
+assert(Caisses.count(data.input.coop) == 100 and Transport.count(data, "barn", "wheat") == 50, "juste la place libre")
+assert((data.xp.barn or 0) == 0, "pas d'expérience à vider le stockage")
+
+-- Une seule case libre : le porteur n'emporte qu'une caisse, même avec une grande charrette
+data = farm()
+data.output.field = { wheat = { 40, 40, 40 } }
+for i = 1, 11 do
+	data.barn[i] = { item = "wheat", rarity = 1, n = 1, cap = 100 }
+end
+local last = { from = "field", to = "barn", item = "wheat" }
+assert(#Transport.load(Config, data, "p1", last, 4, {}) == 1, "une case, une caisse")
+assert(Transport.room(Config, data, "barn", "wheat") == 0, "la dernière case est réservée")
+assert(Transport.unload(Config, data, "p1") == 40, "et elle a sa place")
+
+-- Départ en plein voyage : la charge retourne d'où elle vient
+data = farm()
+data.output.field = { wheat = { 100, 0, 0 } }
+sent = {}
+job = Transport.choose(Config, data, sent)
+Transport.load(Config, data, "p1", job, 2, sent)
+Transport.recover(data)
+assert(Caisses.count(data.output.field) == 100 and next(data.hauling) == nil, "rendue")
+
+-- Le joueur range et reprend ; il reprend d'abord ce qui vaut le plus
+data = farm()
+data.carried = { { item = "wheat", rarity = 1, n = 100, cap = 100 } }
+assert(Transport.store(Config, data) == 100 and #data.carried == 0 and #data.barn == 1, "rangé")
+data.barn[2] = { item = "egg", rarity = 3, n = 10, cap = 100 }
+assert(Transport.take(Config, data).item == "egg", "les œufs légendaires d'abord")
+assert(select(2, Transport.take(Config, data)) == "hands", "une caisse dans les bras")
+data.carried = {}
+data.barn = {}
+assert(select(2, Transport.take(Config, data)) == "empty", "stockage vide")
+
+-- Chemins
+assert(#Transport.route(-5, { -50, -70 }, { -80, -62 }) == 1, "tout droit")
+local route = Transport.route(-5, { 20, -85 }, { -80, -62 })
+assert(#route == 3 and route[1][1] == -5 and route[2][2] == -62, "par l'allée")
+-- Déjà sur l'allée : il la descend au lieu de rester sur place
+route = Transport.route(-5, { -5, 17 }, { -56, -70 })
+assert(#route == 2 and route[1][1] == -5 and route[1][2] == -70, "repart de l'allée")
+
+print("Transport OK")

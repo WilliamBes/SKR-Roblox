@@ -65,7 +65,8 @@ end
 -- Le joueur qui n'a plus rien pour repartir (pas de quoi payer une graine, aucune graine,
 -- aucun blé, aucun plant) en reçoit quelques-unes. Renvoie le nombre donné.
 function Boutique.rescue(config: any, data: any): number
-	if data.money + 1e-9 >= config.SeedPrice or Travail.seedCount(data) > 0 or #data.carried > 0 or #data.barn > 0 then
+	local hauled = next(data.hauling or {}) ~= nil -- des transporteurs ont encore des caisses sur le dos
+	if data.money + 1e-9 >= config.SeedPrice or Travail.seedCount(data) > 0 or #data.carried > 0 or #data.barn > 0 or hauled then
 		return 0
 	end
 	for _, stock in data.output do

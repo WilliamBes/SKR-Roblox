@@ -31,6 +31,9 @@ Changelog.upcoming = {
 		"Everyone gets a free bike: ride faster and carry two crates on its racks.",
 		"Build the chicken coop: bring wheat and water, collect eggs and upgrade it.",
 		"Hire a chicken keeper who brings wheat and water to your hens.",
+		"Build the storage barn: stock your crates and sell them when the price is high.",
+		"Hire porters who carry your crates around the farm, on foot, then with a hand cart.",
+		"Choose how much wheat goes to your hens or to the barn in the new Flows menu.",
 	},
 	visuals = {
 		"Meet your cartoon farmer: straw hat, checkered shirt, big boots and lively moves.",

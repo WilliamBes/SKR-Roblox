@@ -157,6 +157,17 @@ Lang.en = {
 	tut_egg = "Pick up your first egg",
 	tut_allDone = "Well done! Your farm is up and running",
 	tut_done = "Well done! Sell more crates to unlock new things.",
+
+		ui_flows = "Flows",
+		flows_title = "Deliveries",
+		flows_full = "Full",
+		sign_barn_in = "Store",
+		sign_barn_out = "Pick up",
+		prompt_store = "Store crates",
+		hint_nothingToStore = "You carry no crate",
+		hint_barnFull = "The barn is full",
+		hint_barnEmpty = "The barn is empty",
+		msg_porterStarts = "Your porter starts working!",
 }
 
 return Lang

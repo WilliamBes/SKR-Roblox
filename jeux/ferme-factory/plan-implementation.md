@@ -108,7 +108,7 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 - Bâtiment, zones d'entrée et de sortie, recette, broyeur, éleveur, arbre et stades visuels.
 - Tutoriel, partie 2 : jusqu'au premier œuf.
 
-### 9. Stockage, transporteurs et flux (`feat/ferme-flux`)
+### 9. Stockage, transporteurs et flux (`feat/ferme-flux`) — fait
 
 - Stockage avec capacité améliorable.
 - Transporteurs PNJ sur chemins fixes, à pied puis en charrette.
