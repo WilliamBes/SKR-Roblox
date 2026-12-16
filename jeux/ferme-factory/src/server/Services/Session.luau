@@ -197,6 +197,10 @@ local function join(player: Player, data: any)
 	end
 	data.lastSeen = os.time()
 	Session.changed(player)
+	-- Tous les services ont écouté l'arrivée du personnage : il peut naître (sur sa ferme, voir PlotService)
+	if player.Parent and not player.Character then
+		task.spawn(player.LoadCharacter, player)
+	end
 end
 
 function Session.start()

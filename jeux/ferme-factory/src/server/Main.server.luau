@@ -42,6 +42,9 @@ local function essai()
 	bin:Destroy()
 end
 
+-- Le personnage n'apparaît qu'une fois la ferme du joueur attribuée (PlotService), directement dessus
+game:GetService("Players").CharacterAutoLoads = false
+
 Formes.preparer(essai)
 WorldService.init()
 -- En premier : les autres services ont besoin de la ferme du joueur

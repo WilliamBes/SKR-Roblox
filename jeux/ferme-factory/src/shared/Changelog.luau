@@ -37,6 +37,7 @@ Changelog.upcoming = {
 		"Invite your friends to farm with you, right from the main screen.",
 	},
 	visuals = {
+		"A loading screen now covers the start of the game, and you appear right on your farm instead of being whisked there.",
 		"The meadow is now thick with grass tufts and little flowers.",
 		"Meet your cartoon farmer: straw hat, checkered shirt, big boots and lively moves.",
 		"Realistic lighting with long shadows, soft clouds and a warm sun.",
