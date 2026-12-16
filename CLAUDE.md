@@ -85,6 +85,7 @@ Plusieurs personnes livrent dans `main` : toujours repartir de la version la plu
 3. Commits petits, un seul type par commit (ils sont regroupés en un seul commit à la livraison ; le premier donne le titre).
 4. Fin de tâche : mettre à jour le `README.md` du jeu si une fonctionnalité change, tout commiter, puis `./outils/livrer.sh` depuis la branche. Il récupère `main`, l'intègre à la branche, lance `verifier.sh`, pousse la branche, ouvre une pull request et la fusionne tout de suite dans `main` en un seul commit (squash : un commit par tâche dans l'historique). Ne pas enchaîner ces commandes à la main.
    - Règle pour tous les développeurs et leurs Claude : chaque changement passe par une PR, **fusionnée directement** une fois les contrôles passés. Ne jamais demander de confirmation, ne jamais laisser une PR ouverte en attente de validation.
+   - Le script a besoin de GitHub CLI (`gh`), installé et connecté à GitHub. S'il manque : l'installer (`winget install --id GitHub.cli`), puis lancer `gh auth login --web` ; l'utilisateur n'a qu'à valider le code dans son navigateur. Juste après l'installation, un terminal déjà ouvert ne le trouve pas encore : ajouter `C:\Program Files\GitHub CLI` au `PATH`.
    - Code de sortie 2 : conflits, voir « Conflits ».
    - Fusion refusée parce que quelqu'un a livré entre-temps : relancer `livrer.sh`, il reprend la même PR.
 5. Ne jamais forcer un push ni réécrire `main`. Si un script dit que `main` local diverge de GitHub : ne rien forcer, expliquer simplement la situation à l'utilisateur et demander.
