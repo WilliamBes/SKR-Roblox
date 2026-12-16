@@ -133,6 +133,12 @@ function Velo.start(ctx: any)
 				rider = { model = model, joints = joints(character), spins = spins(model), distance = 0 }
 				riders[player] = rider
 			end
+			-- Pas de bruits de pas à vélo : le son de marche du personnage est coupé tant qu'il roule
+			local steps = root:FindFirstChild("Running")
+			if steps and steps:IsA("Sound") then
+				steps.Volume = 0
+				steps.Playing = false
+			end
 			local velocity = root.AssemblyLinearVelocity
 			local speed = Vector2.new(velocity.X, velocity.Z).Magnitude
 			local forward = if velocity:Dot(root.CFrame.LookVector) < -0.5 then -1 else 1
