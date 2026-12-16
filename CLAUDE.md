@@ -83,9 +83,10 @@ Plusieurs personnes livrent dans `main` : toujours repartir de la version la plu
 1. Début de tâche (feature ou fix, sans exception) : `./outils/demarrer.sh type/nom-court`. Il récupère les derniers changements de `main` sur GitHub, puis crée la branche de la tâche. Ne pas créer la branche à la main, ne rien modifier avant. S'il refuse parce qu'un ancien travail n'est pas commité, demander à l'utilisateur s'il veut le garder (le commiter sur son ancienne branche) ou le laisser de côté (`git stash`). Ne jamais le jeter.
 2. Une branche par tâche : `feat/…`, `fix/…`, `docs/…`, `chore/…`.
 3. Commits petits, un seul type par commit (ils sont regroupés en un seul commit à la livraison ; le premier donne le titre).
-4. Fin de tâche : mettre à jour le `README.md` du jeu si une fonctionnalité change, tout commiter, puis `./outils/livrer.sh` depuis la branche. Il récupère `main`, l'intègre à la branche, lance `verifier.sh`, fusionne dans `main` en un seul commit (squash : un commit par tâche dans l'historique) et pousse. Ne pas enchaîner ces commandes à la main.
+4. Fin de tâche : mettre à jour le `README.md` du jeu si une fonctionnalité change, tout commiter, puis `./outils/livrer.sh` depuis la branche. Il récupère `main`, l'intègre à la branche, lance `verifier.sh`, pousse la branche, ouvre une pull request et la fusionne tout de suite dans `main` en un seul commit (squash : un commit par tâche dans l'historique). Ne pas enchaîner ces commandes à la main.
+   - Règle pour tous les développeurs et leurs Claude : chaque changement passe par une PR, **fusionnée directement** une fois les contrôles passés. Ne jamais demander de confirmation, ne jamais laisser une PR ouverte en attente de validation.
    - Code de sortie 2 : conflits, voir « Conflits ».
-   - Push refusé parce que quelqu'un a livré entre-temps : le script remet tout en état, relancer `livrer.sh`.
+   - Fusion refusée parce que quelqu'un a livré entre-temps : relancer `livrer.sh`, il reprend la même PR.
 5. Ne jamais forcer un push ni réécrire `main`. Si un script dit que `main` local diverge de GitHub : ne rien forcer, expliquer simplement la situation à l'utilisateur et demander.
 
 ## Conflits
