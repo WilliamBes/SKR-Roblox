@@ -44,7 +44,25 @@ function Allee.build(parent: Instance, cf: CFrame, from: number, to: number, pav
 
 	-- Barrière au bout, commune à l'allée en terre et à l'allée goudronnée
 	local function barrier()
-		local end_ = to + 0.6		for _, x in { -half + 0.4, 0, half - 0.4 } do			Bloc.ghost(Bloc.box(model, Vector3.new(0.6, 2.6, 0.6), cf * CFrame.new(x, 1.3, end_), WOOD, Enum.Material.Wood))			piece(Vector3.new(0.75, 0.2, 0.75), x, 2.7, end_, IRON, Enum.Material.Metal)			piece(Vector3.new(0.35, 0.35, 0.35), x, 2.97, end_, RED, Enum.Material.Neon)		end		local width = farm.laneWidth - 0.8		local stripes = 8		for _, y in { 1.1, 2.05 } do			for i = 1, stripes do				local x = -width / 2 + (i - 0.5) * width / stripes				piece(Vector3.new(width / stripes, 0.5, 0.25), x, y, end_ - 0.42, if i % 2 == 0 then WHITE else RED, Enum.Material.Wood)			end		end		-- La barrière arrête le joueur		local block = Bloc.part(model, Vector3.new(farm.laneWidth, 2.4, 0.5), cf * CFrame.new(0, 1.2, end_ - 0.3), RED)		block.Transparency = 1		block.CastShadow = false
+		-- Poteaux, deux lisses à bandes rouges et blanches, lampes
+		local end_ = to + 0.6
+		for _, x in { -half + 0.4, 0, half - 0.4 } do
+			Bloc.ghost(Bloc.box(model, Vector3.new(0.6, 2.6, 0.6), cf * CFrame.new(x, 1.3, end_), WOOD, Enum.Material.Wood))
+			piece(Vector3.new(0.75, 0.2, 0.75), x, 2.7, end_, IRON, Enum.Material.Metal)
+			piece(Vector3.new(0.35, 0.35, 0.35), x, 2.97, end_, RED, Enum.Material.Neon)
+		end
+		local width = farm.laneWidth - 0.8
+		local stripes = 8
+		for _, y in { 1.1, 2.05 } do
+			for i = 1, stripes do
+				local x = -width / 2 + (i - 0.5) * width / stripes
+				piece(Vector3.new(width / stripes, 0.5, 0.25), x, y, end_ - 0.42, if i % 2 == 0 then WHITE else RED, Enum.Material.Wood)
+			end
+		end
+		-- La barrière arrête le joueur
+		local block = Bloc.part(model, Vector3.new(farm.laneWidth, 2.4, 0.5), cf * CFrame.new(0, 1.2, end_ - 0.3), RED)
+		block.Transparency = 1
+		block.CastShadow = false
 	end
 
 	-- Au départ : simple chemin de terre, sans marquages ni bordures
