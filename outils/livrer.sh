@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Livre la branche courante : récupère main, l'intègre à la branche (conflits possibles),
-# vérifie, fusionne dans main (--no-ff), puis pousse.
+# vérifie, fusionne dans main en UN SEUL commit (squash), puis pousse.
 # S'arrête à la première erreur. Tout doit être commité avant.
 # Code de sortie 2 : conflits à résoudre (voir « Conflits » dans CLAUDE.md), puis relancer.
 #
@@ -57,8 +57,13 @@ fi
 # main local est remis comme avant : relancer livrer.sh intègre ces nouveautés.
 AVANT=$(git rev-parse main)
 git checkout -q main || echec "impossible de passer sur main"
-if ! git merge --no-ff -q "$BRANCHE" -m "$TYPE: fusionne $BRANCHE"; then
-	git merge --abort 2>/dev/null
+# Un seul commit par tâche : le titre est celui du premier commit de la branche,
+# les autres commits (hors intégrations de main) sont listés dans le détail.
+TITRE=$(git log --no-merges --reverse --format=%s "main..$BRANCHE" | head -1)
+[ -n "$TITRE" ] || TITRE="$TYPE: fusionne $BRANCHE"
+DETAIL=$(git log --no-merges --reverse --format='- %s' "main..$BRANCHE" | tail -n +2)
+if ! git merge --squash -q "$BRANCHE" || ! git commit -q -m "$TITRE" ${DETAIL:+-m "$DETAIL"}; then
+	git reset -q --merge 2>/dev/null
 	git checkout -q "$BRANCHE"
 	echec "fusion dans main impossible, fusion annulée : relancer livrer.sh"
 fi
