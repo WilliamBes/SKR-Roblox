@@ -17,6 +17,9 @@
       "Jeu": { "$path": "src/server" },
       "Commun": { "$path": "../../commun/server" }
     },
+    "ReplicatedFirst": {
+      "Chargement": { "$path": "src/chargement" }
+    },
     "StarterPlayer": {
       "StarterPlayerScripts": {
         "Jeu": { "$path": "src/client" }

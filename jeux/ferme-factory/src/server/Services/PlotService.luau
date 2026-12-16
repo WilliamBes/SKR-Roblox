@@ -1,4 +1,5 @@
 -- Les fermes : une par joueur. Attribue, construit selon la sauvegarde, libère au départ.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -26,6 +27,7 @@ export type Farm = {
 	folder: Folder,
 	owner: Player?,
 	sign: TextLabel,
+	spawn: SpawnLocation,
 	builds: { [string]: { signature: string, model: Instance } },
 }
 
@@ -177,7 +179,20 @@ local function buildFarm(index: number): Farm
 	front:GetPropertyChangedSignal("Text"):Connect(function()
 		back.Text = front.Text
 	end)
-	return { index = index, cf = cf, folder = folder, owner = nil, sign = front, builds = {} }
+	-- Point d'apparition du propriétaire : il naît sur sa ferme, sans passer par le village
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "Arrivee"
+	spawn.Anchored = true
+	spawn.Neutral = true
+	spawn.Duration = 0
+	spawn.Size = Vector3.new(4, 1, 4)
+	spawn.CFrame = at(Config.Farm.spawn[1], Config.Farm.spawn[2]) * CFrame.new(0, 0.5, 0) * CFrame.Angles(0, math.pi, 0)
+	spawn.Transparency = 1
+	spawn.CanCollide = false
+	spawn.CanQuery = false
+	spawn.CanTouch = false
+	spawn.Parent = folder
+	return { index = index, cf = cf, folder = folder, owner = nil, sign = front, spawn = spawn, builds = {} }
 end
 
 local function assign(player: Player): Farm?
@@ -226,16 +241,28 @@ function PlotService.init()
 			return
 		end
 		PlotService.refresh(farm, data)
+		-- Le joueur naît directement sur sa ferme (RespawnLocation) : pas de saut depuis le village
+		player.RespawnLocation = farm.spawn
 		local function place(character: Model)
-			if character:WaitForChild("HumanoidRootPart", 10) and farm.owner == player then
-				task.wait() -- laisse Roblox finir de placer le personnage
-				character:PivotTo(PlotService.spawnCFrame(farm))
+			local root = character:WaitForChild("HumanoidRootPart", 10)
+			if root and farm.owner == player and (root :: BasePart).Position.Y > -50 then
+				local wanted = PlotService.spawnCFrame(farm)
+				if ((root :: BasePart).Position - wanted.Position).Magnitude > 20 then
+					task.wait() -- laisse Roblox finir de placer le personnage
+					character:PivotTo(wanted)
+				end
+			end
+			local humanoid = character:FindFirstChildOfClass("Humanoid")
+			if humanoid then
+				humanoid.Died:Once(function()
+					task.wait(Players.RespawnTime)
+					if farm.owner == player and player.Parent then
+						player:LoadCharacter()
+					end
+				end)
 			end
 		end
 		player.CharacterAdded:Connect(place)
-		if player.Character then
-			task.spawn(place, player.Character)
-		end
 	end)
 	Session.onLeave(function(player)
 		local farm = owners[player]

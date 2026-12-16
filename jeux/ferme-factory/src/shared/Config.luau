@@ -19,6 +19,8 @@ Config.AdminMoney = 1e9
 
 -- Nombre d'actions du client acceptées par seconde et par joueur
 Config.ActionLimit = 30
+-- Écran de chargement (client/ReplicatedFirst) : temps minimal affiché, durée du fondu, abandon de l'attente, en secondes
+Config.Loading = { minimum = 0.8, fade = 0.6, timeout = 40 }
 -- Secondes avant de répéter le même conseil à un joueur (« Seau vide »…)
 Config.HintDelay = 3
 -- Distance maximale pour se servir d'une invite (réservoir, caisses, marchand), en studs
