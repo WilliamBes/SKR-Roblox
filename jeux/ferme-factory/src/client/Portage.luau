@@ -1,4 +1,5 @@
--- Les bras du joueur qui porte une caisse à pied : levés devant lui, les mains sous la caisse.
+-- Les bras du joueur à pied quand il porte quelque chose : une caisse (levés devant lui, les mains
+-- sous la caisse) ou le seau (bras droit le long du corps, poing fermé sur la poignée).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
@@ -9,7 +10,37 @@ local Portage = {}
 local rad = math.rad
 local RAISE = 8 -- vivacité du geste
 
-type Bearer = { character: Model, joints: { [string]: Instance }, lift: number }
+-- Bras écarté juste assez pour que le seau ne rentre pas dans la jambe ; le poignet reprend
+-- l'inclinaison du bras, pour que la main reste à plat et le seau bien droit
+local BUCKET_SHOULDER = CFrame.Angles(rad(4), 0, rad(15))
+local BUCKET_ELBOW = CFrame.Angles(rad(6), 0, 0)
+local BUCKET_POSE = {
+	RightShoulder = BUCKET_SHOULDER,
+	RightElbow = BUCKET_ELBOW,
+	RightWrist = (BUCKET_SHOULDER * BUCKET_ELBOW):Inverse(),
+}
+
+local CRATE_POSE: { [string]: CFrame } = {}
+for _, side in { { "Left", -1 }, { "Right", 1 } } do
+	local name, sign = side[1] :: string, side[2] :: number
+	CRATE_POSE[name .. "Shoulder"] = CFrame.Angles(rad(52), 0, rad(sign * -4))
+	CRATE_POSE[name .. "Elbow"] = CFrame.Angles(rad(34), 0, 0)
+	CRATE_POSE[name .. "Wrist"] = CFrame.identity
+end
+
+type Bearer = { character: Model, joints: { [string]: Instance }, lift: number, hold: number }
+
+local function blend(bearer: Bearer, pose: { [string]: CFrame }, weight: number)
+	if weight < 0.02 then
+		return
+	end
+	for name, target in pose do
+		local joint: any = bearer.joints[name]
+		if joint then
+			joint.Transform = joint.Transform:Lerp(target, weight)
+		end
+	end
+end
 
 function Portage.start()
 	local bearers: { [Player]: Bearer } = {}
@@ -24,33 +55,28 @@ function Portage.start()
 				bearers[player] = nil
 				continue
 			end
-			local carrying = character:FindFirstChild("Caisses") ~= nil and not character:FindFirstChild("Velo")
+			local riding = character:FindFirstChild("Velo") ~= nil
+			local carrying = not riding and character:FindFirstChild("Caisses") ~= nil
+			local tool = character:FindFirstChild("Outil")
+			local bucket = not riding and tool ~= nil and tool:GetAttribute("Kind") == "can"
 			local bearer = bearers[player]
 			if not bearer or bearer.character ~= character then
-				if not carrying then
+				if not carrying and not bucket then
 					continue
 				end
-				bearer = { character = character, joints = Velo.joints(character), lift = 0 }
+				bearer = { character = character, joints = Velo.joints(character), lift = 0, hold = 0 }
 				bearers[player] = bearer
 			end
-			bearer.lift += ((if carrying then 1 else 0) - bearer.lift) * math.min(1, dt * RAISE)
-			if bearer.lift < 0.02 and not carrying then
+			local step = math.min(1, dt * RAISE)
+			bearer.lift += ((if carrying then 1 else 0) - bearer.lift) * step
+			-- À vélo, le bras va droit au guidon : pas de retour en douceur
+			bearer.hold = if riding then 0 else bearer.hold + ((if bucket then 1 else 0) - bearer.hold) * step
+			if not carrying and not bucket and bearer.lift < 0.02 and bearer.hold < 0.02 then
 				bearers[player] = nil
 				continue
 			end
-			for _, side in { { "Left", -1 }, { "Right", 1 } } do
-				local name, sign = side[1] :: string, side[2] :: number
-				for joint, pose in {
-					Shoulder = CFrame.Angles(rad(52), 0, rad(sign * -4)),
-					Elbow = CFrame.Angles(rad(34), 0, 0),
-					Wrist = CFrame.identity,
-				} do
-					local found: any = bearer.joints[name .. joint]
-					if found then
-						found.Transform = found.Transform:Lerp(pose, bearer.lift)
-					end
-				end
-			end
+			blend(bearer, BUCKET_POSE, bearer.hold)
+			blend(bearer, CRATE_POSE, bearer.lift)
 		end
 	end)
 end

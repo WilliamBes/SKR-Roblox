@@ -115,8 +115,12 @@ function builders.seed(model: Instance)
 end
 
 -- Seau en bois : lattes évasées, cerclages de fer, bord clair, oreilles et anse à poignée de bois.
--- Anse dans la main, le seau pend dessous.
+-- Anse dans la main, le seau pend dessous. Le seau se porte bras le long du corps (client/Portage) :
+-- Grip met la poignée dans le poing, d'avant en arrière, et le seau à la verticale.
 function builders.can(model: Instance)
+	if model:IsA("Tool") then
+		model.Grip = CFrame.Angles(0, math.rad(-90), 0) * CFrame.new(0, -0.06, 0) * CFrame.Angles(math.rad(-90), 0, 0)
+	end
 	local top, bottom = -0.78, -2.02
 	local wide, narrow = 0.74, 0.55
 	local height = top - bottom
@@ -142,20 +146,23 @@ function builders.can(model: Instance)
 		Bloc.box(model, Vector3.new(0.12, 0.34, 0.3), CFrame.new(side * (wide + 0.08), top - 0.08, 0), C.fer, METAL)
 		Bloc.part(model, Vector3.new(0.08, 0.1, 0.1), CFrame.new(side * (wide + 0.15), top - 0.12, 0), C.jaune, METAL)
 	end
-	-- Anse à pans, d'une oreille à l'autre, qui passe par la main
-	local steps = 4
-	local function point(i: number): Vector3
-		local angle = math.pi * i / steps
-		return Vector3.new(math.cos(angle) * (wide + 0.1), top - 0.02 + math.sin(angle) * (0.02 - top), 0)
-	end
-	for i = 1, steps do
-		local from, to = point(i - 1), point(i)
-		shine(Bloc.part(model, Vector3.new(0.1, 0.1, (to - from).Magnitude + 0.05), CFrame.lookAt((from + to) / 2, to), C.fer, METAL))
+	-- Anse à pans : elle monte de chaque oreille jusqu'aux bouts de la poignée. La poignée dépasse
+	-- du poing devant et derrière, pour qu'on voie la main la serrer
+	for _, side in { -1, 1 } do
+		local points = {
+			Vector3.new(side * (wide + 0.1), top - 0.02, 0),
+			Vector3.new(side * (wide + 0.07), -0.36, 0),
+			Vector3.new(side * 0.64, 0, 0),
+		}
+		for i = 2, #points do
+			local from, to = points[i - 1], points[i]
+			shine(Bloc.part(model, Vector3.new(0.1, 0.1, (to - from).Magnitude + 0.05), CFrame.lookAt((from + to) / 2, to), C.fer, METAL))
+		end
 	end
 	local grip = CFrame.Angles(0, 0, math.rad(90))
-	Bloc.cylinder(model, 0.62, 0.26, grip, C.boisClair, WOOD)
-	for _, x in { -0.34, 0.34 } do
-		Bloc.cylinder(model, 0.08, 0.32, CFrame.new(x, 0, 0) * grip, C.rouge)
+	Bloc.cylinder(model, 1.24, 0.28, grip, C.boisClair, WOOD)
+	for _, x in { -0.65, 0.65 } do
+		Bloc.cylinder(model, 0.1, 0.36, CFrame.new(x, 0, 0) * grip, C.rouge)
 	end
 end
 
