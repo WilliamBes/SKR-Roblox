@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Livre la branche courante : récupère main, l'intègre à la branche (conflits possibles),
-# vérifie, fusionne dans main en UN SEUL commit (squash), puis pousse.
+# vérifie, pousse la branche, ouvre une pull request puis la fusionne tout de suite dans main
+# en UN SEUL commit (squash), sans attendre de validation.
 # S'arrête à la première erreur. Tout doit être commité avant.
 # Code de sortie 2 : conflits à résoudre (voir « Conflits » dans CLAUDE.md), puis relancer.
+#
+# Variable facultative : LIVRER_PR_ENTETE = texte placé tout en haut de la description de la PR.
 #
 # Usage : ./outils/livrer.sh
 set -u
@@ -53,24 +56,34 @@ fi
 # 3. Vérifier le résultat de l'intégration.
 ./outils/verifier.sh || echec "verifier.sh, rien n'a été fusionné"
 
-# 4. Fusionner dans main et pousser. Si le push est refusé (quelqu'un a poussé entre-temps),
-# main local est remis comme avant : relancer livrer.sh intègre ces nouveautés.
-AVANT=$(git rev-parse main)
-git checkout -q main || echec "impossible de passer sur main"
-# Un seul commit par tâche : le titre est celui du premier commit de la branche,
+# 4. Pousser la branche, ouvrir la pull request (ou reprendre celle déjà ouverte), puis la fusionner
+# en squash : un seul commit par tâche dans main. Le titre est celui du premier commit de la branche,
 # les autres commits (hors intégrations de main) sont listés dans le détail.
+command -v gh >/dev/null || echec "l'outil gh (GitHub) est absent : impossible d'ouvrir la pull request"
+DEPOT=$(git remote get-url origin | sed -E 's#^(https://github.com/|git@github.com:)##; s#\.git$##')
+PROPRIO=${DEPOT%%/*}
 TITRE=$(git log --no-merges --reverse --format=%s "main..$BRANCHE" | head -1)
 [ -n "$TITRE" ] || TITRE="$TYPE: fusionne $BRANCHE"
 DETAIL=$(git log --no-merges --reverse --format='- %s' "main..$BRANCHE" | tail -n +2)
-if ! git merge --squash -q "$BRANCHE" || ! git commit -q -m "$TITRE" ${DETAIL:+-m "$DETAIL"}; then
-	git reset -q --merge 2>/dev/null
-	git checkout -q "$BRANCHE"
-	echec "fusion dans main impossible, fusion annulée : relancer livrer.sh"
+
+git push -q -u origin "$BRANCHE" || echec "push de la branche refusé (GitHub injoignable, ou la branche distante a du travail que tu n'as pas) : ne rien forcer"
+
+NUM=$(gh api -X GET "repos/$DEPOT/pulls" -f state=open -f head="$PROPRIO:$BRANCHE" --jq '.[0].number // empty') || echec "impossible de lire les pull requests sur GitHub"
+if [ -z "$NUM" ]; then
+	CORPS="${LIVRER_PR_ENTETE:+$LIVRER_PR_ENTETE
+
+}${DETAIL:-Voir le titre.}"
+	NUM=$(gh api -X POST "repos/$DEPOT/pulls" -f title="$TITRE" -f head="$BRANCHE" -f base=main -f body="$CORPS" --jq .number) || echec "impossible d'ouvrir la pull request"
 fi
-if ! git push -q origin main; then
-	git checkout -q "$BRANCHE"
-	git branch -f main "$AVANT"
-	echec "push refusé (changements arrivés entre-temps, ou GitHub injoignable) : main remis comme avant, relancer livrer.sh"
+echo "Pull request n°$NUM ouverte, fusion en cours"
+
+if ! gh api -X PUT "repos/$DEPOT/pulls/$NUM/merge" -f merge_method=squash -f commit_title="$TITRE" -f commit_message="$DETAIL" >/dev/null; then
+	echec "la pull request n°$NUM n'a pas pu être fusionnée (changements arrivés entre-temps, ou contrôle en échec) : relancer livrer.sh"
 fi
 
-echo "OK : $BRANCHE fusionnée dans main et poussée"
+# 5. Remettre main local à jour (avance rapide) et supprimer la branche distante, devenue inutile.
+git fetch -q origin main:main || echec "pull request n°$NUM fusionnée, mais main local n'a pas pu être mis à jour : ne rien forcer"
+git push -q origin --delete "$BRANCHE" 2>/dev/null
+git checkout -q main || echec "impossible de passer sur main"
+
+echo "OK : $BRANCHE fusionnée dans main via la pull request n°$NUM"
