@@ -18,6 +18,7 @@ Changelog.upcoming = {
 	features = {
 		"Explore a big village and four spacious farms linked by paved roads. Yours is waiting to be restored.",
 		"The village has market stalls, a vehicle shop and a rankings corner.",
+		"The main road of your farm starts as a dirt track. It gets paved once your porters work with a cart.",
 		"Work your field: hoe the soil, plant wheat seeds, water them and watch them grow.",
 		"Pack your harvest into crates and carry them in your arms.",
 		"Sell your crates to the village merchant. Prices change every minute: check the price board.",

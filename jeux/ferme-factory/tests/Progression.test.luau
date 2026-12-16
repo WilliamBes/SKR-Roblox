@@ -106,3 +106,12 @@ for _, branch in Config.Trees.field do
 end
 
 print("Progression OK")
+
+-- L'allée principale reste en terre tant que le transporteur et sa charrette ne sont pas là
+assert(not Progression.lanePaved(Config, data), "allée en terre au départ")
+data.owned.porter = true
+assert(not Progression.lanePaved(Config, data), "transporteur sans charrette : toujours en terre")
+data.upgrades.barn = data.upgrades.barn or {}
+data.upgrades.barn.cart = 1
+assert(Progression.lanePaved(Config, data), "transporteur et charrette : goudron")
+assert(not Progression.lanePaved(Config, nil), "ferme libre : en terre")

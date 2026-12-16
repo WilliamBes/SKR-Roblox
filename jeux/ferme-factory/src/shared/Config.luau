@@ -359,6 +359,8 @@ Config.Farm = {
 	tile = 5, -- côté d'une case du champ
 	laneWidth = 16, -- allée goudronnée centrale
 	laneEnd = 108, -- fin de l'allée, vers le fond
+	-- L'allée est en terre au départ, goudronnée une fois l'employé engagé et l'amélioration de véhicule achetée
+	paveLane = { employee = "porter", building = "barn", upgrade = "cart", rank = 1 },
 	paths = { -75, -1, 73 }, -- allées de terre entre deux rangées
 	pathWidth = 7,
 	zone = { 9, 6 }, -- zone de chargement ou de déchargement : largeur, profondeur

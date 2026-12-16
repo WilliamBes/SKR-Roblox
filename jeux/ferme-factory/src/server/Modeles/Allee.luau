@@ -1,10 +1,11 @@
--- L'allée principale d'une ferme : goudron marqué, bordures de pierre, bas-côtés de gravier, bouches
+-- L'allée principale d'une ferme : en terre au départ, puis goudron marqué, bordures de pierre, bas-côtés de gravier, bouches
 -- d'égout, passages aux allées de terre, bornes lumineuses et barrière au bout.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Bloc = require(script.Parent.Bloc)
+local Nature = require(script.Parent.Nature)
 local Routes = require(script.Parent.Routes)
 
 local Allee = {}
@@ -26,7 +27,8 @@ local PAINT = TOP + 0.03
 local CURB = 7 -- longueur d'un bloc de bordure
 
 -- cf : centre de la ferme au sol ; from, to : début et fin de l'allée, en z depuis ce centre
-function Allee.build(parent: Instance, cf: CFrame, from: number, to: number)
+-- paved : goudronnée (employés et charrette en service) ; sinon en terre
+function Allee.build(parent: Instance, cf: CFrame, from: number, to: number, paved: boolean): Model
 	local farm = Config.Farm
 	local half = farm.laneWidth / 2
 	local model = Bloc.model(parent, "Allee")
@@ -40,7 +42,19 @@ function Allee.build(parent: Instance, cf: CFrame, from: number, to: number)
 		return piece(Vector3.new(width, 0.1, length), x, top - 0.05, z, color, material, turn)
 	end
 
-	Routes.road(parent, (cf * CFrame.new(0, 0, from)).Position, (cf * CFrame.new(0, 0, to)).Position, farm.laneWidth)
+	-- Barrière au bout, commune à l'allée en terre et à l'allée goudronnée
+	local function barrier()
+		local end_ = to + 0.6		for _, x in { -half + 0.4, 0, half - 0.4 } do			Bloc.ghost(Bloc.box(model, Vector3.new(0.6, 2.6, 0.6), cf * CFrame.new(x, 1.3, end_), WOOD, Enum.Material.Wood))			piece(Vector3.new(0.75, 0.2, 0.75), x, 2.7, end_, IRON, Enum.Material.Metal)			piece(Vector3.new(0.35, 0.35, 0.35), x, 2.97, end_, RED, Enum.Material.Neon)		end		local width = farm.laneWidth - 0.8		local stripes = 8		for _, y in { 1.1, 2.05 } do			for i = 1, stripes do				local x = -width / 2 + (i - 0.5) * width / stripes				piece(Vector3.new(width / stripes, 0.5, 0.25), x, y, end_ - 0.42, if i % 2 == 0 then WHITE else RED, Enum.Material.Wood)			end		end		-- La barrière arrête le joueur		local block = Bloc.part(model, Vector3.new(farm.laneWidth, 2.4, 0.5), cf * CFrame.new(0, 1.2, end_ - 0.3), RED)		block.Transparency = 1		block.CastShadow = false
+	end
+
+	-- Au départ : simple chemin de terre, sans marquages ni bordures
+	if not paved then
+		Nature.path(model, (cf * CFrame.new(0, 0, from)).Position, (cf * CFrame.new(0, 0, to)).Position, farm.laneWidth + 1, 0.1)
+		barrier()
+		return model
+	end
+
+	Routes.road(model, (cf * CFrame.new(0, 0, from)).Position, (cf * CFrame.new(0, 0, to)).Position, farm.laneWidth)
 
 	-- Rustines de goudron, sous la peinture
 	for _ = 1, 14 do
@@ -136,26 +150,8 @@ function Allee.build(parent: Instance, cf: CFrame, from: number, to: number)
 			flat(0.14, 1.8, spot[1], spot[2], PAINT + 0.03, IRON, Enum.Material.Metal, turn)
 		end
 	end
-
-	-- Barrière au bout : poteaux, deux lisses à bandes rouges et blanches, lampes
-	local end_ = to + 0.6
-	for _, x in { -half + 0.4, 0, half - 0.4 } do
-		Bloc.ghost(Bloc.box(model, Vector3.new(0.6, 2.6, 0.6), cf * CFrame.new(x, 1.3, end_), WOOD, Enum.Material.Wood))
-		piece(Vector3.new(0.75, 0.2, 0.75), x, 2.7, end_, IRON, Enum.Material.Metal)
-		piece(Vector3.new(0.35, 0.35, 0.35), x, 2.97, end_, RED, Enum.Material.Neon)
-	end
-	local width = farm.laneWidth - 0.8
-	local stripes = 8
-	for _, y in { 1.1, 2.05 } do
-		for i = 1, stripes do
-			local x = -width / 2 + (i - 0.5) * width / stripes
-			piece(Vector3.new(width / stripes, 0.5, 0.25), x, y, end_ - 0.42, if i % 2 == 0 then WHITE else RED, Enum.Material.Wood)
-		end
-	end
-	-- La barrière arrête le joueur
-	local block = Bloc.part(model, Vector3.new(farm.laneWidth, 2.4, 0.5), cf * CFrame.new(0, 1.2, end_ - 0.3), RED)
-	block.Transparency = 1
-	block.CastShadow = false
+	barrier()
+	return model
 end
 
 return Allee
