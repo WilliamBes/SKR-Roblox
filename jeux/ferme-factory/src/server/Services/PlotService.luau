@@ -189,7 +189,7 @@ local function buildFarm(index: number): Farm
 	spawn.Neutral = true
 	spawn.Duration = 0
 	spawn.Size = Vector3.new(4, 1, 4)
-	spawn.CFrame = at(Config.Farm.spawn[1], Config.Farm.spawn[2]) * CFrame.new(0, 0.5, 0) * CFrame.Angles(0, math.pi, 0)
+	spawn.CFrame = CFrame.new(at(Config.Farm.spawn[1], Config.Farm.spawn[2])) * CFrame.new(0, 0.5, 0) * CFrame.Angles(0, math.pi, 0)
 	spawn.Transparency = 1
 	spawn.CanCollide = false
 	spawn.CanQuery = false

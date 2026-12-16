@@ -152,7 +152,7 @@ function ArbreAmeliorations.start(ctx: any)
 		place()
 	end
 
-	chrome("Fermer", "X", UDim2.new(1, -12, 0, 10), UI.Colors.red, fenetres.close)
+	chrome("Fermer", "X", UDim2.new(1, -Config.TreeCloseMargin, 0, 10), UI.Colors.red, fenetres.close)
 	chrome("Plus", "+", UDim2.new(1, -12, 1, -160), UI.Colors.card, function()
 		setZoom(zoom.Scale * ZOOM_STEP)
 	end)
