@@ -24,6 +24,7 @@ type Ride = {
 	align: AlignOrientation,
 	parts: { Instance },
 	ground: RaycastParams,
+	turned: number, -- rotation que la caméra n'a pas encore suivie
 }
 
 local function yawOf(cf: CFrame): number
@@ -88,6 +89,7 @@ local function mount(character: Model, humanoid: Humanoid, root: BasePart, car: 
 		align = align,
 		parts = { force, align, center, body },
 		ground = ground,
+		turned = 0,
 	}
 end
 
@@ -106,7 +108,8 @@ local function unmount(ride: Ride)
 	end
 end
 
-local function drive(ride: Ride, wish: Vector3, dt: number)
+-- wish : direction voulue dans le monde ou, si manual, les commandes elles-mêmes (X : guidon, -Z : pédales)
+local function drive(ride: Ride, wish: Vector3, manual: boolean, dt: number)
 	local car, root = ride.car, ride.root
 	local actual = yawOf(root.CFrame)
 	if math.abs(Conduite.angle(actual - ride.yaw)) > LOST then
@@ -130,12 +133,18 @@ local function drive(ride: Ride, wish: Vector3, dt: number)
 	local pitch = if front and back then math.atan2(front - back, car.wheels[1] + car.wheels[2]) else 0
 	local grounded = floor ~= nil and root.Position.Y - floor - rest < car.travel
 
-	local push = math.min(1, wish.Magnitude)
-	local angle = if push > 0 then Conduite.angle(math.atan2(-wish.X, -wish.Z) - ride.yaw) else 0
-	local accel, turn = Conduite.step(car, speed, angle, push)
+	local accel, turn
+	if manual then
+		accel, turn = Conduite.steer(car, speed, -wish.Z, -wish.X)
+	else
+		local push = math.min(1, wish.Magnitude)
+		local angle = if push > 0 then Conduite.angle(math.atan2(-wish.X, -wish.Z) - ride.yaw) else 0
+		accel, turn = Conduite.step(car, speed, angle, push)
+	end
 	local lean = 0
 	if grounded then
 		ride.yaw += turn * dt
+		ride.turned += turn * dt
 		lean = Conduite.lean(car, speed, turn, workspace.Gravity)
 		-- Ressort et amortisseur ; les pneus annulent la glissade de côté
 		local height = root.Position.Y - (floor :: number) - rest
@@ -150,7 +159,7 @@ local function drive(ride: Ride, wish: Vector3, dt: number)
 	ride.align.CFrame = CFrame.Angles(0, ride.yaw, 0) * CFrame.Angles(pitch, 0, 0) * CFrame.Angles(0, 0, ride.lean)
 end
 
-function Pilotage.start()
+function Pilotage.start(ctx: any)
 	local player = Players.LocalPlayer
 	local moveAction: InputAction? = nil -- scripts de joueur à base d'InputAction
 	local controls: any = nil -- anciens scripts de joueur
@@ -175,11 +184,14 @@ function Pilotage.start()
 	end
 
 	-- La direction voulue dans le monde : le joystick ou les touches, vus depuis la caméra
-	local function wanted(): Vector3
+	local function wanted(manual: boolean): Vector3
 		-- Essais dans Studio : un attribut du joueur remplace le joystick
 		local forced = RunService:IsStudio() and player:GetAttribute("EssaiDirection")
 		if typeof(forced) == "Vector3" then
 			return forced
+		end
+		if manual then
+			return stick()
 		end
 		local _, yaw = workspace.CurrentCamera.CFrame:ToEulerAnglesYXZ()
 		return CFrame.Angles(0, yaw, 0):VectorToWorldSpace(stick())
@@ -199,7 +211,21 @@ function Pilotage.start()
 			return
 		end
 		ride = ride or mount(character :: Model, humanoid :: Humanoid, root :: BasePart, Config.Vehicles.bike)
-		drive(ride :: Ride, wanted(), math.min(dt, 1 / 20))
+		local manual = ctx.settings.steering == "vehicle"
+		drive(ride :: Ride, wanted(manual), manual, math.min(dt, 1 / 20))
+	end)
+	-- Conduite au guidon : la caméra tourne avec le véhicule. Juste avant celle de Roblox, qui repart de là.
+	RunService:BindToRenderStep("CameraVehicule", Enum.RenderPriority.Camera.Value - 1, function()
+		if not ride then
+			return
+		end
+		local turned = ride.turned
+		ride.turned = 0
+		local camera = workspace.CurrentCamera
+		if ctx.settings.steering == "vehicle" and turned ~= 0 and camera.CameraType == Enum.CameraType.Custom then
+			local focus = camera.Focus.Position
+			camera.CFrame = CFrame.new(focus) * CFrame.Angles(0, turned, 0) * CFrame.new(-focus) * camera.CFrame
+		end
 	end)
 end
 

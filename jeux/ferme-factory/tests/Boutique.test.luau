@@ -30,7 +30,12 @@ data = Donnees.new(Config)
 local seeds = Boutique.buyBag(Config, data, 25, low)
 assert(seeds and #seeds == 25 and data.seeds[1] == 25 and close(data.money, 0.25), "25 graines pour 0,75 $")
 assert(select(2, Boutique.buyBag(Config, data, 25, low)) == "money", "pas assez d'argent")
-assert(select(2, Boutique.buyBag(Config, data, 7, low)) == "bag", "cette taille de sac n'existe pas")
+for _, count in { 0, -3, 1.5, 0 / 0 } do
+	assert(select(2, Boutique.buyBag(Config, data, count, low)) == "bag", "nombre de graines impossible")
+end
+assert(select(2, Boutique.buyBag(Config, data, math.huge, low)), "infini refusé")
+assert(Boutique.buyBag(Config, data, 7, low), "n'importe quel nombre entier")
+assert(Boutique.seedRoom(Config, data) == Boutique.seedLimit(Config, data) - 32, "place qui reste")
 data.money = 100
 data.seeds = { Boutique.seedLimit(Config, data) - 4, 0, 0 }
 assert(select(2, Boutique.buyBag(Config, data, 5, low)) == "room", "réserve pleine")

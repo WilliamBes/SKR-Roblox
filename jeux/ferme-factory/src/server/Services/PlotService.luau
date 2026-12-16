@@ -49,6 +49,12 @@ function PlotService.at(farm: Farm, spot: { number }, height: number?): CFrame
 	return farm.cf * CFrame.new(spot[1], height or 0, spot[2])
 end
 
+-- La zone où un bâtiment pose ses caisses, le fond (côté étagères) vers +Z
+function PlotService.outputCFrame(farm: Farm, key: string): CFrame
+	local building = Config.Farm.buildings[key]
+	return PlotService.at(farm, building.output) * CFrame.Angles(0, math.rad(building.outputTurn or 0), 0)
+end
+
 function PlotService.buildingCFrame(farm: Farm, key: string): CFrame
 	local building = Config.Farm.buildings[key]
 	return PlotService.at(farm, building.at) * CFrame.Angles(0, math.rad(building.turn), 0)

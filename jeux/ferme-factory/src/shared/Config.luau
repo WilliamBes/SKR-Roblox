@@ -67,7 +67,8 @@ Config.Market = {
 
 Config.StartMoney = 1
 Config.SeedPrice = 0.03
-Config.SeedBags = { 1, 5, 25 }
+-- Achat de graines : jusqu'à reveal graines d'un coup, chacune se retourne ; au-delà, on ne montre que le total par rareté
+Config.SeedPurchase = { reveal = 50 }
 Config.StartSeeds = 64 -- sac offert à l'arrivée
 Config.RescueSeeds = 8 -- graines offertes à qui n'a plus rien pour repartir
 
@@ -99,7 +100,17 @@ Config.Field = {
 	drawDistance = 220, -- au-delà, les plants ne sont pas dessinés (téléphones)
 	detailDistance = 50, -- en deçà, grains, feuilles et cailloux sont dessinés (téléphones)
 }
-Config.ShownCrates = 6 -- caisses visibles à la sortie du champ
+-- Zone où un bâtiment pose ses caisses, en studs. zone : largeur et profondeur. floor : caisses au sol, leur
+-- écart et la place de la première rangée. shelf : étagère en bois ajoutée à chaque rang de la branche qui
+-- donne de la place (first : hauteur du premier plateau, gap : écart entre plateaux, perLevel : caisses par
+-- plateau). reach : distance à laquelle l'invite apparaît.
+Config.Storage = {
+	zone = { 18, 10 },
+	floor = { columns = 3, rows = 2, gapX = 3.7, gapZ = 3.2, front = -2.8 },
+	shelf = { width = 5.8, depth = 2.3, first = 0.6, gap = 2.6, levels = 3, perLevel = 2, gapX = 2.85 },
+	shelves = { field = "output", coop = "output", barn = "capacity" },
+	reach = 12,
+}
 
 -- Transporteurs : ce que chaque bâtiment source produit, où cela peut aller (seules les destinations
 -- achetées comptent) et les parts de départ. FlowOrder : ordre des sources dans le menu.
@@ -259,7 +270,7 @@ Config.Workers = {
 	-- actionSeconds : durée d’un geste (il profite des outils améliorés) ; runSpeed : studs par seconde
 	-- quand il change de parcelle ; retry : secondes avant de regarder de nouveau s'il n'a rien à faire ;
 	-- drawDistance : au-delà, le personnage n'est pas animé (téléphones)
-	farmer = { actionSeconds = 0.35, runSpeed = 30, retry = 0.5, walkSpeed = 16, drawDistance = 260 },
+	farmer = { actionSeconds = 1.75, runSpeed = 30, retry = 0.5, walkSpeed = 16, drawDistance = 260 },
 	-- tripSeconds : aller-retour d'un employé qui va chercher sa charge ; gesture : durée d'un geste à
 	-- l'arrivée ; rest : secondes avant de regarder de nouveau s'il n'a rien à porter
 	keeper = { tripSeconds = 14, gesture = 1.6, rest = 1.5 },
@@ -281,6 +292,9 @@ Config.WalkSpeed = 16
 Config.VehicleOrder = { "bike", "car", "truck" }
 -- Vélo : où il attend au garage (depuis le centre du garage) et cadence des jambes, en tours par stud
 Config.Bike = { pedal = 0.055 }
+-- Conduite au choix du joueur (menu Réglages) : "camera", on va là où l'on pousse ; "vehicle", gauche et droite
+-- tournent le guidon, avant et arrière font avancer et freiner
+Config.Steerings = { "camera", "vehicle" }
 Config.Vehicles = {
 	-- Conduite (voir shared/Conduite et client/Pilotage). speed, reverse : studs/s. accel, brake, drag
 	-- (élan perdu joystick lâché) : studs/s². turn : rotation maximale en rad/s, turnSpeed : vitesse à
@@ -288,7 +302,7 @@ Config.Vehicles = {
 	-- rapide, cornerSlow : part de vitesse perdue pour tourner sec, behind : angle qui fait freiner.
 	-- grip : adhérence de côté, lean : inclinaison maximale (radians). wheels : roues avant et arrière,
 	-- en studs depuis le milieu. suspension : raideur, step : marche franchie, travel : débattement.
-	-- upright : vivacité du redressement.
+	-- upright : vivacité du redressement. handlebar : part de turn quand le joueur conduit au guidon.
 	bike = {
 		slots = 2,
 		speed = 26,
@@ -309,6 +323,7 @@ Config.Vehicles = {
 		step = 1.4,
 		travel = 1,
 		upright = 40,
+		handlebar = 0.65,
 	},
 	car = { slots = 6, speed = 36 },
 	truck = { slots = 20, speed = 32 },
@@ -342,7 +357,8 @@ Config.Map = {
 	trees = 480,
 	plaza = 110, -- diamètre de la place centrale
 	-- Lieux du village, { x, z } depuis son centre
-	merchant = { 30, 22 },
+	merchant = { 32, 19 }, -- étal où l'on vend ses caisses
+	seedMerchant = { 19, 32 }, -- étal des sacs de graines
 	board = { -32, -24 }, -- tableau des prix
 	market = { 80, 80 }, -- étals autour du marchand
 	vehicleShop = { -86, 86 },
@@ -378,17 +394,18 @@ Config.Farm = {
 	paveLane = { employee = "porter", building = "barn", upgrade = "cart", rank = 1 },
 	paths = { -75, -1, 73 }, -- allées de terre entre deux rangées
 	pathWidth = 7,
-	zone = { 9, 6 }, -- zone de chargement ou de déchargement : largeur, profondeur
+	zone = { 9, 6 }, -- zone où l'on dépose : largeur, profondeur (celles où l'on prend : Config.Storage)
 	-- Centre de chaque parcelle, dans l'ordre d'achat
 	parcels = { { 34, -112 }, { 80, -112 }, { 34, -38 }, { 80, -38 }, { 34, 36 }, { 80, 36 } },
 	-- at : centre ; turn : orientation en degrés (0 = façade vers la route) ; scale : taille du modèle ;
-	-- input, output : zones de chargement et de déchargement ; panel : panneau d'améliorations ;
+	-- input, output : zones de chargement et de déchargement ; outputTurn : orientation de la sortie, dont
+	-- les étagères sont au fond ; panel : panneau d'améliorations ;
 	-- label : { x, z, hauteur } du niveau écrit au-dessus du bâtiment
 	buildings = {
 		tank = { at = { -36, -112 }, turn = 0, scale = 1.3, fill = { -36, -128 }, panel = { -18, -128 }, label = { -36, -112, 19 } },
-		field = { at = { 57, -38 }, turn = 0, scale = 1, output = { 20, -85 }, panel = { 18, -143 }, label = { 34, -112, 13 } },
+		field = { at = { 57, -38 }, turn = 0, scale = 1, output = { 20, -85 }, outputTurn = 180, panel = { 18, -143 }, label = { 34, -112, 13 } },
 		barn = { at = { -62, -34 }, turn = 0, scale = 2.3, input = { -80, -62 }, output = { -44, -62 }, panel = { -62, -62 }, label = { -62, -34, 28 } },
-		coop = { at = { -36, 40 }, turn = 0, scale = 1.5, input = { -50, 14 }, output = { -22, 14 }, panel = { -36, 14 }, label = { -36, 40, 22 } },
+		coop = { at = { -36, 40 }, turn = 0, scale = 1.5, input = { -50, 14 }, output = { -21, 10 }, panel = { -36, 14 }, label = { -36, 40, 22 } },
 		mill = { at = { -88, 40 }, turn = 0, scale = 1.5, input = { -102, 14 }, output = { -74, 14 }, panel = { -88, 14 }, label = { -88, 40, 32 } },
 		bakery = { at = { -42, 112 }, turn = 0, scale = 1.7, input = { -58, 86 }, output = { -26, 86 }, panel = { -42, 86 }, label = { -42, 112, 28 } },
 	},
@@ -396,9 +413,9 @@ Config.Farm = {
 	keeper = {
 		home = { -36, 21 },
 		feed = { -50, 17 },
-		nests = { -22, 17 },
-		wheat = { { -14, 10 }, { -8, -40 }, { 16, -80 } },
-		water = { { -24, 8 }, { -28, -56 }, { -36, -125 } },
+		nests = { -21, 17 },
+		wheat = { { -10, 17 }, { -8, -40 }, { 14, -78 } },
+		water = { { -31, 17 }, { -31, 2 }, { -28, -56 }, { -36, -125 } },
 	},
 	-- Emplacement de chaque bouton d'achat. Les véhicules s'achètent au magasin du village.
 	buttons = {
@@ -422,8 +439,8 @@ Config.Farm = {
 	-- ils se tiennent pour prendre ou déposer à chaque lieu
 	porter = {
 		lane = -5,
-		homes = { { -56, -70 }, { -50, -70 }, { -44, -70 } },
-		take = { field = { 20, -82 }, coop = { -22, 17 }, barn = { -44, -65 } },
+		homes = { { -56, -74 }, { -50, -74 }, { -44, -74 } },
+		take = { field = { 20, -78 }, coop = { -21, 17 }, barn = { -44, -69 } },
 		drop = { coop = { -50, 17 }, barn = { -80, -65 } },
 	},
 	-- Petits détails semés au sol sur chaque ferme (à réduire si un téléphone peine)
@@ -444,6 +461,32 @@ Config.Grass = {
 	flowers = 0.5,
 	interval = 0.1,
 	batch = 6,
+}
+
+----------------------------------------------------------------------------------------------------
+-- Sons et réglages du joueur
+
+-- Sons fournis avec Roblox. volume : niveau à 100 % ; pitch : hauteur ; gap : secondes avant de le rejouer
+Config.Sounds = {
+	click = { id = "rbxasset://sounds/button.wav", volume = 0.35, pitch = 1, gap = 0.05 },
+	harvest = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.12, pitch = 1.3, gap = 0.12 },
+	good = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.4, pitch = 0.8, gap = 0.2 },
+	level = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.6, pitch = 0.6, gap = 0.2 },
+}
+-- Musique de fond : morceaux gratuits du Creator Store, déjà choisis pour Usine à météores
+Config.Music = {
+	volume = 0.18,
+	tracks = { 139804134367647, 129834687421968, 90120503702372, 114324848766177 },
+}
+-- Curseurs du menu Réglages, dans l'ordre. « master » règle tout, « effects » comprend les bruits de pas.
+Config.AudioChannels = { "master", "music", "effects" }
+-- Langues proposées. Sans choix du joueur, le jeu suit la langue de son compte Roblox.
+Config.Languages = {
+	{ code = "en", name = "English" },
+	{ code = "fr", name = "Français" },
+	{ code = "es", name = "Español" },
+	{ code = "pt", name = "Português" },
+	{ code = "de", name = "Deutsch" },
 }
 
 ----------------------------------------------------------------------------------------------------

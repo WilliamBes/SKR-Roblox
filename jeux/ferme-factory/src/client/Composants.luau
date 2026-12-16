@@ -145,6 +145,13 @@ function Composants.recolor(holder: GuiObject, color: Color3)
 	gradient.Color = ColorSequence.new(color:Lerp(WHITE, 0.22), color:Lerp(DARK, 0.08))
 end
 
+local pressListeners: { () -> () } = {}
+
+-- fn() chaque fois qu'un bouton bombé est activé
+function Composants.onPress(fn: () -> ())
+	table.insert(pressListeners, fn)
+end
+
 -- Bouton bombé qui s'enfonce quand on appuie. Renvoie le bouton et sa face.
 function Composants.bubbleButton(props, color: Color3, radius: number, onClick: (() -> ())?): (TextButton, Frame)
 	props.BackgroundTransparency = 1
@@ -162,6 +169,11 @@ function Composants.bubbleButton(props, color: Color3, radius: number, onClick: 
 	end)
 	b.MouseLeave:Connect(function()
 		press(false)
+	end)
+	b.Activated:Connect(function()
+		for _, fn in pressListeners do
+			fn()
+		end
 	end)
 	if onClick then
 		b.Activated:Connect(onClick)

@@ -346,16 +346,29 @@ function Transport.store(config: any, data: any): number
 	return stored
 end
 
--- Sort du stockage la caisse qui vaut le plus : "hands" (bras pleins) ou "empty" sinon
-function Transport.take(config: any, data: any): (any, string?)
+-- La ferme a-t-elle le bâtiment qui fait cet article ?
+function Transport.produced(config: any, data: any, item: string): boolean
+	for source, flow in config.Flows do
+		if flow.item == item and data.owned[source] then
+			return true
+		end
+	end
+	return false
+end
+
+-- Sort du stockage la caisse wanted, ou sans elle celle qui vaut le plus : "hands" (bras pleins) ou
+-- "empty" sinon
+function Transport.take(config: any, data: any, wanted: any?): (any, string?)
 	if #data.carried >= Progression.carrySlots(config, data) then
 		return nil, "hands"
 	end
-	local best, bestValue = nil, 0
-	for i, crate in data.barn do
-		local value = config.Items[crate.item].price * config.Rarities[crate.rarity].price * crate.n
-		if value > bestValue then
-			best, bestValue = i, value
+	local best, bestValue = if wanted then table.find(data.barn, wanted) else nil, 0
+	if not best then
+		for i, crate in data.barn do
+			local value = config.Items[crate.item].price * config.Rarities[crate.rarity].price * crate.n
+			if value > bestValue then
+				best, bestValue = i, value
+			end
 		end
 	end
 	if not best then
