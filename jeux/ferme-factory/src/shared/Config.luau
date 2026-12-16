@@ -109,10 +109,11 @@ Config.Flows = {
 }
 
 -- Outils selon le rang « tools » : côté de la zone de la houe, côté de la zone du seau, contenance du seau
+-- (rang 2 : 64 = une parcelle entière, 8 × 8 cases, arrosée avec un seul seau ; premier rang : 3 $, niveau 2)
 Config.Tools = {
 	{ hoe = 1, pour = 1, can = 16 },
-	{ hoe = 2, pour = 2, can = 40 },
-	{ hoe = 3, pour = 3, can = 90 },
+	{ hoe = 2, pour = 2, can = 64 },
+	{ hoe = 3, pour = 3, can = 150 },
 }
 
 -- XP nécessaire pour atteindre le niveau n : base × (n − 1) ^ power. 1 objet produit = 1 XP.
