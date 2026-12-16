@@ -146,6 +146,9 @@ local PACK = { 170, 95, 235 }
 local SPECIAL = { 250, 160, 40 }
 local WORKER = { 235, 90, 170 }
 
+-- Marge (pixels) laissée à droite de l'écran de l'arbre pour la liste des joueurs (Tab) : la croix de fermeture s'y arrête
+Config.TreeCloseMargin = 240
+
 Config.Trees = {
 	tank = {
 		-- La capacité garde l'eau pompée : elle ne sert qu'avec le forage
