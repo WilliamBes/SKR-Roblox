@@ -241,13 +241,21 @@ function Travail.fillCan(config: any, data: any): (number, number, string?)
 	return units, paid, nil
 end
 
--- Prend dans les bras une caisse à la sortie d'un bâtiment.
+-- Prend dans les bras une caisse à la sortie d'un bâtiment : wanted, une de celles de Caisses.list, ou
+-- sans elle la plus remplie.
 -- Renvoie la caisse, ou nil avec "hands" (bras pleins) ou "empty" (rien à prendre).
-function Travail.takeCrate(config: any, data: any, building: string): (any, string?)
+function Travail.takeCrate(config: any, data: any, building: string, wanted: any?): (any, string?)
 	if #data.carried >= Progression.carrySlots(config, data) then
 		return nil, "hands"
 	end
-	local crate = Caisses.take(Travail.stock(data, building), config.ItemOrder, Progression.crateSize(config, data, building))
+	local stock = Travail.stock(data, building)
+	local size = Progression.crateSize(config, data, building)
+	local crate = nil
+	if wanted then
+		local n = Caisses.remove(stock, wanted.item, wanted.rarity, math.min(wanted.n, size))
+		crate = if n > 0 then { item = wanted.item, rarity = wanted.rarity, n = n, cap = size } else nil
+	end
+	crate = crate or Caisses.take(stock, config.ItemOrder, size)
 	if not crate then
 		return nil, "empty"
 	end

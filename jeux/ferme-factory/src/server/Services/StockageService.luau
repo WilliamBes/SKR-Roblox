@@ -7,8 +7,8 @@ local Progression = require(ReplicatedStorage.Shared.Progression)
 local Transport = require(ReplicatedStorage.Shared.Transport)
 local Modeles = script.Parent.Parent.Modeles
 local Bloc = require(Modeles.Bloc)
-local Caisse = require(Modeles.Caisse)
 local Marquage = require(Modeles.Marquage)
+local Rayonnage = require(Modeles.Rayonnage)
 local CarryService = require(script.Parent.CarryService)
 local PlotService = require(script.Parent.PlotService)
 local Session = require(script.Parent.Session)
@@ -21,35 +21,34 @@ local TICK = 0.5
 type Site = {
 	folder: Folder,
 	input: Part,
-	output: Part,
-	crates: { [number]: { key: string, model: Model } },
+	store: Rayonnage.Rayonnage,
 }
 
 local sites: { [number]: Site } = {}
 
 -- Compteurs des deux zones et pile des caisses rangées
 local function show(site: Site, data: any)
-	Caisse.pile(site.folder, site.crates, data.barn, site.output, Config.ShownCrates)
+	Rayonnage.show(site.store, data, data.barn)
 	local capacity = Progression.value(Config, data, BUILDING, "capacity")
 	site.input:SetAttribute("SignValue", #data.barn .. " / " .. capacity)
+	-- Chaque produit que la ferme sait faire, même quand il n'y en a pas de rangé
 	local held = {}
 	for _, item in Config.ItemOrder do
-		local n = Transport.count(data, BUILDING, item)
-		if n >= 1 then
-			table.insert(held, Config.Items[item].icon .. " " .. math.floor(n))
+		local n = math.floor(Transport.count(data, BUILDING, item))
+		if n >= 1 or Transport.produced(Config, data, item) then
+			table.insert(held, { icon = Config.Items[item].icon, n = n, text = tostring(n) })
 		end
 	end
-	site.output:SetAttribute("SignValue", table.concat(held, "  "))
+	Bloc.signItems(site.store.pad, held)
 end
 
 local function build(farm: PlotService.Farm): Site
 	local folder = Bloc.folder(farm.folder, "Stockage")
 	local spots = Config.Farm.buildings[BUILDING]
-	local size = Config.Farm.zone
 	local icon = Config.BuildingIcons[BUILDING]
-	local input, store = Marquage.zone(folder, PlotService.at(farm, spots.input), size, "sign_barn_in", icon, "prompt_store")
-	local output, take = Marquage.zone(folder, PlotService.at(farm, spots.output), size, "sign_barn_out", icon, "prompt_take")
-	local site: Site = { folder = folder, input = input, output = output, crates = {} }
+	local input, putDown = Marquage.zone(folder, PlotService.at(farm, spots.input), Config.Farm.zone, "sign_barn_in", icon, "prompt_store")
+	local store = Rayonnage.zone(folder, PlotService.outputCFrame(farm, BUILDING), BUILDING, "sign_barn_out", icon)
+	local site: Site = { folder = folder, input = input, store = store }
 
 	-- La sauvegarde du joueur s'il est chez lui, devant l'invite
 	local function owner(player: Player, pad: Part): any
@@ -64,7 +63,7 @@ local function build(farm: PlotService.Farm): Site
 		Session.changed(player)
 	end
 
-	store.Triggered:Connect(function(player)
+	putDown.Triggered:Connect(function(player)
 		local data = owner(player, input)
 		if not data then
 			return
@@ -78,16 +77,18 @@ local function build(farm: PlotService.Farm): Site
 		end
 	end)
 
-	take.Triggered:Connect(function(player)
-		local data = owner(player, output)
+	store.prompt.Triggered:Connect(function(player)
+		local data = owner(player, store.pad)
 		if not data then
 			return
 		end
-		local crate, why = Transport.take(Config, data)
+		local wanted, slot = Rayonnage.nearest(store, player)
+		local crate, why = Transport.take(Config, data, wanted)
 		if not crate then
 			Session.hint(player, if why == "hands" then "hint_handsFull" else "hint_barnEmpty")
 			return
 		end
+		Rayonnage.free(store, slot)
 		done(player, data)
 	end)
 	return site

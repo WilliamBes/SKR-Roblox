@@ -9,12 +9,12 @@ local Travail = require("./Travail")
 
 local Boutique = {}
 
--- Vend toutes les caisses portées au prix du moment. Renvoie l'argent gagné, 0 si les bras sont vides.
+-- Vend toutes les caisses portées au prix du moment, bonus d'amis compris. Renvoie l'argent gagné, 0 si les bras sont vides.
 function Boutique.sell(config: any, data: any, factors: any): number
 	if #data.carried == 0 then
 		return 0
 	end
-	local amount = Marche.value(config, factors, data.carried)
+	local amount = Marche.value(config, factors, data.carried) * Progression.friendBonus(config, data)
 	data.money += amount
 	data.earned += amount
 	data.sales += 1
@@ -31,13 +31,18 @@ function Boutique.bagPrice(config: any, count: number): number
 	return count * config.SeedPrice
 end
 
--- Ce qui empêche d'acheter un sac : nil si rien, "bag" (taille qui n'existe pas),
+-- Place qui reste dans la réserve de graines : le plus qu'on peut acheter d'un coup
+function Boutique.seedRoom(config: any, data: any): number
+	return math.max(0, Boutique.seedLimit(config, data) - Travail.seedCount(data))
+end
+
+-- Ce qui empêche d'acheter count graines d'un coup : nil si rien, "bag" (nombre impossible),
 -- "room" (réserve pleine) ou "money"
 function Boutique.bagBlock(config: any, data: any, count: number): string?
-	if not table.find(config.SeedBags, count) then
+	if count ~= count or count < 1 or count % 1 ~= 0 then
 		return "bag"
 	end
-	if Travail.seedCount(data) + count > Boutique.seedLimit(config, data) then
+	if count > Boutique.seedRoom(config, data) then
 		return "room"
 	end
 	if data.money + 1e-9 < Boutique.bagPrice(config, count) then

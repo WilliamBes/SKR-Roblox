@@ -16,7 +16,7 @@ local WHEEL = 1.15 -- rayon des roues, comme dans server/Modeles/Velo
 type Rider = { model: Instance, joints: { [string]: Instance }, spins: { { weld: Weld, rest: CFrame, rate: number } }, distance: number }
 
 -- Les articulations du personnage (Motor6D ou AnimationConstraint selon l'avatar)
-local function joints(character: Model): { [string]: Instance }
+function Velo.joints(character: Model): { [string]: Instance }
 	local found = {}
 	for _, joint in character:GetDescendants() do
 		if joint:IsA("Motor6D") or joint:IsA("AnimationConstraint") then
@@ -62,7 +62,7 @@ local function pose(rider: Rider)
 end
 
 function Velo.start(ctx: any)
-	Pilotage.start()
+	Pilotage.start(ctx)
 	local riding = false
 	local function toggle()
 		ctx.fenetres.close()
@@ -130,7 +130,7 @@ function Velo.start(ctx: any)
 			end
 			local rider = riders[player]
 			if not rider or rider.model ~= model then
-				rider = { model = model, joints = joints(character), spins = spins(model), distance = 0 }
+				rider = { model = model, joints = Velo.joints(character), spins = spins(model), distance = 0 }
 				riders[player] = rider
 			end
 			-- Pas de bruits de pas à vélo : le son de marche du personnage est coupé tant qu'il roule

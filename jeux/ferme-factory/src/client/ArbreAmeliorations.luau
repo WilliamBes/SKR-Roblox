@@ -23,7 +23,7 @@ local ZOOM_MIN, ZOOM_MAX, ZOOM_STEP = 0.45, 1.5, 1.2
 
 local WHITE = Color3.new(1, 1, 1)
 local GOLD = UI.Colors.gold
-local TOO_EXPENSIVE = Color3.fromRGB(255, 130, 115)
+local TOO_EXPENSIVE = Color3.fromRGB(255, 92, 80)
 local AFFORDABLE = Color3.fromRGB(140, 255, 150)
 
 -- Alvéole pointue en haut, faite de trois rectangles tournés

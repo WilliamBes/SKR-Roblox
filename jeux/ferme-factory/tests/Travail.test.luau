@@ -102,6 +102,11 @@ assert(Caisses.count(data.output.field) == 120, "rien de perdu")
 assert(not Travail.putBack(Config, data, "field", "wheat"), "rien à reposer")
 data.output.field = { wheat = { 3, 0, 0 } }
 assert(Travail.takeCrate(Config, data, "field").n == 3, "caisse partielle")
+do
+	local farm = { carried = {}, output = { field = { wheat = { 100, 20, 0 } } }, vehicle = "", upgrades = {} }
+	local chosen = Travail.takeCrate(Config, farm, "field", { item = "wheat", rarity = 2, n = 20, cap = 100 })
+	assert(chosen.rarity == 2 and chosen.n == 20 and farm.output.field.wheat[1] == 100, "la caisse choisie, pas la plus remplie")
+end
 data.output.field = { wheat = { 149, 0, 0 } }
 assert(Travail.putBack(Config, data, "field", "wheat") and data.carried[1].n == 2, "ce qui ne rentre pas reste dans les bras")
 data.carried = {}

@@ -26,7 +26,7 @@ local function step()
 	end
 end
 
--- La sauvegarde du joueur s'il se tient devant le marchand
+-- La sauvegarde du joueur s'il se tient devant l'étal
 local function customer(player: Player, spot: BasePart): any
 	if not Session.near(player, spot.Position, Config.PromptReach) then
 		return nil
@@ -45,9 +45,8 @@ function MarketService.init()
 	end
 
 	local village = workspace:FindFirstChild("Monde") :: Instance
-	local merchant = village:FindFirstChild("Marchand", true) :: Instance
-	local counter = merchant:FindFirstChild("Comptoir") :: BasePart
-	local zone = merchant:FindFirstChild("ZoneVente", true) :: BasePart
+	local counter = (village:FindFirstChild("Marchand", true) :: Instance):FindFirstChild("Comptoir") :: BasePart
+	local seedCounter = (village:FindFirstChild("Grainetier", true) :: Instance):FindFirstChild("Comptoir") :: BasePart
 
 	local sell = counter:FindFirstChild("Vendre") :: ProximityPrompt
 	sell.Triggered:Connect(function(player)
@@ -65,9 +64,9 @@ function MarketService.init()
 		Session.changed(player)
 	end)
 
-	local shop = zone:FindFirstChild("Graines") :: ProximityPrompt
+	local shop = seedCounter:FindFirstChild("Graines") :: ProximityPrompt
 	shop.Triggered:Connect(function(player)
-		local data = customer(player, zone)
+		local data = customer(player, seedCounter)
 		if not data then
 			return
 		end
@@ -83,7 +82,7 @@ function MarketService.init()
 		if type(count) ~= "number" then
 			return
 		end
-		if not Session.near(player, zone.Position, Config.PromptReach) then
+		if not Session.near(player, seedCounter.Position, Config.PromptReach) then
 			Session.hint(player, "hint_merchantFar")
 			return
 		end
@@ -94,7 +93,12 @@ function MarketService.init()
 			end
 			return
 		end
-		Session.send(player, "bag", seeds)
+		-- Un gros achat n'envoie que le total de chaque rareté
+		local totals = { 0, 0, 0 }
+		for _, rarity in seeds do
+			totals[rarity] += 1
+		end
+		Session.send(player, "bag", totals, if count <= Config.SeedPurchase.reveal then seeds else nil)
 		Session.changed(player)
 	end)
 

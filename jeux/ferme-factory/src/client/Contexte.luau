@@ -3,6 +3,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
+local Reglages = require(ReplicatedStorage.Shared.Reglages)
 local T = require(ReplicatedStorage.Shared.T)
 
 local Contexte = {}
@@ -40,8 +42,78 @@ function Contexte.new()
 		state = nil :: any,
 	}
 
+	-- Réglages du joueur : ceux de sa sauvegarde à l'arrivée, puis il les change lui-même
+	local settings = Reglages.new(Config)
+	local settingsLoaded = false
+	local settingsListeners: { (any) -> () } = {}
+	local languageListeners: { [() -> ()]: boolean } = {}
+	local written: { [string]: string } = {} -- texte affiché → sa clé, pour le réécrire dans une autre langue
+	ctx.settings = settings
+	ctx.settingsReady = false
+
+	-- La langue du jeu : celle choisie par le joueur, sinon celle de son compte
+	function ctx.locale(): string
+		return if settings.language ~= "" then settings.language else player.LocaleId
+	end
+
 	function ctx.tr(key: string, args: { any }?): string
-		return T:get(player.LocaleId, key, args)
+		local text = T:get(ctx.locale(), key, args)
+		if not args then
+			written[text] = key
+		end
+		return text
+	end
+
+	-- fn() quand la langue change, pour un texte écrit hors de l'écran ou composé. Renvoie de quoi l'oublier.
+	function ctx.onLanguage(fn: () -> ()): () -> ()
+		languageListeners[fn] = true
+		return function()
+			languageListeners[fn] = nil
+		end
+	end
+
+	local function relabel()
+		local keys = table.clone(written)
+		for _, label in gui:GetDescendants() do
+			if label:IsA("TextLabel") and keys[label.Text] then
+				label.Text = ctx.tr(keys[label.Text])
+			end
+		end
+		for fn in languageListeners do
+			task.spawn(fn)
+		end
+		if ctx.state then
+			for _, fn in stateListeners do
+				task.spawn(fn, ctx.state)
+			end
+		end
+	end
+
+	-- fn(réglages) tout de suite, puis à chaque changement
+	function ctx.onSettings(fn: (any) -> ())
+		table.insert(settingsListeners, fn)
+		fn(settings)
+	end
+
+	local function apply(changes: any)
+		local before = T:resolve(ctx.locale())
+		for key, value in changes do
+			Reglages.set(Config, settings, key, value)
+		end
+		if T:resolve(ctx.locale()) ~= before then
+			relabel()
+		end
+		for _, fn in settingsListeners do
+			task.spawn(fn, settings)
+		end
+	end
+
+	-- live : pendant un glissement, appliqué ici sans prévenir le serveur
+	function ctx.setSetting(key: string, value: any, live: boolean?)
+		apply({ [key] = value })
+		if not live then
+			ctx.send("setting", key, value)
+		end
 	end
 
 	-- Demande au serveur, qui vérifie tout avant d'agir
@@ -69,6 +141,11 @@ function Contexte.new()
 		local eventRemote = remotes:WaitForChild("Event") :: RemoteEvent
 		stateRemote.OnClientEvent:Connect(function(state)
 			ctx.state = state
+			if not settingsLoaded and state.settings then
+				settingsLoaded = true
+				ctx.settingsReady = true
+				apply(state.settings)
+			end
 			for _, fn in stateListeners do
 				task.spawn(fn, state)
 			end

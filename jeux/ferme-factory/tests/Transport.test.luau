@@ -94,6 +94,10 @@ data.barn[2] = { item = "egg", rarity = 3, n = 10, cap = 100 }
 assert(Transport.take(Config, data).item == "egg", "les œufs légendaires d'abord")
 assert(select(2, Transport.take(Config, data)) == "hands", "une caisse dans les bras")
 data.carried = {}
+table.insert(data.barn, { item = "egg", rarity = 1, n = 5, cap = 100 })
+local poor = data.barn[#data.barn]
+assert(Transport.take(Config, data, poor) == poor and not table.find(data.barn, poor), "la caisse choisie d'abord")
+data.carried = {}
 data.barn = {}
 assert(select(2, Transport.take(Config, data)) == "empty", "stockage vide")
 

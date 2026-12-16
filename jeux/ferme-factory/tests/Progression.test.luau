@@ -97,6 +97,14 @@ assert(Progression.addXp(Config, data, "field", 1) == nil, "sans changer de nive
 
 assert(Progression.friendMultiplier(0, Config.Friends) == 1, "seul")
 assert(math.abs(Progression.friendMultiplier(7, Config.Friends) - 1.3) < 1e-9, "au plus 3 amis")
+data = Donnees.new(Config)
+Progression.setFriends(data, 2)
+Progression.addXp(Config, data, "field", 10)
+assert(math.abs(data.xp.field - 12) < 1e-9, "deux amis : +20 % d'XP")
+assert(data.friends == nil, "rien n'est écrit dans la sauvegarde")
+Progression.setFriends(data, 0)
+Progression.addXp(Config, data, "field", 10)
+assert(math.abs(data.xp.field - 22) < 1e-9, "ils partent : le bonus s'arrête")
 
 assert(Progression.carrySlots(Config, data) == 1, "une caisse dans les bras")
 assert(Progression.bestVehicle(Config, data) == "bike", "le vélo est offert")

@@ -36,6 +36,27 @@ assert(yaw > 0 and yaw < 0.3, "à l'arrêt il ne pivote pas d'un coup")
 ride(4, math.pi / 2, 1)
 assert(math.abs(Conduite.angle(yaw - math.pi / 2)) < 0.02, "il prend la direction voulue")
 
+-- Au guidon : gauche et droite tournent, l'avant accélère, l'arrière freine puis recule
+speed, yaw = 0, 0
+local function handle(seconds: number, throttle: number, wheel: number)
+	for _ = 1, math.floor(seconds / DT) do
+		local accel, turn = Conduite.steer(bike, speed, throttle, wheel)
+		speed += accel * DT
+		yaw += turn * DT
+	end
+end
+handle(2, 0, 1)
+assert(speed == 0 and yaw == 0, "à l'arrêt, le guidon seul ne fait pas bouger")
+handle(4, 1, 0)
+assert(math.abs(speed - bike.speed) < 0.5 and yaw == 0, "tout droit, à fond")
+handle(1, 1, 1)
+assert(yaw > 0.8 and speed < bike.speed, "à gauche, en ralentissant un peu")
+handle(3, -1, 0)
+assert(speed < -bike.reverse + 0.5, "freine puis recule")
+yaw = 0
+handle(1, -1, 1)
+assert(yaw < 0, "en reculant, le cap tourne dans l'autre sens")
+
 local _, slow = Conduite.step(bike, 8, math.pi / 2, 1)
 local _, fast = Conduite.step(bike, bike.speed, math.pi / 2, 1)
 assert(fast < slow, "virage plus large à pleine vitesse")

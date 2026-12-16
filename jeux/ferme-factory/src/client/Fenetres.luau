@@ -11,7 +11,7 @@ local TOUCH = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 local CROSS_SIZE = if TOUCH then UDim2.fromOffset(70, 68) else UDim2.fromOffset(50, 48)
 
 export type Window = { frame: Frame, face: Frame, onClose: (() -> ())? }
-export type Action = { button: TextButton, set: (string, Color3) -> () }
+export type Action = { button: TextButton, set: (string, Color3, Color3?) -> () }
 
 -- Bouton bombé avec un texte, dont on peut changer le texte et la couleur
 function Fenetres.action(parent: GuiObject, position: UDim2, size: UDim2, color: Color3, onClick: () -> ()): Action
@@ -19,8 +19,9 @@ function Fenetres.action(parent: GuiObject, position: UDim2, size: UDim2, color:
 	local label = UI.text({ Position = UDim2.fromOffset(8, 5), Size = UDim2.new(1, -16, 1, -10), Text = "", ZIndex = b.ZIndex + 1, Parent = face })
 	return {
 		button = b,
-		set = function(text: string, newColor: Color3)
+		set = function(text: string, newColor: Color3, textColor: Color3?)
 			label.Text = text
+			label.TextColor3 = textColor or Color3.new(1, 1, 1)
 			UI.recolor(b, newColor)
 		end,
 	}

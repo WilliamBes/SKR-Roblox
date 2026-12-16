@@ -34,8 +34,10 @@ end
 function TutorialService.init()
 	-- Les lieux que la traînée doit rejoindre
 	local village = workspace:FindFirstChild("Monde") :: Instance
-	local merchant = village:FindFirstChild("Marchand", true) :: Instance
-	local sell = merchant:FindFirstChild("ZoneVente", true) :: BasePart
+	local function zoneOf(stall: string): Vector3
+		return ((village:FindFirstChild(stall, true) :: Instance):FindFirstChild("Zone", true) :: BasePart).Position
+	end
+	local sell, seeds = zoneOf("Marchand"), zoneOf("Grainetier")
 	local places = Config.Farm.buildings
 
 	Session.onState(function(player, data, state)
@@ -43,7 +45,8 @@ function TutorialService.init()
 		local guide = farm and Tutoriel.guide(Config, data, workspace:GetServerTimeNow())
 		if farm and guide then
 			guide.farm = farm.cf
-			guide.merchant = sell.Position
+			guide.merchant = sell
+			guide.seedMerchant = seeds
 			guide.fill = PlotService.at(farm, places.tank.fill).Position
 			guide.output = PlotService.at(farm, places.field.output).Position
 			guide.bike = PlotService.at(farm, Config.Farm.bikeSpot).Position
