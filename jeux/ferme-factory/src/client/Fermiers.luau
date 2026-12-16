@@ -407,7 +407,10 @@ function Fermiers.start(ctx: any)
 			local base = CFrame.new(rig.position) * CFrame.Angles(0, rig.yaw, 0)
 			local p = pose(shown, phase, rig.clock)
 			if walking and action == "water" then
-				p.tool = 0 -- le seau se porte droit, pas sur l'épaule
+				-- Seau porté comme par le joueur : par la poignée, bras le long du corps. Le coude plie
+				-- un peu : plus petit que le joueur, le fermier ferait traîner le seau par terre
+				p.armR, p.foreR, p.rollR = 22, 34, 16
+				p.bend, p.tool = 3, 0
 			end
 			if rig.kind == "porter" then
 				equip(rig, anchor)
@@ -428,6 +431,8 @@ function Fermiers.start(ctx: any)
 			local grip = CFrame.new(hand.Position) * base.Rotation * CFrame.Angles(rad(p.tool), 0, 0)
 			if wanted == "seed" then
 				grip = CFrame.new(hand.Position) * base.Rotation * CFrame.new(0, 0.75, -0.15)
+			elseif wanted == "can" and walking then
+				grip *= CFrame.Angles(0, rad(90), 0) -- la poignée d'avant en arrière dans le poing
 			end
 			for kind, tool in rig.tools do
 				tool.model.Parent = if kind == wanted then rig.model else nil
