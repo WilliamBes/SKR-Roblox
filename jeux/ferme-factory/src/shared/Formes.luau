@@ -14,7 +14,9 @@ export type BoiteOptions = {
 	haut: { number }?, -- largeurs { x, z } du haut par rapport au bas, pour une forme évasée ou pointue
 	uni: boolean?, -- sans l'ombre peinte vers le bas (visages, vitres, lumières)
 }
-type Face = { points: { Vector3 }, out: Vector3? }
+-- color : couleur propre à la face, sous l'ombre peinte ; smooth : direction de la lumière en un point, pour une
+-- surface lisse au lieu d'une facette
+type Face = { points: { Vector3 }, out: Vector3?, color: Color3?, smooth: ((Vector3) -> Vector3)? }
 type Tint = (center: Vector3, normal: Vector3, height: number) -> Color3
 
 local WHITE = Color3.new(1, 1, 1)
@@ -98,10 +100,13 @@ function Formes._assemble(faces: { Face }, tint: Tint?): MeshPart
 			local flip = normal:Dot(face.out or center) < 0
 			local out = if flip then -normal else normal
 			local normalId = mesh:AddNormal(out)
-			local vertices, colors = {}, {}
+			local vertices, colors, normals = {}, {}, {}
+			local own = face.color or WHITE
 			for i, point in points do
+				local shade = if tint then tint(center, out, (point.Y - low) / span) else WHITE
 				vertices[i] = mesh:AddVertex(point)
-				colors[i] = mesh:AddColor(if tint then tint(center, out, (point.Y - low) / span) else WHITE, 1)
+				colors[i] = mesh:AddColor(Color3.new(shade.R * own.R, shade.G * own.G, shade.B * own.B), 1)
+				normals[i] = if face.smooth then mesh:AddNormal(face.smooth(point)) else normalId
 			end
 			for i = 2, #points - 1 do
 				if (points[i] - points[1]):Cross(points[i + 1] - points[1]).Magnitude > 1e-7 then
@@ -110,7 +115,7 @@ function Formes._assemble(faces: { Face }, tint: Tint?): MeshPart
 						b, c = c, b
 					end
 					local triangle = mesh:AddTriangle(vertices[1], vertices[b], vertices[c])
-					mesh:SetFaceNormals(triangle, { normalId, normalId, normalId })
+					mesh:SetFaceNormals(triangle, { normals[1], normals[b], normals[c] })
 					mesh:SetFaceColors(triangle, { colors[1], colors[b], colors[c] })
 				end
 			end
@@ -147,6 +152,36 @@ end
 
 ----------------------------------------------------------------------------------------------------
 
+-- Faces d'un pavé à arête cassée, centré
+local function chamfered(x: number, y: number, z: number, edge: number, top: { number }): { Face }
+	-- Sommet du coin (sx, sy, sz) posé sur la face d'axe donné
+	local function corner(sx: number, sy: number, sz: number, axis: number): Vector3
+		local px = sx * (x / 2 - (if axis == 1 then 0 else edge))
+		local py = sy * (y / 2 - (if axis == 2 then 0 else edge))
+		local pz = sz * (z / 2 - (if axis == 3 then 0 else edge))
+		local t = py / y + 0.5
+		return Vector3.new(px * (1 + (top[1] - 1) * t), py, pz * (1 + (top[2] - 1) * t))
+	end
+	local faces: { Face } = {}
+	local function add(...: Vector3)
+		table.insert(faces, { points = { ... } })
+	end
+	for _, s in { -1, 1 } do
+		add(corner(s, -1, -1, 1), corner(s, 1, -1, 1), corner(s, 1, 1, 1), corner(s, -1, 1, 1))
+		add(corner(-1, s, -1, 2), corner(1, s, -1, 2), corner(1, s, 1, 2), corner(-1, s, 1, 2))
+		add(corner(-1, -1, s, 3), corner(1, -1, s, 3), corner(1, 1, s, 3), corner(-1, 1, s, 3))
+		for _, t in { -1, 1 } do
+			add(corner(s, t, -1, 1), corner(s, t, 1, 1), corner(s, t, 1, 2), corner(s, t, -1, 2))
+			add(corner(s, -1, t, 1), corner(s, 1, t, 1), corner(s, 1, t, 3), corner(s, -1, t, 3))
+			add(corner(-1, s, t, 2), corner(1, s, t, 2), corner(1, s, t, 3), corner(-1, s, t, 3))
+			for _, u in { -1, 1 } do
+				add(corner(s, t, u, 1), corner(s, t, u, 2), corner(s, t, u, 3))
+			end
+		end
+	end
+	return faces
+end
+
 -- Pavé à arête cassée, à sa taille. À réserver aux objets de taille fixe : une forme par taille.
 function Formes.boite(size: Vector3, options: BoiteOptions?): BasePart
 	local o: BoiteOptions = options or {}
@@ -155,32 +190,7 @@ function Formes.boite(size: Vector3, options: BoiteOptions?): BasePart
 	local top = o.haut or { 1, 1 }
 	local key = string.format("boite:%.2f,%.2f,%.2f,%.3f,%.2f,%.2f,%s", x, y, z, edge, top[1], top[2], tostring(o.uni))
 	local part: BasePart = obtain(key, function()
-		-- Sommet du coin (sx, sy, sz) posé sur la face d'axe donné
-		local function corner(sx: number, sy: number, sz: number, axis: number): Vector3
-			local px = sx * (x / 2 - (if axis == 1 then 0 else edge))
-			local py = sy * (y / 2 - (if axis == 2 then 0 else edge))
-			local pz = sz * (z / 2 - (if axis == 3 then 0 else edge))
-			local t = py / y + 0.5
-			return Vector3.new(px * (1 + (top[1] - 1) * t), py, pz * (1 + (top[2] - 1) * t))
-		end
-		local faces: { Face } = {}
-		local function add(...: Vector3)
-			table.insert(faces, { points = { ... } })
-		end
-		for _, s in { -1, 1 } do
-			add(corner(s, -1, -1, 1), corner(s, 1, -1, 1), corner(s, 1, 1, 1), corner(s, -1, 1, 1))
-			add(corner(-1, s, -1, 2), corner(1, s, -1, 2), corner(1, s, 1, 2), corner(-1, s, 1, 2))
-			add(corner(-1, -1, s, 3), corner(1, -1, s, 3), corner(1, 1, s, 3), corner(-1, 1, s, 3))
-			for _, t in { -1, 1 } do
-				add(corner(s, t, -1, 1), corner(s, t, 1, 1), corner(s, t, 1, 2), corner(s, t, -1, 2))
-				add(corner(s, -1, t, 1), corner(s, 1, t, 1), corner(s, 1, t, 3), corner(s, -1, t, 3))
-				add(corner(-1, s, t, 2), corner(1, s, t, 2), corner(1, s, t, 3), corner(-1, s, t, 3))
-				for _, u in { -1, 1 } do
-					add(corner(s, t, u, 1), corner(s, t, u, 2), corner(s, t, u, 3))
-				end
-			end
-		end
-		return faces, if o.uni then nil else painted
+		return chamfered(x, y, z, edge, top), if o.uni then nil else painted
 	end) or plain(Enum.PartType.Block)
 	if part:IsA("Part") then
 		part.Size = size
@@ -215,6 +225,81 @@ function Formes.tronc(sides: number, top: number): BasePart
 		end
 		return faces, painted
 	end) or plain(Enum.PartType.Block)
+end
+
+-- Épi de blé d'un seul tenant, debout et centré : trois rangs de grains évasés, de plus en plus clairs, et sa
+-- pointe. Le même au champ et dans les caisses. Couleurs comprises : laisser la pièce blanche.
+local GRAINS = { Vector3.new(0.34, 0.34, 0.28), Vector3.new(0.3, 0.34, 0.24), Vector3.new(0.24, 0.34, 0.22) }
+Formes.EPI = Vector3.new(0.44, 1.24, 0.4)
+function Formes.epi(dark: Color3, light: Color3, tip: Color3): BasePart
+	local part: BasePart = obtain(`epi:{dark:ToHex()}:{light:ToHex()}:{tip:ToHex()}`, function()
+		local faces: { Face } = {}
+		local function add(size: Vector3, y: number, turn: number, edge: number, top: { number }, color: Color3)
+			local at = CFrame.new(0, y - Formes.EPI.Y / 2, 0) * CFrame.Angles(0, turn, 0)
+			for _, face in chamfered(size.X, size.Y, size.Z, edge, top) do
+				local points, center = {}, Vector3.zero
+				for i, point in face.points do
+					points[i] = at * point
+					center += point
+				end
+				table.insert(faces, { points = points, out = at:VectorToWorldSpace(center), color = color })
+			end
+		end
+		for i, size in GRAINS do
+			add(size, 0.17 + (i - 1) * 0.3, (i - 1) * 0.4, 0.04, { 1.3, 1.3 }, dark:Lerp(light, (i - 1) / 2))
+		end
+		add(Vector3.new(0.22, 0.32, 0.18), 1.08, 0, 0.02, { 0.2, 0.2 }, tip)
+		return faces, painted
+	end) or plain(Enum.PartType.Block)
+	if part:IsA("Part") then
+		part.Size = Formes.EPI * Vector3.new(0.7, 0.95, 0.7)
+		part.Color = dark
+	else
+		part.Color = WHITE
+	end
+	return part
+end
+
+-- Œuf lisse, debout, de taille 1 : le gros bout en bas. À étirer avec Size.
+function Formes.oeuf(): BasePart
+	return obtain("oeuf", function()
+		local sides, rings = 14, 10
+		-- Rayon à la hauteur du parallèle j, puis direction de la surface à cet endroit
+		local function ring(j: number): (number, number)
+			local angle = j / rings * math.pi
+			local y = -math.cos(angle) / 2
+			return y, math.sin(angle) / 2 * (1 - 0.34 * y - 0.3 * y * y) / 1.013
+		end
+		local function at(i: number, j: number): Vector3
+			local y, radius = ring(j)
+			local turn = i / sides * math.pi * 2
+			return Vector3.new(math.cos(turn) * radius, y, math.sin(turn) * radius)
+		end
+		local function smooth(point: Vector3): Vector3
+			local flat = Vector3.new(point.X, 0, point.Z)
+			if flat.Magnitude < 1e-3 then
+				return Vector3.new(0, math.sign(point.Y), 0)
+			end
+			-- Pente du profil, mesurée autour du point
+			local j = math.acos(math.clamp(-point.Y * 2, -1, 1)) / math.pi * rings
+			local lowY, lowR = ring(j - 0.1)
+			local highY, highR = ring(j + 0.1)
+			return (flat.Unit * (highY - lowY) - Vector3.new(0, highR - lowR, 0)).Unit
+		end
+		local faces: { Face } = {}
+		for j = 0, rings - 1 do
+			for i = 1, sides do
+				local points = if j == 0
+					then { at(0, 0), at(i, 1), at(i + 1, 1) }
+					elseif j == rings - 1 then { at(i, j), at(0, rings), at(i + 1, j) }
+					else { at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j) }
+				table.insert(faces, { points = points, smooth = smooth })
+			end
+		end
+		return faces, function(_: Vector3, _: Vector3, height: number): Color3
+			return SHADE:Lerp(WHITE, 0.55 + 0.45 * math.clamp(height * 1.4, 0, 1))
+		end
+	end) or plain(Enum.PartType.Ball)
 end
 
 -- Prisme couché (axe X), de taille 1 : mêmes conventions qu'une pièce en cylindre
@@ -374,6 +459,7 @@ end
 -- Fabrique d'avance toutes les formes étirables. À appeler au tout début du démarrage.
 function Formes.prechauffer()
 	Formes.pastille()
+	Formes.oeuf()
 	for _, sides in { 6, 8, 12 } do
 		Formes.prisme(sides)
 	end

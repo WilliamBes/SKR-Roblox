@@ -89,7 +89,7 @@ end
 local function showLoad(porter: Porter, crates: { any })
 	local names = {}
 	for _, crate in crates do
-		table.insert(names, crate.item .. "." .. crate.rarity .. "." .. math.floor(crate.n))
+		table.insert(names, crate.item .. "." .. crate.rarity .. "." .. math.floor(crate.n) .. "." .. crate.cap)
 	end
 	porter.anchor:SetAttribute("Load", table.concat(names, ","))
 end

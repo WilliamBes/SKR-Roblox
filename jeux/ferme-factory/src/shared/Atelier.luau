@@ -47,14 +47,13 @@ function Atelier.step(config: any, data: any, building: string, seconds: number,
 	local recipe = config.Recipes[building]
 	local input = sub(data.input, building)
 	local output = sub(data.output, building)
-	local capacity = Progression.value(config, data, building, "output")
 	local endless = Atelier.freeWater(config, data)
 	local duration = recipe.seconds / Progression.value(config, data, building, "speed")
 	local bonus = if Progression.branch(config, building, "grinder") then Progression.value(config, data, building, "grinder") else 0
 	local elapsed = (data.progress[building] or 0) + seconds
 	local made = 0
 	while true do
-		local free = capacity - Caisses.count(output)
+		local free = Progression.outputFree(config, data, building)
 		local water = if endless then math.huge else data.water[building] or 0
 		local ready, why = Recettes.ready(recipe, input, water, free)
 		if not ready then

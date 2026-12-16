@@ -117,6 +117,13 @@ function Rayonnage.show(self: Rayonnage, data: any, list: { any })
 	end
 end
 
+-- Le compteur du panneau : caisses rangées sur le maximum que la zone peut contenir (en rouge quand elle est
+-- pleine), après items, les objets à compter avant
+function Rayonnage.count(self: Rayonnage, items: { any }, crates: number, max: number)
+	table.insert(items, { icon = "📦", n = max - crates, text = math.min(crates, max) .. " / " .. max })
+	Bloc.signItems(self.pad, items)
+end
+
 -- La caisse posée la plus proche du joueur, et sa place
 function Rayonnage.nearest(self: Rayonnage, player: Player): (any, number?)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")

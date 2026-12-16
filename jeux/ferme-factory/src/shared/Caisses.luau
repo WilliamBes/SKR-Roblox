@@ -63,6 +63,25 @@ function Caisses.list(stock: any, order: { string }, capacity: number, max: numb
 	return crates
 end
 
+-- Nombre de caisses que forme un stock : une rareté ne se mélange pas à une autre
+function Caisses.crates(stock: any, capacity: number): number
+	local total = 0
+	for _, counts in stock do
+		for _, n in counts do
+			total += math.ceil(n / capacity)
+		end
+	end
+	return total
+end
+
+-- Objets de cet item et de cette rareté qui rentrent encore dans une zone de max caisses : ce qui manque
+-- à la caisse entamée, plus les places libres
+function Caisses.room(stock: any, item: string, rarity: number, capacity: number, max: number): number
+	local n = if stock[item] then stock[item][rarity] else 0
+	return -n % capacity + math.max(0, max - Caisses.crates(stock, capacity)) * capacity
+end
+
+
 -- Sort du stock la caisse la plus remplie (partielle si besoin) ; nil si le stock est vide
 function Caisses.take(stock: any, order: { string }, capacity: number): any
 	local best, bestItem, bestRarity = 0, nil, 0

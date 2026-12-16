@@ -94,6 +94,20 @@ function Champ.area(index: number, size: number, width: number): { number }
 	return cells
 end
 
+-- Carrés de côté width qui pavent la parcelle : les cases de celui qui contient index. Le dernier de chaque
+-- rangée recule pour rester dans la parcelle.
+function Champ.block(index: number, size: number, width: number): { number }
+	local x = math.min((index - 1) % size // width * width, size - width)
+	local y = math.min((index - 1) // size // width * width, size - width)
+	local cells = {}
+	for dy = 0, width - 1 do
+		for dx = 0, width - 1 do
+			table.insert(cells, (y + dy) * size + x + dx + 1)
+		end
+	end
+	return cells
+end
+
 -- Case à visiter en k-ième position quand on parcourt la parcelle en serpentin : un rang dans un sens,
 -- le suivant dans l'autre, pour que deux cases à la suite soient toujours voisines
 function Champ.serpentine(k: number, size: number): number
@@ -109,8 +123,9 @@ end
 -- can : { harvest, water, plant }, ce que la ferme permet en ce moment.
 -- current : parcelle où il se trouve. Il y finit ce qu'il peut faire avant d'en changer.
 -- last : son dernier geste { p, index, action }. Il le continue jusqu'au bout du rang avant d'en changer.
+-- band : rangs travaillés ensemble, quand un geste couvre plusieurs cases (1 par défaut).
 -- Renvoie la parcelle, la case et le geste, ou nil s'il n'y a rien à faire.
-function Champ.nextTask(plots: { { any } }, now: number, can: any, current: number?, last: any): (number?, number?, string?)
+function Champ.nextTask(plots: { { any } }, now: number, can: any, current: number?, last: any, band: number?): (number?, number?, string?)
 	local tasks = {
 		{ name = "harvest", allowed = can.harvest, test = function(cell)
 			return Champ.isRipe(cell, now)
@@ -132,8 +147,9 @@ function Champ.nextTask(plots: { { any } }, now: number, can: any, current: numb
 			end
 			local cells = plots[last.p]
 			local size = math.floor(math.sqrt(#cells) + 0.5)
-			local first = (last.index - 1) // size * size
-			for k = first + 1, first + size do
+			local wide = (band or 1) * size
+			local first = (last.index - 1) // wide * wide
+			for k = first + 1, math.min(first + wide, #cells) do
 				local i = Champ.serpentine(k, size)
 				if task.test(cells[i]) then
 					return last.p, i, task.name

@@ -72,9 +72,27 @@ local function gain(cell: GuiObject, y: number, height: number, text: string)
 	end
 end
 
+-- Le nom d'une branche dit ce qu'elle améliore : l'employé, quand c'est lui
 local function branchName(ctx: any, building: string, key: string): string
 	local branch = Progression.branch(Config, building, key)
-	return ctx.tr("branch_" .. (branch.name or branch.key))
+	return ctx.tr("branch_" .. (branch.name or branch.key), if branch.employee then { ctx.tr("name_" .. branch.employee) } else nil)
+end
+
+-- Effet d'un rang. Les réserves se comptent en caisses.
+local function effect(ctx: any, building: string, key: string, value: number): string
+	local text = Arbre.effect(Config, key, value)
+	return if Arbre.inCrates(building, key) then ctx.tr("tree_crates", { text }) else text
+end
+
+-- Branches que l'arbre montre pour l'instant
+local function shownBranches(state: any, building: string): { any }
+	local list = {}
+	for _, branch in Config.Trees[building] do
+		if Progression.shown(state, building, branch) then
+			table.insert(list, branch)
+		end
+	end
+	return list
 end
 
 function ArbreAmeliorations.start(ctx: any)
@@ -190,7 +208,7 @@ function ArbreAmeliorations.start(ctx: any)
 		local ready = not block and not soon
 		local cell = hex(branch.key, x, y, HEIGHT, if ready then WHITE else color, color:Lerp(UI.Colors.dark, 0.2), true) :: TextButton
 		picture(cell, 0.09, 0.26, branch.icon)
-		gain(cell, 0.39, 0.25, Arbre.effect(Config, branch.key, branch.values[rank + 2]))
+		gain(cell, 0.39, 0.25, effect(ctx, building, branch.key, branch.values[rank + 2]))
 		local text, tint = Marche.money(branch.costs[rank + 1]), AFFORDABLE
 		if soon then
 			text, tint = "🔨", GOLD
@@ -225,7 +243,7 @@ function ArbreAmeliorations.start(ctx: any)
 
 	local function render(state: any)
 		tree:ClearAllChildren()
-		local branches = Config.Trees[building]
+		local branches = shownBranches(state, building)
 		local first = Arbre.firstRadius(#branches, WIDTH + 6, FIRST)
 		for i, branch in branches do
 			local dx, dy = Arbre.direction(i, #branches)
@@ -268,7 +286,7 @@ function ArbreAmeliorations.start(ctx: any)
 				Parent = tree,
 			})
 			UI.text({ Size = UDim2.new(1, 0, 0, 27), Text = branchName(ctx, building, branch.key), TextColor3 = color:Lerp(WHITE, 0.55), Parent = caption })
-			UI.text({ Position = UDim2.fromOffset(0, 27), Size = UDim2.new(1, 0, 0, 19), Text = ctx.tr("tree_now", { Arbre.effect(Config, branch.key, branch.values[rank + 1]) }), Parent = caption })
+			UI.text({ Position = UDim2.fromOffset(0, 27), Size = UDim2.new(1, 0, 0, 19), Text = ctx.tr("tree_now", { effect(ctx, building, branch.key, branch.values[rank + 1]) }), Parent = caption })
 		end
 		local center = hex("Centre", 0, 0, HEIGHT + 14, GOLD, UI.Colors.panel, false)
 		picture(center, 0.22, 0.56, Config.BuildingIcons[building])
@@ -283,7 +301,7 @@ function ArbreAmeliorations.start(ctx: any)
 		counter.Text = ctx.tr("tree_count", { bought, total })
 
 		local summary = { building }
-		for _, branch in Config.Trees[building] do
+		for _, branch in shownBranches(state, building) do
 			local block = Progression.upgradeBlock(Config, state, building, branch.key)
 			table.insert(summary, Progression.rank(state, building, branch.key) .. (block or ""))
 		end
@@ -314,7 +332,7 @@ function ArbreAmeliorations.start(ctx: any)
 		fenetres.open(window)
 		refresh(ctx.state)
 		-- Le début de l'arbre visible à l'ouverture, sans devenir illisible
-		local branches = Config.Trees[building]
+		local branches = shownBranches(ctx.state, building)
 		local reach = Arbre.firstRadius(#branches, WIDTH + 6, FIRST) + STEP + HEIGHT / 2 + 40
 		zoom.Scale = 1
 		setZoom(math.clamp(screen.AbsoluteSize.Y / ctx.scale.Scale / 2 / reach, 0.85, 1.15))

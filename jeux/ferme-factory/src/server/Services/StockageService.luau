@@ -6,6 +6,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Progression = require(ReplicatedStorage.Shared.Progression)
 local Transport = require(ReplicatedStorage.Shared.Transport)
 local Modeles = script.Parent.Parent.Modeles
+
 local Bloc = require(Modeles.Bloc)
 local Marquage = require(Modeles.Marquage)
 local Rayonnage = require(Modeles.Rayonnage)
@@ -39,7 +40,7 @@ local function show(site: Site, data: any)
 			table.insert(held, { icon = Config.Items[item].icon, n = n, text = tostring(n) })
 		end
 	end
-	Bloc.signItems(site.store.pad, held)
+	Rayonnage.count(site.store, held, #data.barn, capacity)
 end
 
 local function build(farm: PlotService.Farm): Site

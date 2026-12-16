@@ -35,7 +35,7 @@ local WORKSHOPS = { "coop", "mill", "bakery" }
 local EMPLOYEE = { coop = "keeper", mill = "artisan", bakery = "baker" }
 
 local function capacity(building: string): number
-	return value(building, "output")
+	return value(building, "output") * Progression.crateSize(Config, data, building)
 end
 
 local function seedCount(): number
@@ -62,7 +62,7 @@ local function payWater(units: number)
 end
 
 ----------------------------------------------------------------------------------------------------
--- Production automatique
+-- Production automatique. Le joueur moyen tient son seau plein pour le fermier : l'eau est payée à chaque plant.
 
 local farmerCarry = 0
 local batchCarry = { coop = 0, mill = 0, bakery = 0 }

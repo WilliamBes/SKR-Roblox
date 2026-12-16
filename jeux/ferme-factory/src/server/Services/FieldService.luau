@@ -90,13 +90,14 @@ local function showOutput(farm: PlotService.Farm, data: any)
 	end
 	Rayonnage.show(field.store, data, list)
 	if data then
-		local count = math.floor(Caisses.count(Travail.stock(data, "field")))
-		field.store.pad:SetAttribute("SignValue", count .. " / " .. Progression.value(Config, data, "field", "output"))
+		local stock = Travail.stock(data, "field")
+		local wheat = { icon = Config.Items.wheat.icon, n = 1, text = tostring(math.floor(Caisses.count(stock))) }
+		Rayonnage.count(field.store, { wheat }, Caisses.crates(stock, Progression.crateSize(Config, data, "field")), Progression.value(Config, data, "field", "output"))
 		local top = data.carried[#data.carried]
 		local putBack = #data.carried >= Progression.carrySlots(Config, data) and top.item == "wheat"
 		field.store.prompt:SetAttribute("TextKey", if putBack then "prompt_putback" else "prompt_take")
 	else
-		field.store.pad:SetAttribute("SignValue", nil)
+		Bloc.signItems(field.store.pad, {})
 	end
 end
 
