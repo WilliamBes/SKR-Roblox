@@ -49,6 +49,13 @@ assert(Progression.upgrade(Config, data, "field", "tools"), "achat")
 assert(Progression.value(Config, data, "field", "tools") == 2 and data.money == 997, "rang 1, argent débité")
 assert(Progression.upgrade(Config, data, "field", "tools"), "rang 2")
 assert(Progression.upgradeBlock(Config, data, "field", "tools") == "max", "au maximum")
+-- Le seau vit dans le réservoir, séparé de la houe : niveau 2 du réservoir, 3 $, 16 → 64
+assert(Progression.value(Config, data, "tank", "bucket") == 1 and Config.Buckets[1].can == 16, "seau de départ")
+data.xp.tank = 0
+assert(Progression.upgradeBlock(Config, data, "tank", "bucket") == "level", "niveau du réservoir d'abord")
+data.xp.tank = 30
+assert(Progression.upgrade(Config, data, "tank", "bucket"), "seau rang 1")
+assert(Config.Buckets[Progression.value(Config, data, "tank", "bucket")].can == 64, "seau de 64")
 assert(Progression.upgradeBlock(Config, data, "field", "worker") == "employee", "il faut le fermier")
 assert(Progression.upgradeBlock(Config, data, "coop", "speed") == "building", "il faut le poulailler")
 local bought, total = Progression.count(Config, data, "field")

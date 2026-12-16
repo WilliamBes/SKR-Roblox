@@ -30,6 +30,7 @@ for _, tree in Config.Trees do
 	end
 end
 assert(Arbre.effect(Config, "tools", 2) == "2×2", "outils")
+assert(Arbre.effect(Config, "bucket", 2) == "64", "seau")
 assert(Arbre.effect(Config, "speed", 1.15) == "×1.15", "vitesse")
 assert(Arbre.effect(Config, "output", 300) == "300", "stock")
 

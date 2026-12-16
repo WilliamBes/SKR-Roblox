@@ -109,7 +109,7 @@ Lang.en = {
 	cat_vehicle = "Vehicles",
 
 	branch_plots = "Plots",
-	branch_tools = "Tools",
+	branch_tools = "Hoe",
 	branch_output = "Storage",
 	branch_seeds = "Seed stock",
 	branch_growth = "Growth speed",
@@ -118,6 +118,7 @@ Lang.en = {
 	branch_tank = "Tank size",
 	branch_drill = "Water drill",
 	branch_pipes = "Pipes",
+	branch_bucket = "Bucket",
 	branch_input = "Supplies",
 	branch_speed = "Speed",
 	branch_grinder = "Grinder",

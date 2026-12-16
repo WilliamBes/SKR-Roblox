@@ -108,12 +108,18 @@ Config.Flows = {
 	coop = { item = "egg", to = { "barn" }, default = { barn = 100 } },
 }
 
--- Outils selon le rang « tools » : côté de la zone de la houe, côté de la zone du seau, contenance du seau
--- (rang 2 : 64 = une parcelle entière, 8 × 8 cases, arrosée avec un seul seau ; premier rang : 3 $, niveau 2)
+-- Houe selon le rang « tools » du champ : côté de la zone labourée
 Config.Tools = {
-	{ hoe = 1, pour = 1, can = 16 },
-	{ hoe = 2, pour = 2, can = 64 },
-	{ hoe = 3, pour = 3, can = 150 },
+	{ hoe = 1 },
+	{ hoe = 2 },
+	{ hoe = 3 },
+}
+-- Seau selon le rang « bucket » du réservoir : côté de la zone arrosée, contenance (64 = une parcelle
+-- entière, 8 × 8 cases, arrosée avec un seul seau)
+Config.Buckets = {
+	{ pour = 1, can = 16 },
+	{ pour = 2, can = 64 },
+	{ pour = 3, can = 150 },
 }
 
 -- XP nécessaire pour atteindre le niveau n : base × (n − 1) ^ power. 1 objet produit = 1 XP.
@@ -148,10 +154,12 @@ Config.Trees = {
 		{ key = "drill", icon = "🛢️", color = SPECIAL, values = { 0, 1, 2, 4, 8 }, costs = { 15, 40, 120, 350 }, levels = { 2, 4, 6, 8 } },
 		-- Tuyaux : 1 arrose le champ, 2 abreuve aussi les bâtiments
 		{ key = "pipes", icon = "🚿", color = INPUT, values = { 0, 1, 2 }, costs = { 18, 90 }, levels = { 3, 6 } },
+		-- Seau : contenance et zone arrosée (voir Config.Buckets). Premier rang à 3 $, dès la première récolte
+		{ key = "bucket", icon = "seau", color = SPEED, values = { 1, 2, 3 }, costs = { 3, 30 }, levels = { 2, 4 } },
 	},
 	field = {
 		{ key = "plots", icon = "🗺️", color = SPECIAL, values = { 1, 2, 3, 4, 5, 6 }, costs = { 10, 30, 75, 180, 400 }, levels = { 3, 6, 8, 10, 12 } },
-		{ key = "tools", icon = "⛏️", color = SPEED, values = { 1, 2, 3 }, costs = { 3, 30 }, levels = { 2, 6 } },
+		{ key = "tools", icon = "houe", color = SPEED, values = { 1, 2, 3 }, costs = { 3, 30 }, levels = { 2, 6 } },
 		{ key = "output", icon = "📦", color = OUTPUT, values = { 150, 300, 600, 1200, 2500, 5000 }, costs = { 2, 9, 30, 90, 260 }, levels = { 2, 4, 6, 8, 10 } },
 		-- Réserve de graines : nombre de graines que la ferme peut garder
 		{ key = "input", icon = "🌱", name = "seeds", color = INPUT, values = { 128, 256, 512, 1000, 2500 }, costs = { 3, 12, 45, 150 }, levels = { 3, 5, 7, 9 } },
