@@ -51,6 +51,12 @@ function Progression.rank(data: any, building: string, key: string): number
 	return ranks and ranks[key] or 0
 end
 
+-- L'allée principale est goudronnée dès que les transporteurs et leur charrette sont en service
+function Progression.lanePaved(config: any, data: any): boolean
+	local need = config.Farm.paveLane
+	return data ~= nil and data.owned[need.employee] == true and Progression.rank(data, need.building, need.upgrade) >= need.rank
+end
+
 -- Effet actuel d'une branche
 function Progression.value(config: any, data: any, building: string, key: string): number
 	local branch = Progression.branch(config, building, key)

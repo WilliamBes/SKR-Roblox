@@ -113,6 +113,10 @@ function PlotService.refresh(farm: Farm, data: any)
 			return Batiments.build(buildings, key, base, data.upgrades[key] or {}, data.owned, Config.Farm.buildings[key].scale)
 		end)
 	end
+	local paved = Progression.lanePaved(Config, data)
+	setBuild(farm, "allee", if paved then "goudron" else "terre", function()
+		return Allee.build(farm.folder:FindFirstChild("Decor") :: Folder, farm.cf, -Config.Map.farmDepth / 2, Config.Farm.laneEnd, paved)
+	end)
 	local plots = if data then Progression.value(Config, data, "field", "plots") else 0
 	for i, spot in Config.Farm.parcels do
 		setBuild(farm, "friche" .. i, if i > plots then "friche" else "defrichee", function()
@@ -149,9 +153,8 @@ local function buildFarm(index: number): Farm
 	Nature.fence(decor, at(-halfWidth, -halfDepth), at(-halfWidth, halfDepth))
 	Nature.fence(decor, at(halfWidth, -halfDepth), at(halfWidth, halfDepth))
 	Nature.fence(decor, at(-halfWidth, halfDepth), at(halfWidth, halfDepth))
-	-- Allée goudronnée, accès au garage, puis allées de terre entre les rangées
+	-- Accès au garage, puis allées de terre entre les rangées (l'allée principale est posée par refresh)
 	local garage = Config.Farm.garage
-	Allee.build(decor, cf, -halfDepth, Config.Farm.laneEnd)
 	Routes.road(decor, at(-lane, garage[2] - 21), at(garage[1] + 16, garage[2] - 21), 10)
 	Batiments.garage(decor, cf * CFrame.new(garage[1], 0, garage[2]))
 	for _, z in Config.Farm.paths do
