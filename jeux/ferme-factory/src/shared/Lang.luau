@@ -9,6 +9,9 @@ Lang.en = {
 
 	ui_home = "My farm",
 	ui_bike = "Bike",
+	ui_invite = "Invite",
+	invite_prompt = "Invite your friends to farm with you!",
+	hint_noInvite = "Invites are not available right now.",
 	sign_merchant = "Merchant",
 	sign_vehicles = "Vehicle Shop",
 	sign_top_playtime = "Top Playtime",
