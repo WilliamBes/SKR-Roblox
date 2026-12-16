@@ -31,6 +31,8 @@ function Arbre.effect(config: any, key: string, value: number): string
 	if key == "tools" then
 		local side = config.Tools[value].hoe
 		return side .. "×" .. side
+	elseif key == "bucket" then
+		return tostring(config.Buckets[value].can)
 	elseif key == "speed" or key == "worker" then
 		return "×" .. value
 	elseif key == "drill" then

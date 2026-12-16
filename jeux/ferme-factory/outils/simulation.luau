@@ -357,14 +357,15 @@ local function choose()
 	end
 	if not data.owned.farmer and seedCount() > 0 and out.field < capacity("field") then
 		-- Un tour de champ à la main. La toute première fois : une petite rangée, pour vendre vite.
-		local tools = Config.Tools[value("field", "tools")]
+		local hoeTool = Config.Tools[value("field", "tools")]
+		local bucket = Config.Buckets[value("tank", "bucket")]
 		local tiles = math.min(value("field", "plots") * 64, seedCount(), capacity("field") - out.field)
 		if firstSale then
 			tiles = math.min(tiles, 12)
 		end
-		local hoe = tiles / tools.hoe ^ 2
-		local pour = tiles / tools.pour ^ 2
-		local refills = math.max(0, math.ceil(tiles / tools.can) - 1)
+		local hoe = tiles / hoeTool.hoe ^ 2
+		local pour = tiles / bucket.pour ^ 2
+		local refills = math.max(0, math.ceil(tiles / bucket.can) - 1)
 		local work = (hoe + tiles + pour + tiles) * TAP + refills * 8
 		local grow = Config.Field.growSeconds / value("field", "speed")
 		local wait = math.max(0, grow - pour * TAP)

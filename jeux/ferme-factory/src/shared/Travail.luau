@@ -10,9 +10,11 @@ local Travail = {}
 -- Les cases de la barre d'inventaire, dans l'ordre
 Travail.TOOLS = { "hoe", "seed", "can" }
 
--- Houe et seau selon le rang « tools » du champ
+-- Houe (rang « tools » du champ) et seau (rang « bucket » du réservoir) : hoe, pour, can
 function Travail.tools(config: any, data: any): any
-	return config.Tools[Progression.value(config, data, "field", "tools")]
+	local hoe = config.Tools[Progression.value(config, data, "field", "tools")]
+	local bucket = config.Buckets[Progression.value(config, data, "tank", "bucket")]
+	return { hoe = hoe.hoe, pour = bucket.pour, can = bucket.can }
 end
 
 -- Stock de sortie d'un bâtiment, créé au besoin

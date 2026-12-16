@@ -180,10 +180,11 @@ end
 -- Cases du champ et durée en secondes d'un tour complet du fermier (ses gestes, puis la pousse)
 function Progression.farmCycle(config: any, data: any): (number, number)
 	local tiles = Progression.value(config, data, "field", "plots") * config.Field.size ^ 2
-	local tools = config.Tools[Progression.value(config, data, "field", "tools")]
+	local hoe = config.Tools[Progression.value(config, data, "field", "tools")].hoe
+	local bucket = config.Buckets[Progression.value(config, data, "tank", "bucket")]
 	-- Avec les tuyaux, plus besoin d'arroser
-	local pour = if Progression.value(config, data, "tank", "pipes") > 0 then 0 else 1 / tools.pour ^ 2
-	local actions = 1 / tools.hoe ^ 2 + 1 + pour + 1
+	local pour = if Progression.value(config, data, "tank", "pipes") > 0 then 0 else 1 / bucket.pour ^ 2
+	local actions = 1 / hoe ^ 2 + 1 + pour + 1
 	local work = tiles * actions * config.Workers.farmer.actionSeconds / Progression.value(config, data, "field", "worker")
 	local grow = config.Field.growSeconds / Progression.value(config, data, "field", "speed")
 	return tiles, work + grow
