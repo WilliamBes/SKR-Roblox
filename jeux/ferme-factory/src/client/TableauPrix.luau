@@ -39,7 +39,8 @@ local function build(ctx: any, screen: BasePart): { [string]: Cell }
 		LightInfluence = 0,
 		Parent = screen,
 	})
-	UI.text({ Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 42), Text = ctx.tr("board_title"), TextColor3 = UI.Colors.cream, Parent = gui })
+	local labels: { [string]: TextLabel } = {}
+	labels.board_title = UI.text({ Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 42), Text = "", TextColor3 = UI.Colors.cream, Parent = gui })
 	local cells: { [string]: Cell } = {}
 	local cellWidth, cellHeight = (width - 30) / 2, (height - 66) / 2
 	for i, item in Config.ItemOrder do
@@ -51,10 +52,10 @@ local function build(ctx: any, screen: BasePart): { [string]: Cell }
 			BorderSizePixel = 0,
 			Parent = gui,
 		}, { UI.corner(12) })
-		UI.text({
+		labels["item_" .. item] = UI.text({
 			Position = UDim2.fromOffset(46, 6),
 			Size = UDim2.new(0.43, -50, 0, 30),
-			Text = ctx.tr("item_" .. item),
+			Text = "",
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Parent = frame,
 		})
@@ -69,6 +70,13 @@ local function build(ctx: any, screen: BasePart): { [string]: Cell }
 		})
 		cells[item] = { price = price, change = change, chart = chart }
 	end
+	local function write()
+		for key, label in labels do
+			label.Text = ctx.tr(key)
+		end
+	end
+	write()
+	screen.Destroying:Once(ctx.onLanguage(write))
 	return cells
 end
 

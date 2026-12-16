@@ -11,9 +11,9 @@ local Progression = require(ReplicatedStorage.Shared.Progression)
 local Travail = require(ReplicatedStorage.Shared.Travail)
 local Modeles = script.Parent.Parent.Modeles
 local Bloc = require(Modeles.Bloc)
-local Caisse = require(Modeles.Caisse)
 local Decor = require(Modeles.Decor)
 local Marquage = require(Modeles.Marquage)
+local Rayonnage = require(Modeles.Rayonnage)
 local CarryService = require(script.Parent.CarryService)
 local PlotService = require(script.Parent.PlotService)
 local Session = require(script.Parent.Session)
@@ -37,9 +37,7 @@ type Field = {
 	folder: Folder,
 	tiles: { [number]: { Part } },
 	fill: Part,
-	output: Part,
-	take: ProximityPrompt,
-	crates: { [number]: { key: string, model: Model } },
+	store: Rayonnage.Rayonnage,
 }
 
 local fields: { [number]: Field } = {}
@@ -88,17 +86,17 @@ local function showOutput(farm: PlotService.Farm, data: any)
 	local field = fields[farm.index]
 	local list = {}
 	if data then
-		list = Caisses.list(Travail.stock(data, "field"), Config.ItemOrder, Progression.crateSize(Config, data, "field"), Config.ShownCrates)
+		list = Caisses.list(Travail.stock(data, "field"), Config.ItemOrder, Progression.crateSize(Config, data, "field"), Rayonnage.room(field.store, data))
 	end
-	Caisse.pile(field.folder, field.crates, list, field.output, Config.ShownCrates)
+	Rayonnage.show(field.store, data, list)
 	if data then
 		local count = math.floor(Caisses.count(Travail.stock(data, "field")))
-		field.output:SetAttribute("SignValue", count .. " / " .. Progression.value(Config, data, "field", "output"))
+		field.store.pad:SetAttribute("SignValue", count .. " / " .. Progression.value(Config, data, "field", "output"))
 		local top = data.carried[#data.carried]
 		local putBack = #data.carried >= Progression.carrySlots(Config, data) and top.item == "wheat"
-		field.take:SetAttribute("TextKey", if putBack then "prompt_putback" else "prompt_take")
+		field.store.prompt:SetAttribute("TextKey", if putBack then "prompt_putback" else "prompt_take")
 	else
-		field.output:SetAttribute("SignValue", nil)
+		field.store.pad:SetAttribute("SignValue", nil)
 	end
 end
 
@@ -151,10 +149,10 @@ local function build(farm: PlotService.Farm)
 	local folder = Bloc.folder(farm.folder, "Parcelles")
 	local zones = Bloc.folder(farm.folder, "Zones")
 	local buildings = Config.Farm.buildings
-	local size = Config.Farm.zone
-	local water, fill = Marquage.zone(zones, PlotService.at(farm, buildings.tank.fill), size, "sign_water", "💧", "prompt_fill")
-	local output, take = Marquage.zone(zones, PlotService.at(farm, buildings.field.output), size, "sign_harvest", "🌾", "prompt_take")
-	fields[farm.index] = { folder = folder, tiles = {}, fill = water, output = output, take = take, crates = {} }
+	local water, fill = Marquage.zone(zones, PlotService.at(farm, buildings.tank.fill), Config.Farm.zone, "sign_water", "💧", "prompt_fill")
+	local store = Rayonnage.zone(zones, PlotService.outputCFrame(farm, "field"), "field", "sign_harvest", "🌾")
+	local take = store.prompt
+	fields[farm.index] = { folder = folder, tiles = {}, fill = water, store = store }
 
 	fill.Triggered:Connect(function(player)
 		local data = atOwnPrompt(player, farm, fill)
@@ -185,9 +183,13 @@ local function build(farm: PlotService.Farm)
 				Session.hint(player, "hint_full")
 				return
 			end
-		elseif not Travail.takeCrate(Config, data, "field") then
-			Session.hint(player, "hint_empty")
-			return
+		else
+			local wanted, slot = Rayonnage.nearest(store, player)
+			if not Travail.takeCrate(Config, data, "field", wanted) then
+				Session.hint(player, "hint_empty")
+				return
+			end
+			Rayonnage.free(store, slot)
 		end
 		showOutput(farm, data)
 		CarryService.show(player)

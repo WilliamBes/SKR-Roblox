@@ -251,6 +251,15 @@ function Bloc.sign(part: BasePart, key: string, height: number, icon: string?)
 	part:AddTag("Panneau")
 end
 
+-- Objets comptés sous un panneau, dessinés par le client : { icon, n, text }. Un n à 0 s'écrit en rouge.
+function Bloc.signItems(part: BasePart, items: { { icon: string, n: number, text: string } })
+	local words = {}
+	for _, item in items do
+		table.insert(words, item.icon .. "|" .. (if item.n > 0 then "1" else "0") .. "|" .. item.text)
+	end
+	part:SetAttribute("SignItems", table.concat(words, ";"))
+end
+
 -- Invite à appuyer, traduite par le client
 function Bloc.prompt(part: BasePart, key: string, name: string): ProximityPrompt
 	local prompt = Instance.new("ProximityPrompt")

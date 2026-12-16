@@ -61,9 +61,45 @@ local function fountain(parent: Instance)
 	model:ScaleTo(1.6)
 end
 
--- L'échoppe du marchand, façade vers la fontaine
-local function stall(parent: Instance, base: CFrame)
-	local model = Bloc.model(parent, "Marchand")
+-- Sac de graines debout, son col noué et l'étiquette d'une pousse. cf : au sol
+local function seedSack(parent: Instance, cf: CFrame, size: number, tie: Color3)
+	Bloc.ghost(Bloc.box(parent, Vector3.new(1.5, 1.6, 1.2) * size, cf * CFrame.new(0, 0.8 * size, 0), C.paille, nil, { arete = 0.22 * size, haut = { 0.75, 0.75 } }))
+	Bloc.ghost(Bloc.box(parent, Vector3.new(0.75, 0.2, 0.65) * size, cf * CFrame.new(0, 1.66 * size, 0), tie, nil, { arete = 0.05 }))
+	Bloc.ghost(Bloc.box(parent, Vector3.new(0.7, 0.45, 0.6) * size, cf * CFrame.new(0, 1.95 * size, 0), C.paille, nil, { haut = { 1.4, 1.4 } }))
+	local label = Bloc.ghost(Bloc.part(parent, Vector3.new(0.8, 0.8, 0.08) * size, cf * CFrame.new(0, 0.75 * size, -0.62 * size) * CFrame.Angles(math.rad(-4), 0, 0), C.creme))
+	Bloc.paint(label, "🌱", Enum.NormalId.Front)
+end
+
+-- Comptoir du marchand : cagettes de récolte et caisses à emporter
+local function harvestGoods(model: Instance, at: (number, number, number) -> CFrame)
+	for i, fruit in { C.rouge, C.orange, C.jaune } do
+		local x = -5.7 + i * 1.3
+		Bloc.ghost(Bloc.box(model, Vector3.new(1.1, 0.4, 1), at(x, 3.92, -3), C.bois, WOOD))
+		Bloc.ghost(Bloc.box(model, Vector3.new(0.6, 0.5, 0.6), at(x, 4.3, -3) * CFrame.Angles(0, i * 0.6, 0), fruit, nil, { arete = 0.14 }))
+	end
+	for _, crate in { { at(3, 1.4, 2.4) * CFrame.Angles(0, 0.4, 0), 2 }, { at(3.2, 3.2, 2.5) * CFrame.Angles(0, 0.9, 0), 1.6 } } do
+		local turned, side = crate[1] :: CFrame, crate[2] :: number
+		Bloc.box(model, Vector3.new(side, side, side), turned, C.bois, WOOD, { arete = 0.12 })
+		for _, y in { -0.3, 0.3 } do
+			Bloc.ghost(Bloc.part(model, Vector3.new(side + 0.1, 0.24, side + 0.1), turned * CFrame.new(0, side * y, 0), C.boisClair, WOOD))
+		end
+	end
+end
+
+-- Comptoir de la marchande de graines : des sacs partout, petits devant et gros derrière
+local function seedGoods(model: Instance, at: (number, number, number) -> CFrame)
+	for i, tie in { C.sapin, C.bleu, C.jaune } do
+		seedSack(model, at(-5.9 + i * 1.35, 3.72, -3) * CFrame.Angles(0, (i - 2) * 0.2, 0), 0.75, tie)
+	end
+	for i, spot in { { -5, 1.6 }, { -4.4, 3.2 }, { 4.2, 1.8 }, { 5.2, 3.2 } } do
+		seedSack(model, at(spot[1], 0.4, spot[2]) * CFrame.Angles(0, (i - 2.5) * 0.25, 0), 1.35, C.sapin)
+	end
+end
+
+-- Un étal, façade vers la fontaine. look : nom, auvent, enseigne, chemise et marchandises
+type Look = { name: string, awning: Color3, board: string, shirt: Color3, hat: string, goods: (Instance, (number, number, number) -> CFrame) -> () }
+local function stall(parent: Instance, base: CFrame, look: Look): (BasePart, Part)
+	local model = Bloc.model(parent, look.name)
 	local function at(x: number, y: number, z: number): CFrame
 		return base * CFrame.new(x, y, z)
 	end
@@ -82,54 +118,40 @@ local function stall(parent: Instance, base: CFrame)
 	end
 	-- Auvent rayé et ses festons
 	for i = 0, 6 do
-		local color = if i % 2 == 0 then C.rouge else C.creme
+		local color = if i % 2 == 0 then look.awning else C.creme
 		Bloc.part(model, Vector3.new(2.05, 0.35, 10.6), at(-6 + i * 2, 8.8, -0.2) * CFrame.Angles(math.rad(-10), 0, 0), color)
 		Bloc.ghost(Bloc.box(model, Vector3.new(1.96, 1, 0.24), at(-6 + i * 2, 7.45, -5.5), color, nil, { arete = 0.1 }))
 	end
 	local board = Bloc.part(model, Vector3.new(8, 2, 0.4), at(0, 10.4, -4.6), C.creme, WOOD)
 	board.Name = "Enseigne"
-	Bloc.paint(board, "🌾 🥚 🍞", Enum.NormalId.Front)
+	Bloc.paint(board, look.board, Enum.NormalId.Front)
 	for _, y in { 9.35, 11.45 } do
 		Bloc.ghost(Bloc.part(model, Vector3.new(8.5, 0.3, 0.55), at(0, y, -4.6), C.bois, WOOD))
 	end
-	-- Étalage sur le comptoir
-	for i, fruit in { C.rouge, C.orange, C.jaune } do
-		local x = -5.7 + i * 1.3
-		Bloc.ghost(Bloc.box(model, Vector3.new(1.1, 0.4, 1), at(x, 3.92, -3), C.bois, WOOD))
-		Bloc.ghost(Bloc.box(model, Vector3.new(0.6, 0.5, 0.6), at(x, 4.3, -3) * CFrame.Angles(0, i * 0.6, 0), fruit, nil, { arete = 0.14 }))
-	end
+	look.goods(model, at)
 	-- Lanternes aux poteaux de façade
 	for _, x in { -6.4, 6.4 } do
 		Bloc.ghost(Bloc.box(model, Vector3.new(0.6, 0.8, 0.6), at(x, 5.8, -4.65), C.lampe, Enum.Material.Neon, { uni = true }))
 		Bloc.ghost(Bloc.box(model, Vector3.new(0.9, 0.3, 0.9), at(x, 6.35, -4.65), C.fer, nil, { haut = { 0.5, 0.5 } }))
 	end
-	-- Sacs et caisses
-	for i, spot in { { -5.2, 2 }, { -3.4, 2.6 }, { 5, 2.2 } } do
-		local turned = at(spot[1], 1.3, spot[2]) * CFrame.Angles(0, i * 0.5, 0)
-		Bloc.box(model, Vector3.new(1.8, 1.8, 1.6), turned, C.paille, nil, { arete = 0.3, haut = { 0.65, 0.65 } })
-		Bloc.ghost(Bloc.box(model, Vector3.new(0.7, 0.5, 0.6), turned * CFrame.new(0, 1.1, 0), C.paille, nil, { haut = { 1.4, 1.4 } }))
-	end
-	for _, crate in { { at(3, 1.4, 2.4) * CFrame.Angles(0, 0.4, 0), 2 }, { at(3.2, 3.2, 2.5) * CFrame.Angles(0, 0.9, 0), 1.6 } } do
-		local turned, side = crate[1] :: CFrame, crate[2] :: number
-		Bloc.box(model, Vector3.new(side, side, side), turned, C.bois, WOOD, { arete = 0.12 })
-		for _, y in { -0.3, 0.3 } do
-			Bloc.ghost(Bloc.part(model, Vector3.new(side + 0.1, 0.24, side + 0.1), turned * CFrame.new(0, side * y, 0), C.boisClair, WOOD))
-		end
-	end
-
-	local merchant = Personnage.build(model, "Vendeur", C.sapin, "straw")
+	local merchant = Personnage.build(model, "Vendeur", look.shirt, look.hat)
 	merchant:PivotTo(at(0, 0.4, 0))
 
-	-- Zone devant le comptoir : vendre ses caisses, acheter des graines
 	local zone = Marquage.build(model, at(0, 0, -7.5), 11, 5)
-	zone.Name = "ZoneVente"
+	zone.Name = "Zone"
+	return counter, zone
+end
+
+-- Deux étals côte à côte : l'un achète les caisses du joueur, l'autre lui vend des sacs de graines
+local function stalls(parent: Instance, sellBase: CFrame, seedBase: CFrame)
+	local counter = stall(parent, sellBase, { name = "Marchand", awning = C.rouge, board = "🌾 🥚 🍞", shirt = C.sapin, hat = "straw", goods = harvestGoods })
 	Bloc.sign(counter, "sign_merchant", 11)
 	local sell = Bloc.prompt(counter, "prompt_sell", "Vendre")
-	sell.MaxActivationDistance = 12
-	local seeds = Bloc.prompt(zone, "prompt_seeds", "Graines")
-	seeds.KeyboardKeyCode = Enum.KeyCode.G
-	seeds.UIOffset = Vector2.new(0, 70)
-	seeds.MaxActivationDistance = 12
+	sell.MaxActivationDistance = 11
+	local seedCounter = stall(parent, seedBase, { name = "Grainetier", awning = C.sapin, board = "🌱 🌱 🌱", shirt = C.orange, hat = "straw", goods = seedGoods })
+	Bloc.sign(seedCounter, "sign_seeds", 11)
+	local buy = Bloc.prompt(seedCounter, "prompt_seeds", "Graines")
+	buy.MaxActivationDistance = 11
 end
 
 -- Le tableau des prix : le client y dessine les courbes (voir client/TableauPrix)
@@ -232,7 +254,7 @@ function Village.build(parent: Instance)
 	Bloc.ghost(Bloc.cylinder(village, 0.1, 30, CFrame.new(0, 0.54, 0), C.pierre, SLATE))
 	fountain(village)
 
-	stall(village, facing(Config.Map.merchant, 0.5))
+	stalls(village, facing(Config.Map.merchant, 0.5), facing(Config.Map.seedMerchant, 0.5))
 	priceBoard(village, facing(Config.Map.board, 0.5))
 	Commerces.market(village, facing(Config.Map.market, 0))
 	Commerces.vehicleShop(village, facing(Config.Map.vehicleShop, 0))

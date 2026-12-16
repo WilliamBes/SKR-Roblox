@@ -1,0 +1,52 @@
+local Config = require("../src/shared/Config")
+local Donnees = require("../src/shared/Donnees")
+local Lang = require("../src/shared/Lang")
+local Reglages = require("../src/shared/Reglages")
+
+local settings = Donnees.new(Config).settings
+assert(settings.master == 1 and settings.language == "" and settings.steering == "camera", "réglages de départ")
+assert(Reglages.set(Config, settings, "music", 0.4) and settings.music == 0.4, "volume")
+assert(Reglages.set(Config, settings, "music", 7) and settings.music == 1, "volume borné")
+assert(not Reglages.set(Config, settings, "music", 0 / 0) and not Reglages.set(Config, settings, "music", "fort"), "volume impossible")
+assert(Reglages.set(Config, settings, "steering", "vehicle") and settings.steering == "vehicle", "conduite")
+assert(not Reglages.set(Config, settings, "steering", "avion") and not Reglages.set(Config, settings, "money", 1), "refusé")
+assert(Reglages.set(Config, settings, "language", "fr") and not Reglages.set(Config, settings, "language", "xx"), "langue")
+
+-- Chaque langue proposée a tous ses textes, avec les mêmes valeurs à insérer
+local function marks(text: string): string
+	local found = {}
+	for mark in string.gmatch(text, "{%d+}") do
+		table.insert(found, mark)
+	end
+	table.sort(found)
+	return table.concat(found)
+end
+local languages: { [string]: { [string]: string } } = Lang :: any
+for _, language in Config.Languages do
+	local texts = languages[language.code]
+	assert(texts, "langue absente : " .. language.code)
+	for key, text in languages.en do
+		assert(texts[key], language.code .. " : texte absent : " .. key)
+		assert(marks(texts[key]) == marks(text), language.code .. " : valeurs à insérer différentes : " .. key)
+	end
+	for key in texts do
+		assert(languages.en[key], language.code .. " : texte en trop : " .. key)
+	end
+end
+
+-- Changer de langue en jeu retrouve un texte par ce qui est affiché (voir client/Contexte) : deux clés
+-- écrites pareil dans une langue doivent l'être dans toutes
+for _, from in Config.Languages do
+	local keys: { [string]: string } = {}
+	for key, text in languages[from.code] do
+		local twin = keys[text]
+		keys[text] = key
+		if twin then
+			for _, to in Config.Languages do
+				assert(languages[to.code][twin] == languages[to.code][key], `{from.code} « {text} » : {twin} et {key} diffèrent en {to.code}`)
+			end
+		end
+	end
+end
+
+print("Reglages OK")

@@ -1,6 +1,8 @@
 -- Forme de la sauvegarde d'un joueur. Module pur : la simulation part de la même sauvegarde que le jeu.
 -- Un champ ajouté ici apparaît chez les anciens joueurs (voir commun/server/PlayerData).
 -- DataStore : pas de tableau à trous, pas de clé numérique isolée.
+local Reglages = require("./Reglages")
+
 local Donnees = {}
 
 function Donnees.new(config: any): any
@@ -29,6 +31,7 @@ function Donnees.new(config: any): any
 		hauling = {}, -- hauling[porteur] = ce qu'il transporte (voir Transport)
 		carried = {}, -- caisses portées par le joueur ou son véhicule
 		vehicle = "", -- véhicule sorti ("" : à pied)
+		settings = Reglages.new(config), -- sons, langue et conduite (voir Reglages)
 	}
 	for _, key in config.StartOwned do
 		data.owned[key] = true

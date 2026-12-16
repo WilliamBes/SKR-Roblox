@@ -37,6 +37,26 @@ function Conduite.step(car: any, speed: number, angle: number, push: number): (n
 	return accel, steer(angle)
 end
 
+-- Conduite au guidon : throttle, les pédales (de -1, freiner puis reculer, à 1) ; turn, le guidon (de -1 à 1,
+-- positif à gauche). Comme un vrai vélo, il ne tourne qu'en roulant. Mêmes valeurs renvoyées que step.
+function Conduite.steer(car: any, speed: number, throttle: number, turn: number): (number, number)
+	local wheel = math.clamp(turn, -1, 1)
+	local authority = math.min(1, math.abs(speed) / car.turnSpeed)
+	local most = math.min(car.turn * car.handlebar, car.cornering / math.max(1, math.abs(speed)))
+	local rotation = wheel * most * authority * (if speed < 0 then -1 else 1)
+	if math.abs(throttle) < DEAD then
+		return math.clamp(-speed * 3, -car.drag, car.drag), rotation
+	elseif throttle < 0 then
+		if speed > 1 then
+			return -car.brake * math.min(1, -throttle), rotation
+		end
+		return math.clamp((car.reverse * math.max(-1, throttle) - speed) * 4, -car.accel, car.accel), rotation
+	end
+	local target = car.speed * math.min(1, throttle) * (1 - car.cornerSlow * math.abs(wheel))
+	local gap = target - speed
+	return if gap >= 0 then math.min(car.accel, gap * 4) else math.max(-car.brake, gap * 2), rotation
+end
+
 -- Inclinaison dans le virage, en radians, positive à gauche
 function Conduite.lean(car: any, speed: number, turn: number, gravity: number): number
 	return math.clamp(math.atan(speed * turn / gravity), -car.lean, car.lean)

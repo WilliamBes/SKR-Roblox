@@ -2,6 +2,7 @@ local Boutique = require("../src/shared/Boutique")
 local Champ = require("../src/shared/Champ")
 local Config = require("../src/shared/Config")
 local Donnees = require("../src/shared/Donnees")
+local Progression = require("../src/shared/Progression")
 local Travail = require("../src/shared/Travail")
 
 local function low()
@@ -20,13 +21,21 @@ assert(close(Boutique.sell(Config, data, {}), 4), "40 blés communs à 0,10 $")
 assert(close(data.money, 5) and close(data.earned, 4) and data.sales == 1 and #data.carried == 0, "argent reçu, bras vides")
 data.carried = { { item = "wheat", rarity = 2, n = 10, cap = 100 }, { item = "wheat", rarity = 3, n = 10, cap = 100 } }
 assert(close(Boutique.sell(Config, data, { wheat = 1.5 }), 4.5 + 15), "rare x3, légendaire x10, au prix du moment")
+Progression.setFriends(data, 1)
+data.carried = { { item = "wheat", rarity = 1, n = 40, cap = 100 } }
+assert(close(Boutique.sell(Config, data, {}), 4.4), "un ami présent : +10 %")
 
 -- Sacs de graines
 data = Donnees.new(Config)
 local seeds = Boutique.buyBag(Config, data, 25, low)
 assert(seeds and #seeds == 25 and data.seeds[1] == 25 and close(data.money, 0.25), "25 graines pour 0,75 $")
 assert(select(2, Boutique.buyBag(Config, data, 25, low)) == "money", "pas assez d'argent")
-assert(select(2, Boutique.buyBag(Config, data, 7, low)) == "bag", "cette taille de sac n'existe pas")
+for _, count in { 0, -3, 1.5, 0 / 0 } do
+	assert(select(2, Boutique.buyBag(Config, data, count, low)) == "bag", "nombre de graines impossible")
+end
+assert(select(2, Boutique.buyBag(Config, data, math.huge, low)), "infini refusé")
+assert(Boutique.buyBag(Config, data, 7, low), "n'importe quel nombre entier")
+assert(Boutique.seedRoom(Config, data) == Boutique.seedLimit(Config, data) - 32, "place qui reste")
 data.money = 100
 data.seeds = { Boutique.seedLimit(Config, data) - 4, 0, 0 }
 assert(select(2, Boutique.buyBag(Config, data, 5, low)) == "room", "réserve pleine")

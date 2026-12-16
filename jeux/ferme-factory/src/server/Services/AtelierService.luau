@@ -9,8 +9,8 @@ local Progression = require(ReplicatedStorage.Shared.Progression)
 local Travail = require(ReplicatedStorage.Shared.Travail)
 local Modeles = script.Parent.Parent.Modeles
 local Bloc = require(Modeles.Bloc)
-local Caisse = require(Modeles.Caisse)
 local Marquage = require(Modeles.Marquage)
+local Rayonnage = require(Modeles.Rayonnage)
 local CarryService = require(script.Parent.CarryService)
 local PlotService = require(script.Parent.PlotService)
 local Session = require(script.Parent.Session)
@@ -23,9 +23,7 @@ local TICK = 0.5
 type Site = {
 	folder: Folder,
 	input: Part,
-	output: Part,
-	take: ProximityPrompt,
-	crates: { [number]: { key: string, model: Model } },
+	store: Rayonnage.Rayonnage,
 }
 
 local sites: { [number]: { [string]: Site } } = {}
@@ -39,32 +37,35 @@ end
 local function show(site: Site, data: any, building: string)
 	local recipe = Config.Recipes[building]
 	local stock = Travail.stock(data, building)
-	local list = Caisses.list(stock, Config.ItemOrder, Progression.crateSize(Config, data, building), Config.ShownCrates)
-	Caisse.pile(site.folder, site.crates, list, site.output, Config.ShownCrates)
+	Rayonnage.show(site.store, data, Caisses.list(stock, Config.ItemOrder, Progression.crateSize(Config, data, building), Rayonnage.room(site.store, data)))
+	-- Tout ce que la recette demande, même quand il n'y en a pas
 	local input = data.input[building] or {}
-	local lines = {}
-	for item in recipe.inputs do
-		table.insert(lines, Config.Items[item].icon .. " " .. Caisses.count(input, item) .. " / " .. Progression.value(Config, data, building, "input"))
+	local asked = {}
+	for _, item in Config.ItemOrder do
+		if recipe.inputs[item] then
+			local count = math.floor(Caisses.count(input, item))
+			table.insert(asked, { icon = Config.Items[item].icon, n = count, text = count .. " / " .. Progression.value(Config, data, building, "input") })
+		end
 	end
-	table.sort(lines)
-	if recipe.water > 0 and not Atelier.freeWater(Config, data) then
-		table.insert(lines, "💧 " .. math.floor(data.water[building] or 0))
+	if recipe.water > 0 then
+		local free = Atelier.freeWater(Config, data)
+		local water = math.floor(data.water[building] or 0)
+		table.insert(asked, { icon = "💧", n = if free then 1 else water, text = if free then "∞" else water .. " / " .. Config.BuildingWater })
 	end
-	site.input:SetAttribute("SignValue", table.concat(lines, "  "))
-	site.output:SetAttribute("SignValue", math.floor(Caisses.count(stock)) .. " / " .. Progression.value(Config, data, building, "output"))
+	Bloc.signItems(site.input, asked)
+	site.store.pad:SetAttribute("SignValue", math.floor(Caisses.count(stock)) .. " / " .. Progression.value(Config, data, building, "output"))
 	local top = data.carried[#data.carried]
 	local putBack = #data.carried >= Progression.carrySlots(Config, data) and top.item == recipe.output
-	site.take:SetAttribute("TextKey", if putBack then "prompt_putback" else "prompt_take")
+	site.store.prompt:SetAttribute("TextKey", if putBack then "prompt_putback" else "prompt_take")
 end
 
 local function build(farm: PlotService.Farm, building: string): Site
 	local folder = Bloc.folder(farm.folder, "Atelier_" .. building)
 	local spots = Config.Farm.buildings[building]
 	local item = Config.Recipes[building].output
-	local size = Config.Farm.zone
-	local input, feed = Marquage.zone(folder, PlotService.at(farm, spots.input), size, "sign_" .. building .. "_in", Config.BuildingIcons[building], "prompt_feed")
-	local output, take = Marquage.zone(folder, PlotService.at(farm, spots.output), size, "sign_" .. building .. "_out", Config.Items[item].icon, "prompt_take")
-	local site: Site = { folder = folder, input = input, output = output, take = take, crates = {} }
+	local input, feed = Marquage.zone(folder, PlotService.at(farm, spots.input), Config.Farm.zone, "sign_" .. building .. "_in", Config.BuildingIcons[building], "prompt_feed")
+	local store = Rayonnage.zone(folder, PlotService.outputCFrame(farm, building), building, "sign_" .. building .. "_out", Config.Items[item].icon)
+	local site: Site = { folder = folder, input = input, store = store }
 
 	-- La sauvegarde du joueur s'il est chez lui, devant l'invite
 	local function owner(player: Player, pad: Part): any
@@ -90,8 +91,8 @@ local function build(farm: PlotService.Farm, building: string): Site
 		Session.changed(player)
 	end)
 
-	take.Triggered:Connect(function(player)
-		local data = owner(player, output)
+	store.prompt.Triggered:Connect(function(player)
+		local data = owner(player, store.pad)
 		if not data then
 			return
 		end
@@ -100,9 +101,13 @@ local function build(farm: PlotService.Farm, building: string): Site
 				Session.hint(player, "hint_handsFull")
 				return
 			end
-		elseif not Travail.takeCrate(Config, data, building) then
-			Session.hint(player, "hint_noEgg")
-			return
+		else
+			local wanted, slot = Rayonnage.nearest(store, player)
+			if not Travail.takeCrate(Config, data, building, wanted) then
+				Session.hint(player, "hint_noEgg")
+				return
+			end
+			Rayonnage.free(store, slot)
 		end
 		show(site, data, building)
 		CarryService.show(player)

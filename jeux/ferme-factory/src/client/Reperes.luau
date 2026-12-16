@@ -11,6 +11,7 @@ local Reperes = {}
 
 local CATEGORY = Color3.fromRGB(255, 220, 70)
 local PRICE = Color3.fromRGB(140, 255, 150)
+local TOO_EXPENSIVE = Color3.fromRGB(255, 92, 80) -- ce qu'on ne peut pas acheter maintenant
 local WHITE = Color3.new(1, 1, 1)
 
 -- Taille en studs : le texte grossit quand on s'approche
@@ -26,7 +27,8 @@ local function billboard(part: Instance, width: number, height: number, above: n
 end
 
 -- Catégorie, nom, description et prix, au-dessus d'un bouton au sol
-local function purchase(ctx: any, pad: any)
+-- Renvoie la fonction à appeler quand l'argent du joueur change
+local function purchase(ctx: any, pad: any): (number) -> ()
 	local size = Config.Pads.label
 	local gui = billboard(pad, size.width, size.height, size.above, 90)
 	local function line(y: number, height: number, color: Color3): TextLabel
@@ -37,6 +39,7 @@ local function purchase(ctx: any, pad: any)
 	local info = line(0.5, 0.21, WHITE)
 	local price = line(0.72, 0.28, PRICE)
 
+	local money = 0
 	local function write()
 		local key = pad:GetAttribute("Key")
 		category.Text = string.upper(ctx.tr("cat_" .. pad:GetAttribute("Category")))
@@ -49,14 +52,22 @@ local function purchase(ctx: any, pad: any)
 			price.TextColor3 = CATEGORY
 		elseif building then
 			price.Text = amount .. "  🔒 " .. ctx.tr("ui_needLevel", { ctx.tr("name_" .. building), pad:GetAttribute("NeedLevel") })
-			price.TextColor3 = Color3.fromRGB(210, 210, 210)
+			price.TextColor3 = TOO_EXPENSIVE
 		else
 			price.Text = amount
-			price.TextColor3 = PRICE
+			price.TextColor3 = if money + 1e-9 >= pad:GetAttribute("Price") then PRICE else TOO_EXPENSIVE
 		end
 	end
 	pad.AttributeChanged:Connect(write)
 	write()
+	local forget = ctx.onLanguage(write)
+	pad.Destroying:Once(forget)
+	return function(newMoney: number)
+		if newMoney ~= money then
+			money = newMoney
+			write()
+		end
+	end
 end
 
 -- Nom du bâtiment, niveau et barre d'expérience
@@ -81,18 +92,37 @@ local function level(ctx: any, anchor: any)
 	end
 	anchor.AttributeChanged:Connect(write)
 	write()
+	anchor.Destroying:Once(ctx.onLanguage(write))
 end
 
 function Reperes.start(ctx: any)
-	local function watch(tag: string, draw: (any, any) -> ())
+	local function watch(tag: string, draw: (any) -> ())
 		Panneaux.watch(tag, function(part)
 			if part:IsA("BasePart") and not part:FindFirstChild("Repere") then
-				draw(ctx, part)
+				draw(part)
 			end
 		end)
 	end
-	watch("BoutonAchat", purchase)
-	watch("Niveau", level)
+	-- Le prix passe au rouge ou au vert dès que l'argent du joueur change
+	local prices: { [Instance]: (number) -> () } = {}
+	watch("BoutonAchat", function(pad)
+		local update = purchase(ctx, pad)
+		prices[pad] = update
+		pad.Destroying:Once(function()
+			prices[pad] = nil
+		end)
+		if ctx.state then
+			update(ctx.state.money)
+		end
+	end)
+	ctx.onState(function(state)
+		for _, update in prices do
+			update(state.money)
+		end
+	end)
+	watch("Niveau", function(anchor)
+		level(ctx, anchor)
+	end)
 
 	ctx.onEvent("levelUp", function(building: string, reached: number)
 		ctx.message(ctx.tr("msg_levelUp", { ctx.tr("name_" .. building), reached }), "good")
