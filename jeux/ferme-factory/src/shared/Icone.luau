@@ -84,10 +84,23 @@ function Icone.fill(holder: GuiObject, key: string, pixels: number)
 				part.Name = "Forme"
 				part.BackgroundColor3 = WHITE
 				local color = rgb(shape[5])
+				-- Le trait des polygones reste uni
+				if shape[5] == "dark" then
+					part.BackgroundColor3 = color
+					continue
+				end
 				local from, to = span(shape)
+				local points = { ColorSequenceKeypoint.new(0, shade(color, from)) }
+				-- Le relief casse au milieu du calque : sans ce point, les formes voisines se voient
+				local middle = (top + bottom) / 2
+				local at = (middle - from) / math.max(0.001, to - from)
+				if at > 0.001 and at < 0.999 then
+					table.insert(points, ColorSequenceKeypoint.new(at, shade(color, middle)))
+				end
+				table.insert(points, ColorSequenceKeypoint.new(1, shade(color, to)))
 				local gradient = Instance.new("UIGradient")
 				gradient.Rotation = 90 - (shape[7] or 0)
-				gradient.Color = ColorSequence.new(shade(color, from), shade(color, to))
+				gradient.Color = ColorSequence.new(points)
 				gradient.Parent = part
 			end
 		end

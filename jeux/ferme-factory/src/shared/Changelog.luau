@@ -43,6 +43,7 @@ Changelog.upcoming = {
 		"Invite your friends right from the main screen: each friend on your server gives you +10% sales and XP, up to +30%.",
 	},
 	visuals = {
+		"Clearer, redrawn icons, starting with a proper egg.",
 		"A loading screen now covers the start of the game, and you appear right on your farm instead of being whisked there.",
 		"The meadow is now thick with grass tufts and little flowers.",
 		"Meet your cartoon farmer: straw hat, checkered shirt, big boots and lively moves.",
