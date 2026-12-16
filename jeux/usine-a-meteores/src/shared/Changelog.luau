@@ -18,6 +18,7 @@ Changelog.sections = {
 Changelog.upcoming = {
 	features = {},
 	visuals = {
+		"The road to your factory is now a dirt track. It turns into a paved road once you rebirth.",
 		"The What's new list is now sorted into New, Visuals, Balance and Fixes.",
 	},
 	balance = {},

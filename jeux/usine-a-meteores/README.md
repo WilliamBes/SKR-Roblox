@@ -4,7 +4,7 @@ Tycoon incrémental : des météores tombent sur ton usine, tu les ramasses en p
 
 ## Ce qui est déjà codé
 
-- Carte générée par le code : base au fond d’un cratère d’impact, météore planté au centre, classements sous des arches, allées éclairées vers les 6 usines, planètes, nuit violette (`Config.Relief`, `Config.Decor`, `Config.Ambiance`).
+- Carte générée par le code : base au fond d’un cratère d’impact, météore planté au centre, classements sous des arches, allées vers les 6 usines (en terre au départ, goudronnées et éclairées dès le premier rebirth du propriétaire : `Config.Decor.path.pavedAtRebirths`), planètes, nuit violette (`Config.Relief`, `Config.Decor`, `Config.Ambiance`).
 - Météores Commun, Rare (x6), Épique (x15), Légendaire (x40) et Mythique (x150, à partir de 8 rebirths), avec annonce à tout le serveur pour les légendaires et les mythiques (`Config.Rarities`).
 - **Index des météores** (onglets « Météores » et « Special » de l’index) : une carte par rareté et une par météore spécial, en silhouette tant qu’ils ne sont pas ramassés. Il n’y a plus de bonus de gains pour la collection des météores (celui de l’index des familiers reste). Chaque carte de rareté affiche la chance réelle de cette rareté en ce moment (rebirths, tempête et pass Météores chanceux compris).
 - **Gains hors ligne** : après au moins 10 minutes d'absence, 1,25 minute de revenu par heure d'absence, 8 heures au maximum, versées à l'arrivée (`Config.Offline`).

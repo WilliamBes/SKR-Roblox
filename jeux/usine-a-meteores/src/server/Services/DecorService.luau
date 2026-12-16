@@ -136,26 +136,60 @@ local function buildImpact()
 	light.Parent = smoker
 end
 
+-- Allées : une par usine. roads[i] = { main = dalle, edges = liserés lumineux }. paved[i] retient l'état
+-- demandé avant que les allées n'existent (PlotService peut appeler setRoad avant init).
+local roads: { [number]: { main: Part, edges: { Part } } } = {}
+local paved: { [number]: boolean } = {}
+
+local function styleRoad(i: number)
+	local road = roads[i]
+	if not road then
+		return
+	end
+	local path = Config.Decor.path
+	local isPaved = paved[i] == true
+	road.main.Color = isPaved and path.asphalt or path.dirt
+	road.main.Material = isPaved and Enum.Material.Asphalt or Enum.Material.Ground
+	for _, edge in road.edges do
+		edge.Transparency = isPaved and 0 or 1
+	end
+end
+
+-- Route en terre, ou goudronnée avec ses liserés lumineux
+function DecorService.setRoad(index: number, isPaved: boolean)
+	if paved[index] == isPaved then
+		return
+	end
+	paved[index] = isPaved
+	styleRoad(index)
+end
+
 local function buildPaths()
 	local decor = Config.Decor
 	local path = decor.path
 	local length = path.to - path.from
 	for i = 1, Config.Plot.count do
 		local middle = facingCenter(path.from + length / 2, plotAngle(i))
-		part({
+		local main = part({
 			Size = Vector3.new(path.width, 0.3, length),
 			CFrame = middle * CFrame.new(0, 0.15, 0),
 			Color = decor.stone,
 		})
+		local edges = {}
 		for _, side in { -1, 1 } do
-			part({
-				Size = Vector3.new(0.5, 0.45, length),
-				CFrame = middle * CFrame.new(side * path.width / 2, 0.22, 0),
-				Color = decor.glow,
-				Material = Enum.Material.Neon,
-				CanCollide = false,
-			})
+			table.insert(
+				edges,
+				part({
+					Size = Vector3.new(0.5, 0.45, length),
+					CFrame = middle * CFrame.new(side * path.width / 2, 0.22, 0),
+					Color = decor.glow,
+					Material = Enum.Material.Neon,
+					CanCollide = false,
+				})
+			)
 		end
+		roads[i] = { main = main, edges = edges }
+		styleRoad(i)
 	end
 end
 

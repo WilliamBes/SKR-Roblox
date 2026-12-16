@@ -234,7 +234,16 @@ Config.Decor = {
 	spawnDistance = 32,
 	stone = Color3.fromRGB(70, 60, 96),
 	glow = Color3.fromRGB(255, 160, 60),
-	path = { from = 22, to = 74, width = 10 },
+	-- Allée vers chaque usine : en terre au départ, goudronnée dès pavedAtRebirths rebirths (nombre de rebirths du propriétaire).
+	-- À remplacer par les employés et véhicules de stockage quand ils existeront.
+	path = {
+		from = 22,
+		to = 74,
+		width = 10,
+		pavedAtRebirths = 1,
+		dirt = Color3.fromRGB(112, 86, 62),
+		asphalt = Color3.fromRGB(52, 52, 60),
+	},
 	lamps = { radius = 54, side = 8, height = 10, lightRange = 22, lightBrightness = 1.5 },
 	-- Amas de cristaux : derrière chaque usine, et au pied des éperons. side : décalage latéral
 	clusters = {
