@@ -9,6 +9,7 @@ local Decor = require(Modeles.Decor)
 local Routes = require(Modeles.Routes)
 local Velo = require(Modeles.Velo)
 local Village = require(Modeles.Village)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Services = script.Parent.Services
 local Session = require(Services.Session)
 local WorldService = require(Services.WorldService)
@@ -38,6 +39,9 @@ local function essai()
 	Batiments.chauffer()
 	for _, cap in { 100, 250, 500, 1000 } do
 		Caisse.build(bin, { item = "wheat", rarity = 1, n = 0, cap = cap }, CFrame.identity)
+	end
+	for item in Config.Items do
+		Caisse.build(bin, { item = item, rarity = 1, n = 0, cap = 100 }, CFrame.identity)
 	end
 	Decor.fieldBorder(bin, CFrame.identity, 10)
 	Velo.build(bin, CFrame.identity)

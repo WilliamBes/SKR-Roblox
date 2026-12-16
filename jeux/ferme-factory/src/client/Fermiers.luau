@@ -311,8 +311,9 @@ end
 -- Place la charrette devant lui et les caisses dessus, sinon la caisse contre lui
 local function haul(rig: any, base: CFrame, parts: { BasePart }, frames: { CFrame })
 	local function place(model: Model, cf: CFrame)
-		table.insert(parts, model.PrimaryPart :: BasePart)
-		table.insert(frames, cf)
+		local root = model.PrimaryPart :: BasePart
+		table.insert(parts, root)
+		table.insert(frames, cf * root.PivotOffset:Inverse())
 	end
 	if rig.cart then
 		local ground = base * CFrame.new(0, 0, -4.4)

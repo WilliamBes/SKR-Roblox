@@ -56,6 +56,7 @@ Changelog.upcoming = {
 		"New hand-drawn icons for tools, goods, buildings and upgrades.",
 		"Your farm comes alive: grass, flowers, hay bales, pumpkins and a roofed gate with lanterns.",
 		"Your character lifts their arms to carry a crate.",
+		"Crates are now open wooden boxes: see your wheat and eggs inside, with a clear label for the count.",
 		"Building signs show every item they need, even when there is none.",
 		"A warm carved-wood look everywhere: new buildings, trees, village, characters, animals and tools.",
 	},
