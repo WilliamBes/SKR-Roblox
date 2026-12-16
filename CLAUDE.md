@@ -86,6 +86,7 @@ Plusieurs personnes livrent dans `main` : toujours repartir de la version la plu
 4. Fin de tâche : mettre à jour le `README.md` du jeu si une fonctionnalité change, tout commiter, puis `./outils/livrer.sh` depuis la branche. Il récupère `main`, l'intègre à la branche, lance `verifier.sh`, fusionne dans `main` en un seul commit (squash : un commit par tâche dans l'historique) et pousse. Ne pas enchaîner ces commandes à la main.
    - Code de sortie 2 : conflits, voir « Conflits ».
    - Push refusé parce que quelqu'un a livré entre-temps : le script remet tout en état, relancer `livrer.sh`.
+   - Session sans les outils de `livrer.sh` (cloud) : ouvrir la PR puis la fusionner soi-même en squash (`gh api repos/{owner}/{repo}/pulls/{n}/merge -X PUT -f merge_method=squash`), sans demander confirmation. Relire son diff avant : une fusion rapide ne dispense pas de vérifier que le code est correct.
 5. Ne jamais forcer un push ni réécrire `main`. Si un script dit que `main` local diverge de GitHub : ne rien forcer, expliquer simplement la situation à l'utilisateur et demander.
 
 ## Conflits
