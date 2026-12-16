@@ -16,7 +16,7 @@ local ROW = 58
 local NOTE_SIZE = 22
 
 -- Onglet Nouveautés : une version par bloc, la plus récente en haut, avec ses notes rangées par rubrique
--- (notes en anglais, voir Changelog.luau)
+-- (notes en anglais, voir Changelog.lua)
 local function buildNews(page: Frame)
 	local scroll = Fenetres.scroll(page, UDim2.fromOffset(14, 8), UDim2.new(1, -28, 1, -16), Enum.ScrollingDirection.Y)
 	local textWidth = WIDTH - 28 - 24 - 12

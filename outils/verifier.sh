@@ -64,8 +64,8 @@ done
 
 [ "$BASELINE" = 1 ] && exit 0
 
-# 3. Tests hors Studio (fichiers *.test.luau)
-TESTS=$(find commun "${JEUX[@]/#/jeux/}" -name '*.test.luau' 2>/dev/null)
+# 3. Tests hors Studio (fichiers *.test.lua)
+TESTS=$(find commun "${JEUX[@]/#/jeux/}" -name '*.test.lua' 2>/dev/null)
 NB_TESTS=0
 for t in $TESTS; do
 	NB_TESTS=$((NB_TESTS + 1))

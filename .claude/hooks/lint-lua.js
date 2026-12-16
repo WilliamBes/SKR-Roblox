@@ -1,4 +1,4 @@
-// Hook PostToolUse : lance selene sur le fichier .luau qui vient d'être modifié.
+// Hook PostToolUse : lance selene sur le fichier .lua qui vient d'être modifié.
 // Silencieux si tout va bien. Sinon renvoie les problèmes à Claude (code 2).
 const { execFileSync } = require("child_process");
 const path = require("path");
@@ -12,7 +12,7 @@ process.stdin.on("end", () => {
 	} catch {
 		process.exit(0);
 	}
-	if (!file || !file.endsWith(".luau")) process.exit(0);
+	if (!file || !file.endsWith(".lua")) process.exit(0);
 
 	const root = path.resolve(__dirname, "..", "..");
 	const rel = path.relative(root, file).split(path.sep).join("/");

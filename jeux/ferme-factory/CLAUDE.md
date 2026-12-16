@@ -4,19 +4,19 @@ Jeu de ferme et d'usine. Spec : `specifications.md`. Plan : `plan-implementation
 
 ## Carte
 
-- `src/shared/Config.luau` : TOUS les réglages. Sans API Roblox (tests et simulation le chargent) : couleurs en `{ r, g, b }`.
-- `src/shared/Lang.luau` : textes. Une fois traduit, ne plus le lire : utiliser l'agent `traducteur`.
+- `src/shared/Config.lua` : TOUS les réglages. Sans API Roblox (tests et simulation le chargent) : couleurs en `{ r, g, b }`.
+- `src/shared/Lang.lua` : textes. Une fois traduit, ne plus le lire : utiliser l'agent `traducteur`.
 - `src/shared/*` : le reste est de la logique pure, testée dans `tests/` et réutilisée par la simulation.
-- `src/server/Services/Session.luau` : données, remotes, boucle. Les autres services s'y branchent.
+- `src/server/Services/Session.lua` : données, remotes, boucle. Les autres services s'y branchent.
 - `src/server/Services/*` : un service par domaine.
-- `src/client/Contexte.luau` : ce que les modules d'interface partagent (`ctx.state`, `ctx.send`, `ctx.tr`).
+- `src/client/Contexte.lua` : ce que les modules d'interface partagent (`ctx.state`, `ctx.send`, `ctx.tr`).
 - `outils/simulation.sh` : temps jusqu'à chaque jalon.
 
 ## Direction artistique
 
 Tout visuel suit `direction-artistique.md` (formes taillées à arête cassée, couleurs chaudes, veines sur le bois, le reste lisse, visage commun). La lire avant de créer ou retoucher un modèle, un effet ou un écran.
 
-Briques obligatoires : `src/shared/Palette.luau` (couleurs), `src/shared/Formes.luau` (maillages), `src/shared/Visage.luau` (visages), `src/server/Modeles/Bloc.luau` (pièces), `src/server/Modeles/Animaux.luau`. Images de référence : `references/`.
+Briques obligatoires : `src/shared/Palette.lua` (couleurs), `src/shared/Formes.lua` (maillages), `src/shared/Visage.lua` (visages), `src/server/Modeles/Bloc.lua` (pièces), `src/server/Modeles/Animaux.lua`. Images de référence : `references/`.
 
 ## Règles
 

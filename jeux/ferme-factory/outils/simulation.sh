@@ -3,4 +3,4 @@
 # Usage : ./jeux/ferme-factory/outils/simulation.sh
 set -e
 cd "$(dirname "$0")"
-luau simulation.luau
+luau simulation.lua

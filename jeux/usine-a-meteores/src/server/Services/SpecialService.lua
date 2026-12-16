@@ -2,7 +2,7 @@
 -- sur l'usine d'un joueur. Il doit réagir : attraper le filant et l'instable avec l'aimant, casser le cristal à coups
 -- (même principe que le météore géant : un ClickDetector, le serveur compte les coups et vérifie tout).
 -- Le serveur ne garde que l'objet de jeu : une pièce invisible (position, ClickDetector, attributs), taguée
--- « MeteoreSpecial ». Le client dessine le modèle et l'anime lui-même (MeteoresSpeciaux.luau), ce qui évite le lag
+-- « MeteoreSpecial ». Le client dessine le modèle et l'anime lui-même (MeteoresSpeciaux.lua), ce qui évite le lag
 -- d'un déplacement répliqué image par image.
 -- Le paiement passe par MeteorService.collect : combo, quêtes et statistiques comptent comme pour un météore normal.
 local CollectionService = game:GetService("CollectionService")

@@ -1,11 +1,11 @@
 # SKR Roblox
 
-Tous les jeux Roblox de William & Co, écrits en Luau et synchronisés avec Roblox Studio grâce à [Rojo](https://rojo.space).
+Tous les jeux Roblox de William & Co, écrits en Lua et synchronisés avec Roblox Studio grâce à [Rojo](https://rojo.space).
 
 ```
 commun/                 code partagé par tous les jeux
-  shared/Format.luau    affichage des nombres (1.2K, 3.4M…)
-  server/PlayerData.luau  sauvegarde des joueurs (DataStore)
+  shared/Format.lua    affichage des nombres (1.2K, 3.4M…)
+  server/PlayerData.lua  sauvegarde des joueurs (DataStore)
 jeux/
   usine-a-meteores/     premier jeu : tycoon de météores
 docs/

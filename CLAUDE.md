@@ -1,6 +1,6 @@
 # SKR Roblox
 
-Jeux Roblox en Luau, synchronisés avec Studio par Rojo. Code, commentaires, commits et docs en français. Textes du jeu : anglais par défaut, traduits en 15 langues.
+Jeux Roblox en Lua, synchronisés avec Studio par Rojo. Code, commentaires, commits et docs en français. Textes du jeu : anglais par défaut, traduits en 15 langues.
 
 ## Carte
 
@@ -29,11 +29,11 @@ Plusieurs personnes travaillent ici, chacune avec son Claude. Certaines ne sont 
 - Serveur autoritaire : le client demande, le serveur vérifie (argent, prix, cooldowns) avant d'agir.
 - Interface : doit marcher sur téléphone (tactile, petit écran).
 - Modèles 3D : très détaillés (formes, arêtes, petites pièces), jugés sur capture, sans peser sur le téléphone (détail surtout de près). Les anciens sont repris petit à petit, sur demande.
-- Logique pure (calculs, formatage) : module sans API Roblox, testé dans un `*.test.luau`.
+- Logique pure (calculs, formatage) : module sans API Roblox, testé dans un `*.test.lua`.
 
 ## Version et changelog
 
-Chaque jeu a un `src/shared/Changelog.luau`, affiché dans Réglages > Nouveautés. **Une mise en ligne pour les joueurs = une version.** Le numéro ne change que quand l'utilisateur décide de publier le jeu, jamais à chaque branche.
+Chaque jeu a un `src/shared/Changelog.lua`, affiché dans Réglages > Nouveautés. **Une mise en ligne pour les joueurs = une version.** Le numéro ne change que quand l'utilisateur décide de publier le jeu, jamais à chaque branche.
 
 Pendant le travail :
 
@@ -49,8 +49,8 @@ Pendant le travail :
 
 ## Vérifier
 
-1. `./outils/verifier.sh` : selene, types luau-lsp (seulement les erreurs nouvelles), tests `*.test.luau`. Sortie courte. Doit afficher `OK` avant tout merge.
-2. Un hook lance selene après chaque édition `.luau` : corriger tout ce qu'il signale.
+1. `./outils/verifier.sh` : selene, types luau-lsp (seulement les erreurs nouvelles), tests `*.test.lua`. Sortie courte. Doit afficher `OK` avant tout merge.
+2. Un hook lance selene après chaque édition `.lua` : corriger tout ce qu'il signale.
 3. Dès qu'il faut lancer Play, même pour un petit contrôle : déléguer à l'agent `testeur-studio` avec un scénario précis (y compris le rendu sur téléphone). Ne pas appeler `start_stop_play` en session principale. Seule exception : juger un visuel (direction artistique, modèles 3D).
 4. Erreur de types existante corrigée ou acceptée : `./outils/verifier.sh <jeu> --baseline`.
 

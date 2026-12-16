@@ -13,6 +13,6 @@ Tu réponds à une question sur l'API Roblox à partir de la documentation offic
 
 Réponse finale, 15 lignes maximum :
 - La réponse directe.
-- Un extrait de code Luau minimal si utile.
+- Un extrait de code Lua minimal si utile.
 - Les limites ou pièges (quotas, API dépréciée, côté serveur ou client).
 - L'URL de la page de doc.

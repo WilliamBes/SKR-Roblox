@@ -28,7 +28,7 @@ En cas de doute entre ce texte et une image, l'image montre l'intention.
 
 ### 2. Couleurs vives et chaudes
 
-- Toute couleur vient de `src/shared/Palette.luau`. Une nuance se fait avec `clair`, `sombre` ou `varie`, jamais avec une couleur écrite à la main.
+- Toute couleur vient de `src/shared/Palette.lua`. Une nuance se fait avec `clair`, `sombre` ou `varie`, jamais avec une couleur écrite à la main.
 - Crème au lieu de blanc pur, encre au lieu de noir pur.
 - Un objet a une couleur dominante et une couleur d'accent qui tranche.
 - Chaque forme fonce un peu vers le bas, et chaque facette d'un feuillage ou d'un rocher a sa nuance : `Formes` le fait seul.
@@ -62,7 +62,7 @@ Aucun trait ni contour sur le décor, les bâtiments, les personnages ou les ani
 - Pas d'iris de couleur, pas de gros nez, pas de blanc d'œil.
 - Les animaux ont **les mêmes yeux**.
 
-C'est `src/shared/Visage.luau` : ne pas redessiner un visage à la main.
+C'est `src/shared/Visage.lua` : ne pas redessiner un visage à la main.
 
 ### 7. Détail : beaucoup, mais net
 

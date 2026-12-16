@@ -2,13 +2,13 @@
 
 Plan tiré de `specifications.md` (v2). Une étape = une branche, livrée dans `main` avec `./outils/livrer.sh` avant de passer à la suivante. Chaque étape laisse un jeu jouable.
 
-Chaque branche visible par le joueur ajoute ses notes au bloc « à venir » du `Changelog.luau` du jeu (règles du `CLAUDE.md` racine). La version `1.0.0` est créée à la publication.
+Chaque branche visible par le joueur ajoute ses notes au bloc « à venir » du `Changelog.lua` du jeu (règles du `CLAUDE.md` racine). La version `1.0.0` est créée à la publication.
 
 ## Principes techniques
 
 - **Serveur autoritaire.** Le client demande (labourer telle case, prendre telle caisse, acheter tel bouton). Le serveur vérifie distance, argent, niveau, cooldown, place dans le buffer, puis agit.
 - **Tout réglage dans `Config`** : recettes, prix, durées, chances, seuils d'XP, coûts des améliorations, capacités.
-- **Logique pure séparée** dans `src/shared`, sans API Roblox, testée par `*.test.luau` et réutilisée par la simulation.
+- **Logique pure séparée** dans `src/shared`, sans API Roblox, testée par `*.test.lua` et réutilisée par la simulation.
 - **Simulation d'abord** pour l'équilibrage : `outils/simulation.sh`, comme Usine à Météores. Cibles : première vente < 2 min, premier champ automatisé ≈ 20 min, version 1 complète ≈ 4 h.
 - **Modèles 3D en code** : chaque bâtiment est construit par un module à partir d'un plan (blocs Studio). Chaque stade visuel d'une branche est une fonction. Rien ne vit seulement dans le fichier de place.
 - **Performance téléphone** : 4 fermes × 6 parcelles × 64 cases, des PNJ, des caisses. Cases et caisses ancrées, sans physique. Plants à quelques blocs. PNJ sur chemins fixes, pas de pathfinding. Effets visuels côté client.
@@ -47,7 +47,7 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 ### 0. Socle (`chore/ferme-socle`) — fait
 
 - `default.project.json`, arborescence `src/shared`, `src/server/Services`, `src/client`, `tests`.
-- `Config`, `Lang` (squelette), `Changelog` (vide jusqu'à la publication), `Main.server.luau`, chargement des données.
+- `Config`, `Lang` (squelette), `Changelog` (vide jusqu'à la publication), `Main.server.lua`, chargement des données.
 - `CLAUDE.md` du jeu, `README.md`, copie de `docs/checklist-jeu.md` en `CHECKLIST.md`.
 - Créer la place dans Studio et l'expérience sur Roblox : seule action qui demande un compte de l'équipe.
 

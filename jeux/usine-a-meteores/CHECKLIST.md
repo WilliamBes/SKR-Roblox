@@ -157,7 +157,7 @@ Une revue accélérée existe (50 000 R$, ≈ 575 €). Elle ne dispense d'aucun
 - [x] Seuls les appareils testés sont cochés.
   - Corrigé le 1er décembre 2026 par Open Cloud : `vrEnabled` vaut `false`. Restent cochés : ordinateur, téléphone, tablette.
 - [x] Réglages de test désactivés.
-  - Corrigé : `infiniteCash = false` dans `Config.luau`.
+  - Corrigé : `infiniteCash = false` dans `Config.lua`.
 - [ ] Jeu public, et « Exclude from recommendations » désactivé.
   - **À faire** : le jeu est privé. Le second réglage est à confirmer.
 

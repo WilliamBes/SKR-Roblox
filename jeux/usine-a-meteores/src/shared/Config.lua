@@ -192,7 +192,7 @@ Config.MeteorModelScale = 1.2
 
 Config.Plot = { count = 6, size = 72, ringRadius = 110 }
 
--- Relief : cratère d'impact autour des usines (voir Relief.luau). cell : précision en studs.
+-- Relief : cratère d'impact autour des usines (voir Relief.lua). cell : précision en studs.
 Config.Relief = {
 	inner = 182,
 	rim = 262,
@@ -252,7 +252,7 @@ Config.Decor = {
 	},
 }
 
--- Décor de monde autour de chaque usine (voir WorldDecor.luau). Distances en studs, couleurs dans Config.Worlds.
+-- Décor de monde autour de chaque usine (voir WorldDecor.lua). Distances en studs, couleurs dans Config.Worlds.
 -- offset : écart entre la bordure et les éléments. jitter : écart aléatoire. margin : distance gardée avec la voisine.
 -- maxEmitters et maxLights : limites par usine, pour les téléphones. Rester vers 40 parts au plus par monde.
 -- rate : particules par seconde et par émetteur (0 pour désactiver).
@@ -731,7 +731,7 @@ end
 
 -- Mondes : le monde le plus avancé débloqué grâce aux rebirths est actif automatiquement.
 -- Chaque monde multiplie tous les gains et change l'apparence de l'usine.
--- main et accent : couleurs du décor posé autour de l'usine (voir WorldDecor.luau).
+-- main et accent : couleurs du décor posé autour de l'usine (voir WorldDecor.lua).
 -- tint : teinte de l'écran du joueur qui est dans ce monde.
 Config.Worlds = {
 	{ key = "Plains", rebirths = 0, mult = 1, base = Color3.fromRGB(45, 42, 58), material = Enum.Material.Slate,

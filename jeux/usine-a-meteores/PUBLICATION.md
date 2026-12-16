@@ -54,7 +54,7 @@ Ajoute le titre `METEOR FACTORY` toi-même avec un éditeur d'image : les géné
 
 ## 4. Achats Robux (Monetization)
 
-**Déjà fait** : les 3 game passes et les 3 developer products sont créés et leurs ID sont dans `Config.luau`. Le tableau sert de référence pour les prix.
+**Déjà fait** : les 3 game passes et les 3 developer products sont créés et leurs ID sont dans `Config.lua`. Le tableau sert de référence pour les prix.
 
 Ils se gèrent dans l'onglet *Monetization* du jeu.
 
