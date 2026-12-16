@@ -39,7 +39,8 @@ Réglages de la place à faire une fois : 4 joueurs maximum par serveur, et « S
 - Stockage : on y range les caisses portées (zone « Store ») et on les reprend (zone « Pick up », la caisse qui vaut le plus d’abord). Capacité améliorable.
 - Transporteurs : une fois engagés, ils portent les caisses du champ et du poulailler vers le poulailler ou le stockage, à pied puis avec une charrette (jusqu’à 3 porteurs, plus rapides et plus chargés avec les améliorations). Quand les sorties sont vides, ils ravitaillent le poulailler depuis le stockage.
 - Menu des flux (bouton « Flows », avec le premier transporteur) : un onglet par bâtiment, un curseur par destination (total 100 %), un voyant « Full » ; la part d’une destination pleine va aux autres. Au départ, le blé est partagé moitié poulailler, moitié stockage.
-- Bouton « Invite », à gauche de l'écran : ouvre la fenêtre d'invitation de Roblox pour faire venir des amis. Le bonus par ami présent viendra plus tard.
+- Bouton « Invite », à gauche de l'écran : ouvre la fenêtre d'invitation de Roblox pour faire venir des amis.
+- Bonus d'amis : +10 % de ventes et d'XP par ami présent sur le serveur, au plus 3 amis (+30 %). Une pastille verte sur « Invite » montre le bonus en cours.
 - Boutons d'achat au sol (moulin, boulangerie…) : ils apparaissent selon la progression, marqués « Coming soon » tant que le contenu n'est pas fait.
 
 La boucle complète est jouable à la main : cultiver, vendre, racheter des graines, améliorer, puis nourrir les poules et ramasser les œufs.

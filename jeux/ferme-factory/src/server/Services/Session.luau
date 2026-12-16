@@ -144,7 +144,7 @@ end
 
 local function testMode(): boolean
 	local test = Config.Studio
-	return RunService:IsStudio() and (test.money > 0 or test.sales > 0 or test.xp > 0 or #test.owned > 0 or next(test.upgrades) ~= nil)
+	return RunService:IsStudio() and (test.money > 0 or test.sales > 0 or test.xp > 0 or test.friends > 0 or #test.owned > 0 or next(test.upgrades) ~= nil)
 end
 
 -- Allume ou éteint l'argent illimité et la levée des niveaux d'XP. Dès le premier allumage, plus rien n'est sauvegardé pour ce

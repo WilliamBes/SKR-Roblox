@@ -1,6 +1,9 @@
 -- Niveaux, améliorations et boutons d'achat. Module pur : config = Config, data = sauvegarde du joueur.
 local Progression = {}
 
+-- Amis présents pour chaque sauvegarde chargée. Hors de la sauvegarde : le bonus ne vaut que tant qu'ils sont là.
+local present: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
+
 -- XP totale à atteindre pour être au niveau level
 function Progression.xpFor(level: number, curve: any): number
 	return math.ceil(curve.base * (level - 1) ^ curve.power)
@@ -29,10 +32,10 @@ function Progression.hasLevel(config: any, data: any, building: string, level: n
 	return data.admin == true or Progression.buildingLevel(config, data, building) >= level
 end
 
--- Ajoute de l'XP à un bâtiment ; renvoie son nouveau niveau s'il vient de monter
+-- Ajoute de l'XP à un bâtiment, bonus d'amis compris ; renvoie son nouveau niveau s'il vient de monter
 function Progression.addXp(config: any, data: any, building: string, amount: number): number?
 	local before = Progression.buildingLevel(config, data, building)
-	data.xp[building] = (data.xp[building] or 0) + amount
+	data.xp[building] = (data.xp[building] or 0) + amount * Progression.friendBonus(config, data)
 	local after = Progression.buildingLevel(config, data, building)
 	return if after > before then after else nil
 end
@@ -186,6 +189,15 @@ end
 -- Multiplicateur des ventes et de l'XP selon les amis présents sur le serveur
 function Progression.friendMultiplier(count: number, friends: any): number
 	return 1 + math.clamp(count, 0, friends.max) * friends.bonus
+end
+
+function Progression.setFriends(data: any, count: number)
+	present[data] = count
+end
+
+-- Multiplicateur actuel de ce joueur : 1 sans ami présent
+function Progression.friendBonus(config: any, data: any): number
+	return Progression.friendMultiplier(present[data] or 0, config.Friends)
 end
 
 -- Meilleur véhicule acheté, ou nil

@@ -12,6 +12,7 @@ Config.Studio = {
 	sales = 0, -- ventes déjà faites (elles font apparaître les boutons d'achat)
 	xp = 0, -- XP minimum de chaque bâtiment
 	owned = {}, -- achats déjà faits, par exemple { "coop", "farmer" }
+	friends = 0, -- amis présents simulés, pour voir leur bonus
 	upgrades = {}, -- rangs déjà achetés, par exemple { field = { plots = 5 } }
 }
 -- Argent du joueur tant que le mode admin est allumé (bouton affiché dans Studio seulement)
@@ -432,7 +433,8 @@ Config.Grass = {
 ----------------------------------------------------------------------------------------------------
 -- Bonus et production hors ligne
 
-Config.Friends = { bonus = 0.10, max = 3 } -- ventes et XP en plus par ami présent
+-- bonus : ventes et XP en plus par ami présent. tries, retryDelay : essais quand Roblox ne répond pas, en secondes
+Config.Friends = { bonus = 0.10, max = 3, tries = 3, retryDelay = 5 }
 Config.Offline = { minSeconds = 120, maxSeconds = 8 * 3600 }
 
 return Config
