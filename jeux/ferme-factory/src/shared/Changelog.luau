@@ -34,6 +34,7 @@ Changelog.upcoming = {
 		"Build the storage barn: stock your crates and sell them when the price is high.",
 		"Hire porters who carry your crates around the farm, on foot, then with a hand cart.",
 		"Choose how much wheat goes to your hens or to the barn in the new Flows menu.",
+		"Invite your friends to farm with you, right from the main screen.",
 	},
 	visuals = {
 		"The meadow is now thick with grass tufts and little flowers.",

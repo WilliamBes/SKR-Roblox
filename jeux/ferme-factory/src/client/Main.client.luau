@@ -15,6 +15,7 @@ local GuideTutoriel = require(script.Parent.GuideTutoriel)
 local Herbe = require(script.Parent.Herbe)
 local Hud = require(script.Parent.Hud)
 local Inventaire = require(script.Parent.Inventaire)
+local Invitation = require(script.Parent.Invitation)
 local Messages = require(script.Parent.Messages)
 local ModeleFermier = require(script.Parent.ModeleFermier)
 local Panneaux = require(script.Parent.Panneaux)
@@ -44,7 +45,8 @@ ctx.addButton("Maison", "🏠", "ui_home", UI.Colors.green, function()
 	ctx.send("home")
 end)
 Velo.start(ctx)
--- Après Velo : le bouton des flux prend la place suivante
+Invitation.start(ctx)
+-- En dernier : le bouton des flux, caché au début, ne laisse pas de trou dans la colonne
 Repartition.start(ctx)
 
 -- Les formes du fermier, des cultures, de la flèche et les formes étirables sont fabriquées maintenant :
