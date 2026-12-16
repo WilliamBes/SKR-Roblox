@@ -2,6 +2,7 @@ local Boutique = require("../src/shared/Boutique")
 local Champ = require("../src/shared/Champ")
 local Config = require("../src/shared/Config")
 local Donnees = require("../src/shared/Donnees")
+local Progression = require("../src/shared/Progression")
 local Travail = require("../src/shared/Travail")
 
 local function low()
@@ -20,6 +21,9 @@ assert(close(Boutique.sell(Config, data, {}), 4), "40 blés communs à 0,10 $")
 assert(close(data.money, 5) and close(data.earned, 4) and data.sales == 1 and #data.carried == 0, "argent reçu, bras vides")
 data.carried = { { item = "wheat", rarity = 2, n = 10, cap = 100 }, { item = "wheat", rarity = 3, n = 10, cap = 100 } }
 assert(close(Boutique.sell(Config, data, { wheat = 1.5 }), 4.5 + 15), "rare x3, légendaire x10, au prix du moment")
+Progression.setFriends(data, 1)
+data.carried = { { item = "wheat", rarity = 1, n = 40, cap = 100 } }
+assert(close(Boutique.sell(Config, data, {}), 4.4), "un ami présent : +10 %")
 
 -- Sacs de graines
 data = Donnees.new(Config)
