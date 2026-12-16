@@ -30,8 +30,9 @@ assert(data.progress.coop == 0, "à l'arrêt, rien ne s'accumule")
 
 -- Les tuyaux abreuvent : plus d'eau à porter, arrêt à la sortie pleine
 data.upgrades.tank = { pipes = 2 }
-_, why = Atelier.step(Config, data, "coop", 10000, low)
-assert(why == "full" and Caisses.count(data.output.coop) == 40, "sortie pleine")
+data.input.coop = { wheat = { 1300, 0, 0 } }
+_, why = Atelier.step(Config, data, "coop", 20000, low)
+assert(why == "full" and Caisses.count(data.output.coop) == 600, "sortie pleine")
 data.upgrades.tank = nil
 
 -- Broyeur : un œuf de plus toutes les 4 fournées

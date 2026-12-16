@@ -55,9 +55,9 @@ local function toolTemplates()
 	folder.Parent = ReplicatedStorage
 end
 
--- Là où il se tient pour travailler une case : juste derrière elle, tourné vers le fond
-local function standAt(farm: PlotService.Farm, tile: Part): CFrame
-	local ground = tile.Position + Vector3.new(0, tile.Size.Y / 2, 0)
+-- Là où il se tient pour travailler : juste derrière le milieu des cases de son geste, tourné vers le fond
+local function standAt(farm: PlotService.Farm, first: Part, last: Part): CFrame
+	local ground = (first.Position + last.Position) / 2 + Vector3.new(0, first.Size.Y / 2, 0)
 	local position = ground - farm.cf.LookVector * -(Config.Farm.tile * 0.55)
 	return CFrame.lookAt(position, Vector3.new(ground.X, position.Y, ground.Z))
 end
@@ -101,11 +101,13 @@ local function step(player: Player, data: any, farm: PlotService.Farm, farmer: F
 		local result = Travail.farmerWork(Config, data, task, now, chance)
 		if #result.cells > 0 then
 			FieldService.repaint(farm, data, task.p, result.cells)
-			if result.harvested then
+			if #result.harvests > 0 then
 				FieldService.refreshOutput(player)
-				local tile = FieldService.tile(farm, task.p, task.index)
+			end
+			for _, harvest in result.harvests do
+				local tile = FieldService.tile(farm, task.p, harvest.index)
 				if tile then
-					Session.send(player, "harvest", tile.Position, result.harvested)
+					Session.send(player, "harvest", tile.Position, harvest.rarity)
 				end
 			end
 			Session.changed(player)
@@ -113,14 +115,16 @@ local function step(player: Player, data: any, farm: PlotService.Farm, farmer: F
 	end
 
 	local nextTask, reason = Travail.farmerTask(Config, data, now, farmer.parcel, farmer.last)
-	local tile = nextTask and FieldService.tile(farm, nextTask.p, nextTask.index)
-	if not nextTask or not tile then
+	local cells = if nextTask then Travail.farmerCells(Config, data, nextTask) else {}
+	local first = nextTask and FieldService.tile(farm, nextTask.p, cells[1])
+	local last = nextTask and FieldService.tile(farm, nextTask.p, cells[#cells])
+	if not nextTask or not first or not last then
 		farmer.anchor:SetAttribute("Action", "idle")
 		farmer.anchor:SetAttribute("Status", reason or "")
 		farmer.wait += Config.Workers.farmer.retry
 		return
 	end
-	local goal = standAt(farm, tile)
+	local goal = standAt(farm, first, last)
 	local seconds = Config.Workers.farmer.actionSeconds / Progression.value(Config, data, "field", "worker")
 	-- D'une parcelle à l'autre, le trajet prend du temps
 	if nextTask.p ~= farmer.parcel then

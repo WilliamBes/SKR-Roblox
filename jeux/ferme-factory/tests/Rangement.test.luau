@@ -11,7 +11,18 @@ for building, branch in storage.shelves do
 	for _, info in Config.Trees[building] do
 		if info.key == branch then
 			assert(#Rangement.shelves(storage, #info.costs) == #info.costs, building .. " : une étagère par rang")
+			-- La réserve annoncée est le nombre de places de la zone
+			for rank = 0, if branch == "output" then #info.costs else -1 do
+				assert(info.values[rank + 1] == #Rangement.places(storage, rank), building .. " : réserve du rang " .. rank)
+			end
 		end
+	end
+end
+
+-- Le dos des étagères de côté donne sur l'extérieur : leur fond local (+Z tourné) s'éloigne du milieu
+for _, at in Rangement.shelves(storage, 5) do
+	if at.turn ~= 0 then
+		assert(math.sin(math.rad(at.turn)) * at.x > 0, "étagère de côté tournée vers le milieu")
 	end
 end
 

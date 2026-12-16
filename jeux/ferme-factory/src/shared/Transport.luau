@@ -201,7 +201,8 @@ function Transport.choose(config: any, data: any, sent: any): (any, boolean)
 			blocked = true
 		else
 			-- D'abord la sortie la plus près d'être pleine
-			local fill = Transport.count(data, source, flow.item) / Progression.value(config, data, source, "output")
+			local full = Progression.value(config, data, source, "output") * Progression.crateSize(config, data, source)
+			local fill = Transport.count(data, source, flow.item) / full
 			if fill > bestFill then
 				best, bestFill = { from = source, to = dest, item = flow.item }, fill
 			end

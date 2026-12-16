@@ -26,11 +26,18 @@ function Arbre.direction(i: number, count: number): (number, number)
 	return math.cos(angle), math.sin(angle)
 end
 
+-- Branches dont l'effet est un nombre de caisses
+function Arbre.inCrates(building: string, key: string): boolean
+	return key == "output" or (building == "barn" and key == "capacity")
+end
+
 -- Effet d'un rang, tel qu'écrit sur une case
 function Arbre.effect(config: any, key: string, value: number): string
 	if key == "tools" then
 		local side = config.Tools[value].hoe
 		return side .. "×" .. side
+	elseif string.sub(key, 1, 6) == "farmer" then
+		return value .. "×" .. value
 	elseif key == "bucket" then
 		return tostring(config.Buckets[value].can)
 	elseif key == "speed" or key == "worker" then

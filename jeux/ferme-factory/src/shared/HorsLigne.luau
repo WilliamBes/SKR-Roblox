@@ -24,13 +24,16 @@ local function field(config: any, data: any, seconds: number, produced: any, ran
 		return
 	end
 	local tiles, cycle = Progression.farmCycle(config, data)
-	local free = Progression.value(config, data, "field", "output") - Caisses.count(stock(data.output, "field"))
-	local n = math.min(math.floor(seconds / cycle * tiles), free)
+	-- Sans tuyaux, il arrose avec ce qui reste dans le seau du joueur
+	local dry = Progression.value(config, data, "tank", "pipes") <= 0
 	local seeds = data.seeds
-	for _ = 1, n do
+	for _ = 1, math.floor(seconds / cycle * tiles) do
 		local left = seeds[1] + seeds[2] + seeds[3]
-		if left <= 0 then
+		if left <= 0 or (dry and data.can < 1) or Progression.outputFree(config, data, "field") < 1 then
 			break
+		end
+		if dry then
+			data.can -= 1
 		end
 		local seed = Rarete.pick(seeds, random())
 		seeds[seed] -= 1
@@ -49,15 +52,14 @@ local function workshop(config: any, data: any, building: string, employee: stri
 	local ovens = if Progression.branch(config, building, "ovens") then Progression.value(config, data, building, "ovens") else 1
 	local bonus = if Progression.branch(config, building, "grinder") then Progression.value(config, data, building, "grinder") else 0
 	local batches = math.floor(seconds / (recipe.seconds / speed)) * ovens
-	local capacity = Progression.value(config, data, building, "output")
 	local input = stock(data.input, building)
-	local output = stock(data.output, building)
 	-- Avec le forage ou les tuyaux, le bâtiment ne manque pas d'eau
 	local endless = Progression.value(config, data, "tank", "drill") > 0 or Progression.value(config, data, "tank", "pipes") >= 2
 	local carry = data.progress[building .. "Bonus"] or 0
 	for _ = 1, batches do
 		local water = if endless then math.huge else (data.water[building] or 0)
-		if not Recettes.ready(recipe, input, water, capacity - Caisses.count(output)) then
+		local free = Progression.outputFree(config, data, building)
+		if not Recettes.ready(recipe, input, water, free) then
 			break
 		end
 		local consumed = Recettes.consume(recipe, input, random)
@@ -66,6 +68,7 @@ local function workshop(config: any, data: any, building: string, employee: stri
 		end
 		local count
 		count, carry = Recettes.yield(bonus, carry)
+		count = math.min(count, free)
 		produce(config, data, produced, building, recipe.output, Rarete.output(config.Transmission, consumed, random()), count)
 	end
 	data.progress[building .. "Bonus"] = carry

@@ -48,7 +48,7 @@ work("seed", 3, 0)
 assert(data.plots[1][3].r == 2 and data.seedChoice == 1, "graine rare plantée, retour aux communes")
 
 -- Sortie pleine : la case mûre reste plantée
-data.output.field = { wheat = { 150, 0, 0 } }
+data.output.field = { wheat = { 600, 0, 0 } }
 assert(work("hoe", 3, 1000).reason == "full" and data.plots[1][3].s == Champ.PLANTED, "pas de place")
 
 -- Seau au réservoir
@@ -107,49 +107,90 @@ do
 	local chosen = Travail.takeCrate(Config, farm, "field", { item = "wheat", rarity = 2, n = 20, cap = 100 })
 	assert(chosen.rarity == 2 and chosen.n == 20 and farm.output.field.wheat[1] == 100, "la caisse choisie, pas la plus remplie")
 end
-data.output.field = { wheat = { 149, 0, 0 } }
+data.output.field = { wheat = { 599, 0, 0 } }
 assert(Travail.putBack(Config, data, "field", "wheat") and data.carried[1].n == 2, "ce qui ne rentre pas reste dans les bras")
 data.carried = {}
 assert(select(2, Travail.takeCrate(Config, { carried = {}, output = {}, vehicle = "", upgrades = {} }, "field")) == "empty", "rien à prendre")
 
 -- Le fermier : labourer, planter, arroser, attendre, récolter
 data = Donnees.new(Config)
-data.seeds, data.money = { 5, 0, 0 }, 1
+data.seeds, data.money, data.can = { 5, 0, 0 }, 1, 3
 Travail.ensurePlots(Config, data)
+local lastTask: any = nil
 local function farm(now: number): string?
-	local task, reason = Travail.farmerTask(Config, data, now, 1)
+	local task, reason = Travail.farmerTask(Config, data, now, 1, lastTask)
+	lastTask = task
 	if not task then
 		return reason
 	end
 	Travail.farmerWork(Config, data, task, now, low)
 	return task.action
 end
-assert(farm(0) == "hoe" and farm(0) == "plant" and farm(0) == "water", "dans l'ordre du joueur")
-assert(math.abs(data.money - (1 - Config.Field.waterPrice)) < 1e-9 and data.xp.tank == 1, "l'eau du fermier se paie")
-assert(data.can == 0, "il n'utilise pas le seau du joueur")
+for _ = 1, 8 do
+	assert(farm(0) == "hoe", "un rang labouré")
+end
+for _ = 1, 5 do
+	assert(farm(0) == "plant", "puis planté")
+end
+assert(farm(0) == "water", "puis arrosé")
+assert(data.can == 2 and data.money == 1 and data.plots[1][1].w and not data.plots[1][2].w, "il arrose avec le seau du joueur, une case à la fois")
+lastTask = nil
 assert(farm(30) == "harvest" and Caisses.count(data.output.field) == 1, "il récolte dans les caisses du champ")
 
-data.tankWater, data.money = 5, 0
+data.plots, data.seeds, lastTask = {}, { 5, 0, 0 }, nil
+Travail.ensurePlots(Config, data)
+data.upgrades.field = { tools = 2 }
 farm(40)
-farm(40)
-assert(farm(40) == "water" and data.tankWater == 4, "l'eau pompée d'abord, gratuite")
+assert(data.plots[1][1].s == Champ.TILLED and data.plots[1][2].s == Champ.DIRT, "la houe du joueur ne l'aide pas")
+
+-- Ses propres améliorations : une zone plus grande par geste
+data.plots = {}
+Travail.ensurePlots(Config, data)
+data.seeds, data.can, lastTask = { 50, 0, 0 }, 50, nil
+data.upgrades.field = { farmerHoe = 1, farmerSeed = 1, farmerCan = 1, farmerSickle = 1 }
+local function count(test: (any) -> boolean): number
+	local n = 0
+	for _, cell in data.plots[1] do
+		n += if test(cell) then 1 else 0
+	end
+	return n
+end
+assert(farm(0) == "hoe" and count(function(cell)
+	return cell.s == Champ.TILLED
+end) == 4, "quatre cases labourées d'un geste")
+for _ = 1, 3 do
+	farm(0)
+end
+assert(farm(0) == "plant" and Travail.seedCount(data) == 46, "la bande finie, il plante par quatre")
+for _ = 1, 3 do
+	farm(0)
+end
+assert(farm(0) == "water" and data.can == 46, "quatre cases arrosées, quatre unités d'eau")
+for _ = 1, 3 do
+	farm(0)
+end
+data.output.field = {}
+local task = Travail.farmerTask(Config, data, 30, 1)
+local reaped = Travail.farmerWork(Config, data, task, 30, low)
+assert(task.action == "harvest" and #reaped.harvests == 4 and Caisses.count(data.output.field) == 4, "quatre récoltes d'un geste")
+data.upgrades.field = nil
 
 data.plots = {}
 Travail.ensurePlots(Config, data)
 data.seeds = { 0, 0, 0 }
 assert(farm(0) == "noSeed", "sans graines, il le dit")
 data.seeds = { 1, 0, 0 }
-data.output.field = { wheat = { 150, 0, 0 } }
+data.output.field = { wheat = { 600, 0, 0 } }
 for _, cell in data.plots[1] do
 	cell.s, cell.r, cell.t, cell.w = Champ.PLANTED, 1, 0, true
 end
 assert(farm(1) == "full", "caisses pleines, il le dit")
 data.output.field = {}
-data.tankWater, data.money = 0, 0
+data.can, data.tankWater, data.money = 0, 50, 10
 for _, cell in data.plots[1] do
 	cell.t, cell.w = 100, false
 end
-assert(farm(1) == "noWater", "sans eau ni argent, il le dit")
+assert(farm(1) == "noWater", "seau vide, il le dit même si le réservoir est plein")
 for _, cell in data.plots[1] do
 	cell.w = true
 end

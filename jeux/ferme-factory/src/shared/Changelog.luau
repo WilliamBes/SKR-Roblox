@@ -41,6 +41,10 @@ Changelog.upcoming = {
 		"Hire porters who carry your crates around the farm, on foot, then with a hand cart.",
 		"Choose how much wheat goes to your hens or to the barn in the new Flows menu.",
 		"Invite your friends right from the main screen: each friend on your server gives you +10% sales and XP, up to +30%.",
+		"Speed up your farmer three times to unlock bigger work areas for their hoe, seeds, bucket and harvest.",
+		"Your farmer waters with your bucket: keep it full! A bubble above them shows what they are missing when they stop.",
+		"Storage upgrades now tell you how many crates fit, on the floor and on the shelves. Signs show how many are stored.",
+		"Golden pads show which building they upgrade.",
 	},
 	visuals = {
 		"Clearer, redrawn icons, starting with a proper egg.",
@@ -58,14 +62,19 @@ Changelog.upcoming = {
 		"Your farm comes alive: grass, flowers, hay bales, pumpkins and a roofed gate with lanterns.",
 		"Your character lifts their arms to carry a crate.",
 		"Crates are now open wooden boxes: see your wheat and eggs inside, with a clear label for the count.",
+		"Crates fill up little by little: the more they hold, the more wheat ears, eggs, flour bags or brioches you see.",
+		"Eggs finally look like eggs, and crates hold the same wheat ears as your field.",
 		"Building signs show every item they need, even when there is none.",
 		"A warm carved-wood look everywhere: new buildings, trees, village, characters, animals and tools.",
 	},
 	balance = {
 		"Dry wheat grows very slowly: water it to harvest 10 times faster.",
-		"Farmers work at a calmer pace. Upgrade their speed to catch up.",
+		"Farmers work at a calmer pace, with their own hoe: your hoe upgrades are for you only. Upgrade their speed to catch up.",
+		"Bikes now steer with your movement keys by default. You can switch back in the Settings.",
 	},
-	fixes = {},
+	fixes = {
+		"Side shelves in storage areas now face the right way.",
+	},
 }
 
 -- Vide tant que le jeu n'a pas été publié. La première publication crée la version 1.0.0.

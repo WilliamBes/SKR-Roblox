@@ -39,8 +39,7 @@ local SHORT = Vector3.new(0.2, 0.6, 0.06) -- pousses
 local MEDIUM = Vector3.new(0.24, 0.8, 0.06)
 local LONG = Vector3.new(0.26, 1.1, 0.06)
 local TALL = Vector3.new(0.28, 1.4, 0.06)
--- Les trois rangs de grains d'un épi, de bas en haut
-local GRAINS = { Vector3.new(0.34, 0.34, 0.28), Vector3.new(0.3, 0.34, 0.24), Vector3.new(0.24, 0.34, 0.22) }
+
 
 -- Places des tiges dans une case, en studs depuis son centre
 local SPOTS = { { -1.5, -1.4 }, { 0.1, -1.6 }, { 1.5, -1.25 }, { -0.75, 0.05 }, { 0.95, 0.1 }, { -1.5, 1.45 }, { 0.55, 1.5 }, { 1.7, 0.95 } }
@@ -97,12 +96,15 @@ local function blade(parent: Instance, from: CFrame, yaw: number, tilt: number, 
 	shaped(parent, size, low * CFrame.new(0, size.Y / 2, 0), color, POINT)
 end
 
--- Épi : trois rangs de grains carrés, de plus en plus clairs, et sa pointe
+-- Épi détaillé (voir Formes.epi), cf à son pied
 local function ear(parent: Instance, cf: CFrame, dark: Color3, light: Color3, tip: Color3)
-	for i, size in GRAINS do
-		shaped(parent, size, cf * CFrame.new(0, 0.16 + (i - 1) * 0.3, 0) * CFrame.Angles(0, (i - 1) * 0.4, 0), dark:Lerp(light, (i - 1) / 2), FLARE, nil, 0.04)
-	end
-	shaped(parent, Vector3.new(0.22, 0.32, 0.18), cf * CFrame.new(0, 1.07, 0), tip, SHARP)
+	local part = Formes.epi(dark, light, tip)
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.CFrame = cf * CFrame.new(0, Formes.EPI.Y / 2, 0)
+	part.Parent = parent
 end
 
 local function soil(model: Instance, width: number, near: boolean, random: Random)

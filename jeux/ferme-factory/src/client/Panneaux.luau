@@ -74,9 +74,14 @@ function Panneaux.start(ctx: any)
 			label.TextYAlignment = Enum.TextYAlignment.Bottom
 			UI.emoji(gui, icon, UDim2.new(0.5, 0, 0, 23), 44)
 		end
-		-- SignValue : un compteur que le serveur tient à jour, écrit sous le nom
+		-- SignValue : un compteur que le serveur tient à jour, écrit sous le nom. SignName : ce que le panneau
+		-- concerne, écrit au-dessus.
 		local function write()
 			local text = ctx.tr(part:GetAttribute("SignKey"))
+			local name = part:GetAttribute("SignName")
+			if name then
+				text = ctx.tr(name) .. "\n" .. text
+			end
 			if icon ~= "" and not drawn then
 				text = icon .. " " .. text
 			end

@@ -108,7 +108,7 @@ Config.Storage = {
 	zone = { 18, 10 },
 	floor = { columns = 3, rows = 2, gapX = 3.7, gapZ = 3.2, front = -2.8 },
 	shelf = { width = 5.8, depth = 2.3, first = 0.6, gap = 2.6, levels = 3, perLevel = 2, gapX = 2.85 },
-	shelves = { field = "output", coop = "output", barn = "capacity" },
+	shelves = { field = "output", coop = "output", mill = "output", bakery = "output", barn = "capacity" },
 	reach = 12,
 }
 
@@ -148,7 +148,10 @@ Config.Levels = {
 -- Arbres d'améliorations
 -- Chaque branche : values[rang + 1] = effet à ce rang ; costs[rang] et levels[rang] = prix et niveau
 -- du bâtiment exigés pour atteindre ce rang. employee : branche ouverte une fois cet employé engagé.
--- needs : branche ouverte une fois le premier rang de cette autre branche acheté.
+-- needs : branche ouverte une fois le premier rang de cette autre branche acheté ; avec needsRank, elle n'apparaît
+-- qu'à ce rang-là.
+-- output : nombre de caisses que la zone de stockage peut contenir, autant que de places au sol et sur les
+-- étagères (voir Config.Storage).
 -- icon : dessin des cases ; name : texte de la branche dans Lang quand sa clé ne suffit pas.
 
 local OUTPUT = { 70, 140, 245 }
@@ -174,37 +177,43 @@ Config.Trees = {
 	},
 	field = {
 		{ key = "plots", icon = "🗺️", color = SPECIAL, values = { 1, 2, 3, 4, 5, 6 }, costs = { 10, 30, 75, 180, 400 }, levels = { 3, 6, 8, 10, 12 } },
+		-- Houe du joueur : le fermier a la sienne (farmerHoe)
 		{ key = "tools", icon = "houe", color = SPEED, values = { 1, 2, 3 }, costs = { 3, 30 }, levels = { 2, 6 } },
-		{ key = "output", icon = "📦", color = OUTPUT, values = { 150, 300, 600, 1200, 2500, 5000 }, costs = { 2, 9, 30, 90, 260 }, levels = { 2, 4, 6, 8, 10 } },
+		{ key = "output", icon = "📦", color = OUTPUT, values = { 6, 12, 18, 24, 30, 36 }, costs = { 2, 9, 30, 90, 260 }, levels = { 2, 4, 6, 8, 10 } },
+		{ key = "compactor", icon = "🗜️", color = PACK, values = { 100, 250, 500, 1000 }, costs = { 6, 40, 200 }, levels = { 4, 7, 10 } },
 		-- Réserve de graines : nombre de graines que la ferme peut garder
 		{ key = "input", icon = "🌱", name = "seeds", color = INPUT, values = { 128, 256, 512, 1000, 2500 }, costs = { 3, 12, 45, 150 }, levels = { 3, 5, 7, 9 } },
 		-- Vitesse de pousse
 		{ key = "speed", icon = "⚡", name = "growth", color = { 250, 215, 60 }, values = { 1, 1.15, 1.3, 1.5, 1.75, 2 }, costs = { 5, 15, 45, 140, 420 }, levels = { 3, 5, 7, 9, 11 } },
-		{ key = "compactor", icon = "🗜️", color = PACK, values = { 100, 250, 500, 1000 }, costs = { 6, 40, 200 }, levels = { 4, 7, 10 } },
 		{ key = "worker", icon = "👷", color = WORKER, employee = "farmer", values = { 1, 1.35, 1.75, 2.3, 3 }, costs = { 25, 80, 220, 600 }, levels = { 6, 8, 10, 12 } },
+		-- Largeur de chaque geste du fermier, une fois sa vitesse améliorée trois fois
+		{ key = "farmerHoe", icon = "houe", color = WORKER, employee = "farmer", needs = "worker", needsRank = 3, values = { 1, 2, 3 }, costs = { 90, 320 }, levels = { 10, 12 } },
+		{ key = "farmerSeed", icon = "🌱", color = WORKER, employee = "farmer", needs = "worker", needsRank = 3, values = { 1, 2, 3 }, costs = { 110, 380 }, levels = { 10, 12 } },
+		{ key = "farmerCan", icon = "seau", color = WORKER, employee = "farmer", needs = "worker", needsRank = 3, values = { 1, 2, 3 }, costs = { 90, 320 }, levels = { 10, 12 } },
+		{ key = "farmerSickle", icon = "🌾", color = WORKER, employee = "farmer", needs = "worker", needsRank = 3, values = { 1, 2, 3 }, costs = { 130, 450 }, levels = { 10, 12 } },
 	},
 	coop = {
 		{ key = "input", icon = "🌾", color = INPUT, values = { 100, 200, 400, 800, 1600 }, costs = { 6, 20, 60, 180 }, levels = { 2, 4, 6, 8 } },
-		{ key = "output", icon = "📦", color = OUTPUT, values = { 40, 100, 200, 400, 800 }, costs = { 6, 20, 60, 180 }, levels = { 2, 4, 6, 8 } },
+		{ key = "output", icon = "📦", color = OUTPUT, values = { 6, 12, 18, 24, 30 }, costs = { 6, 20, 60, 180 }, levels = { 2, 4, 6, 8 } },
+		{ key = "compactor", icon = "🗜️", color = PACK, values = { 100, 250, 500, 1000 }, costs = { 12, 60, 240 }, levels = { 3, 6, 9 } },
 		-- Vitesse : divise la durée d'une fournée
 		{ key = "speed", icon = "⚡", color = SPEED, values = { 1, 1.4, 2, 2.8, 4, 5.5 }, costs = { 10, 28, 80, 220, 600 }, levels = { 2, 3, 5, 7, 9 } },
-		{ key = "compactor", icon = "🗜️", color = PACK, values = { 100, 250, 500, 1000 }, costs = { 12, 60, 240 }, levels = { 3, 6, 9 } },
 		-- Broyeur : œufs en plus par fournée (0,25 = un œuf de plus toutes les 4 fournées)
 		{ key = "grinder", icon = "⚙️", color = SPECIAL, values = { 0, 0.25, 0.6, 1 }, costs = { 25, 100, 350 }, levels = { 3, 5, 8 } },
 		{ key = "worker", icon = "👷", color = WORKER, employee = "keeper", values = { 1, 1.4, 2, 2.8 }, costs = { 40, 130, 380 }, levels = { 5, 7, 9 } },
 	},
 	mill = {
 		{ key = "input", icon = "🌾", color = INPUT, values = { 150, 300, 600, 1200, 2500 }, costs = { 20, 50, 130, 330 }, levels = { 2, 4, 6, 8 } },
-		{ key = "output", icon = "📦", color = OUTPUT, values = { 60, 150, 300, 600, 1200 }, costs = { 20, 50, 130, 330 }, levels = { 2, 4, 6, 8 } },
-		{ key = "speed", icon = "⚡", color = SPEED, values = { 1, 1.4, 2, 2.8, 4, 5.5 }, costs = { 30, 75, 180, 400, 800 }, levels = { 2, 3, 5, 7, 9 } },
+		{ key = "output", icon = "📦", color = OUTPUT, values = { 6, 12, 18, 24, 30 }, costs = { 20, 50, 130, 330 }, levels = { 2, 4, 6, 8 } },
 		{ key = "compactor", icon = "🗜️", color = PACK, values = { 100, 250, 500, 1000 }, costs = { 40, 150, 450 }, levels = { 3, 6, 9 } },
+		{ key = "speed", icon = "⚡", color = SPEED, values = { 1, 1.4, 2, 2.8, 4, 5.5 }, costs = { 30, 75, 180, 400, 800 }, levels = { 2, 3, 5, 7, 9 } },
 		{ key = "worker", icon = "👷", color = WORKER, employee = "artisan", values = { 1, 1.4, 2, 2.8 }, costs = { 75, 200, 500 }, levels = { 5, 7, 9 } },
 	},
 	bakery = {
 		{ key = "input", icon = "🌾", color = INPUT, values = { 100, 200, 400, 800, 1600 }, costs = { 42, 110, 240, 560 }, levels = { 2, 4, 6, 8 } },
-		{ key = "output", icon = "📦", color = OUTPUT, values = { 30, 80, 160, 320, 640 }, costs = { 42, 110, 240, 560 }, levels = { 2, 4, 6, 8 } },
-		{ key = "speed", icon = "⚡", color = SPEED, values = { 1, 1.35, 1.8, 2.4, 3.2, 4.2 }, costs = { 63, 140, 320, 670, 1400 }, levels = { 2, 3, 5, 7, 9 } },
+		{ key = "output", icon = "📦", color = OUTPUT, values = { 6, 12, 18, 24, 30 }, costs = { 42, 110, 240, 560 }, levels = { 2, 4, 6, 8 } },
 		{ key = "compactor", icon = "🗜️", color = PACK, values = { 100, 250, 500, 1000 }, costs = { 77, 280, 770 }, levels = { 3, 6, 9 } },
+		{ key = "speed", icon = "⚡", color = SPEED, values = { 1, 1.35, 1.8, 2.4, 3.2, 4.2 }, costs = { 63, 140, 320, 670, 1400 }, levels = { 2, 3, 5, 7, 9 } },
 		-- Fours : fournées menées en même temps
 		{ key = "ovens", icon = "🔥", color = SPECIAL, values = { 1, 2, 3, 4 }, costs = { 120, 420, 1230 }, levels = { 3, 6, 9 } },
 		{ key = "worker", icon = "👷", color = WORKER, employee = "baker", values = { 1, 1.4, 2, 2.8 }, costs = { 210, 530, 1230 }, levels = { 5, 7, 9 } },
@@ -213,7 +222,7 @@ Config.Trees = {
 		-- Capacité en nombre de caisses
 		{ key = "capacity", icon = "📦", color = OUTPUT, values = { 12, 24, 40, 70, 120 }, costs = { 20, 70, 220, 700 }, levels = { 1, 3, 5, 7 } },
 		{ key = "porters", icon = "👷", color = WORKER, employee = "porter", values = { 1, 2, 3 }, costs = { 90, 450 }, levels = { 3, 6 } },
-		{ key = "speed", icon = "⚡", color = SPEED, employee = "porter", values = { 1, 1.3, 1.7, 2.2 }, costs = { 50, 160, 500 }, levels = { 2, 4, 6 } },
+		{ key = "speed", icon = "⚡", name = "worker", color = SPEED, employee = "porter", values = { 1, 1.3, 1.7, 2.2 }, costs = { 50, 160, 500 }, levels = { 2, 4, 6 } },
 		-- Charrette : caisses portées à chaque voyage
 		{ key = "cart", icon = "🛒", color = SPECIAL, employee = "porter", values = { 1, 2, 4 }, costs = { 70, 400 }, levels = { 2, 5 } },
 	},
@@ -267,10 +276,18 @@ Config.Pads = {
 -- Employés, transport et véhicules
 
 Config.Workers = {
-	-- actionSeconds : durée d’un geste (il profite des outils améliorés) ; runSpeed : studs par seconde
+	-- actionSeconds : durée d’un geste (il ne profite pas de la houe du joueur) ; runSpeed : studs par seconde
 	-- quand il change de parcelle ; retry : secondes avant de regarder de nouveau s'il n'a rien à faire ;
 	-- drawDistance : au-delà, le personnage n'est pas animé (téléphones)
-	farmer = { actionSeconds = 1.75, runSpeed = 30, retry = 0.5, walkSpeed = 16, drawDistance = 260 },
+	farmer = {
+		actionSeconds = 3.5,
+		runSpeed = 30,
+		retry = 0.5,
+		walkSpeed = 16,
+		drawDistance = 260,
+		-- Branche du champ qui donne la largeur de chaque geste
+		zones = { hoe = "farmerHoe", water = "farmerCan", plant = "farmerSeed", harvest = "farmerSickle" },
+	},
 	-- tripSeconds : aller-retour d'un employé qui va chercher sa charge ; gesture : durée d'un geste à
 	-- l'arrivée ; rest : secondes avant de regarder de nouveau s'il n'a rien à porter
 	keeper = { tripSeconds = 14, gesture = 1.6, rest = 1.5 },
@@ -292,9 +309,9 @@ Config.WalkSpeed = 16
 Config.VehicleOrder = { "bike", "car", "truck" }
 -- Vélo : où il attend au garage (depuis le centre du garage) et cadence des jambes, en tours par stud
 Config.Bike = { pedal = 0.055 }
--- Conduite au choix du joueur (menu Réglages) : "camera", on va là où l'on pousse ; "vehicle", gauche et droite
--- tournent le guidon, avant et arrière font avancer et freiner
-Config.Steerings = { "camera", "vehicle" }
+-- Conduite au choix du joueur (menu Réglages) : "vehicle", les touches de
+-- déplacement tournent le guidon, avancent et freinent ; "camera", on va là où l'on pousse. La première est celle de départ
+Config.Steerings = { "vehicle", "camera" }
 Config.Vehicles = {
 	-- Conduite (voir shared/Conduite et client/Pilotage). speed, reverse : studs/s. accel, brake, drag
 	-- (élan perdu joystick lâché) : studs/s². turn : rotation maximale en rad/s, turnSpeed : vitesse à

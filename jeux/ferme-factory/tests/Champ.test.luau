@@ -27,6 +27,13 @@ assert(#area == 4 and area[1] == 55 and area[4] == 64, "au bord, le carré reste
 area = Champ.area(10, 8, 3)
 assert(#area == 9 and area[1] == 1 and area[5] == 10, "carré de 3 centré sur la case")
 
+local block = Champ.block(10, 8, 1)
+assert(#block == 1 and block[1] == 10, "geste simple")
+block = Champ.block(12, 8, 2)
+assert(#block == 4 and block[1] == 3 and block[4] == 12, "carrés de 2 qui pavent la parcelle")
+block = Champ.block(64, 8, 3)
+assert(#block == 9 and block[1] == 46 and block[9] == 64, "le dernier recule pour rester dedans")
+
 local plots = { Champ.newPlot(8) }
 local p, i, action = Champ.nextTask(plots, 0, { harvest = true, water = true, plant = true })
 assert(p == 1 and i == 1 and action == "hoe", "rien de planté : labourer")
@@ -62,5 +69,8 @@ for k = 2, 8 do
 end
 p, i, action = Champ.nextTask(row, 0, { harvest = true, water = true, plant = true }, 1, { p = 1, index = 8, action = "hoe" })
 assert(i == 1 and action == "plant", "rang fini : il plante")
+
+p, i, action = Champ.nextTask(row, 0, { harvest = true, water = true, plant = true }, 1, { p = 1, index = 8, action = "hoe" }, 2)
+assert(i == 16 and action == "hoe", "par bandes de deux rangs : le second d'abord")
 
 print("Champ OK")
