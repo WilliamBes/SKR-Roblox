@@ -3,6 +3,7 @@
 -- Une forme = { x, y, largeur, hauteur, couleur, arrondi, angle }, sur une grille de 100 × 100 :
 -- x, y au centre, arrondi de 0 (coins vifs) à 0.5 (rond), angle en degrés dans le sens des aiguilles.
 -- Un calque qui commence par "flat" est un détail posé sans contour (reflet, ligne).
+-- Les formes libres (œuf, goutte, éclair…) sont des polygones : bandes pleines puis bords en barres.
 local Dessins = {}
 
 Dessins.colors = {
@@ -32,6 +33,102 @@ Dessins.colors = {
 local icons: { [string]: { any } } = {}
 Dessins.icons = icons
 
+local BAND = 3.6 -- hauteur d'une bande de remplissage
+local EDGE = 4.5 -- épaisseur du trait d'un bord, comme le contour des autres formes
+
+-- Barres qui relient des points { x1, y1, x2, y2, … }, aux bouts ronds
+local function bars(color: string, width: number, points: { number }, closed: boolean?): { any }
+	local layer: { any } = { "flat" }
+	local count = #points // 2
+	for i = 1, if closed then count else count - 1 do
+		local x1, y1 = points[2 * i - 1], points[2 * i]
+		local j = i % count + 1
+		local x2, y2 = points[2 * j - 1], points[2 * j]
+		local dx, dy = x2 - x1, y2 - y1
+		local length = math.sqrt(dx * dx + dy * dy)
+		local angle = math.deg(math.atan2(dy, dx))
+		table.insert(layer, { (x1 + x2) / 2, (y1 + y2) / 2, length + width, width, color, 0.5, angle })
+	end
+	return layer
+end
+
+-- Intérieur d'un polygone, découpé en bandes horizontales
+local function fill(color: string, points: { number }): { any }
+	local top, bottom = math.huge, -math.huge
+	for i = 2, #points, 2 do
+		top, bottom = math.min(top, points[i]), math.max(bottom, points[i])
+	end
+	local count = math.ceil((bottom - top) / BAND)
+	local height = (bottom - top) / count
+	local layer: { any } = { "flat" }
+	for band = 1, count do
+		local y = top + (band - 0.5) * height
+		local crossings = {}
+		for i = 1, #points, 2 do
+			local j = if i + 2 > #points then 1 else i + 2
+			local x1, y1, x2, y2 = points[i], points[i + 1], points[j], points[j + 1]
+			if (y1 <= y) ~= (y2 <= y) then
+				table.insert(crossings, x1 + (y - y1) / (y2 - y1) * (x2 - x1))
+			end
+		end
+		table.sort(crossings)
+		for i = 1, #crossings - 1, 2 do
+			local width = crossings[i + 1] - crossings[i]
+			table.insert(layer, { (crossings[i] + crossings[i + 1]) / 2, y, width, height + 0.6, color, 0 })
+		end
+	end
+	return layer
+end
+
+-- Points d'un ovale ; taper l'élargit vers le bas (un œuf)
+local function oval(cx: number, cy: number, width: number, height: number, taper: number?, steps: number?): { number }
+	local points = {}
+	local count = steps or 24
+	for i = 0, count - 1 do
+		local angle = i / count * 2 * math.pi
+		local sin = math.sin(angle)
+		table.insert(points, cx + math.cos(angle) * width / 2 * (1 + (taper or 0) * sin))
+		table.insert(points, cy + sin * height / 2)
+	end
+	return points
+end
+
+-- Empile des calques dans l'ordre : un calque seul, ou une liste de calques
+local function stack(...: any): { any }
+	local layers = {}
+	for _, item in { ... } do
+		if type(item[1]) == "table" and type(item[1][1]) ~= "number" then
+			for _, layer in item do
+				table.insert(layers, layer)
+			end
+		else
+			table.insert(layers, item)
+		end
+	end
+	return layers
+end
+
+-- Polygone plein avec son contour
+local function poly(color: string, points: { number }): { any }
+	return { fill(color, points), bars("dark", EDGE, points, true) }
+end
+
+-- Trait épais avec son contour (anse, cadre)
+local function tube(color: string, width: number, points: { number }, edge: number?): { any }
+	return { bars("dark", width + 2 * (edge or EDGE), points), bars(color, width, points) }
+end
+
+-- Polygone sans contour, aux bords lissés (flamme intérieure, eau)
+local function smooth(color: string, points: { number }): { any }
+	local layer = fill(color, points)
+	for _, shape in bars(color, 4, points, true) do
+		if type(shape) == "table" then
+			table.insert(layer, shape)
+		end
+	end
+	return layer
+end
+
 -- Sac de toile noué, avec son étiquette : sert aux graines et à la farine
 local function sack(body: string, label: { any }): { any }
 	local layers = {
@@ -52,11 +149,13 @@ icons["🌱"] = sack("burlap", {
 	{ { 42, 62, 17, 10, "leaf", 0.5, 28 }, { 58, 62, 17, 10, "leaf", 0.5, -28 } },
 })
 
-icons["🥣"] = sack("cream", {
-	{ "flat", { 50, 70, 3, 20, "amber", 0.5 } },
-	{ { 44, 66, 8, 13, "gold", 0.5, -35 }, { 56, 66, 8, 13, "gold", 0.5, 35 } },
-	{ { 50, 57, 8, 14, "gold", 0.5 } },
-})
+icons["🥣"] = stack(
+	poly("white", { 24, 46, 27, 31, 36, 27, 41, 15, 52, 9, 62, 14, 66, 25, 74, 30, 77, 46 }),
+	poly("tan", { 22, 45, 78, 45, 87, 66, 87, 83, 78, 93, 22, 93, 13, 83, 13, 66 }),
+	{ { 50, 44, 68, 13, "burlap", 0.5 } },
+	{ "flat", { 50, 74, 5, 27, "amber", 0.5 } },
+	{ "flat", { 43, 76, 8, 14, "amber", 0.5, -38 }, { 57, 76, 8, 14, "amber", 0.5, 38 }, { 43, 65, 8, 14, "amber", 0.5, -36 }, { 57, 65, 8, 14, "amber", 0.5, 36 }, { 50, 58, 8, 14, "amber", 0.5 } }
+)
 
 icons["🌾"] = {
 	{ { 50, 62, 6, 68, "straw", 0.5 }, { 31, 74, 5, 42, "straw", 0.5, -34 }, { 69, 74, 5, 42, "straw", 0.5, 34 } },
@@ -70,53 +169,55 @@ icons["🌾"] = {
 	{ { 50, 77, 22, 9, "red", 0.4 } },
 }
 
-icons["🥚"] = {
-	{ { 50, 62, 64, 60, "cream", 0.5 }, { 50, 42, 48, 58, "cream", 0.5 } },
-	{ "flat", { 37, 42, 10, 22, "white", 0.5, 32 }, { 33, 60, 7, 7, "white", 0.5 } },
-}
+icons["🥚"] = stack(
+	poly("cream", oval(50, 51, 68, 86, 0.11, 34)),
+	{ "flat", { 36, 36, 10, 22, "white", 0.5, 30 }, { 30, 54, 7, 7, "white", 0.5 } }
+)
 
-icons["🍞"] = {
-	{ { 27, 50, 36, 36, "crust", 0.5 } },
-	{ { 73, 50, 36, 36, "crust", 0.5 } },
-	{ { 50, 39, 46, 46, "crust", 0.5 } },
-	{ { 50, 69, 82, 36, "amber", 0.35 } },
-	{ "flat", { 50, 76, 3, 22, "crust", 0.5, 8 }, { 32, 76, 3, 20, "crust", 0.5, 16 }, { 68, 76, 3, 20, "crust", 0.5, -8 } },
-	{ "flat", { 42, 28, 16, 8, "tan", 0.5, -24 }, { 22, 42, 9, 6, "tan", 0.5, -30 }, { 70, 42, 9, 6, "tan", 0.5, -20 } },
-}
+icons["🍞"] = stack(
+	{ { 50, 54, 80, 46, "crust", 0.5 } },
+	{ { 50, 27, 38, 36, "crust", 0.5 } },
+	poly("amber", { 10, 56, 20, 51, 30, 60, 40, 52, 50, 61, 60, 52, 70, 60, 80, 51, 90, 56, 76, 91, 24, 91 }),
+	{ "flat", { 28, 75, 4, 24, "crust", 0.5, -18 }, { 40, 76, 4, 22, "crust", 0.5, -8 }, { 50, 77, 4, 21, "crust", 0.5 }, { 60, 76, 4, 22, "crust", 0.5, 8 }, { 72, 75, 4, 24, "crust", 0.5, 18 } },
+	{ "flat", { 42, 19, 13, 8, "tan", 0.5, -28 }, { 24, 45, 11, 6, "tan", 0.5, -28 } }
+)
 
-icons["💧"] = {
-	{ { 50, 63, 56, 56, "blue", 0.5 }, { 50, 43, 28, 28, "blue", 0.08, 45 } },
-	{ "flat", { 37, 62, 9, 20, "sky", 0.5, 22 }, { 42, 78, 7, 7, "sky", 0.5 } },
-}
+-- Vélo : roues en anneau, cadre rouge, selle et guidon
+icons["🚲"] = stack(
+	tube("iron", 4, oval(22, 67, 34, 34), 3),
+	tube("iron", 4, oval(78, 67, 34, 34), 3),
+	tube("red", 5, { 22, 67, 38, 43, 66, 43, 50, 67, 22, 67 }, 3),
+	tube("red", 5, { 38, 43, 50, 67 }, 3),
+	tube("red", 5, { 78, 67, 64, 33, 76, 29 }, 3),
+	{ { 36, 35, 20, 8, "brown", 0.5 } },
+	{ { 50, 67, 12, 12, "gold", 0.5 } }
+)
+
+icons["💧"] = stack(
+	poly("blue", { 50, 8, 62, 24, 72, 39, 78, 52, 80, 62, 77, 75, 68, 86, 59, 91, 50, 93, 41, 91, 32, 86, 23, 75, 20, 62, 22, 52, 28, 39, 38, 24 }),
+	{ "flat", { 35, 64, 9, 22, "sky", 0.5, 22 }, { 41, 80, 7, 7, "sky", 0.5 } }
+)
 
 -- Seau : anse, corps évasé cerclé et eau au bord
-icons["seau"] = {
-	{
-		{ 21, 40, 7, 20, "iron", 0.5, 14 },
-		{ 26, 25, 7, 20, "iron", 0.5, 40 },
-		{ 39, 15, 7, 20, "iron", 0.5, 68 },
-		{ 61, 15, 7, 20, "iron", 0.5, -68 },
-		{ 74, 25, 7, 20, "iron", 0.5, -40 },
-		{ 79, 40, 7, 20, "iron", 0.5, -14 },
-	},
-	{ { 50, 14, 26, 11, "wood", 0.45 } },
-	{ { 50, 68, 46, 50, "steel", 0.1 }, { 31, 64, 18, 45, "steel", 0.18, -9 }, { 69, 64, 18, 45, "steel", 0.18, 9 } },
-	{ { 50, 57, 62, 6, "iron", 0.4 } },
-	{ { 50, 83, 50, 6, "iron", 0.4 } },
-	{ { 50, 43, 74, 16, "iron", 0.5 } },
-	{ "flat", { 50, 42, 62, 9, "blue", 0.5 }, { 40, 41, 18, 3, "sky", 0.5 } },
-	{ "flat", { 34, 69, 6, 20, "white", 0.5, -8 }, { 19, 45, 6, 6, "dark", 0.5 }, { 81, 45, 6, 6, "dark", 0.5 } },
-}
+icons["seau"] = stack(
+	tube("iron", 5, { 18, 45, 21, 29, 30, 17, 42, 11, 58, 11, 70, 17, 79, 29, 82, 45 }),
+	{ { 50, 11, 30, 13, "wood", 0.45 } },
+	poly("steel", { 16, 45, 84, 45, 75, 89, 64, 94, 36, 94, 25, 89 }),
+	{ "flat", { 50, 67, 59, 6, "iron", 0.4 }, { 50, 83, 52, 6, "iron", 0.4 } },
+	poly("iron", oval(50, 45, 72, 24)),
+	{ smooth("blue", oval(50, 45, 55, 13)) },
+	{ "flat", { 40, 43, 18, 4, "sky", 0.5 }, { 31, 70, 6, 22, "white", 0.5, -10 } }
+)
 
-icons["houe"] = {
-	{ { 42, 60, 92, 10, "wood", 0.5, -45 } },
-	{ { 19, 83, 26, 13, "brown", 0.4, -45 } },
-	{ "flat", { 16, 86, 3, 14, "tan", 0.5, -45 }, { 23, 79, 3, 14, "tan", 0.5, -45 } },
-	{ { 68, 34, 20, 17, "iron", 0.25, -45 } },
-	{ { 78, 50, 24, 44, "steel", 0.16, -24 } },
-	{ "flat", { 86, 68, 23, 7, "white", 0.3, -24 } },
-	{ "flat", { 68, 34, 5, 5, "white", 0.5 } },
-}
+icons["houe"] = stack(
+	tube("wood", 8, { 11, 87, 57, 33 }),
+	{ "flat", { 15, 82, 3, 15, "tan", 0.5, -50 }, { 22, 74, 3, 15, "tan", 0.5, -50 } },
+	tube("iron", 7, { 57, 31, 71, 45 }),
+	poly("steel", { 75, 36, 95, 43, 69, 69, 62, 49 }),
+	{ "flat", { 81, 55, 28, 5, "white", 0.5, -45 } },
+	{ { 57, 32, 16, 16, "iron", 0.25, -45 } },
+	{ "flat", { 57, 32, 5, 5, "white", 0.5 } }
+)
 
 icons["🐔"] = {
 	{ { 43, 90, 7, 16, "amber", 0.4 }, { 62, 90, 7, 16, "amber", 0.4 }, { 40, 96, 13, 6, "amber", 0.5 }, { 65, 96, 13, 6, "amber", 0.5 } },
@@ -136,14 +237,17 @@ icons["📦"] = {
 	{ "flat", { 50, 30, 15, 18, "cream", 0 }, { 50, 47, 15, 16, "cream", 0 } },
 }
 
-icons["🛢️"] = {
-	{ { 34, 58, 9, 72, "iron", 0.2, 17 }, { 66, 58, 9, 72, "iron", 0.2, -17 } },
-	{ { 50, 66, 38, 6, "iron", 0.3 }, { 50, 46, 26, 6, "iron", 0.3 } },
-	{ { 50, 57, 9, 70, "steel", 0.3 } },
-	{ { 50, 17, 30, 18, "red", 0.25 } },
-	{ { 50, 92, 68, 8, "brown", 0.4 } },
-	{ { 50, 82, 17, 17, "blue", 0.5 }, { 50, 75, 9, 9, "blue", 0.05, 45 } },
-}
+icons["🛢️"] = stack(
+	poly("brown", { 8, 94, 15, 83, 30, 78, 70, 78, 85, 83, 92, 94 }),
+	poly("steel", { 32, 42, 68, 42, 50, 90 }),
+	{ "flat", { 49, 51, 27, 5, "iron", 0.4, -16 }, { 49, 63, 19, 5, "iron", 0.4, -18 }, { 50, 74, 11, 5, "iron", 0.4, -20 } },
+	{ { 50, 36, 50, 14, "iron", 0.3 } },
+	{ { 50, 21, 38, 24, "red", 0.22 } },
+	{ { 50, 7, 16, 9, "gold", 0.3 } },
+	{ "flat", { 42, 21, 6, 14, "white", 0.5 } },
+	poly("sky", { 17, 49, 24, 61, 24, 67, 17, 72, 10, 67, 10, 61 }),
+	poly("sky", { 83, 49, 90, 61, 90, 67, 83, 72, 76, 67, 76, 61 })
+)
 
 icons["🚿"] = {
 	{ { 38, 30, 60, 17, "blue", 0.2 }, { 68, 46, 17, 46, "blue", 0.2 }, { 66, 32, 22, 22, "blue", 0.5 } },
@@ -162,17 +266,17 @@ icons["🗺️"] = {
 	{ "flat", { 64, 29, 4, 30, "amber", 0.5 }, { 78, 29, 4, 30, "amber", 0.5 }, { 71, 71, 16, 16, "white", 0.2, 45 } },
 }
 
-icons["⛏️"] = {
-	{ { 45, 58, 11, 82, "wood", 0.4, 45 } },
-	{ { 48, 22, 40, 14, "steel", 0.4, 14 }, { 78, 52, 14, 40, "steel", 0.4, -14 }, { 69, 31, 26, 20, "steel", 0.4, 45 } },
-	{ { 69, 31, 17, 19, "iron", 0.25, 45 } },
-	{ "flat", { 69, 31, 6, 6, "white", 0.5 } },
-}
+icons["⛏️"] = stack(
+	tube("wood", 8, { 17, 86, 64, 37 }),
+	poly("steel", { 30, 10, 42, 9, 55, 9, 68, 14, 79, 23, 87, 36, 90, 50, 90, 70, 82, 56, 76, 46, 67, 37, 58, 29, 46, 22 }),
+	{ { 67, 34, 19, 21, "iron", 0.25, 45 } },
+	{ "flat", { 67, 34, 6, 6, "white", 0.5 }, { 51, 16, 18, 4, "white", 0.5, 16 } }
+)
 
-icons["⚡"] = {
-	{ { 57, 30, 24, 52, "gold", 0.12, 32 }, { 43, 70, 24, 52, "gold", 0.12, 32 }, { 50, 50, 50, 17, "gold", 0.1 } },
-	{ "flat", { 57, 28, 7, 32, "white", 0.5, 32 } },
-}
+icons["⚡"] = stack(
+	poly("gold", { 36, 7, 72, 7, 58, 39, 80, 39, 33, 94, 43, 56, 21, 56 }),
+	{ "flat", { 41, 31, 7, 30, "white", 0.5, 24 } }
+)
 
 icons["🗜️"] = {
 	{ { 20, 50, 11, 66, "steel", 0.2 }, { 80, 50, 11, 66, "steel", 0.2 } },
@@ -207,11 +311,11 @@ icons["⚙️"] = {
 	{ "flat", { 50, 50, 12, 12, "dark", 0.5 } },
 }
 
-icons["🔥"] = {
-	{ { 50, 64, 62, 62, "orange", 0.5 }, { 52, 41, 36, 36, "orange", 0.1, 45 }, { 30, 45, 18, 18, "orange", 0.1, 30 }, { 74, 44, 14, 14, "orange", 0.1, 60 } },
-	{ "flat", { 50, 72, 36, 38, "gold", 0.5 }, { 49, 56, 21, 21, "gold", 0.1, 45 } },
-	{ "flat", { 50, 80, 18, 20, "cream", 0.5 } },
-}
+icons["🔥"] = stack(
+	poly("orange", { 50, 6, 62, 21, 68, 33, 75, 26, 83, 46, 85, 62, 80, 77, 68, 89, 50, 94, 32, 89, 20, 77, 15, 62, 18, 47, 27, 31, 33, 45, 43, 31 }),
+	{ smooth("gold", { 51, 41, 62, 55, 68, 70, 65, 82, 50, 90, 36, 84, 32, 72, 36, 60, 42, 66, 47, 53 }) },
+	{ "flat", { 50, 79, 19, 21, "cream", 0.5 } }
+)
 
 icons["🛒"] = {
 	{ { 17, 25, 24, 9, "red", 0.5, 18 }, { 27, 40, 9, 34, "iron", 0.4, -18 } },
