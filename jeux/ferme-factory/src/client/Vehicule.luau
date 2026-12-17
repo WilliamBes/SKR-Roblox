@@ -44,7 +44,7 @@ function Vehicule.armsFull(character: Model): boolean
 end
 
 -- Ce qui tourne en roulant (voir server/Modeles/Roues)
-local function spins(model: Instance): { any }
+function Vehicule.spins(model: Instance): { any }
 	local found = {}
 	for _, group in model:GetDescendants() do
 		local rate = group:GetAttribute("Tour")
@@ -260,7 +260,7 @@ function Vehicule.start(ctx: any)
 			-- Le véhicule arrive du serveur en plusieurs morceaux : on cherche ses roues à chaque arrivée
 			if rider.stale then
 				rider.stale = false
-				rider.spins = spins(model)
+				rider.spins = Vehicule.spins(model)
 			end
 			if not rider.trailer and model:FindFirstChild("Remorque") then
 				rider.trailer = trailerOf(model)

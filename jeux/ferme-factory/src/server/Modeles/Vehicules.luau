@@ -42,6 +42,31 @@ function Vehicules.build(kind: string, parent: Instance?, base: CFrame): Model
 	return model
 end
 
+local function weld(main: BasePart, part: BasePart): Weld
+	local joint = Instance.new("Weld")
+	joint.Name = "Attache"
+	joint.Part0 = main
+	joint.Part1 = part
+	joint.C0 = main.CFrame:ToObjectSpace(part.CFrame)
+	joint.Parent = part
+	return joint
+end
+
+-- Accroche à main les pièces d'un modèle. Un sous-modèle (roue, pédalier, remorque) tient à sa pièce
+-- principale, qui peut alors tourner ; « Repos » : la place de celle-ci quand rien ne tourne.
+function Vehicules.fix(main: BasePart, model: Instance)
+	for _, child in model:GetChildren() do
+		if child:IsA("BasePart") and child ~= main then
+			weld(main, child)
+		elseif child:IsA("Model") then
+			local hub = child.PrimaryPart :: BasePart
+			local joint = weld(main, hub)
+			joint:SetAttribute("Repos", joint.C0)
+			Vehicules.fix(hub, child)
+		end
+	end
+end
+
 -- La place des véhicules : dalle de pierre, barre en bois et panneau. cf : au sol, au milieu ; le véhicule s'y
 -- gare le long de X, la barre et le panneau du côté de la route.
 function Vehicules.parking(parent: Instance, cf: CFrame)

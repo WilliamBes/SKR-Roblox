@@ -114,10 +114,10 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 - Transporteurs PNJ sur chemins fixes, à pied puis en charrette.
 - Menu de répartition par pourcentages, voyant « plein », report automatique.
 
-### 10. Véhicules et livreur (`feat/ferme-vehicules`)
+### 10. Véhicules et livreur (`feat/ferme-vehicules`, `feat/ferme-livreur`) — fait
 
-- Fait : gyropode offert, puis vélo, triporteur, quad, tracteur, pick-up, camion et dirigeable, débloqués dans l’arbre du personnage, caisses visibles.
-- Livreur PNJ : conduit au village, vend selon la règle « tout » ou « au-dessus de X ».
+- Gyropode offert, puis vélo, triporteur, quad, tracteur, pick-up, camion et dirigeable, débloqués dans l’arbre du personnage, caisses visibles.
+- Livreur PNJ : prend les caisses du stockage, les conduit au village en triporteur et les vend, selon la règle « tout » ou « au-dessus de X ».
 
 ### 11. Moulin, boulangerie et convoyeurs (`feat/ferme-boulangerie`)
 

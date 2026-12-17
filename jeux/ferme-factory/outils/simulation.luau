@@ -3,6 +3,7 @@
 -- Modèle simplifié : les raretés sont remplacées par leur gain moyen, les trajets par des durées fixes.
 local Config = require("../src/shared/Config")
 local Donnees = require("../src/shared/Donnees")
+local Livraison = require("../src/shared/Livraison")
 local Progression = require("../src/shared/Progression")
 
 -- Le joueur moyen
@@ -308,7 +309,8 @@ local function choose()
 	local worth = sellableValue()
 	local dry = seedCount() < 16 and data.money >= 16 * Config.SeedPrice
 	local fullEnough = worth >= math.max(3, data.money * 0.1) or out.field >= capacity("field") * 0.9
-	if not data.owned.courier and (dry or (worth > 0.5 and (fullEnough or time - lastSale > 240))) then
+	-- Le livreur vend à sa place : le joueur ne va plus au village que pour les graines
+	if dry or (not data.owned.courier and worth > 0.5 and (fullEnough or time - lastSale > 240)) then
 		start(seconds, function()
 			local amount = sell(slots())
 			if amount > 0 then
@@ -394,10 +396,8 @@ while time < LIMIT and not data.owned.baker do
 	automation()
 	carriers()
 	if data.owned.courier and time % Config.Workers.courier.tripSeconds == 0 then
-		local amount = sell(slots())
-		addEarnings(amount)
+		addEarnings(sell(Livraison.slots(Config)))
 		data.sales += 1
-		buySeeds()
 	end
 	busy -= 1
 	if busy <= 0 then

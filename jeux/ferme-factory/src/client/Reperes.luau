@@ -14,7 +14,7 @@ local Reperes = {}
 local WIDTH = 250
 local WHITE = Color3.new(1, 1, 1)
 -- Dessin d'un achat qui n'est pas un bâtiment, par achat puis par catégorie
-local ICONS = { keeper = "🐔", porter = "📦", employee = "👷", conveyor = "⚙️" }
+local ICONS = { keeper = "🐔", porter = "📦", courier = "triporteur", employee = "👷", conveyor = "⚙️" }
 
 local function iconOf(key: string): string
 	return Config.BuildingIcons[key] or ICONS[key] or ICONS[Progression.button(Config, key).category]

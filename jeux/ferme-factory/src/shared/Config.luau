@@ -267,7 +267,7 @@ Config.Buttons = {
 	{ key = "mill", category = "building", price = 90, requires = { owned = { "barn", "farmer" }, level = { field = 8 } } },
 	{ key = "beltMill", category = "conveyor", price = 60, requires = { owned = { "mill" } } },
 	{ key = "artisan", category = "employee", price = 90, requires = { owned = { "mill" }, level = { mill = 4 } } },
-	{ key = "courier", category = "employee", price = 100, requires = { owned = { "mill", "porter" } } },
+	{ key = "courier", category = "employee", price = 100, requires = { owned = { "porter" } } },
 	{ key = "bakery", category = "building", price = 180, requires = { owned = { "mill", "keeper" }, level = { coop = 5, mill = 5 } } },
 	{ key = "beltFlour", category = "conveyor", price = 70, requires = { owned = { "bakery" } } },
 	{ key = "beltEgg", category = "conveyor", price = 70, requires = { owned = { "bakery" } } },
@@ -278,7 +278,7 @@ Config.Buttons = {
 -- d'ici ce qu'elle livre. La simulation ignore cette liste.
 Config.Soon = {
 	buttons = {
-		mill = true, beltMill = true, artisan = true, courier = true,
+		mill = true, beltMill = true, artisan = true,
 		bakery = true, beltFlour = true, beltEgg = true, baker = true,
 	},
 	-- Nombre de rangs déjà disponibles dans ces branches
@@ -320,8 +320,13 @@ Config.Workers = {
 	-- minRoom : part de la réserve d'un atelier qui doit être libre pour qu'un voyage parte ; minLoad :
 	-- objets à attendre avant d'aller les chercher
 	porter = { tripSeconds = 14, gesture = 1.2, rest = 1.5, minSpeed = 12, minRoom = 0.25, minLoad = 5 },
-	courier = { tripSeconds = 40 },
+	-- Le livreur. vehicle : ce qu'il conduit, et donc ses caisses par voyage (Config.Vehicles) ; tripSeconds :
+	-- du stockage au marchand et retour ; gesture : arrêt pour charger ou vendre ; drawDistance : on le voit de
+	-- loin, jusqu'au village
+	courier = { vehicle = "trike", tripSeconds = 36, gesture = 3, rest = 3, drawDistance = 700 },
 }
+-- Règles de vente du livreur, au choix : 0 tout vendre, sinon le multiple du prix de marché à atteindre
+Config.CourierRules = { 0, 1.1, 1.2, 1.3 }
 
 -- Convoyeurs : de quel bâtiment à quel bâtiment, et débit en objets par seconde
 Config.Belts = {
@@ -500,6 +505,7 @@ Config.Map = {
 	-- Lieux du village, { x, z } depuis son centre
 	merchant = { 32, 19 }, -- étal où l'on vend ses caisses
 	seedMerchant = { 19, 32 }, -- étal des sacs de graines
+	courier = { 33, 5 }, -- où les livreurs s'arrêtent pour vendre, à côté de l'étal du marchand
 	board = { -32, -24 }, -- tableau des prix
 	market = { 80, 80 }, -- étals autour du marchand
 	vehicleShop = { -86, 86 },
@@ -587,6 +593,9 @@ Config.Farm = {
 		take = { field = { 20, -78 }, coop = { -21, 17 }, barn = { -44, -69 } },
 		drop = { coop = { -50, 17 }, barn = { -80, -65 } },
 	},
+	-- Le livreur : sa place sous l'abri à véhicules (home), la route qui en part (road, en z), où il charge devant le
+	-- stockage, et de combien il roule à droite de l'axe de l'allée (lane)
+	courier = { home = { -78, -119 }, road = -137, load = { -28, -75 }, lane = 4 },
 	-- Petits détails semés au sol sur chaque ferme (à réduire si un téléphone peine)
 	decor = { flowerPatches = 34, pebbles = 70, lawnPatches = 55 },
 }

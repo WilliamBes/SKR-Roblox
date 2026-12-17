@@ -1,5 +1,5 @@
--- Les employés à l'écran (fermier, éleveur, transporteurs) : chacun marche jusqu'au but posé par le serveur (tag
--- « Fermier ») et fait le geste en cours, outil en main. Une bulle dit ce qui l'arrête.
+-- Les employés à l'écran (fermier, éleveur, transporteurs, livreur) : chacun va jusqu'au but posé par le serveur (tag
+-- « Fermier ») et fait le geste en cours, outil en main. Le livreur, lui, roule. Une bulle dit ce qui les arrête.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -7,19 +7,22 @@ local RunService = game:GetService("RunService")
 local Cagette = require(ReplicatedStorage.Shared.Cagette)
 local Config = require(ReplicatedStorage.Shared.Config)
 local ModeleFermier = require(script.Parent.ModeleFermier)
+local Vehicule = require(script.Parent.Vehicule)
 local UI = require(script.Parent.Composants)
 
 local Fermiers = {}
 
 local rad = math.rad
 local GESTURE = 0.62 -- durée d'un geste à l'écran, en secondes
-local STATUS = { noSeed = "🌱", noWheat = "🌾", full = "📦", noWater = "seau" } -- ce qui l'arrête, en bulle
+local STATUS = { noSeed = "🌱", noWheat = "🌾", full = "📦", noWater = "seau", price = "💰" } -- ce qui l'arrête, en bulle
 -- L'outil de chaque geste ; "" : les mains libres. L'éleveur n'a pas de houe au repos.
 local TOOL_OF = { hoe = "hoe", plant = "seed", water = "can", harvest = "sickle", idle = "hoe", take = "" }
 local KEEPER_TOOL_OF = { plant = "seed", water = "can" }
 local WATER = Color3.fromRGB(110, 190, 245)
 local SEED = Color3.fromRGB(245, 205, 90)
 local WHEAT = Color3.fromRGB(240, 200, 80)
+
+local SEAT = 1.6 -- hauteur du dessous du personnage assis, quand ses pieds sont à l'origine
 
 type Piece = { part: BasePart, joint: string, offset: CFrame }
 type Rig = {
@@ -38,6 +41,8 @@ type Rig = {
 	cart: Model?, -- la charrette d'un transporteur
 	crates: { Model }, -- les caisses qu'il porte
 	loadKey: string,
+	vehicle: Model?, -- le véhicule du livreur
+	spins: { any }, -- ses roues et son pédalier
 }
 
 ----------------------------------------------------------------------------------------------------
@@ -219,7 +224,7 @@ local function makeRig(parent: Instance, kind: string): Rig
 	}, { UI.corner(20), UI.stroke(UI.Colors.red, 4) })
 	local bubbleIcon = UI.emoji(face, "🌱", UDim2.fromScale(0.5, 0.5), 50)
 	bubble.Adornee = top
-	return { kind = kind, model = model, pieces = pieces, tools = tools, bits = bits, bubble = bubble, bubbleIcon = bubbleIcon, position = Vector3.zero, yaw = 0, clock = 0, stride = 0, status = "", crates = {}, loadKey = "" }
+	return { kind = kind, model = model, pieces = pieces, tools = tools, bits = bits, bubble = bubble, bubbleIcon = bubbleIcon, position = Vector3.zero, yaw = 0, clock = 0, stride = 0, status = "", crates = {}, loadKey = "", spins = {} }
 end
 
 -- Ce qui vole pendant le geste : eau du seau, graines semées, brins coupés
@@ -327,6 +332,44 @@ local function haul(rig: any, base: CFrame, parts: { BasePart }, frames: { CFram
 	end
 end
 
+-- Le livreur sur son véhicule : sa pose au guidon, les roues et les caisses. step : distance faite. Renvoie le
+-- repère où il est assis.
+local function drive(rig: any, base: CFrame, p: any, step: number, parts: { BasePart }, frames: { CFrame }): CFrame
+	if not rig.vehicle then
+		rig.vehicle = copy("Livraison", rig.model)
+		if not rig.vehicle then
+			return base
+		end
+		rig.spins = Vehicule.spins(rig.vehicle)
+	end
+	local seat = rig.vehicle:GetAttribute("Assise") :: CFrame
+	table.insert(parts, rig.vehicle.PrimaryPart)
+	table.insert(frames, base * seat)
+	for _, spin in rig.spins do
+		if step > 0 then
+			spin.angle = (spin.angle + step * spin.rate) % (2 * math.pi)
+			spin.weld.C0 = spin.rest * CFrame.Angles(spin.angle, 0, 0)
+		end
+	end
+	for i, crate in rig.crates do
+		local place = rig.vehicle:GetAttribute("Place" .. i)
+		if place then
+			local root = crate.PrimaryPart :: BasePart
+			table.insert(parts, root)
+			table.insert(frames, base * place * root.PivotOffset:Inverse())
+		end
+	end
+	-- Les jambes pédalent à la cadence du vélo, les mains sont au guidon
+	local phase = rig.stride * Config.Bike.pedal * 2 * math.pi
+	p.bend, p.turn, p.drop = 14, 0, seat.Y + 0.13 - SEAT
+	p.thighL, p.thighR = 66 + 16 * math.sin(phase), 66 - 16 * math.sin(phase)
+	p.shinL, p.shinR = -62 - 18 * math.sin(phase + 1.2), -62 + 18 * math.sin(phase + 1.2)
+	p.armL, p.armR, p.foreL, p.foreR = 62, 62, 14, 14
+	p.rollL, p.rollR = -4, 4
+	p.headPitch = -8
+	return base * CFrame.new(0, 0, seat.Z)
+end
+
 function Fermiers.start(ctx: any)
 	local folder = Instance.new("Folder")
 	folder.Name = "Employes"
@@ -375,7 +418,8 @@ function Fermiers.start(ctx: any)
 			local goal = anchor:GetAttribute("Goal") :: CFrame
 			local offset = goal.Position - rig.position
 			local distance = offset.Magnitude
-			local far = (rig.position - eye).Magnitude > Config.Workers.farmer.drawDistance
+			local driving = rig.kind == "courier"
+			local far = (rig.position - eye).Magnitude > (if driving then Config.Workers.courier.drawDistance else Config.Workers.farmer.drawDistance)
 			if far then
 				rig.position = goal.Position
 				continue
@@ -386,20 +430,20 @@ function Fermiers.start(ctx: any)
 			local step = math.min(distance, speed * dt)
 			local action = (anchor:GetAttribute("Action") or "idle") :: string
 			-- D'une case à sa voisine, il glisse sans interrompre son geste
-			local walking = distance > Config.Farm.tile * 1.3
+			local walking = distance > (if driving then 0.3 else Config.Farm.tile * 1.3)
 			local look = goal.LookVector
 			if distance > 0.02 then
 				rig.position += offset.Unit * step
 			end
 			if walking then
 				look = offset.Unit
-				rig.stride += step / 5.5
+				rig.stride += if driving then step else step / 5.5
 			end
 			local yaw = math.atan2(-look.X, -look.Z)
 			local turn = (yaw - rig.yaw + math.pi) % (2 * math.pi) - math.pi
-			rig.yaw += turn * math.min(1, dt * 14)
+			rig.yaw += turn * math.min(1, dt * (if driving then 5 else 14))
 
-			local shown = if walking then "walk" else action
+			local shown = if driving then "idle" elseif walking then "walk" else action
 			local phase = if walking then rig.stride % 1 else (rig.clock / GESTURE) % 1
 			local base = CFrame.new(rig.position) * CFrame.Angles(0, rig.yaw, 0)
 			local p = pose(shown, phase, rig.clock)
@@ -415,6 +459,9 @@ function Fermiers.start(ctx: any)
 					carry(p, rig.cart ~= nil)
 				end
 				haul(rig, base, parts, frames)
+			elseif driving then
+				equip(rig, anchor)
+				base = drive(rig, base, p, step, parts, frames)
 			end
 			local joints = solve(base, p)
 			for _, piece in rig.pieces do
@@ -423,7 +470,7 @@ function Fermiers.start(ctx: any)
 			end
 
 			-- L'outil du geste en cours ; le sac de graines se tient à gauche
-			local wanted = if rig.kind == "porter" then "" elseif rig.kind == "keeper" then KEEPER_TOOL_OF[action] or "" else TOOL_OF[action] or "hoe"
+			local wanted = if rig.kind == "porter" or driving then "" elseif rig.kind == "keeper" then KEEPER_TOOL_OF[action] or "" else TOOL_OF[action] or "hoe"
 			local hand = joints[if wanted == "seed" then "foreL" else "foreR"] * CFrame.new(ModeleFermier.hand)
 			local grip = CFrame.new(hand.Position) * base.Rotation * CFrame.Angles(rad(p.tool), 0, 0)
 			if wanted == "seed" then

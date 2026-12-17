@@ -26,6 +26,11 @@ local function step()
 	end
 end
 
+-- Prix du moment, en multiples du prix de marché
+function MarketService.factors(): { [string]: number }
+	return factors
+end
+
 -- La sauvegarde du joueur s'il se tient devant l'étal
 local function customer(player: Player, spot: BasePart): any
 	if not Session.near(player, spot.Position, Config.PromptReach) then

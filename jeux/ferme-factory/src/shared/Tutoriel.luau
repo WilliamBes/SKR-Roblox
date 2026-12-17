@@ -115,9 +115,10 @@ end
 -- goal : "hoe", "plant", "water", "fill", "harvest", "wait" (le blé pousse) ou "refill" (en attendant,
 -- compléter le seau au réservoir), "take", "ride" (le vélo), "sell",
 -- "seeds" (en acheter),
--- "buycoop", "feed", "hatch" (l'œuf arrive) ou "egg" (le ramasser).
+-- "earn" (vendre pour le prix du poulailler) ou "topup" (compléter ce qui manque), "buycoop", "feed",
+-- "hatch" (l'œuf arrive) ou "egg" (le ramasser).
 -- done et total : l'avancée de l'objectif, quand il se compte. save : { money, price } quand il faut
--- d'abord réunir une somme.
+-- réunir une somme.
 function Tutoriel.guide(config: any, data: any, now: number): any
 	local objective = Tutoriel.STEPS[data.tutorial + 1]
 	if data.tutorial < 1 or not objective then
@@ -199,16 +200,10 @@ function Tutoriel.guide(config: any, data: any, now: number): any
 		if data.money + 1e-9 >= price then
 			return goal("buycoop")
 		end
-		-- Gagner l'argent du poulailler : vendre, en recommençant le champ
-		local nextStep
-		if field.carried > 0 then
-			nextStep = goal("sell")
-		else
-			nextStep = if field.stock > 0 then goal("take") else reap()
-		end
-		nextStep.done, nextStep.total = nil, nil
-		nextStep.save = { money = data.money, price = price }
-		return nextStep
+		-- Un seul but, sans aller-retour imposé : le joueur sait déjà cultiver et vendre, il s'organise. Les
+		-- graines achetées entre-temps peuvent laisser un petit reste à gagner.
+		local sold = data.earned + 1e-9 >= price
+		return { goal = if sold then "topup" else "earn", save = { money = if sold then data.money else data.earned, price = price } }
 	elseif objective == "feed" then
 		return feed()
 	elseif objective == "egg" then
