@@ -29,6 +29,7 @@ function Donnees.new(config: any): any
 		barn = {}, -- caisses rangées au stockage
 		flows = {}, -- flows[source][destination] = pourcentage réglé (voir Transport)
 		hauling = {}, -- hauling[porteur] = ce qu'il transporte (voir Transport)
+		courier = { above = 0 }, -- règle de vente du livreur (voir Livraison)
 		carried = {}, -- caisses portées par le joueur ou son véhicule
 		vehicle = "", -- véhicule conduit ("" : à pied)
 		cargo = {}, -- caisses restées sur le véhicule garé (voir Travail.unload)

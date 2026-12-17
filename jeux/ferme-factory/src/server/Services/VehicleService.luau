@@ -35,36 +35,12 @@ local function body(player: Player): (Model?, Humanoid?, BasePart?)
 	return character, humanoid, root
 end
 
-local function weld(main: BasePart, part: BasePart): Weld
-	local joint = Instance.new("Weld")
-	joint.Name = "Attache"
-	joint.Part0 = main
-	joint.Part1 = part
-	joint.C0 = main.CFrame:ToObjectSpace(part.CFrame)
-	joint.Parent = part
-	return joint
-end
-
--- Accroche à main les pièces d'un modèle. Un sous-modèle (roue, pédalier, remorque) tient à sa pièce
--- principale, qui peut alors tourner ; « Repos » : la place de celle-ci quand rien ne tourne.
-local function fix(main: BasePart, model: Instance)
-	for _, child in model:GetChildren() do
-		if child:IsA("BasePart") and child ~= main then
-			weld(main, child)
-		elseif child:IsA("Model") then
-			local hub = child.PrimaryPart :: BasePart
-			local joint = weld(main, hub)
-			joint:SetAttribute("Repos", joint.C0)
-			fix(hub, child)
-		end
-	end
-end
 
 -- Accroche le véhicule sous le personnage
 local function attach(kind: string, character: Model, humanoid: Humanoid, root: BasePart)
 	local ground = -(humanoid.HipHeight + root.Size.Y / 2 + (Config.Vehicles[kind].lift or 0))
 	local model = Vehicules.build(kind, nil, root.CFrame * CFrame.new(0, ground, 0))
-	fix(root, model)
+	Vehicules.fix(root, model)
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
 			part.Massless = true

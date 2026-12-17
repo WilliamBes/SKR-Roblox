@@ -1,11 +1,12 @@
--- Ce que les transporteurs emportent : des caisses et leur charrette à bras. Le serveur en fabrique un
--- modèle de chaque ; chaque appareil les copie et les déplace avec ses personnages.
+-- Ce que les transporteurs emportent : des caisses et leur charrette à bras, et le véhicule du livreur. Le serveur
+-- en fabrique un modèle de chaque ; chaque appareil les copie et les déplace avec ses personnages.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Bloc = require(script.Parent.Bloc)
 local Caisse = require(script.Parent.Caisse)
+local Vehicules = require(script.Parent.Vehicules)
 
 local Portage = {}
 
@@ -55,7 +56,29 @@ local function cart(parent: Instance)
 	assemble(model)
 end
 
--- Fabrique les modèles que les appareils copient : une caisse par article et par rareté, la charrette
+-- Le véhicule du livreur, roues libres de tourner. Attributs : Assise, la place de sa selle depuis le sol, et
+-- Place1, Place2… le centre de chaque caisse
+local function delivery(parent: Instance)
+	local kind = Config.Workers.courier.vehicle
+	local model = Vehicules.build(kind, parent, CFrame.identity)
+	model.Name = "Livraison"
+	local seat = model.PrimaryPart :: BasePart
+	model:SetAttribute("Assise", seat.CFrame)
+	for i, rack in Vehicules.racks(kind, Caisse.SIZE.Y / 2) do
+		model:SetAttribute("Place" .. i, rack)
+	end
+	Vehicules.fix(seat, model)
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			Bloc.ghost(part)
+			part.Anchored = part == seat
+			part.Massless = part ~= seat
+		end
+	end
+end
+
+-- Fabrique les modèles que les appareils copient : une caisse par article et par rareté, la charrette, le
+-- véhicule du livreur
 function Portage.templates(parent: Instance)
 	local folder = Instance.new("Folder")
 	folder.Name = "ObjetsPorteurs"
@@ -67,6 +90,7 @@ function Portage.templates(parent: Instance)
 		end
 	end
 	cart(folder)
+	delivery(folder)
 	folder.Parent = parent
 end
 

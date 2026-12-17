@@ -12,9 +12,10 @@ local UI = require(script.Parent.Composants)
 
 local GuideTutoriel = {}
 
-local ICONS = { hoe = "houe", plant = "🌱", water = "seau", fill = "💧", refill = "💧", harvest = "🌾", wait = "🌾", take = "📦", ride = "gyropode", sell = "💰", seeds = "🌱", buycoop = "🐔", feed = "🐔", hatch = "🥚", egg = "🥚" }
+local ICONS = { hoe = "houe", plant = "🌱", water = "seau", fill = "💧", refill = "💧", harvest = "🌾", wait = "🌾", take = "📦", ride = "gyropode", sell = "💰", seeds = "🌱", earn = "💰", topup = "💰", buycoop = "🐔", feed = "🐔", hatch = "🥚", egg = "🥚" }
 -- Où mène la flèche pour chaque objectif hors du champ : la clé de l'état qui donne le lieu
 local PLACES = { seeds = "seedMerchant", fill = "fill", refill = "fill", take = "output", ride = "vehicle", buycoop = "coopButton", feed = "coopInput", hatch = "coopOutput", egg = "coopOutput" }
+local FREE = { earn = true, topup = true } -- le joueur s'organise : ni flèche ni traînée
 local TOOL = { hoe = "hoe", plant = "seed", water = "can" } -- outil à tenir pour l'objectif
 local FIELD = { hoe = true, plant = true, water = true, harvest = true, wait = true }
 local OBJECTIVES = Tutoriel.WHEAT_DONE - 1 -- points de la carte, au plus
@@ -119,7 +120,9 @@ function GuideTutoriel.start(ctx: any)
 
 	local function targetOf(position: Vector3): Vector3?
 		local goal = guide.goal
-		if FIELD[goal] then
+		if FREE[goal] then
+			return nil
+		elseif FIELD[goal] then
 			return nearestTile(goal, position)
 		end
 		return guide[PLACES[goal] or "merchant"]
@@ -149,12 +152,12 @@ function GuideTutoriel.start(ctx: any)
 		local goal = guide.goal
 		local tool = TOOL[goal]
 		local pick = tool ~= nil and ctx.toolSelected() ~= tool
-		local text = if pick then ctx.tr("tut_pick", { ctx.tr("tool_" .. tool) }) else ctx.tr("tut_" .. goal)
+		local text = if pick then ctx.tr("tut_pick", { ctx.tr("tool_" .. tool) }) else ctx.tr("tut_" .. goal, if goal == "earn" then { Marche.money(guide.save.price) } else nil)
 		if not pick and guide.done then
 			text ..= "  " .. guide.done .. "/" .. guide.total
 		elseif not pick and guide.save then
-			-- L'argent réuni pour le poulailler
-			text ..= "  🐔 " .. Marche.money(guide.save.money) .. " / " .. Marche.money(guide.save.price)
+			-- Ce qui est vendu, ou l'argent réuni pour le poulailler
+			text ..= "  " .. Marche.money(guide.save.money) .. " / " .. Marche.money(guide.save.price)
 		end
 		title.Text = text
 

@@ -73,7 +73,15 @@ assert(advance(30) == "seeds" and data.tutorial == Tutoriel.WHEAT_DONE, "premier
 data.carried = {}
 data.money = 1
 local guide = Tutoriel.guide(Config, data, 30)
-assert(guide.save and guide.save.price == 5 and guide.done == nil, "réunir le prix du poulailler")
+assert(guide.goal == "earn" and guide.save.price == 5 and guide.done == nil, "vendre pour le prix du poulailler")
+data.output.field = { wheat = { 10, 0, 0 } }
+assert(goal(30) == "earn", "du blé attend : le but ne change pas")
+data.carried = { { item = "wheat", rarity = 1, n = 10, cap = 100 } }
+assert(goal(30) == "earn", "une caisse dans les bras : toujours le même but")
+data.carried, data.output.field = {}, nil
+data.earned, data.money = 5, 4.2
+guide = Tutoriel.guide(Config, data, 30)
+assert(guide.goal == "topup" and guide.save.money == 4.2, "vendu pour 5 $, mais des graines ont coûté : compléter")
 data.money = 5
 assert(goal(30) == "buycoop", "l'acheter")
 data.owned.coop = true
