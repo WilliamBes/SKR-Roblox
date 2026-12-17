@@ -153,6 +153,9 @@ function CourierService.init()
 	Session.onLeave(function(player)
 		lastSale[player] = nil
 	end)
+	Session.onReset(function(player)
+		lastSale[player] = nil
+	end)
 	Session.onAction("courier", function(player, data, above)
 		if data.owned.courier and Livraison.setRule(Config, data, above) then
 			Session.changed(player)
