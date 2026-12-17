@@ -1,9 +1,10 @@
 -- Prix du marché et affichage de l'argent. Module pur.
 local Marche = {}
 
--- Nouveau multiple du prix de marché : une petite variation au hasard, entre les bornes
+-- Nouveau multiple du prix de marché : un pas vers le prix normal (1), puis une variation au hasard, entre les bornes
 function Marche.step(factor: number, r: number, market: any): number
-	return math.clamp(factor * (1 + (r * 2 - 1) * market.maxStep), market.min, market.max)
+	local pulled = factor + (1 - factor) * market.pull
+	return math.clamp(pulled * (1 + (r * 2 - 1) * market.maxStep), market.min, market.max)
 end
 
 -- Ajoute un point à une courbe, sans dépasser max points

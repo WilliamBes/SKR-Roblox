@@ -9,39 +9,58 @@ local function middle()
 end
 
 local data = Donnees.new(Config)
-data.seeds, data.upgrades.tank = { 1000, 0, 0 }, { pipes = 1 }
-local produced = HorsLigne.run(Config, data, 3600, middle)
-assert(next(produced) == nil, "sans employé, rien ne se produit")
+data.seeds, data.tankWater = { 1000, 0, 0 }, 1000
+local result = HorsLigne.run(Config, data, 3600, middle)
+assert(next(result.produced) == nil and result.seconds == 0, "sans employé, rien ne se produit")
 
+-- Le fermier plante et récolte sur les réserves : l'eau du réservoir d'abord
 data.owned.farmer = true
-assert(next(HorsLigne.run(Config, data, 30, middle)) == nil, "absence trop courte")
-produced = HorsLigne.run(Config, data, 8 * 3600, middle)
--- Que des communs : six caisses pleines
-local capacity = Progression.branch(Config, "field", "output").values[1] * 100
-assert(produced.wheat == capacity, "arrêt quand la sortie est pleine : " .. tostring(produced.wheat))
-assert(data.seeds[1] == 1000 - capacity, "une graine par blé")
-assert(data.xp.field == capacity, "un XP par blé")
+assert(next(HorsLigne.run(Config, data, 30, middle).produced) == nil, "absence trop courte")
+result = HorsLigne.run(Config, data, 8 * 3600, middle)
+-- Que des communs : trois caisses pleines
+local capacity = Progression.value(Config, data, "field", "output") * Progression.crateSize(Config, data, "field")
+assert(result.produced.wheat == capacity and result.stop == "full", "arrêt quand la sortie est pleine : " .. tostring(result.produced.wheat))
+assert(data.seeds[1] == 1000 - capacity and data.tankWater == 1000 - capacity, "une graine et une unité d'eau par blé")
+assert(data.xp.field == capacity and data.xp.tank == capacity, "un XP par blé, un par unité d'eau")
+assert(result.seconds > 0 and result.seconds < 8 * 3600 and not result.capped, "le temps de travail, pas toute l'absence")
 
 data = Donnees.new(Config)
 data.owned.farmer = true
 data.seeds, data.can = { 3, 0, 0 }, 16
-produced = HorsLigne.run(Config, data, 3600, middle)
-assert(produced.wheat == 3 and data.can == 13, "arrêt faute de graines")
+result = HorsLigne.run(Config, data, 3600, middle)
+assert(result.produced.wheat == 3 and data.can == 13 and result.stop == "noSeed", "arrêt faute de graines")
 data.seeds, data.can = { 30, 0, 0 }, 5
-produced = HorsLigne.run(Config, data, 3600, middle)
-assert(produced.wheat == 5 and data.can == 0, "sans tuyaux, arrêt quand le seau est vide")
+result = HorsLigne.run(Config, data, 3600, middle)
+assert(result.produced.wheat == 5 and data.can == 0 and result.stop == "noWater", "réservoir et seau vides : arrêt")
+data.seeds, data.can, data.tankWater = { 15, 0, 0 }, 10, 10
+result = HorsLigne.run(Config, data, 3600, middle)
+assert(result.produced.wheat == 15 and data.tankWater == 0 and data.can == 5, "le réservoir, puis le seau")
 
+-- Les porteurs vident le champ dans le stockage : le fermier continue jusqu'à ce que tout soit plein
 data = Donnees.new(Config)
-data.owned.coop = true
-data.owned.keeper = true
+data.owned.farmer, data.owned.barn, data.owned.porter = true, true, true
+data.seeds, data.tankWater = { 5000, 0, 0 }, 5000
+result = HorsLigne.run(Config, data, 8 * 3600, middle)
+assert(#data.barn > 0 and result.produced.wheat > capacity and result.stop == "full", "les porteurs rangent au stockage")
+assert(#data.barn == Progression.value(Config, data, "barn", "capacity") and next(data.hauling) == nil, "stockage plein, rien en route")
+
+-- Le poulailler et son éleveur
+data = Donnees.new(Config)
+data.owned.coop, data.owned.keeper = true, true
 data.input.coop = { wheat = { 1300, 0, 0 } }
-data.water.coop = 5
-produced = HorsLigne.run(Config, data, 8 * 3600, middle)
-assert(produced.egg == 5, "arrêt faute d'eau")
+data.water.coop, data.money = 5, 0
+result = HorsLigne.run(Config, data, 8 * 3600, middle)
+assert(result.produced.egg == 5 and result.stop == "noWater", "arrêt faute d'eau")
 assert(Caisses.count(data.input.coop) == 1290, "deux blés par œuf")
 
-data.upgrades.tank = { drill = 1 }
-produced = HorsLigne.run(Config, data, 8 * 3600, middle)
-assert(produced.egg == 595, "avec le forage, l'eau ne manque plus : arrêt à la sortie pleine")
+data.tankWater = 1000
+result = HorsLigne.run(Config, data, 8 * 3600, middle)
+local eggs = Progression.value(Config, data, "coop", "output") * Progression.crateSize(Config, data, "coop")
+assert(result.produced.egg == eggs - 5 and result.stop == "full", "l'éleveur porte l'eau du réservoir : arrêt à la sortie pleine")
+
+-- Au-delà du plafond, la ferme s'arrête et le résumé le dit
+data = Donnees.new(Config)
+result = HorsLigne.run(Config, data, Config.Offline.maxSeconds + 3600, middle)
+assert(result.capped and result.seconds <= Config.Offline.maxSeconds, "plafond d'absence")
 
 print("HorsLigne OK")

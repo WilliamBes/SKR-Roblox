@@ -6,14 +6,16 @@ local halfWidth, halfDepth = storage.zone[1] / 2, storage.zone[2] / 2
 local floor = storage.floor.columns * storage.floor.rows
 local shelf = storage.shelf.levels * storage.shelf.perLevel
 
--- Une étagère par rang, sans en oublier
+-- Autant d'étagères qu'il en faut pour les caisses gardées, sans dépasser la zone
+assert(Rangement.shelfCount(storage, 3) == 0 and Rangement.shelfCount(storage, floor) == 0, "au sol d'abord")
+assert(Rangement.shelfCount(storage, floor + 1) == 1 and Rangement.shelfCount(storage, 24) == 3, "une étagère de plus par plateau rempli")
+assert(Rangement.shelfCount(storage, 200) == storage.shelf.count, "pas plus que la zone")
 for building, branch in storage.shelves do
 	for _, info in Config.Trees[building] do
 		if info.key == branch then
-			assert(#Rangement.shelves(storage, #info.costs) == #info.costs, building .. " : une étagère par rang")
-			-- La réserve annoncée est le nombre de places de la zone
-			for rank = 0, if branch == "output" then #info.costs else -1 do
-				assert(info.values[rank + 1] == #Rangement.places(storage, rank), building .. " : réserve du rang " .. rank)
+			for _, capacity in info.values do
+				local places = #Rangement.places(storage, Rangement.shelfCount(storage, capacity))
+				assert(places >= math.min(capacity, floor + storage.shelf.count * shelf), building .. " : une place par caisse gardée, " .. capacity)
 			end
 		end
 	end

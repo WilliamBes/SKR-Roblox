@@ -18,7 +18,7 @@ function Donnees.new(config: any): any
 		xp = {} :: { [string]: number }, -- XP de chaque bâtiment
 		upgrades = {}, -- upgrades[bâtiment][branche] = rang
 		seeds = { 0, 0, 0 }, -- graines de blé par rareté
-		seedChoice = 1, -- rareté plantée
+		seedChoice = 0, -- rareté que le joueur veut planter (0 : les plus rares d'abord)
 		can = 0, -- eau dans le seau
 		tankWater = 0, -- eau pompée par le forage, dans le réservoir
 		plots = {}, -- parcelles du champ (voir Champ)
@@ -28,7 +28,7 @@ function Donnees.new(config: any): any
 		progress = {}, -- avancement des fournées
 		barn = {}, -- caisses rangées au stockage
 		flows = {}, -- flows[source][destination] = pourcentage réglé (voir Transport)
-		hauling = {}, -- hauling[porteur] = ce qu'il transporte (voir Transport)
+		hauling = {}, -- hauling[porteur] = ce qu'il transporte (voir Transport et Livraison)
 		courier = { above = 0 }, -- règle de vente du livreur (voir Livraison)
 		carried = {}, -- caisses portées par le joueur ou son véhicule
 		vehicle = "", -- véhicule conduit ("" : à pied)
@@ -68,6 +68,21 @@ function Donnees.migrate(config: any, data: any)
 	end
 	-- Le vélo était offert : il se débloque maintenant après le gyropode
 	data.owned.bike = nil
+	-- Une branche qui a perdu des rangs : un rang plus haut compte comme le dernier
+	for building, ranks in data.upgrades do
+		for _, branch in config.Trees[building] or {} do
+			if ranks[branch.key] then
+				ranks[branch.key] = math.min(ranks[branch.key], #branch.costs)
+			end
+		end
+	end
+	-- Le choix d'une graine ne dure que le temps d'une visite
+	data.seedChoice = 0
+	-- Le tutoriel a gagné l'étape de la première amélioration, après les graines : l'ancien tutoriel fini (12
+	-- étapes, premier œuf pondu) reste fini. Les autres se recalent seuls (voir Tutoriel.advance).
+	if data.tutorial == 12 and (data.xp.coop or 0) > 0 then
+		data.tutorial = 13
+	end
 end
 
 return Donnees

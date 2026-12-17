@@ -26,9 +26,11 @@ assert(#work("hoe", 1, 0).cells == 1, "la houe de base laboure une case")
 assert(#work("seed", 1, 0).cells == 1 and Travail.seedCount(data) == 80, "planter consomme une graine")
 assert(#work("can", 1, 0).cells == 1 and data.can == 31, "arroser consomme une unité d'eau")
 assert(#work("can", 1, 1).cells == 0 and data.can == 31, "déjà arrosée")
-assert(#work("hoe", 1, 29).cells == 0, "pas encore mûre")
-local harvest = work("hoe", 1, 30)
-assert(harvest.harvested == 1 and Caisses.count(data.output.field) == 1, "mûre : récoltée avec n'importe quel outil")
+-- Avant la première vente, le blé pousse en firstGrowSeconds
+assert(#work("hoe", 1, 24).cells == 0, "pas encore mûre")
+local harvest = work("hoe", 1, 25)
+assert(#harvest.harvests == 1 and harvest.harvests[1].index == 1, "mûre : récoltée avec n'importe quel outil")
+assert(Caisses.count(data.output.field) == 1, "dans la sortie du champ")
 assert(data.xp.field == 1 and data.plots[1][1].s == Champ.DIRT, "XP et terre à relabourer")
 
 -- Plus d'eau, plus de graines
@@ -42,15 +44,33 @@ data.seeds = { 0, 0, 0 }
 assert(work("seed", 3, 0).reason == "noSeed", "plus de graines")
 data.seeds = saved
 
--- La rareté choisie s'épuise : on passe à la suivante
+-- Les plus rares d'abord, sauf si le joueur en choisit d'autres
 data.seeds = { 5, 1, 0 }
+assert(Travail.seedRarity(data) == 2, "les plus rares d'abord")
+assert(Travail.chooseSeed(data, 1) and Travail.seedRarity(data) == 1, "le joueur choisit les communes")
+assert(Travail.chooseSeed(data, 1) and data.seedChoice == 0 and Travail.seedRarity(data) == 2, "les choisir encore : choix automatique")
 assert(Travail.chooseSeed(data, 2) and not Travail.chooseSeed(data, 3), "choisir une rareté qu'on a")
 work("seed", 3, 0)
-assert(data.plots[1][3].r == 2 and data.seedChoice == 1, "graine rare plantée, retour aux communes")
+assert(data.plots[1][3].r == 2 and data.seedChoice == 0 and Travail.seedRarity(data) == 1, "la rareté choisie épuisée : choix automatique")
 
 -- Sortie pleine : la case mûre reste plantée
 data.output.field = { wheat = { 600, 0, 0 } }
 assert(work("hoe", 3, 1000).reason == "full" and data.plots[1][3].s == Champ.PLANTED, "pas de place")
+
+-- Semoir et faucille : un carré de cases d'un geste
+do
+	local wide: any = Donnees.new(Config)
+	wide.seeds = { 20, 0, 0 }
+	wide.upgrades.player = { tools = 1, seeder = 1, sickle = 1 }
+	Travail.ensurePlots(Config, wide)
+	local function act(tool: string, index: number, now: number)
+		return Travail.work(Config, wide, tool, 1, index, now, low)
+	end
+	assert(#act("hoe", 1, 0).cells == 4, "houe 2×2")
+	assert(#act("seed", 1, 0).cells == 4 and Travail.seedCount(wide) == 16, "le semoir sème quatre cases d'un geste")
+	local reaped = act("seed", 1, 1000)
+	assert(#reaped.harvests == 4 and Caisses.count(wide.output.field) == 4, "la faucille récolte quatre cases d'un geste")
+end
 
 -- Seau au réservoir
 data.can, data.money, data.xp.tank = 0, 1, 0
@@ -67,8 +87,8 @@ assert(select(3, Travail.fillCan(Config, data)) == "money", "sans argent")
 Travail.pump(Config, data, 60)
 assert(data.tankWater == 0, "sans forage, rien n'est pompé")
 data.upgrades.tank = { drill = 1 }
-Travail.pump(Config, data, 60)
-assert(data.tankWater == 60, "1 unité par seconde au premier rang")
+Travail.pump(Config, data, 30)
+assert(data.tankWater == 60, "2 unités par seconde au premier rang")
 Travail.pump(Config, data, 600)
 assert(data.tankWater == 100, "pas plus que la capacité")
 data.can, data.money = 0, 0
@@ -86,19 +106,28 @@ data.seeds, data.seedChoice, data.can = { 5, 0, 0 }, 1, 0
 work("hoe", 1, 0)
 work("seed", 1, 0)
 assert(not data.plots[1][1].w, "sans tuyaux, la graine reste sèche")
-data.upgrades.tank, data.xp.tank = { pipes = 1 }, 0
+data.upgrades.tank, data.xp.tank, data.tankWater = { pipes = 1 }, 0, 0
+assert(#Travail.irrigate(Config, data, 0) == 0 and not data.plots[1][1].w, "réservoir vide : les tuyaux n'arrosent pas")
+data.tankWater = 10
 Travail.irrigate(Config, data, 0)
-assert(data.xp.tank == 1, "les tuyaux font aussi progresser le réservoir")
-assert(data.plots[1][1].w and data.plots[1][1].t == 30, "les tuyaux arrosent le champ existant")
+assert(data.xp.tank == 1 and data.tankWater == 9, "les tuyaux prennent l'eau du réservoir, qui progresse")
+assert(data.plots[1][1].w and data.plots[1][1].t == 25, "les tuyaux arrosent le champ existant")
 work("hoe", 2, 0)
 work("seed", 2, 0)
-assert(data.plots[1][2].w, "puis chaque nouvelle graine")
-data.upgrades.tank = nil
+assert(data.plots[1][2].w and data.tankWater == 8, "puis chaque nouvelle graine")
+-- Deux parcelles par rang : la troisième reste à arroser à la main
+data.upgrades.field = { plots = 2 }
+Travail.ensurePlots(Config, data)
+Travail.work(Config, data, "hoe", 3, 1, 0, low)
+Travail.work(Config, data, "seed", 3, 1, 0, low)
+Travail.irrigate(Config, data, 0)
+assert(#data.plots == 3 and Travail.piped(Config, data) == 2 and not data.plots[3][1].w, "deux parcelles par rang de tuyaux")
+data.upgrades.tank, data.upgrades.field = nil, nil
 
 -- Caisses
 data.output.field = { wheat = { 120, 0, 0 } }
 local crate = Travail.takeCrate(Config, data, "field")
-assert(crate.n == 100 and #data.carried == 1, "une caisse pleine dans les bras")
+assert(crate.n == Config.CrateSize and #data.carried == 1, "une caisse pleine dans les bras")
 assert(select(2, Travail.takeCrate(Config, data, "field")) == "hands", "une seule à la fois")
 assert(Travail.putBack(Config, data, "field", "wheat") and #data.carried == 0, "reposée")
 assert(Caisses.count(data.output.field) == 120, "rien de perdu")
@@ -107,10 +136,10 @@ data.output.field = { wheat = { 3, 0, 0 } }
 assert(Travail.takeCrate(Config, data, "field").n == 3, "caisse partielle")
 do
 	local farm = { carried = {}, output = { field = { wheat = { 100, 20, 0 } } }, vehicle = "", upgrades = {} }
-	local chosen = Travail.takeCrate(Config, farm, "field", { item = "wheat", rarity = 2, n = 20, cap = 100 })
+	local chosen = Travail.takeCrate(Config, farm, "field", { item = "wheat", rarity = 2, n = 20, cap = Config.CrateSize })
 	assert(chosen.rarity == 2 and chosen.n == 20 and farm.output.field.wheat[1] == 100, "la caisse choisie, pas la plus remplie")
 end
-data.output.field = { wheat = { 599, 0, 0 } }
+data.output.field = { wheat = { 3 * Config.CrateSize - 1, 0, 0 } }
 assert(Travail.putBack(Config, data, "field", "wheat") and data.carried[1].n == 2, "ce qui ne rentre pas reste dans les bras")
 data.carried = {}
 assert(select(2, Travail.takeCrate(Config, { carried = {}, output = {}, vehicle = "", upgrades = {} }, "field")) == "empty", "rien à prendre")

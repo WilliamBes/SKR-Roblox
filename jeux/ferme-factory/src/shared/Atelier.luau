@@ -16,9 +16,19 @@ local function sub(parent: any, key: string): any
 	return value
 end
 
--- Les tuyaux (rang 2) abreuvent les bâtiments : plus besoin d'eau
-function Atelier.freeWater(config: any, data: any): boolean
-	return Progression.value(config, data, "tank", "pipes") >= 2
+-- Les tuyaux abreuvent-ils les bâtiments en ce moment ? Il faut leur rang, et de l'eau dans le réservoir.
+function Atelier.piped(config: any, data: any): boolean
+	return data.tankWater >= 1 and Progression.rank(data, "tank", "pipes") >= config.Pipes.buildings
+end
+
+-- Remplit la réserve d'eau d'un bâtiment avec celle du réservoir. Renvoie les unités versées.
+local function refill(config: any, data: any, building: string): number
+	local held = data.water[building] or 0
+	local units = math.min(math.max(0, config.BuildingWater - held), math.floor(data.tankWater))
+	data.tankWater -= units
+	data.water[building] = held + units
+	Progression.addXp(config, data, "tank", units)
+	return units
 end
 
 -- Verse dans le bâtiment les caisses portées qu'il accepte et l'eau du seau.
@@ -32,7 +42,7 @@ function Atelier.feed(config: any, data: any, building: string): (number, number
 	end
 	local items = Caisses.pour(data.carried, sub(data.input, building), limits)
 	local water = 0
-	if recipe.water > 0 and not Atelier.freeWater(config, data) then
+	if recipe.water > 0 and not Atelier.piped(config, data) then
 		local held = data.water[building] or 0
 		water = math.max(0, math.min(data.can, config.BuildingWater - held))
 		data.can -= water
@@ -48,14 +58,16 @@ function Atelier.step(config: any, data: any, building: string, seconds: number,
 	local recipe = config.Recipes[building]
 	local input = sub(data.input, building)
 	local output = sub(data.output, building)
-	local endless = Atelier.freeWater(config, data)
-	local duration = recipe.seconds / Progression.value(config, data, building, "speed")
+	local duration = recipe.seconds / Progression.pace(config, data, building)
 	local bonus = if Progression.branch(config, building, "grinder") then Progression.value(config, data, building, "grinder") else 0
 	local elapsed = (data.progress[building] or 0) + seconds
 	local made = 0
 	while true do
 		local free = Progression.outputFree(config, data, building)
-		local water = if endless then math.huge else data.water[building] or 0
+		if (data.water[building] or 0) < recipe.water and Atelier.piped(config, data) then
+			refill(config, data, building)
+		end
+		local water = data.water[building] or 0
 		local ready, why = Recettes.ready(recipe, input, water, free)
 		if not ready then
 			-- À l'arrêt, rien ne s'accumule : la fournée suivante prendra sa durée entière
@@ -68,11 +80,7 @@ function Atelier.step(config: any, data: any, building: string, seconds: number,
 		end
 		elapsed -= duration
 		local consumed = Recettes.consume(recipe, input, random)
-		if endless then
-			Progression.addXp(config, data, "tank", recipe.water)
-		else
-			data.water[building] = water - recipe.water
-		end
+		data.water[building] = water - recipe.water
 		local count, carry = Recettes.yield(bonus, data.progress[building .. "Bonus"] or 0)
 		data.progress[building .. "Bonus"] = carry
 		count = math.min(count, math.floor(free))
@@ -92,7 +100,7 @@ function Atelier.errand(config: any, data: any, building: string): (string?, str
 	local hasWheat = Caisses.count(sub(data.output, "field"), "wheat") >= 1
 	local wheatLow = wheat <= limit / 2
 	local water = data.water[building] or 0
-	local thirsty = recipe.water > 0 and not Atelier.freeWater(config, data)
+	local thirsty = recipe.water > 0 and not Atelier.piped(config, data)
 	local hasWater = data.tankWater >= 1 or data.money >= config.Field.waterPrice
 	local waterLow = thirsty and water <= config.BuildingWater / 2
 
@@ -125,16 +133,13 @@ function Atelier.deliver(config: any, data: any, building: string, errand: strin
 		Caisses.add(input, crate.item, crate.rarity, crate.n)
 		return crate.n
 	end
-	local held = data.water[building] or 0
-	local space = math.max(0, config.BuildingWater - held)
-	local pumped = math.min(space, math.floor(data.tankWater))
-	data.tankWater -= pumped
-	local paid = math.min(space - pumped, math.floor(data.money / config.Field.waterPrice + 1e-6))
+	local pumped = refill(config, data, building)
+	local space = math.max(0, config.BuildingWater - data.water[building])
+	local paid = math.min(space, math.floor(data.money / config.Field.waterPrice + 1e-6))
 	data.money = math.max(0, data.money - paid * config.Field.waterPrice)
-	local units = pumped + paid
-	data.water[building] = held + units
-	Progression.addXp(config, data, "tank", units)
-	return units
+	data.water[building] += paid
+	Progression.addXp(config, data, "tank", paid)
+	return pumped + paid
 end
 
 return Atelier

@@ -77,7 +77,34 @@ function Progression.crateSize(config: any, data: any, building: string): number
 	if Progression.branch(config, building, "compactor") then
 		return Progression.value(config, data, building, "compactor")
 	end
-	return 100
+	return config.CrateSize
+end
+
+-- Secondes que met un plant arrosé à pousser. La toute première récolte, avant la première vente, n'attend pas.
+function Progression.growSeconds(config: any, data: any): number
+	if data.sales == 0 then
+		return config.Field.firstGrowSeconds
+	end
+	return config.Field.growSeconds / Progression.value(config, data, "field", "speed")
+end
+
+-- Branches qui ajoutent des fournées menées en même temps
+local TOGETHER = { "hens", "ovens" }
+
+-- Allure d'un bâtiment qui transforme, 1 au départ : sa vitesse, les fournées menées en même temps (poules, fours)
+-- et les soins de son employé
+function Progression.pace(config: any, data: any, building: string): number
+	local pace = Progression.value(config, data, building, "speed")
+	for _, key in TOGETHER do
+		if Progression.branch(config, building, key) then
+			pace *= Progression.value(config, data, building, key)
+		end
+	end
+	local care = Progression.branch(config, building, "worker")
+	if care and data.owned[care.employee] then
+		pace *= Progression.value(config, data, building, "worker")
+	end
+	return pace
 end
 
 -- Objets qu'un bâtiment peut encore produire avant que sa zone de stockage soit pleine (branche « output »,
@@ -218,20 +245,18 @@ function Progression.farmerZone(config: any, data: any, action: string): number
 	return Progression.value(config, data, "field", config.Workers.farmer.zones[action])
 end
 
--- Cases du champ et durée en secondes d'un tour complet du fermier (ses gestes, puis la pousse)
+-- Cases du champ et durée en secondes d'un tour complet du fermier : ses gestes, ou la pousse si elle est plus
+-- longue (le blé pousse pendant qu'il travaille ailleurs)
 function Progression.farmCycle(config: any, data: any): (number, number)
 	local plots, size = Progression.value(config, data, "field", "plots"), config.Field.size
-	local tiles = plots * size ^ 2
 	local actions = 0
 	for action in config.Workers.farmer.zones do
-		-- Avec les tuyaux, plus besoin d'arroser
-		if action ~= "water" or Progression.value(config, data, "tank", "pipes") <= 0 then
-			actions += plots * math.ceil(size / Progression.farmerZone(config, data, action)) ^ 2
-		end
+		-- Il n'arrose que les parcelles sans tuyaux
+		local count = if action == "water" then math.max(0, plots - Progression.value(config, data, "tank", "pipes")) else plots
+		actions += count * math.ceil(size / Progression.farmerZone(config, data, action)) ^ 2
 	end
 	local work = actions * config.Workers.farmer.actionSeconds / Progression.value(config, data, "field", "worker")
-	local grow = config.Field.growSeconds / Progression.value(config, data, "field", "speed")
-	return tiles, work + grow
+	return plots * size ^ 2, math.max(work, Progression.growSeconds(config, data))
 end
 
 -- Multiplicateur des ventes et de l'XP selon les amis présents sur le serveur

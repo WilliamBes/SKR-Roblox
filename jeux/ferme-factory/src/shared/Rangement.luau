@@ -6,6 +6,14 @@ local Rangement = {}
 
 export type Place = { x: number, y: number, z: number, turn: number }
 
+-- Nombre d'étagères qu'il faut pour que capacity caisses aient toutes une place, au sol ou sur un plateau, sans
+-- dépasser ce que la zone peut contenir
+function Rangement.shelfCount(storage: any, capacity: number): number
+	local floor, shelf = storage.floor, storage.shelf
+	local left = capacity - floor.columns * floor.rows
+	return math.clamp(math.ceil(left / (shelf.levels * shelf.perLevel)), 0, shelf.count)
+end
+
 -- Étagères de la zone, dans l'ordre d'arrivée : trois au fond, puis une de chaque côté
 function Rangement.shelves(storage: any, count: number): { Place }
 	local width, depth = storage.zone[1], storage.zone[2]

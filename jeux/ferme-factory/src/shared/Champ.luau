@@ -132,18 +132,20 @@ function Champ.serpentine(k: number, size: number): number
 end
 
 -- Prochain travail du fermier : récolter, arroser, planter puis labourer.
--- can : { harvest, water, plant }, ce que la ferme permet en ce moment.
+-- can : { harvest, water, plant }, ce que la ferme permet en ce moment, et piped : parcelles que les tuyaux
+-- arrosent, de la première à celle-ci (aucune par défaut). Il n'a rien à y arroser.
 -- current : parcelle où il se trouve. Il y finit ce qu'il peut faire avant d'en changer.
 -- last : son dernier geste { p, index, action }. Il le continue jusqu'au bout du rang avant d'en changer.
 -- band : rangs travaillés ensemble, quand un geste couvre plusieurs cases (1 par défaut).
 -- Renvoie la parcelle, la case et le geste, ou nil s'il n'y a rien à faire.
 function Champ.nextTask(plots: { { any } }, now: number, can: any, current: number?, last: any, band: number?): (number?, number?, string?)
-	local tasks = {
+	local piped = can.piped or 0
+	local tasks: { { name: string, allowed: boolean, test: (any, number) -> boolean } } = {
 		{ name = "harvest", allowed = can.harvest, test = function(cell)
 			return Champ.isRipe(cell, now)
 		end },
-		{ name = "water", allowed = can.water, test = function(cell)
-			return Champ.needsWater(cell, now)
+		{ name = "water", allowed = can.water, test = function(cell, p)
+			return p > piped and Champ.needsWater(cell, now)
 		end },
 		{ name = "plant", allowed = can.plant, test = function(cell)
 			return cell.s == Champ.TILLED
@@ -163,7 +165,7 @@ function Champ.nextTask(plots: { { any } }, now: number, can: any, current: numb
 			local first = (last.index - 1) // wide * wide
 			for k = first + 1, math.min(first + wide, #cells) do
 				local i = Champ.serpentine(k, size)
-				if task.test(cells[i]) then
+				if task.test(cells[i], last.p) then
 					return last.p, i, task.name
 				end
 			end
@@ -190,7 +192,7 @@ function Champ.nextTask(plots: { { any } }, now: number, can: any, current: numb
 				local size = math.floor(math.sqrt(#cells) + 0.5)
 				for k = 1, #cells do
 					local i = Champ.serpentine(k, size)
-					if task.test(cells[i]) then
+					if task.test(cells[i], p) then
 						return p, i, task.name
 					end
 				end

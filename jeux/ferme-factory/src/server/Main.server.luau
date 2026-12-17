@@ -13,6 +13,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Services = script.Parent.Services
 local Session = require(Services.Session)
 local WorldService = require(Services.WorldService)
+local AbsenceService = require(Services.AbsenceService)
 local PlotService = require(Services.PlotService)
 local CarryService = require(Services.CarryService)
 local FieldService = require(Services.FieldService)
@@ -38,12 +39,12 @@ local function essai()
 	Village.build(bin)
 	Routes.build(bin)
 	Batiments.chauffer()
-	for _, cap in { 100, 250, 500, 1000 } do
+	for _, cap in { 50, 75, 100, 150 } do
 		Caisse.build(bin, { item = "wheat", rarity = 1, n = 0, cap = cap }, CFrame.identity)
 		Caisse.light(bin, { item = "wheat", rarity = 1, n = 0, cap = cap }, CFrame.identity)
 	end
 	for item in Config.Items do
-		Caisse.build(bin, { item = item, rarity = 1, n = 0, cap = 100 }, CFrame.identity)
+		Caisse.build(bin, { item = item, rarity = 1, n = 0, cap = Config.CrateSize }, CFrame.identity)
 	end
 	Decor.fieldBorder(bin, CFrame.identity, 10)
 	for _, kind in Config.VehicleOrder do
@@ -57,7 +58,9 @@ game:GetService("Players").CharacterAutoLoads = false
 
 Formes.preparer(essai)
 WorldService.init()
--- En premier : les autres services ont besoin de la ferme du joueur
+-- Avant tous les autres : la ferme se dessine avec ce que les employés ont fait pendant l'absence
+AbsenceService.init()
+-- Puis : les autres services ont besoin de la ferme du joueur
 PlotService.init()
 -- Avant CarryService : à l'arrivée, la sauvegarde doit dire « à pied » avant que les caisses s'affichent
 VehicleService.init()

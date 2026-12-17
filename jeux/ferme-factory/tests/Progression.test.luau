@@ -38,15 +38,16 @@ end
 local data = Donnees.new(Config)
 assert(data.owned.field and data.owned.tank and not data.owned.coop, "on commence avec le champ et le réservoir")
 assert(Progression.value(Config, data, "field", "plots") == 1, "une parcelle")
-assert(Progression.crateSize(Config, data, "field") == 100, "caisses de 100")
+assert(Progression.crateSize(Config, data, "field") == Config.CrateSize and Config.CrateSize == 50, "caisses de 50")
 
+-- La houe : la toute première amélioration, à 1 $ dès le niveau 1
 data.money = 0
-assert(Progression.upgradeBlock(Config, data, "player", "tools") == "level", "niveau d'abord")
-data.xp.player = 100000
-assert(Progression.upgradeBlock(Config, data, "player", "tools") == "money", "puis l'argent")
+assert(Progression.upgradeBlock(Config, data, "player", "tools") == "money", "l'argent seulement")
 data.money = 1000
 assert(Progression.upgrade(Config, data, "player", "tools"), "achat")
-assert(Progression.value(Config, data, "player", "tools") == 2 and data.money == 997, "rang 1, argent débité")
+assert(Progression.value(Config, data, "player", "tools") == 2 and data.money == 999, "rang 1, argent débité")
+assert(Progression.upgradeBlock(Config, data, "player", "tools") == "level", "le rang suivant attend un niveau")
+data.xp.player = 100000
 assert(Progression.upgrade(Config, data, "player", "tools"), "rang 2")
 assert(Progression.upgradeBlock(Config, data, "player", "tools") == "max", "au maximum")
 -- Le seau, séparé de la houe : niveau 2 du personnage, 3 $, 32 → 81
@@ -100,7 +101,7 @@ assert(not Progression.buy(Config, data, "coop"), "pas deux fois")
 data.sales = 0
 local farmer = Progression.button(Config, "farmer")
 local state, building, level = Progression.buttonState(Config, data, farmer)
-assert(state == "locked" and building == "field" and level == 5, "visible dès l'arrivée, mais verrouillé par le niveau")
+assert(state == "locked" and building == "field" and level == 6, "visible dès l'arrivée, mais verrouillé par le niveau")
 assert(not Progression.buy(Config, data, "farmer"), "verrouillé : pas d'achat")
 
 assert(Progression.addXp(Config, data, "field", 20) == 2, "monte au niveau 2")
@@ -125,12 +126,21 @@ data.xp.player, data.money = 100000, 1000
 assert(Progression.upgrade(Config, data, "player", "vehicle") and Progression.bestVehicle(Config, data) == "bike", "puis le vélo se débloque")
 data.vehicle = "bike"
 assert(Progression.carrySlots(Config, data) == 2, "deux caisses sur le vélo")
--- Chaque véhicule va plus vite et porte plus que le précédent, et plus vite qu'à pied
-local walk = Progression.branch(Config, "player", "walk").values
-local before = { speed = Config.WalkSpeed * walk[#walk], slots = 0 }
-for _, key in Config.VehicleOrder do
+-- Chaque véhicule va plus vite et porte plus que le précédent, et plus vite qu'à pied au niveau où il arrive
+local walk = Progression.branch(Config, "player", "walk")
+local ride = Progression.branch(Config, "player", "vehicle")
+local before = { speed = 0, slots = 0 }
+for rank, key in Config.VehicleOrder do
 	local vehicle = Config.Vehicles[key]
 	assert(vehicle.speed > before.speed and vehicle.slots > before.slots, "véhicule sans progrès : " .. key)
+	local arrival = ride.levels[rank - 1] or 1
+	local fastest = walk.values[1]
+	for i, needed in walk.levels do
+		if needed <= arrival then
+			fastest = walk.values[i + 1]
+		end
+	end
+	assert(vehicle.speed > Config.WalkSpeed * fastest, "plus lent qu'à pied à son arrivée : " .. key)
 	before = vehicle
 end
 assert(#Progression.branch(Config, "player", "vehicle").values == #Config.VehicleOrder, "un rang par véhicule")

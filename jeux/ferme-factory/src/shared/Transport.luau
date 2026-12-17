@@ -4,7 +4,7 @@
 -- Un voyage : { from = lieu, to = lieu, item = article }. Un lieu est un bâtiment (sa sortie quand on
 -- y prend, son entrée quand on y dépose) ou "barn" (le stockage).
 -- Ce que portent les transporteurs est gardé dans data.hauling[porteur] = { from, to, item, crates } :
--- rien ne se perd si le joueur quitte en plein voyage.
+-- rien ne se perd si le joueur quitte en plein voyage. Le livreur y ajoute seeds, les graines qu'il rapporte.
 local Caisses = require("./Caisses")
 local Flux = require("./Flux")
 local Progression = require("./Progression")
@@ -119,7 +119,7 @@ function Transport.crateSize(config: any, data: any, item: string): number
 			return Progression.crateSize(config, data, source)
 		end
 	end
-	return 100
+	return config.CrateSize
 end
 
 -- Ce que les transporteurs apportent déjà quelque part
@@ -342,11 +342,15 @@ function Transport.unload(config: any, data: any, porter: string): number
 	return delivered
 end
 
--- À l'arrivée du joueur : ce que les porteurs avaient sur le dos retourne d'où ça venait
+-- À l'arrivée du joueur : ce que les porteurs avaient sur le dos retourne d'où ça venait, et les graines du livreur,
+-- déjà payées, rejoignent la réserve
 function Transport.recover(data: any)
 	for _, load in data.hauling or {} do
 		for _, crate in load.crates do
 			giveBack(data, load.from, crate)
+		end
+		for rarity, n in load.seeds or {} do
+			data.seeds[rarity] += n
 		end
 	end
 	data.hauling = {}

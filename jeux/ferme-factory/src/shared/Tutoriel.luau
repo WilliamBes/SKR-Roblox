@@ -1,6 +1,6 @@
--- Le tutoriel : le blé, le vélo, la première vente et le premier sac de graines, puis le premier œuf. Module pur :
--- config = Config, data = sauvegarde. data.tutorial = dernière étape atteinte (0 : pas commencé).
--- Elle ne recule jamais.
+-- Le tutoriel : le blé, le gyropode, la première vente, le premier sac de graines et la première amélioration, puis
+-- le premier œuf. Module pur : config = Config, data = sauvegarde. data.tutorial = dernière étape atteinte (0 : pas
+-- commencé). Elle ne recule jamais.
 local Atelier = require("./Atelier")
 local Caisses = require("./Caisses")
 local Champ = require("./Champ")
@@ -10,9 +10,11 @@ local Travail = require("./Travail")
 local Tutoriel = {}
 
 -- Étapes de l'entonnoir, dans l'ordre. La première est l'arrivée, chaque autre un objectif réussi.
-Tutoriel.STEPS = { "join", "hoe", "plant", "water", "harvest", "take", "ride", "sell", "seeds", "coop", "feed", "egg" }
+Tutoriel.STEPS = { "join", "hoe", "plant", "water", "harvest", "take", "ride", "sell", "seeds", "upgrade", "coop", "feed", "egg" }
 -- Dernière étape de la première partie (le blé)
-Tutoriel.WHEAT_DONE = table.find(Tutoriel.STEPS, "seeds") :: number
+Tutoriel.WHEAT_DONE = table.find(Tutoriel.STEPS, "upgrade") :: number
+-- L'amélioration proposée au débutant : la houe, la moins chère
+Tutoriel.FIRST_UPGRADE = { building = "player", key = "tools" }
 
 -- Ce qu'il y a dans le champ et dans les bras
 local function survey(data: any, now: number): any
@@ -63,8 +65,20 @@ end
 -- Le poulailler a-t-il de quoi faire une fournée ?
 local function fed(config: any, data: any): boolean
 	local recipe = config.Recipes.coop
-	local water = Atelier.freeWater(config, data) or (data.water.coop or 0) >= recipe.water
+	local water = Atelier.piped(config, data) or (data.water.coop or 0) >= recipe.water
 	return water and coopWheat(data) >= recipe.inputs.wheat
+end
+
+-- A-t-il déjà acheté une amélioration, n'importe laquelle ?
+local function upgraded(data: any): boolean
+	for _, ranks in data.upgrades do
+		for _, rank in ranks do
+			if rank > 0 then
+				return true
+			end
+		end
+	end
+	return false
 end
 
 -- Indice de l'étape la plus avancée que l'état du jeu montre
@@ -82,6 +96,7 @@ local function reached(config: any, data: any, field: any): number
 		field.carried > 0 and data.vehicle ~= "",
 		data.sales >= 1,
 		data.sales >= 1 and data.bags >= 1,
+		data.sales >= 1 and data.bags >= 1 and upgraded(data),
 		coop,
 		coop and (laid or fed(config, data)),
 		-- Le premier œuf est ramassé
@@ -113,9 +128,9 @@ end
 
 -- Ce qu'il faut faire maintenant : { goal, done, total, save }, ou nil quand le tutoriel est fini.
 -- goal : "hoe", "plant", "water", "fill", "harvest", "wait" (le blé pousse) ou "refill" (en attendant,
--- compléter le seau au réservoir), "take", "ride" (le vélo), "sell",
--- "seeds" (en acheter),
--- "earn" (vendre pour le prix du poulailler) ou "topup" (compléter ce qui manque), "buycoop", "feed",
+-- compléter le seau au réservoir), "take", "ride" (le gyropode), "sell",
+-- "seeds" (en acheter), "upgrade" (la première amélioration), "earn" (vendre pour le prix du poulailler) ou
+-- "topup" (compléter ce qui manque pour le poulailler ou pour l'amélioration), "buycoop", "feed",
 -- "hatch" (l'œuf arrive) ou "egg" (le ramasser).
 -- done et total : l'avancée de l'objectif, quand il se compte. save : { money, price } quand il faut
 -- réunir une somme.
@@ -139,9 +154,11 @@ function Tutoriel.guide(config: any, data: any, now: number): any
 		end
 		return goal("plant", field.planted)
 	end
+	-- Reste-t-il des parcelles que les tuyaux n'arrosent pas ?
+	local byHand = Travail.piped(config, data) < #data.plots
 	-- Le seau peut-il se remplir un peu ? Pas de seau à remplir avec les tuyaux, ni d'eau à tirer sans eau pompée ni argent.
 	local function canTopUp(): boolean
-		if Progression.value(config, data, "tank", "pipes") > 0 or data.can >= Travail.tools(config, data).can then
+		if not byHand or data.can >= Travail.tools(config, data).can then
 			return false
 		end
 		return data.tankWater >= 1 or data.money >= config.Field.waterPrice
@@ -150,7 +167,7 @@ function Tutoriel.guide(config: any, data: any, now: number): any
 	local function reap(): any
 		if field.ripe > 0 then
 			return goal("harvest", field.wheat)
-		elseif field.dry > 0 and Progression.value(config, data, "tank", "pipes") <= 0 then
+		elseif field.dry > 0 and byHand then
 			return if data.can < 1 then goal("fill") else goal("water", field.watered)
 		elseif field.planted > 0 then
 			-- Le blé pousse : plutôt qu'attendre, le seau (vidé en arrosant) retourne au réservoir
@@ -161,7 +178,7 @@ function Tutoriel.guide(config: any, data: any, now: number): any
 	-- Remplir le poulailler : de l'eau dans le seau, une caisse de blé dans les bras, puis y aller
 	local function feed(): any
 		local recipe = config.Recipes.coop
-		local thirsty = not Atelier.freeWater(config, data) and (data.water.coop or 0) < recipe.water
+		local thirsty = not Atelier.piped(config, data) and (data.water.coop or 0) < recipe.water
 		local hungry = coopWheat(data) < recipe.inputs.wheat
 		if thirsty and data.can < 1 then
 			return goal("fill")
@@ -195,6 +212,14 @@ function Tutoriel.guide(config: any, data: any, now: number): any
 		return if field.stock > 0 then goal("take") else reap()
 	elseif objective == "seeds" then
 		return goal("seeds")
+	elseif objective == "upgrade" then
+		local first = Tutoriel.FIRST_UPGRADE
+		local price = Progression.branch(config, first.building, first.key).costs[1]
+		if data.money + 1e-9 >= price then
+			return goal("upgrade")
+		end
+		-- Il a tout dépensé en graines : une vente de plus suffit
+		return { goal = "topup", save = { money = data.money, price = price } }
 	elseif objective == "coop" then
 		local price = Progression.button(config, "coop").price
 		if data.money + 1e-9 >= price then

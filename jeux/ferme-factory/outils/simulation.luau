@@ -1,5 +1,6 @@
 -- Simule un joueur moyen, seconde par seconde, et affiche quand il atteint chaque jalon.
--- Cibles de la spec : première vente en moins de 2 min, fermier vers 20 min, boulanger vers 4 h.
+-- Cibles : première vente en moins de 2 min, première amélioration vers 3 min, fermier vers 20 min, puis un
+-- employé toutes les 30 min environ (éleveur vers 50 min, porteur vers 80, livreur vers 110).
 -- Modèle simplifié : les raretés sont remplacées par leur gain moyen, les trajets par des durées fixes.
 local Config = require("../src/shared/Config")
 local Donnees = require("../src/shared/Donnees")
@@ -12,6 +13,10 @@ local VILLAGE = 280 -- studs entre la ferme et le marchand
 local YARD_TRIP = 12 -- secondes pour porter des caisses d'un bâtiment à l'autre
 local HESITATION = 1.25 -- menus, détours, pauses
 local RARITY_BONUS = 1.3 -- gain moyen dû aux produits rares et légendaires
+-- Vrai : le joueur continue de cultiver la part du champ que le fermier n'a pas le temps de faire. Faux : il laisse
+-- tout le champ au fermier dès qu'il l'engage (connecté, mais sans travailler).
+local ACTIVE = true
+local SIZE = Config.CrateSize
 
 local data = Donnees.new(Config)
 data.seeds = { Config.StartSeeds, 0, 0 }
@@ -84,9 +89,9 @@ local function automation()
 	for _, building in WORKSHOPS do
 		if data.owned[building] then
 			local recipe = Config.Recipes[building]
-			local ovens = if building == "bakery" then value("bakery", "ovens") else 1
-			local rate = value(building, "speed") / recipe.seconds * ovens
-			batchCarry[building] = math.min(batchCarry[building] + rate, ovens + rate)
+			-- Vitesse, poules ou fours, et soins de l'employé
+			local rate = Progression.pace(Config, data, building) / recipe.seconds
+			batchCarry[building] = math.min(batchCarry[building] + rate, 1 + rate)
 			while batchCarry[building] >= 1 do
 				local ready = out[building] < capacity(building) and (water[building] >= recipe.water)
 				for item, need in recipe.inputs do
@@ -106,7 +111,8 @@ local function automation()
 				produce(building, 1 + bonus)
 			end
 			-- L'employé ou les tuyaux abreuvent le bâtiment
-			if (data.owned[EMPLOYEE[building]] or value("tank", "pipes") >= 2) and water[building] < Config.BuildingWater then
+			local piped = Progression.rank(data, "tank", "pipes") >= Config.Pipes.buildings
+			if (data.owned[EMPLOYEE[building]] or piped) and water[building] < Config.BuildingWater then
 				payWater(Config.BuildingWater - water[building])
 				water[building] = Config.BuildingWater
 			end
@@ -127,13 +133,14 @@ end
 local function carriers()
 	local perSecond = 0
 	if data.owned.porter then
-		perSecond = value("barn", "porters") * value("barn", "cart") * 100 * value("barn", "speed") / Config.Workers.porter.tripSeconds
+		perSecond = value("barn", "porters") * value("barn", "cart") * SIZE * value("barn", "speed") / Config.Workers.porter.tripSeconds
 	end
 	for _, building in WORKSHOPS do
 		if data.owned[building] then
-			-- L'artisan et le boulanger n'ont pas encore leurs réglages : ceux de l'éleveur
+			-- L'employé apporte une caisse par course, plus vite avec ses soins. L'artisan et le boulanger n'ont pas
+			-- encore leurs réglages : ceux de l'éleveur.
 			local worker = Config.Workers[EMPLOYEE[building]] or Config.Workers.keeper
-			local employee = if data.owned[EMPLOYEE[building]] then value(building, "worker") * 100 / worker.tripSeconds else 0
+			local employee = if data.owned[EMPLOYEE[building]] then SIZE * value(building, "worker") / worker.tripSeconds else 0
 			for item in Config.Recipes[building].inputs do
 				local room = value(building, "input") - inp[building][item]
 				local speed = perSecond + employee
@@ -158,15 +165,15 @@ local function carriers()
 	if data.owned.porter then
 		local used = 0
 		for _, n in shelf do
-			used += n / 100
+			used += n / SIZE
 		end
 		for building, product in PRODUCT do
-			local room = (value("barn", "capacity") - used) * 100
+			local room = (value("barn", "capacity") - used) * SIZE
 			local n = math.max(0, math.min(perSecond, out[building], room))
 			out[building] -= n
 			shelf[product] += n
 			Progression.addXp(Config, data, "barn", n)
-			used += n / 100
+			used += n / SIZE
 		end
 	end
 end
@@ -214,7 +221,7 @@ local ITEMS = { "brioche", "flour", "egg", "wheat" }
 local function sell(slots: number): number
 	local amount = 0
 	for _, item in ITEMS do
-		local box = 100
+		local box = SIZE
 		for building, product in PRODUCT do
 			if product == item then
 				box = Progression.crateSize(Config, data, building)
@@ -307,9 +314,9 @@ local firstSale = true
 local function choose()
 	local seconds = 2 * VILLAGE / speed() + 6
 	local worth = sellableValue()
-	local dry = seedCount() < 16 and data.money >= 16 * Config.SeedPrice
+	local dry = not data.owned.courier and seedCount() < 16 and data.money >= 16 * Config.SeedPrice
 	local fullEnough = worth >= math.max(3, data.money * 0.1) or out.field >= capacity("field") * 0.9
-	-- Le livreur vend à sa place : le joueur ne va plus au village que pour les graines
+	-- Le livreur vend à sa place et rapporte les graines : le joueur ne va plus au village
 	if dry or (not data.owned.courier and worth > 0.5 and (fullEnough or time - lastSale > 240)) then
 		start(seconds, function()
 			local amount = sell(slots())
@@ -343,7 +350,7 @@ local function choose()
 				local from = out.field
 				if wheatNeed > 40 and from > 40 then
 					start(YARD_TRIP, function()
-						local n = math.min(slots() * 100, out.field, value(building, "input") - inp[building].wheat)
+						local n = math.min(slots() * SIZE, out.field, value(building, "input") - inp[building].wheat)
 						out.field -= n
 						inp[building].wheat += n
 						local recipe = Config.Recipes[building]
@@ -358,21 +365,34 @@ local function choose()
 			end
 		end
 	end
-	if not data.owned.farmer and seedCount() > 0 and out.field < capacity("field") then
+	-- La part du champ qui revient au joueur : tout, ou ce que le fermier n'a pas le temps de faire pendant une pousse
+	local plots = value("field", "plots")
+	local grow = Progression.growSeconds(Config, data)
+	local share = plots * Config.Field.size ^ 2
+	if data.owned.farmer then
+		local _, cycle = Progression.farmCycle(Config, data)
+		share = if ACTIVE then math.floor(share * (1 - grow / cycle)) else 0
+	end
+	if share >= 10 and seedCount() > 0 and out.field < capacity("field") then
 		-- Un tour de champ à la main. La toute première fois : une petite rangée, pour vendre vite.
 		local hoeTool = Config.Tools[value("player", "tools")]
 		local bucket = Config.Buckets[value("player", "bucket")]
-		local tiles = math.min(value("field", "plots") * Config.Field.size ^ 2, seedCount(), capacity("field") - out.field)
+		local tiles = math.min(share, seedCount(), capacity("field") - out.field)
 		if firstSale then
 			tiles = math.min(tiles, 12)
 		end
+		-- Les parcelles reliées aux tuyaux s'arrosent seules
+		local dry = tiles * math.max(0, plots - value("tank", "pipes")) / plots
 		local hoe = tiles / hoeTool.hoe ^ 2
-		local pour = tiles / bucket.pour ^ 2
-		local refills = math.max(0, math.ceil(tiles / bucket.can) - 1)
-		local work = (hoe + tiles + pour + tiles) * TAP + refills * 8
-		local grow = Config.Field.growSeconds / value("field", "speed")
+		local seed = tiles / value("player", "seeder") ^ 2
+		local pour = dry / bucket.pour ^ 2
+		local reap = tiles / value("player", "sickle") ^ 2
+		local refills = math.max(0, math.ceil(dry / bucket.can) - 1)
+		local work = (hoe + seed + pour + reap) * TAP + refills * 8
 		local wait = math.max(0, grow - pour * TAP)
 		start(work + wait, function()
+			-- Le fermier a pu remplir la sortie entre-temps
+			tiles = math.min(tiles, seedCount(), capacity("field") - out.field)
 			data.seeds[1] -= tiles
 			produce("field", tiles)
 			payWater(tiles)
@@ -395,9 +415,11 @@ while time < LIMIT and not data.owned.baker do
 	time += 1
 	automation()
 	carriers()
+	-- Le livreur vend au prix normal et rapporte les graines
 	if data.owned.courier and time % Config.Workers.courier.tripSeconds == 0 then
-		addEarnings(sell(Livraison.slots(Config)))
+		addEarnings(sell(Livraison.slots(Config, data)))
 		data.sales += 1
+		buySeeds()
 	end
 	busy -= 1
 	if busy <= 0 then

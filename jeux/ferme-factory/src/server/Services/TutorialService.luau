@@ -51,6 +51,7 @@ function TutorialService.init()
 			guide.fill = PlotService.at(farm, places.tank.fill).Position
 			guide.output = PlotService.at(farm, places.field.output).Position
 			guide.vehicle = VehicleService.parkedCFrame(farm).Position
+			guide.upgradePad = PlotService.at(farm, Config.Farm.character).Position
 			guide.coopButton = PlotService.at(farm, Config.Farm.buttons.coop).Position
 			guide.coopInput = PlotService.at(farm, places.coop.input).Position
 			guide.coopOutput = PlotService.at(farm, places.coop.output).Position

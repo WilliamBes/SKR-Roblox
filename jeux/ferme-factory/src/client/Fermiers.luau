@@ -23,6 +23,7 @@ local SEED = Color3.fromRGB(245, 205, 90)
 local WHEAT = Color3.fromRGB(240, 200, 80)
 
 local SEAT = 1.6 -- hauteur du dessous du personnage assis, quand ses pieds sont à l'origine
+local PEDALS = { bike = true, trike = true } -- véhicules du livreur où il pédale
 
 type Piece = { part: BasePart, joint: string, offset: CFrame }
 type Rig = {
@@ -42,6 +43,7 @@ type Rig = {
 	crates: { Model }, -- les caisses qu'il porte
 	loadKey: string,
 	vehicle: Model?, -- le véhicule du livreur
+	vehicleKind: string?, -- sa sorte (Config.VehicleOrder)
 	spins: { any }, -- ses roues et son pédalier
 }
 
@@ -304,7 +306,7 @@ local function equip(rig: any, anchor: BasePart)
 		local item, rarity, n, cap = table.unpack(string.split(entry, "."))
 		local crate = item ~= "" and copy(item .. "." .. rarity, rig.model)
 		if crate then
-			Cagette.fill(crate, tonumber(n) or 0, tonumber(cap) or 100)
+			Cagette.fill(crate, tonumber(n) or 0, tonumber(cap) or Config.CrateSize)
 			table.insert(rig.crates, crate)
 		end
 	end
@@ -332,14 +334,20 @@ local function haul(rig: any, base: CFrame, parts: { BasePart }, frames: { CFram
 	end
 end
 
--- Le livreur sur son véhicule : sa pose au guidon, les roues et les caisses. step : distance faite. Renvoie le
--- repère où il est assis.
-local function drive(rig: any, base: CFrame, p: any, step: number, parts: { BasePart }, frames: { CFrame }): CFrame
+-- Le livreur sur son véhicule (attribut Vehicle du repère) : sa pose au guidon, les roues et les caisses. step :
+-- distance faite. Renvoie le repère où il est assis.
+local function drive(rig: any, anchor: BasePart, base: CFrame, p: any, step: number, parts: { BasePart }, frames: { CFrame }): CFrame
+	local kind = (anchor:GetAttribute("Vehicle") :: string?) or "trike"
+	if rig.vehicle and rig.vehicleKind ~= kind then
+		rig.vehicle:Destroy()
+		rig.vehicle = nil
+	end
 	if not rig.vehicle then
-		rig.vehicle = copy("Livraison", rig.model)
+		rig.vehicle = copy("Livraison." .. kind, rig.model)
 		if not rig.vehicle then
 			return base
 		end
+		rig.vehicleKind = kind
 		rig.spins = Vehicule.spins(rig.vehicle)
 	end
 	local seat = rig.vehicle:GetAttribute("Assise") :: CFrame
@@ -359,11 +367,18 @@ local function drive(rig: any, base: CFrame, p: any, step: number, parts: { Base
 			table.insert(frames, base * place * root.PivotOffset:Inverse())
 		end
 	end
-	-- Les jambes pédalent à la cadence du vélo, les mains sont au guidon
-	local phase = rig.stride * Config.Bike.pedal * 2 * math.pi
 	p.bend, p.turn, p.drop = 14, 0, seat.Y + 0.13 - SEAT
-	p.thighL, p.thighR = 66 + 16 * math.sin(phase), 66 - 16 * math.sin(phase)
-	p.shinL, p.shinR = -62 - 18 * math.sin(phase + 1.2), -62 + 18 * math.sin(phase + 1.2)
+	if PEDALS[kind] then
+		-- Les jambes pédalent à la cadence du vélo, les mains sont au guidon
+		local phase = rig.stride * Config.Bike.pedal * 2 * math.pi
+		p.thighL, p.thighR = 66 + 16 * math.sin(phase), 66 - 16 * math.sin(phase)
+		p.shinL, p.shinR = -62 - 18 * math.sin(phase + 1.2), -62 + 18 * math.sin(phase + 1.2)
+	else
+		-- Assis, pieds aux pédales, les mains au guidon ou au volant
+		p.bend = 6
+		p.thighL, p.thighR = 80, 80
+		p.shinL, p.shinR = -66, -66
+	end
 	p.armL, p.armR, p.foreL, p.foreR = 62, 62, 14, 14
 	p.rollL, p.rollR = -4, 4
 	p.headPitch = -8
@@ -461,7 +476,7 @@ function Fermiers.start(ctx: any)
 				haul(rig, base, parts, frames)
 			elseif driving then
 				equip(rig, anchor)
-				base = drive(rig, base, p, step, parts, frames)
+				base = drive(rig, anchor, base, p, step, parts, frames)
 			end
 			local joints = solve(base, p)
 			for _, piece in rig.pieces do

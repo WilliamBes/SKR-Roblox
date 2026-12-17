@@ -336,6 +336,36 @@ function builders.tank(model, at, ranks, _owned, scale)
 		-- L'allée centrale est au milieu de la ferme : x = 0
 		run(4, 50, 8, true, { { -farm.buildings.tank.at[1], farm.laneWidth / 2 + 2 } })
 		trinket(model, Vector3.new(0.9, 0.9, 0.9), at(24 * u, 0.5, 8 * u), C.acier, METAL)
+		-- Chaque rang suivant mène l'eau à la rangée de parcelles d'après : une conduite longe le champ, entre
+		-- l'allée et les parcelles, et passe sous les allées de terre
+		local tank = farm.buildings.tank.at
+		local riser = farm.laneWidth / 2 + 2.5 - tank[1]
+		local rows = {}
+		for _, parcel in farm.parcels do
+			local z = parcel[2] - tank[2] + 8
+			if z > 8 and not table.find(rows, z) then
+				table.insert(rows, z)
+			end
+		end
+		table.sort(rows)
+		local reach = rows[math.min(pipes - 1, #rows)]
+		if pipes > 1 and reach then
+			local crossings = {}
+			for _, path in farm.paths do
+				local z = path - tank[2]
+				if z > 8 and z < reach then
+					table.insert(crossings, { z, farm.pathWidth / 2 + 1 })
+				end
+			end
+			run(8, reach, riser, false, crossings)
+			for i = 1, pipes - 1 do
+				local z = rows[i]
+				if z then
+					pipe((50 - riser) * u, at((riser + 50) / 2 * u, 0.5, z * u) * alongX)
+					trinket(model, Vector3.new(0.9, 0.9, 0.9), at((riser + 1.5) * u, 0.5, z * u), C.acier, METAL)
+				end
+			end
+		end
 	end
 	if pipes > 1 then
 		local farm = Config.Farm
@@ -460,13 +490,13 @@ function builders.coop(model, at, ranks)
 		trinket(model, Vector3.new(0.3, 0.2, 0.24), at(0.65, 14.4, 3), C.rouge)
 	end
 
-	-- Enclos et poules : plus la vitesse monte, plus il y a de poules
+	-- Enclos et poules : chaque rang de poules en ajoute une
 	Nature.fence(model, at(-8, 0, -8).Position, at(8, 0, -8).Position)
 	Nature.fence(model, at(-8, 0, -8).Position, at(-8, 0, -1).Position)
 	Nature.fence(model, at(8, 0, -8).Position, at(8, 0, -1).Position)
 	local colors = { C.creme, C.boisClair, C.paille }
 	local random = Random.new(11)
-	for i = 1, 3 + rank(ranks, "speed") do
+	for i = 1, 3 + rank(ranks, "hens") do
 		local x = -6.5 + (i * 3.7) % 13
 		Animaux.poule(model, at(x, 0, -3.2 - (i % 3) * 1.4) * CFrame.Angles(0, random:NextNumber(-1.4, 1.4), 0), colors[(i % 3) + 1])
 	end
