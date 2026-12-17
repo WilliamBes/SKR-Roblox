@@ -8,7 +8,7 @@ local UI = require(script.Parent.Composants)
 
 local FenetreReglages = {}
 
-local WIDTH, HEIGHT = 748, 410
+local WIDTH, HEIGHT = 748, 470
 local BLOCK = 345
 local ICONS = { master = "🔊", music = "🎵", effects = "🔔" }
 local STEERING_ICONS = { camera = "👷", vehicle = "🚲" }
@@ -89,7 +89,8 @@ function FenetreReglages.start(ctx: any)
 	-- Remise à zéro : deux écrans de confirmation d'affilée. Le serveur refuse si la seconde demande
 	-- n'a pas suivi la première (voir Session).
 
-	local overlay = UI.make("Frame", { Name = "Confirmation", Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.Colors.cream, Active = true, Visible = false, ZIndex = 10, Parent = window.face })
+	-- Un peu rentré : la fenêtre a des coins arrondis que le fond de la confirmation ne doit pas dépasser
+	local overlay = UI.make("Frame", { Name = "Confirmation", Position = UDim2.fromOffset(6, 0), Size = UDim2.new(1, -12, 1, -6), BackgroundColor3 = UI.Colors.cream, Active = true, Visible = false, ZIndex = 10, Parent = window.face }, { UI.corner(18) })
 	local question = UI.text({ Position = UDim2.fromOffset(40, 40), Size = UDim2.new(1, -80, 0, 44), Max = 32, TextColor3 = UI.Colors.ink, Parent = overlay })
 	local warning = UI.note({ Position = UDim2.fromOffset(60, 100), Size = UDim2.new(1, -120, 0, 80), Max = 22, Parent = overlay })
 	local step = 0
@@ -124,7 +125,7 @@ function FenetreReglages.start(ctx: any)
 	end
 	window.onClose = leave
 
-	local resetButton = Fenetres.action(play, UDim2.fromOffset(18, 298), UDim2.new(1, -36, 0, 50), "red", function()
+	local resetButton = Fenetres.action(play, UDim2.fromOffset(18, 304), UDim2.new(1, -36, 0, 50), "red", function()
 		ask(1)
 	end, 19)
 	resetButton.set(ctx.tr("set_reset"), "red")
