@@ -14,6 +14,7 @@ data.can = 16
 
 local items, water = Atelier.feed(Config, data, "coop")
 assert(items == 100 and water == 16, "le blé entre jusqu'à la place libre, avec toute l'eau du seau")
+assert(data.xp.tank == 16, "un XP de réservoir par unité d'eau donnée")
 assert(#data.carried == 2 and data.carried[1].n == 50 and data.can == 0, "le reste reste porté, les œufs aussi")
 items, water = Atelier.feed(Config, data, "coop")
 assert(items == 0 and water == 0, "poulailler plein, seau vide")
@@ -31,7 +32,9 @@ assert(data.progress.coop == 0, "à l'arrêt, rien ne s'accumule")
 -- Les tuyaux abreuvent : plus d'eau à porter, arrêt à la sortie pleine
 data.upgrades.tank = { pipes = 2 }
 data.input.coop = { wheat = { 1300, 0, 0 } }
+data.xp.tank = 0
 _, why = Atelier.step(Config, data, "coop", 20000, low)
+assert(data.xp.tank == 584, "l'eau des tuyaux compte aussi, une par fournée")
 assert(why == "full" and Caisses.count(data.output.coop) == 600, "sortie pleine")
 data.upgrades.tank = nil
 

@@ -72,10 +72,22 @@ end
 -- Crée les parcelles que le joueur possède et qui n'existent pas encore
 function Travail.ensurePlots(config: any, data: any)
 	for p = 1, Progression.value(config, data, "field", "plots") do
-		if not data.plots[p] then
+		local plot = data.plots[p]
+		if not plot then
 			data.plots[p] = Champ.newPlot(config.Field.size)
+		elseif #plot ~= config.Field.size ^ 2 then
+			data.plots[p] = Champ.resize(plot, config.Field.size)
 		end
 	end
+end
+
+-- Arrose une case. Chaque unité d'eau utilisée fait progresser le réservoir.
+local function water(config: any, data: any, cell: any, now: number): boolean
+	if not Champ.water(cell, now, config.Field.drySlowdown) then
+		return false
+	end
+	Progression.addXp(config, data, "tank", 1)
+	return true
 end
 
 -- Récolte une case mûre dans la sortie du champ. Renvoie la rareté du blé, ou nil s'il n'y a plus de place.
@@ -100,7 +112,7 @@ local function plant(config: any, data: any, cell: any, now: number): boolean
 	local grow = config.Field.growSeconds / Progression.value(config, data, "field", "speed")
 	Champ.plant(cell, rarity, now, grow, config.Field.drySlowdown)
 	if Progression.value(config, data, "tank", "pipes") > 0 then
-		Champ.water(cell, now, config.Field.drySlowdown)
+		water(config, data, cell, now)
 	end
 	data.seeds[rarity] -= 1
 	data.seedChoice = Travail.seedRarity(data) or data.seedChoice
@@ -145,7 +157,7 @@ function Travail.work(config: any, data: any, tool: string, p: number, index: nu
 			return result
 		end
 		for _, i in Champ.area(index, size, tools.pour) do
-			if data.can >= 1 and Champ.water(plot[i], now, config.Field.drySlowdown) then
+			if data.can >= 1 and water(config, data, plot[i], now) then
 				data.can -= 1
 				table.insert(result.cells, i)
 			end
@@ -228,7 +240,7 @@ function Travail.farmerWork(config: any, data: any, task: any, now: number, rand
 				break
 			end
 			data.can -= 1
-			done = Champ.water(cell, now, config.Field.drySlowdown)
+			done = water(config, data, cell, now)
 		elseif task.action == "hoe" then
 			done = Champ.hoe(cell)
 		end
@@ -254,12 +266,12 @@ function Travail.irrigate(config: any, data: any, now: number)
 	end
 	for _, plot in data.plots do
 		for _, cell in plot do
-			Champ.water(cell, now, config.Field.drySlowdown)
+			water(config, data, cell, now)
 		end
 	end
 end
 
--- Remplit le seau au réservoir. L'eau pompée par le forage est gratuite ; quand il n'y en a pas,
+-- Remplit le seau au réservoir (l'XP vient quand l'eau sert). L'eau pompée par le forage est gratuite ; quand il n'y en a pas,
 -- l'eau est payante et on prend ce qu'on peut payer.
 -- Renvoie les unités ajoutées, le prix payé, et "full" ou "money" quand rien n'a été ajouté.
 function Travail.fillCan(config: any, data: any): (number, number, string?)
@@ -280,7 +292,6 @@ function Travail.fillCan(config: any, data: any): (number, number, string?)
 		data.money = math.max(0, data.money - paid)
 	end
 	data.can += units
-	Progression.addXp(config, data, "tank", units)
 	return units, paid, nil
 end
 

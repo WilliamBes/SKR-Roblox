@@ -69,7 +69,7 @@ Config.StartMoney = 1
 Config.SeedPrice = 0.03
 -- Achat de graines : jusqu'à reveal graines d'un coup, chacune se retourne ; au-delà, on ne montre que le total par rareté
 Config.SeedPurchase = { reveal = 50 }
-Config.StartSeeds = 64 -- sac offert à l'arrivée
+Config.StartSeeds = 81 -- sac offert à l'arrivée : de quoi planter la première parcelle
 Config.RescueSeeds = 8 -- graines offertes à qui n'a plus rien pour repartir
 
 ----------------------------------------------------------------------------------------------------
@@ -88,7 +88,7 @@ Config.Recipes = {
 Config.BuildingWater = 100 -- réserve d'eau d'un bâtiment qui en consomme
 
 Config.Field = {
-	size = 8, -- cases par côté d'une parcelle
+	size = 9, -- cases par côté d'une parcelle : trois zones de 3 × 3 de large
 	growSeconds = 30, -- pousse d'un plant arrosé
 	drySlowdown = 10, -- sans eau, la pousse dure 10 fois plus
 	reach = 26, -- distance maximale pour agir sur une case, en studs
@@ -126,15 +126,16 @@ Config.Tools = {
 	{ hoe = 2 },
 	{ hoe = 3 },
 }
--- Seau selon le rang « bucket » du réservoir : côté de la zone arrosée, contenance (64 = une parcelle
--- entière, 8 × 8 cases, arrosée avec un seul seau)
+-- Seau selon le rang « bucket » du réservoir : côté de la zone arrosée, contenance (81 = une parcelle
+-- entière, 9 × 9 cases, arrosée avec un seul seau)
 Config.Buckets = {
 	{ pour = 1, can = 16 },
-	{ pour = 2, can = 64 },
+	{ pour = 2, can = 81 },
 	{ pour = 3, can = 150 },
 }
 
--- XP nécessaire pour atteindre le niveau n : base × (n − 1) ^ power. 1 objet produit = 1 XP.
+-- XP nécessaire pour atteindre le niveau n : base × (n − 1) ^ power. 1 objet produit = 1 XP, et
+-- pour le réservoir 1 unité d'eau utilisée = 1 XP (case arrosée ou eau donnée à un bâtiment).
 Config.Levels = {
 	tank = { base = 30, power = 1.8 },
 	field = { base = 20, power = 1.8 },
@@ -148,8 +149,8 @@ Config.Levels = {
 -- Arbres d'améliorations
 -- Chaque branche : values[rang + 1] = effet à ce rang ; costs[rang] et levels[rang] = prix et niveau
 -- du bâtiment exigés pour atteindre ce rang. employee : branche ouverte une fois cet employé engagé.
--- needs : branche ouverte une fois le premier rang de cette autre branche acheté ; avec needsRank, elle n'apparaît
--- qu'à ce rang-là.
+-- needs : branche débloquée par une autre, à son rang needsRank (le premier par défaut). Elle n'apparaît qu'à ce
+-- moment-là, et pousse dans l'arbre depuis la case qui la débloque.
 -- output : nombre de caisses que la zone de stockage peut contenir, autant que de places au sol et sur les
 -- étagères (voir Config.Storage).
 -- icon : dessin des cases ; name : texte de la branche dans Lang quand sa clé ne suffit pas.
@@ -404,7 +405,7 @@ Config.Light = {
 -- x négatif : les bâtiments ; x positif : les champs. On commence près de la route.
 Config.Farm = {
 	spawn = { 0, -142 },
-	tile = 5, -- côté d'une case du champ
+	tile = 4.5, -- côté d'une case du champ
 	laneWidth = 16, -- allée goudronnée centrale
 	laneEnd = 108, -- fin de l'allée, vers le fond
 	-- L'allée est en terre au départ, goudronnée une fois l'employé engagé et l'amélioration de véhicule achetée

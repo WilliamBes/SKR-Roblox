@@ -45,6 +45,7 @@ Changelog.upcoming = {
 		"Your farmer waters with your bucket: keep it full! A bubble above them shows what they are missing when they stop.",
 		"Storage upgrades now tell you how many crates fit, on the floor and on the shelves. Signs show how many are stored.",
 		"Golden pads show which building they upgrade.",
+		"Unlocked upgrades now grow out of the one that unlocks them, right in the upgrade tree.",
 	},
 	visuals = {
 		"Clearer, redrawn icons, starting with a proper egg.",
@@ -68,6 +69,8 @@ Changelog.upcoming = {
 		"A warm carved-wood look everywhere: new buildings, trees, village, characters, animals and tools.",
 	},
 	balance = {
+		"Plots are now 9 by 9, with more seeds in your first bag and a bigger second bucket to match.",
+		"Your water tank gains XP for every bit of water used, on your field or in your buildings, pipes included.",
 		"Dry wheat grows very slowly: water it to harvest 10 times faster.",
 		"Farmers work at a calmer pace, with their own hoe: your hoe upgrades are for you only. Upgrade their speed to catch up.",
 		"Bikes now steer with your movement keys by default. You can switch back in the Settings.",

@@ -18,6 +18,7 @@ local HEIGHT = 92 -- hauteur d'une alvéole
 local WIDTH = HEIGHT * math.sqrt(3) / 2
 local STEP = 90 -- distance entre deux alvéoles d'une branche
 local FIRST = 108 -- distance minimale entre le centre et la première
+local LAYOUT = { width = WIDTH + 6, minimum = FIRST, step = STEP, fork = 160, spread = math.rad(34) }
 local DRAG = 10 -- pixels à partir desquels un appui devient un glissement
 local ZOOM_MIN, ZOOM_MAX, ZOOM_STEP = 0.45, 1.5, 1.2
 
@@ -243,17 +244,18 @@ function ArbreAmeliorations.start(ctx: any)
 
 	local function render(state: any)
 		tree:ClearAllChildren()
-		local branches = shownBranches(state, building)
-		local first = Arbre.firstRadius(#branches, WIDTH + 6, FIRST)
-		for i, branch in branches do
-			local dx, dy = Arbre.direction(i, #branches)
+		local places = Arbre.layout(Config.Trees[building], LAYOUT)
+		for _, branch in shownBranches(state, building) do
+			local at = places[branch.key]
+			local first = at.start
+			local dx, dy = math.cos(at.angle), math.sin(at.angle)
 			local color = UI.rgb(branch.color)
 			local rank = Progression.rank(state, building, branch.key)
 			local cells = Arbre.cells(rank, #branch.costs)
 			local last = first + (#cells - 1) * STEP
 			UI.make("Frame", {
 				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromOffset(dx * last / 2, dy * last / 2),
+				Position = UDim2.fromOffset(at.x + dx * last / 2, at.y + dy * last / 2),
 				Size = UDim2.fromOffset(last, 10),
 				Rotation = math.deg(math.atan2(dy, dx)),
 				BackgroundColor3 = color:Lerp(UI.Colors.dark, 0.25),
@@ -263,7 +265,7 @@ function ArbreAmeliorations.start(ctx: any)
 			})
 			for n, kind in cells do
 				local radius = first + (n - 1) * STEP
-				local x, y = dx * radius, dy * radius
+				local x, y = at.x + dx * radius, at.y + dy * radius
 				if kind == "next" then
 					nextCell(state, branch, x, y)
 				elseif kind == "bought" then
@@ -279,7 +281,7 @@ function ArbreAmeliorations.start(ctx: any)
 			local beyond = last + HEIGHT / 2 + 6
 			local caption = UI.make("Frame", {
 				AnchorPoint = Vector2.new(0.5 - dx * 0.5, 0.5 - dy * 0.5),
-				Position = UDim2.fromOffset(dx * beyond, dy * beyond),
+				Position = UDim2.fromOffset(at.x + dx * beyond, at.y + dy * beyond),
 				Size = UDim2.fromOffset(170, 46),
 				BackgroundTransparency = 1,
 				ZIndex = 5,
@@ -332,8 +334,7 @@ function ArbreAmeliorations.start(ctx: any)
 		fenetres.open(window)
 		refresh(ctx.state)
 		-- Le début de l'arbre visible à l'ouverture, sans devenir illisible
-		local branches = shownBranches(ctx.state, building)
-		local reach = Arbre.firstRadius(#branches, WIDTH + 6, FIRST) + STEP + HEIGHT / 2 + 40
+		local reach = Arbre.layout(Config.Trees[building], LAYOUT)[Config.Trees[building][1].key].start + STEP + HEIGHT / 2 + 40
 		zoom.Scale = 1
 		setZoom(math.clamp(screen.AbsoluteSize.Y / ctx.scale.Scale / 2 / reach, 0.85, 1.15))
 	end
