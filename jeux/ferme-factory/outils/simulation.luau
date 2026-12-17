@@ -35,7 +35,7 @@ local WORKSHOPS = { "coop", "mill", "bakery" }
 local EMPLOYEE = { coop = "keeper", mill = "artisan", bakery = "baker" }
 
 local function capacity(building: string): number
-	return value(building, "output")
+	return value(building, "output") * Progression.crateSize(Config, data, building)
 end
 
 local function seedCount(): number
@@ -62,7 +62,7 @@ local function payWater(units: number)
 end
 
 ----------------------------------------------------------------------------------------------------
--- Production automatique
+-- Production automatique. Le joueur moyen tient son seau plein pour le fermier : l'eau est payée à chaque plant.
 
 local farmerCarry = 0
 local batchCarry = { coop = 0, mill = 0, bakery = 0 }
@@ -239,7 +239,7 @@ end
 
 -- Les graines pour la prochaine fournée du champ
 local function buySeeds()
-	local wanted = math.min(value("field", "input"), value("field", "plots") * 64 * 3) - seedCount()
+	local wanted = math.min(value("field", "input"), value("field", "plots") * Config.Field.size ^ 2 * 3) - seedCount()
 	local n = math.max(0, math.min(wanted, math.floor(data.money / Config.SeedPrice)))
 	data.money -= n * Config.SeedPrice
 	data.seeds[1] += n
@@ -359,7 +359,7 @@ local function choose()
 		-- Un tour de champ à la main. La toute première fois : une petite rangée, pour vendre vite.
 		local hoeTool = Config.Tools[value("field", "tools")]
 		local bucket = Config.Buckets[value("tank", "bucket")]
-		local tiles = math.min(value("field", "plots") * 64, seedCount(), capacity("field") - out.field)
+		local tiles = math.min(value("field", "plots") * Config.Field.size ^ 2, seedCount(), capacity("field") - out.field)
 		if firstSale then
 			tiles = math.min(tiles, 12)
 		end

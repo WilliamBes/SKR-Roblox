@@ -4,6 +4,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Cagette = require(ReplicatedStorage.Shared.Cagette)
 local Config = require(ReplicatedStorage.Shared.Config)
 local ModeleFermier = require(script.Parent.ModeleFermier)
 local UI = require(script.Parent.Composants)
@@ -194,29 +195,29 @@ local function makeRig(parent: Instance, kind: string): Rig
 	local top = model:FindFirstChildWhichIsA("BasePart") :: BasePart
 	local bubble = UI.make("BillboardGui", {
 		Name = "Bulle",
-		Size = UDim2.fromOffset(62, 70),
+		Size = UDim2.fromOffset(78, 88),
 		StudsOffsetWorldSpace = Vector3.new(0, 7.2, 0),
-		MaxDistance = 110,
+		MaxDistance = 200,
 		AlwaysOnTop = true,
 		Enabled = false,
 		Parent = model,
 	})
 	UI.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(31, 54),
-		Size = UDim2.fromOffset(16, 16),
+		Position = UDim2.fromOffset(39, 70),
+		Size = UDim2.fromOffset(18, 18),
 		Rotation = 45,
 		BackgroundColor3 = UI.Colors.cream,
 		Parent = bubble,
-	}, { UI.stroke(UI.Colors.line, 2) })
+	}, { UI.stroke(UI.Colors.red, 4) })
 	local face = UI.make("Frame", {
-		Size = UDim2.fromOffset(58, 56),
-		Position = UDim2.fromOffset(2, 2),
+		Size = UDim2.fromOffset(70, 68),
+		Position = UDim2.fromOffset(4, 4),
 		BackgroundColor3 = UI.Colors.cream,
 		ZIndex = 2,
 		Parent = bubble,
-	}, { UI.corner(18), UI.stroke(UI.Colors.line, 2.5) })
-	local bubbleIcon = UI.emoji(face, "🌱", UDim2.fromScale(0.5, 0.5), 40)
+	}, { UI.corner(20), UI.stroke(UI.Colors.red, 4) })
+	local bubbleIcon = UI.emoji(face, "🌱", UDim2.fromScale(0.5, 0.5), 50)
 	bubble.Adornee = top
 	return { kind = kind, model = model, pieces = pieces, tools = tools, bits = bits, bubble = bubble, bubbleIcon = bubbleIcon, position = Vector3.zero, yaw = 0, clock = 0, stride = 0, status = "", crates = {}, loadKey = "" }
 end
@@ -276,7 +277,7 @@ local function copy(name: string, parent: Instance): Model?
 end
 
 -- Tient à jour la charrette et les caisses d'après le repère (Cart : caisses par voyage ;
--- Load : « article.rareté.nombre » séparés par des virgules)
+-- Load : « article.rareté.nombre.contenance » séparés par des virgules)
 local function equip(rig: any, anchor: BasePart)
 	local wanted = ((anchor:GetAttribute("Cart") :: number?) or 1) > 1
 	if wanted and not rig.cart then
@@ -295,14 +296,10 @@ local function equip(rig: any, anchor: BasePart)
 	end
 	table.clear(rig.crates)
 	for _, entry in string.split(load, ",") do
-		local item, rarity, n = table.unpack(string.split(entry, "."))
+		local item, rarity, n, cap = table.unpack(string.split(entry, "."))
 		local crate = item ~= "" and copy(item .. "." .. rarity, rig.model)
 		if crate then
-			for _, label in crate:GetDescendants() do
-				if label:IsA("TextLabel") and label.Name == "Compte" then
-					label.Text = n
-				end
-			end
+			Cagette.fill(crate, tonumber(n) or 0, tonumber(cap) or 100)
 			table.insert(rig.crates, crate)
 		end
 	end

@@ -1,4 +1,6 @@
 -- Niveaux, améliorations et boutons d'achat. Module pur : config = Config, data = sauvegarde du joueur.
+local Caisses = require("./Caisses")
+
 local Progression = {}
 
 -- Amis présents pour chaque sauvegarde chargée. Hors de la sauvegarde : le bonus ne vaut que tant qu'ils sont là.
@@ -75,6 +77,20 @@ function Progression.crateSize(config: any, data: any, building: string): number
 	return 100
 end
 
+-- Objets qu'un bâtiment peut encore produire avant que sa zone de stockage soit pleine (branche « output »,
+-- en nombre de caisses). On compte la place des communs : la rareté n'est tirée qu'ensuite, et une caisse
+-- rare entamée peut dépasser d'une place plutôt que d'être perdue.
+function Progression.outputFree(config: any, data: any, building: string): number
+	local source = config.Flows[building]
+	local item = if source then source.item else config.Recipes[building].output
+	return Caisses.room(data.output[building] or {}, item, 1, Progression.crateSize(config, data, building), Progression.value(config, data, building, "output"))
+end
+
+-- La branche est-elle montrée ? Celles qu'une autre débloque n'apparaissent qu'à ce moment-là.
+function Progression.shown(data: any, building: string, branch: any): boolean
+	return branch.needs == nil or Progression.rank(data, building, branch.needs) >= (branch.needsRank or 1)
+end
+
 -- Ce qui empêche d'acheter le rang suivant : nil si rien, sinon "building", "employee",
 -- "needs" (avec la branche à commencer d'abord), "max", "level" (avec le niveau demandé)
 -- ou "money" (avec le prix)
@@ -86,7 +102,7 @@ function Progression.upgradeBlock(config: any, data: any, building: string, key:
 	if branch.employee and not data.owned[branch.employee] then
 		return "employee", branch.employee
 	end
-	if branch.needs and Progression.rank(data, building, branch.needs) == 0 then
+	if not Progression.shown(data, building, branch) then
 		return "needs", branch.needs
 	end
 	local rank = Progression.rank(data, building, key)
@@ -126,19 +142,21 @@ function Progression.unlocked(config: any, data: any, building: string, level: n
 	local count = 0
 	for _, branch in config.Trees[building] do
 		local rank = Progression.rank(data, building, branch.key)
-		if branch.levels[rank + 1] == level and (not branch.employee or data.owned[branch.employee]) then
+		if branch.levels[rank + 1] == level and Progression.shown(data, building, branch) and (not branch.employee or data.owned[branch.employee]) then
 			count += 1
 		end
 	end
 	return count
 end
 
--- Améliorations achetées et total, pour le compteur « 15 / 30 »
+-- Améliorations achetées et total de ce que l'arbre montre, pour le compteur « 15 / 30 »
 function Progression.count(config: any, data: any, building: string): (number, number)
 	local bought, total = 0, 0
 	for _, branch in config.Trees[building] do
-		bought += math.min(Progression.rank(data, building, branch.key), #branch.costs)
-		total += #branch.costs
+		if Progression.shown(data, building, branch) then
+			bought += math.min(Progression.rank(data, building, branch.key), #branch.costs)
+			total += #branch.costs
+		end
 	end
 	return bought, total
 end
@@ -192,15 +210,23 @@ function Progression.buy(config: any, data: any, key: string): boolean
 	return true
 end
 
+-- Côté de la zone que le fermier travaille d'un geste : "hoe", "plant", "water" ou "harvest"
+function Progression.farmerZone(config: any, data: any, action: string): number
+	return Progression.value(config, data, "field", config.Workers.farmer.zones[action])
+end
+
 -- Cases du champ et durée en secondes d'un tour complet du fermier (ses gestes, puis la pousse)
 function Progression.farmCycle(config: any, data: any): (number, number)
-	local tiles = Progression.value(config, data, "field", "plots") * config.Field.size ^ 2
-	local hoe = config.Tools[Progression.value(config, data, "field", "tools")].hoe
-	local bucket = config.Buckets[Progression.value(config, data, "tank", "bucket")]
-	-- Avec les tuyaux, plus besoin d'arroser
-	local pour = if Progression.value(config, data, "tank", "pipes") > 0 then 0 else 1 / bucket.pour ^ 2
-	local actions = 1 / hoe ^ 2 + 1 + pour + 1
-	local work = tiles * actions * config.Workers.farmer.actionSeconds / Progression.value(config, data, "field", "worker")
+	local plots, size = Progression.value(config, data, "field", "plots"), config.Field.size
+	local tiles = plots * size ^ 2
+	local actions = 0
+	for action in config.Workers.farmer.zones do
+		-- Avec les tuyaux, plus besoin d'arroser
+		if action ~= "water" or Progression.value(config, data, "tank", "pipes") <= 0 then
+			actions += plots * math.ceil(size / Progression.farmerZone(config, data, action)) ^ 2
+		end
+	end
+	local work = actions * config.Workers.farmer.actionSeconds / Progression.value(config, data, "field", "worker")
 	local grow = config.Field.growSeconds / Progression.value(config, data, "field", "speed")
 	return tiles, work + grow
 end

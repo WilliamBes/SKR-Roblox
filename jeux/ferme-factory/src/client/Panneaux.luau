@@ -89,11 +89,18 @@ function Panneaux.start(ctx: any)
 			end
 			sign.resize(math.max(WIDTH, #chips * (CHIP.X + 10)), height)
 		end
-		-- SignValue : un compteur que le serveur tient à jour, écrit sous le nom
+		-- SignValue : un compteur que le serveur tient à jour, écrit sous le nom. SignName : ce que le panneau
+		-- concerne, écrit en titre.
 		local function write()
 			local text = ctx.tr(part:GetAttribute("SignKey"))
+			local value = part:GetAttribute("SignValue") or ""
+			-- Le nom passe en titre, et ce que fait le panneau dessous
+			local name = part:GetAttribute("SignName")
+			if name then
+				text, value = ctx.tr(name), text
+			end
 			label.Text = if icon ~= "" and not drawn then icon .. " " .. text else text
-			counter.Text = part:GetAttribute("SignValue") or ""
+			counter.Text = value
 			arrange()
 		end
 		part:GetAttributeChangedSignal("SignValue"):Connect(write)

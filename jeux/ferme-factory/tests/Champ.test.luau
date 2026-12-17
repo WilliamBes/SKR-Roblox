@@ -22,10 +22,20 @@ Champ.water(cell, 30, 2)
 assert(cell.t == 45, "il restait 30 s, il en reste 15")
 
 assert(#Champ.area(1, 8, 1) == 1, "houe de base : une case")
+local wider = Champ.resize(plot, 9)
+assert(#wider == 81 and wider[1] == plot[1] and wider[10] == plot[9] and wider[9].s == Champ.DIRT, "ancienne parcelle agrandie, chaque case à sa place")
+
 local area = Champ.area(64, 8, 2)
 assert(#area == 4 and area[1] == 55 and area[4] == 64, "au bord, le carré reste dans la parcelle")
 area = Champ.area(10, 8, 3)
 assert(#area == 9 and area[1] == 1 and area[5] == 10, "carré de 3 centré sur la case")
+
+local block = Champ.block(10, 8, 1)
+assert(#block == 1 and block[1] == 10, "geste simple")
+block = Champ.block(12, 8, 2)
+assert(#block == 4 and block[1] == 3 and block[4] == 12, "carrés de 2 qui pavent la parcelle")
+block = Champ.block(64, 8, 3)
+assert(#block == 9 and block[1] == 46 and block[9] == 64, "le dernier recule pour rester dedans")
 
 local plots = { Champ.newPlot(8) }
 local p, i, action = Champ.nextTask(plots, 0, { harvest = true, water = true, plant = true })
@@ -62,5 +72,8 @@ for k = 2, 8 do
 end
 p, i, action = Champ.nextTask(row, 0, { harvest = true, water = true, plant = true }, 1, { p = 1, index = 8, action = "hoe" })
 assert(i == 1 and action == "plant", "rang fini : il plante")
+
+p, i, action = Champ.nextTask(row, 0, { harvest = true, water = true, plant = true }, 1, { p = 1, index = 8, action = "hoe" }, 2)
+assert(i == 16 and action == "hoe", "par bandes de deux rangs : le second d'abord")
 
 print("Champ OK")

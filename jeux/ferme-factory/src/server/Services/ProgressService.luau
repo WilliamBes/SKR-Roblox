@@ -53,7 +53,9 @@ local function upgradePad(farm: PlotService.Farm, key: string): BasePart
 	pad:SetAttribute("Building", key)
 	pad:SetAttribute("Owner", (farm.owner :: Player).UserId)
 	pad:SetAttribute("SignReach", Config.Pads.labelReach)
-	Bloc.sign(pad, "sign_upgrades", 3.5, "⬆️")
+	-- Le panneau dit quel bâtiment on améliore
+	pad:SetAttribute("SignName", "name_" .. key)
+	Bloc.sign(pad, "sign_upgrades", 3.5, Config.BuildingIcons[key])
 	pad:AddTag("PanneauArbre")
 	return pad
 end

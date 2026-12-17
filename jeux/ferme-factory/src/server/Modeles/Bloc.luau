@@ -84,6 +84,20 @@ function Bloc.ball(parent: Instance, diameter: number, cf: CFrame, color: Color3
 	return part
 end
 
+-- Œuf lisse, debout, le gros bout en bas. size : largeur et hauteur
+function Bloc.egg(parent: Instance, size: Vector2, cf: CFrame, color: Color3): BasePart
+	local part = Formes.oeuf()
+	setup(part, Vector3.new(size.X, size.Y, size.X), cf, color, nil, parent)
+	return part
+end
+
+-- Épi de blé mûr, le même qu'au champ. cf à son pied ; scale : 1 pour la taille du champ
+function Bloc.ear(parent: Instance, cf: CFrame, scale: number): BasePart
+	local part = Formes.epi(C.ble, Palette.clair(C.ble, 0.2), Palette.clair(C.ble, 0.4))
+	setup(part, part.Size * scale, cf * CFrame.new(0, Formes.EPI.Y / 2 * scale, 0), part.Color, nil, parent)
+	return part
+end
+
 -- Forme irrégulière à facettes. kind : "caillou", "rocher", "feuillage" ou "colline" ; seed : variante
 function Bloc.facets(parent: Instance, kind: string, size: Vector3, cf: CFrame, color: Color3, seed: number, material: Enum.Material?): BasePart
 	local part = Formes.facettes(kind, seed)

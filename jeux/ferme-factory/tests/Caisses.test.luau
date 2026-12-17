@@ -1,5 +1,16 @@
 local Caisses = require("../src/shared/Caisses")
 
+-- Place dans une zone de 6 caisses de 100 : chaque rareté a ses propres caisses
+do
+	local stock = { wheat = { 250, 20, 0 } }
+	assert(Caisses.crates(stock, 100) == 4, "trois communes, une rare")
+	assert(Caisses.room(stock, "wheat", 1, 100, 6) == 250, "la commune entamée et deux places")
+	assert(Caisses.room(stock, "wheat", 3, 100, 6) == 200, "deux places pour des légendaires")
+	stock.wheat = { 600, 0, 0 }
+	assert(Caisses.room(stock, "wheat", 1, 100, 6) == 0, "pleine")
+	assert(Caisses.room({}, "wheat", 1, 100, 6) == 600, "vide")
+end
+
 local ORDER = { "wheat", "egg" }
 
 local stock = {}

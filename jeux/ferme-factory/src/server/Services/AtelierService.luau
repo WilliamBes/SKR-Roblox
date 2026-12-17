@@ -53,7 +53,8 @@ local function show(site: Site, data: any, building: string)
 		table.insert(asked, { icon = "💧", n = if free then 1 else water, text = if free then "∞" else water .. " / " .. Config.BuildingWater })
 	end
 	Bloc.signItems(site.input, asked)
-	site.store.pad:SetAttribute("SignValue", math.floor(Caisses.count(stock)) .. " / " .. Progression.value(Config, data, building, "output"))
+	local made = { icon = Config.Items[recipe.output].icon, n = 1, text = tostring(math.floor(Caisses.count(stock))), rarities = Caisses.rarities(stock, recipe.output) }
+	Rayonnage.count(site.store, { made }, Caisses.crates(stock, Progression.crateSize(Config, data, building)), Progression.value(Config, data, building, "output"))
 	local top = data.carried[#data.carried]
 	local putBack = #data.carried >= Progression.carrySlots(Config, data) and top.item == recipe.output
 	site.store.prompt:SetAttribute("TextKey", if putBack then "prompt_putback" else "prompt_take")

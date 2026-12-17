@@ -4,11 +4,11 @@ local Lang = require("../src/shared/Lang")
 local Reglages = require("../src/shared/Reglages")
 
 local settings = Donnees.new(Config).settings
-assert(settings.master == 1 and settings.language == "" and settings.steering == "camera", "réglages de départ")
+assert(settings.master == 1 and settings.language == "" and settings.steering == "vehicle", "réglages de départ : conduite au guidon")
 assert(Reglages.set(Config, settings, "music", 0.4) and settings.music == 0.4, "volume")
 assert(Reglages.set(Config, settings, "music", 7) and settings.music == 1, "volume borné")
 assert(not Reglages.set(Config, settings, "music", 0 / 0) and not Reglages.set(Config, settings, "music", "fort"), "volume impossible")
-assert(Reglages.set(Config, settings, "steering", "vehicle") and settings.steering == "vehicle", "conduite")
+assert(Reglages.set(Config, settings, "steering", "camera") and settings.steering == "camera", "conduite")
 assert(not Reglages.set(Config, settings, "steering", "avion") and not Reglages.set(Config, settings, "money", 1), "refusé")
 assert(Reglages.set(Config, settings, "language", "fr") and not Reglages.set(Config, settings, "language", "xx"), "langue")
 

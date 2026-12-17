@@ -4,7 +4,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Atelier = require(ReplicatedStorage.Shared.Atelier)
-local Caisses = require(ReplicatedStorage.Shared.Caisses)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Progression = require(ReplicatedStorage.Shared.Progression)
 local Modeles = script.Parent.Parent.Modeles
@@ -87,7 +86,7 @@ local function advance(player: Player, data: any, farm: PlotService.Farm, keeper
 			step = table.remove(keeper.steps, 1)
 		else
 			-- Rien à porter : il nourrit les poules devant l'enclos, ou attend ce qui lui manque
-			if not lack and Caisses.count(data.output[BUILDING] or {}) >= Progression.value(Config, data, BUILDING, "output") then
+			if not lack and Progression.outputFree(Config, data, BUILDING) < 1 then
 				lack = "full"
 			end
 			step = {

@@ -23,6 +23,7 @@ local STEP = 112 -- distance entre deux alvéoles d'une branche
 local SPACE = 34 -- vide entre les premières alvéoles de deux branches voisines
 local FIRST = 122 -- distance minimale entre le centre et la première
 local LABEL = Vector2.new(190, 44) -- nom d'une branche, au bout
+local LAYOUT = { width = WIDTH + SPACE, minimum = FIRST, step = STEP, fork = 200, spread = math.rad(34) }
 local DRAG = 10 -- pixels à partir desquels un appui devient un glissement
 local ZOOM_MIN, ZOOM_MAX, ZOOM_STEP = 0.45, 1.5, 1.2
 local SHEET = 340 -- largeur de la fiche
@@ -75,12 +76,24 @@ local function id(branch: any): string
 	return branch.name or branch.key
 end
 
+-- Branches que l'arbre montre pour l'instant
+local function shownBranches(state: any, building: string): { any }
+	local list = {}
+	for _, branch in Config.Trees[building] do
+		if Progression.shown(state, building, branch) then
+			table.insert(list, branch)
+		end
+	end
+	return list
+end
+
 function ArbreAmeliorations.start(ctx: any)
 	local player = ctx.player
 	local fenetres = ctx.fenetres
 
 	local function branchName(building: string, key: string): string
-		return ctx.tr("branch_" .. id(Progression.branch(Config, building, key)))
+		local branch = Progression.branch(Config, building, key)
+		return ctx.tr("branch_" .. id(branch), if branch.key == "worker" then { ctx.tr("name_" .. branch.employee) } else nil)
 	end
 	local function titleOf(branch: any): string
 		return ctx.tr("up_" .. id(branch), if branch.key == "worker" then { ctx.tr("name_" .. branch.employee) } else nil)
@@ -175,6 +188,12 @@ function ArbreAmeliorations.start(ctx: any)
 		place()
 	end
 
+	-- Effet d'un rang, écrit en entier : les réserves se comptent en caisses
+	local function effect(branch: any, rank: number): string
+		local text = Arbre.effect(Config, building, branch, branch.values[rank + 1])
+		return if Arbre.inCrates(building, branch.key) then ctx.tr("tree_crates", { text }) else text
+	end
+
 	----------------------------------------------------------------------------------------------------
 	-- La fiche
 
@@ -196,7 +215,7 @@ function ArbreAmeliorations.start(ctx: any)
 		page:ClearAllChildren()
 		local branch = Progression.branch(Config, building, chosen)
 		local rank, max = Progression.rank(state, building, chosen), #branch.costs
-		local function effect(at: number): string
+		local function value(at: number): string
 			return Arbre.effect(Config, building, branch, branch.values[at + 1])
 		end
 		local icon = UI.make("Frame", { Position = UDim2.fromOffset(16, 16), Size = UDim2.fromOffset(66, 74), BackgroundTransparency = 1, ZIndex = 2, Parent = page })
@@ -235,11 +254,11 @@ function ArbreAmeliorations.start(ctx: any)
 		})
 		local unitY = 238
 		if rank < max then
-			box(UDim2.fromOffset(20, 0), 126, 158, "tree_before", effect(rank), false)
-			box(UDim2.new(1, -146, 0, 0), 126, 158, "tree_after", effect(rank + 1), true)
+			box(UDim2.fromOffset(20, 0), 126, 158, "tree_before", value(rank), false)
+			box(UDim2.new(1, -146, 0, 0), 126, 158, "tree_after", value(rank + 1), true)
 			UI.glyph(page, "arrow", UDim2.new(0.5, 0, 0, 195), 26, UI.Tones.go[2])
 		else
-			box(UDim2.fromOffset(20, 0), SHEET - 40, 158, "tree_before", effect(rank), true)
+			box(UDim2.fromOffset(20, 0), SHEET - 40, 158, "tree_before", value(rank), true)
 		end
 		UI.note({ Position = UDim2.fromOffset(20, unitY), Size = UDim2.new(1, -40, 0, 20), Max = 15, Text = ctx.tr("unit_" .. id(branch)), Parent = page })
 
@@ -258,7 +277,7 @@ function ArbreAmeliorations.start(ctx: any)
 				TextXAlignment = Enum.TextXAlignment.Left,
 				Parent = page,
 			})
-			local after = if rank + 1 < max then effect(rank + 2) else ""
+			local after = if rank + 1 < max then effect(branch, rank + 2) else ""
 			local last = rank + 1 >= max
 			UI.note({
 				Position = UDim2.fromOffset(20, 304),
@@ -381,18 +400,20 @@ function ArbreAmeliorations.start(ctx: any)
 	-- Dessine l'arbre et renvoie ses bords : gauche, haut, droite, bas
 	local function render(state: any): (number, number, number, number)
 		tree:ClearAllChildren()
-		local branches = Config.Trees[building]
-		local first = Arbre.firstRadius(#branches, WIDTH + SPACE, FIRST)
-		local minX, minY, maxX, maxY = 0, 0, 0, 0
-		for i, branch in branches do
-			local dx, dy = Arbre.direction(i, #branches)
+		local places = Arbre.layout(Config.Trees[building], LAYOUT)
+		-- Au moins la case du centre, avec un peu d'air
+		local minX, minY, maxX, maxY = -HEIGHT, -HEIGHT, HEIGHT, HEIGHT
+		for _, branch in shownBranches(state, building) do
+			local at = places[branch.key]
+			local first = at.start
+			local dx, dy = math.cos(at.angle), math.sin(at.angle)
 			local tone = UI.Tones[branch.tone]
 			local rank = Progression.rank(state, building, branch.key)
 			local cells = Arbre.cells(rank, #branch.costs)
 			local last = first + (#cells - 1) * STEP
 			UI.make("Frame", {
 				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromOffset(dx * last / 2, dy * last / 2),
+				Position = UDim2.fromOffset(at.x + dx * last / 2, at.y + dy * last / 2),
 				Size = UDim2.fromOffset(last, 10),
 				Rotation = math.deg(math.atan2(dy, dx)),
 				BackgroundColor3 = tone[3],
@@ -402,12 +423,12 @@ function ArbreAmeliorations.start(ctx: any)
 			})
 			for n, kind in cells do
 				local radius = first + (n - 1) * STEP
-				cell(state, branch, dx * radius, dy * radius, n, kind)
+				cell(state, branch, at.x + dx * radius, at.y + dy * radius, n, kind)
 			end
 			-- Nom de la branche et effet actuel, au bout, écrits vers l'extérieur
 			local beyond = last + HEIGHT / 2 + 8
 			local anchor = Vector2.new(0.5 - dx * 0.5, 0.5 - dy * 0.5)
-			local corner = Vector2.new(dx, dy) * beyond - anchor * LABEL
+			local corner = Vector2.new(at.x + dx * beyond, at.y + dy * beyond) - anchor * LABEL
 			local align = if dx < -0.3 then Enum.TextXAlignment.Right elseif dx > 0.3 then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
 			local words = UI.make("Frame", { Position = UDim2.fromOffset(corner.X, corner.Y), Size = UDim2.fromOffset(LABEL.X, LABEL.Y), BackgroundTransparency = 1, ZIndex = 5, Parent = tree })
 			UI.text({ Size = UDim2.new(1, 0, 0, 24), Max = 18, Text = titleOf(branch), TextColor3 = tone[1]:Lerp(WHITE, 0.4), TextXAlignment = align, Parent = words })
@@ -415,7 +436,7 @@ function ArbreAmeliorations.start(ctx: any)
 				Position = UDim2.fromOffset(0, 23),
 				Size = UDim2.new(1, 0, 0, 20),
 				Max = 15,
-				Text = ctx.tr("tree_now", { Arbre.effect(Config, building, branch, branch.values[rank + 1]) }),
+				Text = ctx.tr("tree_now", { effect(branch, rank) }),
 				TextColor3 = WHITE,
 				TextXAlignment = align,
 				Parent = words,
@@ -446,7 +467,7 @@ function ArbreAmeliorations.start(ctx: any)
 		counter.Text = ctx.tr("tree_count", { Progression.count(Config, state, building) })
 
 		local summary = { building, chosen, ctx.locale(), level }
-		for _, branch in Config.Trees[building] do
+		for _, branch in shownBranches(state, building) do
 			local block = Progression.upgradeBlock(Config, state, building, branch.key)
 			table.insert(summary, Progression.rank(state, building, branch.key) .. (block or ""))
 		end
@@ -474,7 +495,7 @@ function ArbreAmeliorations.start(ctx: any)
 
 	-- La branche montrée à l'ouverture : la première qu'on peut acheter
 	local function suggest(state: any): string
-		local branches = Config.Trees[building]
+		local branches = shownBranches(state, building)
 		for _, branch in branches do
 			if not Progression.upgradeBlock(Config, state, building, branch.key) then
 				return branch.key

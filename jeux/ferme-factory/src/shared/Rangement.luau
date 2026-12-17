@@ -1,6 +1,7 @@
 -- Où se posent les caisses d'une zone de stockage : d'abord au sol, puis sur les étagères en bois que les
 -- améliorations ajoutent. Module pur. storage = Config.Storage ; une place = { x, y, z, turn }, depuis le
--- centre de la zone au sol (z positif vers le fond, turn en degrés, y = dessous de la caisse).
+-- centre de la zone au sol (z positif vers le fond, turn en degrés, y = dessous de la caisse). Le dos d'une
+-- étagère est tourné vers l'extérieur de la zone : on se sert depuis le milieu.
 local Rangement = {}
 
 export type Place = { x: number, y: number, z: number, turn: number }
@@ -16,8 +17,8 @@ function Rangement.shelves(storage: any, count: number): { Place }
 		{ x = 0, y = 0, z = back, turn = 0 },
 		{ x = -(shelf.width + 0.1), y = 0, z = back, turn = 0 },
 		{ x = shelf.width + 0.1, y = 0, z = back, turn = 0 },
-		{ x = -side, y = 0, z = between, turn = 90 },
-		{ x = side, y = 0, z = between, turn = -90 },
+		{ x = -side, y = 0, z = between, turn = -90 },
+		{ x = side, y = 0, z = between, turn = 90 },
 	}
 	local result = {}
 	for i = 1, math.min(count, #places) do
