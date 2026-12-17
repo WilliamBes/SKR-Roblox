@@ -36,7 +36,11 @@ end
 assert(select(2, Boutique.buyBag(Config, data, math.huge, low)), "infini refusé")
 assert(Boutique.buyBag(Config, data, 7, low), "n'importe quel nombre entier")
 assert(Boutique.seedRoom(Config, data) == Boutique.seedLimit(Config, data) - 32, "place qui reste")
+data.money, data.seeds = 0.31, { 0, 0, 0 }
+assert(Boutique.seedMax(Config, data) == 10 and Boutique.buyBag(Config, data, 10, low), "au plus : ce que l'argent permet")
 data.money = 100
+data.seeds = { Boutique.seedLimit(Config, data) - 4, 0, 0 }
+assert(Boutique.seedMax(Config, data) == 4, "au plus : la place qui reste")
 data.seeds = { Boutique.seedLimit(Config, data) - 4, 0, 0 }
 assert(select(2, Boutique.buyBag(Config, data, 5, low)) == "room", "réserve pleine")
 assert(Boutique.buyBag(Config, data, 1, low), "il reste de la place pour une")

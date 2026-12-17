@@ -12,12 +12,7 @@ local Plants = {}
 local VARIANTS = 3 -- dessins différents, pour que le champ ne se répète pas
 
 local C = Palette.couleurs
--- La matière Ground assombrit : la terre est éclaircie pour retrouver la couleur de la palette
-local function earth(color: Color3): Color3
-	return Color3.new(math.min(1, color.R * 1.7), math.min(1, color.G * 1.7), math.min(1, color.B * 1.7))
-end
-local FURROW = earth(Palette.clair(C.terre, 0.04))
-local CLOD = earth(Palette.clair(C.terre, 0.12))
+
 local PEBBLE = C.pierre
 local DRY = Palette.sombre(C.paille, 0.12)
 local SPROUT = Palette.clair(C.feuille, 0.2)
@@ -107,14 +102,15 @@ local function ear(parent: Instance, cf: CFrame, dark: Color3, light: Color3, ti
 	part.Parent = parent
 end
 
-local function soil(model: Instance, width: number, near: boolean, random: Random)
+local function soil(model: Instance, width: number, near: boolean, wet: boolean, random: Random)
+	local color = if wet then Palette.sols.sillonMouille else Palette.sols.sillonSec
 	for _, z in FURROWS do
-		shaped(model, Vector3.new(width - 0.5, 0.36, 0.9), CFrame.new(0, 0.06, z), FURROW, { 0.96, 0.5 }, Enum.Material.Ground, 0.06)
+		shaped(model, Vector3.new(width - 0.5, 0.36, 0.9), CFrame.new(0, 0.06, z), color, { 0.96, 0.5 }, Enum.Material.Ground, 0.06)
 	end
 	if near then
 		for i = 1, 4 do
 			local cf = CFrame.new(random:NextNumber(-2, 2), 0.06, random:NextNumber(-0.9, 0.9)) * CFrame.Angles(random:NextNumber(0, 3), random:NextNumber(0, 3), 0)
-			rock(model, Vector3.one * random:NextNumber(0.2, 0.4), cf, CLOD, i, Enum.Material.Ground)
+			rock(model, Vector3.one * random:NextNumber(0.2, 0.4), cf, color, i, Enum.Material.Ground)
 		end
 	end
 end
@@ -161,7 +157,7 @@ local function plant(model: Instance, base: CFrame, stage: number, near: boolean
 end
 
 -- stage : nil terre brute, 0 sillons, 1 à 4 pousse du plant
-local function make(stage: number?, rarity: number, near: boolean, variant: number): Model
+local function make(stage: number?, rarity: number, near: boolean, wet: boolean, variant: number): Model
 	local model = Instance.new("Model")
 	local random = Random.new(variant * 31 + (stage or 9))
 	local width = Config.Farm.tile
@@ -169,7 +165,7 @@ local function make(stage: number?, rarity: number, near: boolean, variant: numb
 		rough(model, random)
 	else
 		if stage < 4 or not near then
-			soil(model, width, near, random)
+			soil(model, width, near, wet, random)
 		end
 		if stage > 0 then
 			for _, spot in SPOTS do
@@ -195,20 +191,20 @@ end
 
 -- Fabrique les formes de tous les stades : à appeler au démarrage, avant Formes.fermer()
 function Plants.prechauffer()
-	make(nil, 1, true, 0):Destroy()
+	make(nil, 1, true, false, 0):Destroy()
 	for stage = 0, 4 do
-		make(stage, 1, true, 0):Destroy()
-		make(stage, 1, false, 0):Destroy()
+		make(stage, 1, true, false, 0):Destroy()
+		make(stage, 1, false, false, 0):Destroy()
 	end
 end
 
--- Copie du modèle voulu, posée sur la case. seed : numéro de la case.
-function Plants.build(parent: Instance, top: CFrame, stage: number?, rarity: number, near: boolean, seed: number): Model
+-- Copie du modèle voulu, posée sur la case. wet : terre arrosée. seed : numéro de la case.
+function Plants.build(parent: Instance, top: CFrame, stage: number?, rarity: number, near: boolean, wet: boolean, seed: number): Model
 	local variant = seed % VARIANTS
-	local key = `{stage or "x"}:{rarity}:{near}:{variant}`
+	local key = `{stage or "x"}:{rarity}:{near}:{wet}:{variant}`
 	local template = templates[key]
 	if not template then
-		template = make(stage, rarity, near, variant)
+		template = make(stage, rarity, near, wet, variant)
 		templates[key] = template
 	end
 	local model = template:Clone()

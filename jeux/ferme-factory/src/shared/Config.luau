@@ -141,7 +141,7 @@ Config.Tools = {
 -- Seau selon le rang « bucket » du personnage : côté de la zone arrosée, contenance (81 = une parcelle
 -- entière, 9 × 9 cases, arrosée avec un seul seau)
 Config.Buckets = {
-	{ pour = 1, can = 16 },
+	{ pour = 1, can = 32 },
 	{ pour = 2, can = 81 },
 	{ pour = 3, can = 150 },
 }
@@ -337,6 +337,8 @@ Config.Bike = { pedal = 0.055 }
 -- Conduite au choix du joueur (menu Réglages) : "vehicle", les touches de
 -- déplacement tournent le guidon, avancent et freinent ; "camera", on va là où l'on pousse. La première est celle de départ
 Config.Steerings = { "vehicle", "camera" }
+-- Vivacité de la caméra qui suit le véhicule au guidon : plus bas, elle tourne plus doucement et plus tard
+Config.VehicleCamera = 4
 
 -- Réglages communs aux engins à quatre roues, sauf ceux que own change
 local function fourWheels(own: { [string]: any }): { [string]: any }
@@ -372,6 +374,7 @@ Config.Vehicles = {
 	-- rapide, cornerSlow : part de vitesse perdue pour tourner sec, behind : angle qui fait freiner.
 	-- grip : adhérence de côté, lean : inclinaison maximale (radians). wheels : roues avant et arrière,
 	-- en studs depuis le milieu. suspension : raideur, step : marche franchie, travel : débattement.
+	-- spin : tourne sur place, comme un gyropode dont les deux roues vont en sens inverse.
 	-- upright : vivacité du redressement. handlebar : part de turn quand le joueur conduit au guidon.
 	-- slots : caisses emportées ; arms : pas de porte-caisses, la caisse reste dans les bras ; icon : son dessin ;
 	-- lift : hauteur du plancher, où le joueur est debout ou assis ; tilt : penché vers l'avant en pleine
@@ -393,6 +396,7 @@ Config.Vehicles = {
 		turn = 3.6,
 		turnSpeed = 4,
 		pivot = 1,
+		spin = true,
 		cornering = 60,
 		cornerSlow = 0.35,
 		behind = 2.4,
@@ -405,7 +409,7 @@ Config.Vehicles = {
 		step = 1.2,
 		travel = 1,
 		upright = 40,
-		handlebar = 0.8,
+		handlebar = 0.7,
 	},
 	bike = {
 		slots = 2,

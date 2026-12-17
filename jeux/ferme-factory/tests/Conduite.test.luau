@@ -57,6 +57,25 @@ yaw = 0
 handle(1, -1, 1)
 assert(yaw < 0, "en reculant, le cap tourne dans l'autre sens")
 
+-- Le gyropode tourne sur place, et du côté demandé même en reculant
+local gyro = Config.Vehicles.gyro
+local push, spin = Conduite.steer(gyro, 0, 0, 1)
+assert(push == 0 and spin > 1.5, "au guidon, il tourne sur place sans avancer")
+assert(select(2, Conduite.steer(gyro, -gyro.reverse, -1, 1)) > 0, "en reculant, gauche reste à gauche")
+push, spin = Conduite.step(gyro, 0, math.pi / 2, 1)
+assert(math.abs(push) < 1e-6 and spin > 1.5, "selon la caméra, il se tourne avant de partir")
+
+-- La caméra rattrape le véhicule en douceur, sans dépasser
+local behind, pace, quickest = 1, 0, 0
+for _ = 1, 240 do
+	local moved
+	moved, pace = Conduite.follow(behind, pace, Config.VehicleCamera, DT)
+	behind -= moved
+	quickest = math.max(quickest, pace)
+	assert(behind > -0.01, "la caméra ne dépasse pas")
+end
+assert(behind < 0.01 and quickest < 1.5, "elle finit derrière, sans brusquer")
+
 local _, slow = Conduite.step(bike, 8, math.pi / 2, 1)
 local _, fast = Conduite.step(bike, bike.speed, math.pi / 2, 1)
 assert(fast < slow, "virage plus large à pleine vitesse")

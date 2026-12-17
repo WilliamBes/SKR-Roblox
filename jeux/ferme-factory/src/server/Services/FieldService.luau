@@ -23,15 +23,7 @@ local FieldService = {}
 
 local C = Palette.couleurs
 
--- La matière Ground assombrit : couleur éclaircie d'autant, comme le fait Bloc. Les cases sont
--- repeintes après leur création, d'où ce calcul ici.
-local function soilColor(color: Color3): Color3
-	return Color3.new(math.min(1, color.R * 1.7), math.min(1, color.G * 1.7), math.min(1, color.B * 1.7))
-end
 
-local DIRT = soilColor(C.terre:Lerp(C.chemin, 0.4))
-local TILLED = soilColor(C.terre)
-local WET = soilColor(Palette.sombre(C.terre, 0.35))
 
 type Field = {
 	folder: Folder,
@@ -52,7 +44,7 @@ local function paint(part: Part, cell: any)
 	part:SetAttribute("R", cell.r or 0)
 	part:SetAttribute("T", cell.t or 0)
 	part:SetAttribute("W", cell.w == true)
-	part.Color = if cell.s == Champ.DIRT then DIRT elseif cell.w then WET else TILLED
+	part.Color = if cell.s == Champ.DIRT then Palette.sols.brute elseif cell.w then Palette.sols.mouillee else Palette.sols.seche
 end
 
 local function buildParcel(farm: PlotService.Farm, field: Field, p: number): { Part }
@@ -70,7 +62,7 @@ local function buildParcel(farm: PlotService.Farm, field: Field, p: number): { P
 		local x = (index - 1) % size
 		local z = (index - 1) // size
 		local at = { spot[1] + (x - (size - 1) / 2) * side, spot[2] + (z - (size - 1) / 2) * side }
-		local tile = Bloc.part(model, Vector3.new(side - 0.35, 0.3, side - 0.35), PlotService.at(farm, at, 0.15), DIRT, Enum.Material.Ground)
+		local tile = Bloc.part(model, Vector3.new(side - 0.35, 0.3, side - 0.35), PlotService.at(farm, at, 0.15), Palette.sols.brute, Enum.Material.Ground)
 		tile.Name = "Case" .. index
 		tile.CastShadow = false
 		tile:SetAttribute("Parcel", p)

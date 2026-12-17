@@ -32,18 +32,23 @@ function Conduite.step(car: any, speed: number, angle: number, push: number): (n
 		return accel, steer(Conduite.angle(angle - math.pi))
 	end
 	local target = car.speed * push * (1 - car.cornerSlow * math.min(1, math.abs(angle) / (math.pi / 2)))
+	-- Qui tourne sur place se met d'abord dans la bonne direction
+	if car.spin then
+		target *= math.max(0, math.cos(angle))
+	end
 	local gap = target - speed
 	local accel = if gap >= 0 then math.min(car.accel, gap * 4) else math.max(-car.brake, gap * 2)
 	return accel, steer(angle)
 end
 
 -- Conduite au guidon : throttle, les pédales (de -1, freiner puis reculer, à 1) ; turn, le guidon (de -1 à 1,
--- positif à gauche). Comme un vrai vélo, il ne tourne qu'en roulant. Mêmes valeurs renvoyées que step.
+-- positif à gauche). Comme un vrai vélo, il ne tourne qu'en roulant, sauf car.spin, qui tourne aussi sur place
+-- et toujours du côté demandé. Mêmes valeurs renvoyées que step.
 function Conduite.steer(car: any, speed: number, throttle: number, turn: number): (number, number)
 	local wheel = math.clamp(turn, -1, 1)
-	local authority = math.min(1, math.abs(speed) / car.turnSpeed)
+	local authority = if car.spin then 1 else math.min(1, math.abs(speed) / car.turnSpeed)
 	local most = math.min(car.turn * car.handlebar, car.cornering / math.max(1, math.abs(speed)))
-	local rotation = wheel * most * authority * (if speed < 0 then -1 else 1)
+	local rotation = wheel * most * authority * (if speed < 0 and not car.spin then -1 else 1)
 	if math.abs(throttle) < DEAD then
 		return math.clamp(-speed * 3, -car.drag, car.drag), rotation
 	elseif throttle < 0 then
@@ -55,6 +60,13 @@ function Conduite.steer(car: any, speed: number, throttle: number, turn: number)
 	local target = car.speed * math.min(1, throttle) * (1 - car.cornerSlow * math.abs(wheel))
 	local gap = target - speed
 	return if gap >= 0 then math.min(car.accel, gap * 4) else math.max(-car.brake, gap * 2), rotation
+end
+
+-- La caméra rattrape en douceur la rotation du véhicule, sans à-coup ni dépassement. behind : ce qui lui reste à
+-- tourner ; pace : sa vitesse de rotation ; quick : vivacité. Renvoie l'angle à tourner maintenant et sa vitesse.
+function Conduite.follow(behind: number, pace: number, quick: number, dt: number): (number, number)
+	pace += (quick * quick * behind - 2 * quick * pace) * dt
+	return pace * dt, pace
 end
 
 -- Inclinaison dans le virage, en radians, positive à gauche

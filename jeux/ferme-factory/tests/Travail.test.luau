@@ -11,7 +11,7 @@ end
 
 local data = Donnees.new(Config)
 assert(Travail.starterBag(Config, data, low), "sac offert à la première arrivée")
-assert(Travail.seedCount(data) == Config.StartSeeds and data.can == 16, "81 graines et un seau plein")
+assert(Travail.seedCount(data) == Config.StartSeeds and data.can == 32, "81 graines et un seau plein")
 assert(not Travail.starterBag(Config, data, low), "une seule fois")
 
 Travail.ensurePlots(Config, data)
@@ -24,8 +24,8 @@ end
 assert(#work("seed", 1, 0).cells == 0, "pas de graine sur de la terre non labourée")
 assert(#work("hoe", 1, 0).cells == 1, "la houe de base laboure une case")
 assert(#work("seed", 1, 0).cells == 1 and Travail.seedCount(data) == 80, "planter consomme une graine")
-assert(#work("can", 1, 0).cells == 1 and data.can == 15, "arroser consomme une unité d'eau")
-assert(#work("can", 1, 1).cells == 0 and data.can == 15, "déjà arrosée")
+assert(#work("can", 1, 0).cells == 1 and data.can == 31, "arroser consomme une unité d'eau")
+assert(#work("can", 1, 1).cells == 0 and data.can == 31, "déjà arrosée")
 assert(#work("hoe", 1, 29).cells == 0, "pas encore mûre")
 local harvest = work("hoe", 1, 30)
 assert(harvest.harvested == 1 and Caisses.count(data.output.field) == 1, "mûre : récoltée avec n'importe quel outil")
@@ -56,7 +56,7 @@ assert(work("hoe", 3, 1000).reason == "full" and data.plots[1][3].s == Champ.PLA
 data.can, data.money, data.xp.tank = 0, 1, 0
 local units, paid = Travail.fillCan(Config, data)
 assert(data.xp.tank == 0, "remplir le seau ne rapporte rien : l'XP vient quand l'eau sert")
-assert(units == 16 and math.abs(paid - 0.064) < 1e-9 and data.can == 16, "seau rempli et payé")
+assert(units == 32 and math.abs(paid - 0.128) < 1e-9 and data.can == 32, "seau rempli et payé")
 assert(select(3, Travail.fillCan(Config, data)) == "full", "déjà plein")
 data.can, data.money = 0, 0.01
 assert(Travail.fillCan(Config, data) == 2 and data.can == 2, "on prend ce qu'on peut payer")
@@ -73,10 +73,10 @@ Travail.pump(Config, data, 600)
 assert(data.tankWater == 100, "pas plus que la capacité")
 data.can, data.money = 0, 0
 units, paid = Travail.fillCan(Config, data)
-assert(units == 16 and paid == 0 and data.tankWater == 84, "seau rempli gratuitement")
+assert(units == 32 and paid == 0 and data.tankWater == 68, "seau rempli gratuitement")
 data.can, data.money, data.tankWater = 0, 1, 0
 units, paid = Travail.fillCan(Config, data)
-assert(units == 16 and paid > 0, "réservoir vide : l'eau s'achète")
+assert(units == 32 and paid > 0, "réservoir vide : l'eau s'achète")
 
 -- Tuyaux : ce qui est planté s'arrose tout seul
 data.upgrades.tank = nil

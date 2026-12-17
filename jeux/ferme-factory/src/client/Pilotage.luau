@@ -28,6 +28,7 @@ type Ride = {
 	parts: { Instance },
 	ground: RaycastParams,
 	turned: number, -- rotation que la caméra n'a pas encore suivie
+	pace: number, -- vitesse à laquelle la caméra tourne (rad/s)
 	zoom: { number }?, -- recul de la caméra avant de monter : au plus près, au plus loin
 }
 
@@ -109,6 +110,7 @@ local function mount(character: Model, humanoid: Humanoid, root: BasePart, kind:
 		parts = { force, align, center, body },
 		ground = ground,
 		turned = 0,
+		pace = 0,
 	}
 end
 
@@ -183,7 +185,7 @@ local function drive(ride: Ride, wish: Vector3, manual: boolean, dt: number)
 	local lean = 0
 	if grounded then
 		ride.yaw += turn * dt
-		ride.turned += turn * dt
+		ride.turned = Conduite.angle(ride.turned + turn * dt)
 		lean = Conduite.lean(car, speed, turn, workspace.Gravity)
 		-- Ressort et amortisseur ; les pneus annulent la glissade de côté
 		local float = if car.hover then math.sin(os.clock() * 1.3) * car.hover else 0
@@ -260,14 +262,20 @@ function Pilotage.start(ctx: any)
 		drive(ride :: Ride, wanted(manual), manual, math.min(dt, 1 / 20))
 	end)
 	-- Conduite au guidon : la caméra tourne avec le véhicule. Juste avant celle de Roblox, qui repart de là.
-	RunService:BindToRenderStep("CameraVehicule", Enum.RenderPriority.Camera.Value - 1, function()
+	RunService:BindToRenderStep("CameraVehicule", Enum.RenderPriority.Camera.Value - 1, function(dt)
 		if not ride then
 			return
 		end
-		local turned = ride.turned
-		ride.turned = 0
 		local camera = workspace.CurrentCamera
-		if ctx.settings.steering == "vehicle" and turned ~= 0 and camera.CameraType == Enum.CameraType.Custom then
+		if ctx.settings.steering ~= "vehicle" or camera.CameraType ~= Enum.CameraType.Custom then
+			ride.turned, ride.pace = 0, 0
+			return
+		end
+		-- Elle suit en douceur, avec un temps de retard : un petit coup de guidon la bouge à peine
+		local turned, pace = Conduite.follow(ride.turned, ride.pace, Config.VehicleCamera, math.min(dt, 1 / 20))
+		ride.turned -= turned
+		ride.pace = pace
+		if math.abs(turned) > 1e-5 then
 			local focus = camera.Focus.Position
 			camera.CFrame = CFrame.new(focus) * CFrame.Angles(0, turned, 0) * CFrame.new(-focus) * camera.CFrame
 		end

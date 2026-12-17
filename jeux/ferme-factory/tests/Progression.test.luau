@@ -49,8 +49,8 @@ assert(Progression.upgrade(Config, data, "player", "tools"), "achat")
 assert(Progression.value(Config, data, "player", "tools") == 2 and data.money == 997, "rang 1, argent débité")
 assert(Progression.upgrade(Config, data, "player", "tools"), "rang 2")
 assert(Progression.upgradeBlock(Config, data, "player", "tools") == "max", "au maximum")
--- Le seau, séparé de la houe : niveau 2 du personnage, 3 $, 16 → 81
-assert(Progression.value(Config, data, "player", "bucket") == 1 and Config.Buckets[1].can == 16, "seau de départ")
+-- Le seau, séparé de la houe : niveau 2 du personnage, 3 $, 32 → 81
+assert(Progression.value(Config, data, "player", "bucket") == 1 and Config.Buckets[1].can == 32, "seau de départ")
 data.xp.player = 0
 assert(Progression.upgradeBlock(Config, data, "player", "bucket") == "level", "niveau du personnage d'abord")
 data.xp.player = 40

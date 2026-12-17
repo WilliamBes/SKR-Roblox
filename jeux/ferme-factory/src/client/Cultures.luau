@@ -18,18 +18,19 @@ local BUILDS_PER_PASS = 40 -- étale la construction quand on arrive sur un gran
 
 type Tile = { look: string, model: Model? }
 
--- Aspect voulu d'une case : "terre", "0" (sillons), ou le stade du plant et la rareté de la graine
+-- Aspect voulu d'une case : "terre", ou le stade du plant (0 : sillons), la rareté de la graine et si c'est arrosé
 local function lookOf(tile: Instance, now: number): string
 	local state = tile:GetAttribute("S")
+	local wet = if tile:GetAttribute("W") then "w" else "s"
 	if state == Champ.TILLED then
-		return "0"
+		return "0:1:" .. wet
 	elseif state ~= Champ.PLANTED then
 		return "terre"
 	end
 	local left = ((tile:GetAttribute("T") :: number?) or 0) - now
 	local stages = Config.Field.stages
 	local stage = if left <= 0 then 4 elseif left <= stages[2] then 3 elseif left <= stages[1] then 2 else 1
-	return stage .. ":" .. tostring(tile:GetAttribute("R"))
+	return stage .. ":" .. tostring(tile:GetAttribute("R")) .. ":" .. wet
 end
 
 local function build(parent: Instance, tile: BasePart, look: string): Model
@@ -37,7 +38,7 @@ local function build(parent: Instance, tile: BasePart, look: string): Model
 	local near = string.sub(look, -1) == "+"
 	local parts = string.split(if near then string.sub(look, 1, -2) else look, ":")
 	local seed = (tile:GetAttribute("Index") :: number?) or 0
-	return Plants.build(parent, top, tonumber(parts[1]), tonumber(parts[2]) or 1, near, seed)
+	return Plants.build(parent, top, tonumber(parts[1]), tonumber(parts[2]) or 1, near, parts[3] == "w", seed)
 end
 
 -- « +1 🌾 » qui s'envole d'une case récoltée

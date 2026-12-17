@@ -19,7 +19,8 @@ type Rider = {
 	model: Instance,
 	kind: string,
 	joints: { [string]: Instance },
-	spins: { { weld: Weld, rest: CFrame, rate: number } },
+	spins: { { weld: Weld, rest: CFrame, rate: number, angle: number } },
+	stale: boolean, -- des pièces sont arrivées depuis qu'on a cherché les roues
 	distance: number,
 	trailer: Trailer?,
 	yaw: number,
@@ -50,7 +51,7 @@ local function spins(model: Instance): { any }
 		local hub = rate and group:FindFirstChild("Moyeu")
 		local weld = hub and hub:FindFirstChild("Attache")
 		if weld and weld:IsA("Weld") then
-			table.insert(found, { weld = weld, rest = weld:GetAttribute("Repos") or weld.C0, rate = rate })
+			table.insert(found, { weld = weld, rest = weld:GetAttribute("Repos") or weld.C0, rate = rate, angle = 0 })
 		end
 	end
 	return found
@@ -244,12 +245,25 @@ function Vehicule.start(ctx: any)
 					model = model,
 					kind = model:GetAttribute("Kind") :: string,
 					joints = Vehicule.joints(character),
-					spins = spins(model),
+					spins = {},
+					stale = true,
 					distance = 0,
-					trailer = trailerOf(model),
+					trailer = nil,
 					yaw = select(2, root.CFrame:ToEulerAnglesYXZ()),
 				}
 				riders[player] = rider
+				local new = rider
+				model.DescendantAdded:Connect(function()
+					new.stale = true
+				end)
+			end
+			-- Le véhicule arrive du serveur en plusieurs morceaux : on cherche ses roues à chaque arrivée
+			if rider.stale then
+				rider.stale = false
+				rider.spins = spins(model)
+			end
+			if not rider.trailer and model:FindFirstChild("Remorque") then
+				rider.trailer = trailerOf(model)
 			end
 			-- Pas de bruits de pas en roulant : le son de marche du personnage est coupé tant qu'il roule
 			local steps = root:FindFirstChild("Running")
@@ -257,22 +271,25 @@ function Vehicule.start(ctx: any)
 				steps.Volume = 0
 				steps.Playing = false
 			end
-			local velocity = root.AssemblyLinearVelocity
-			local speed = Vector2.new(velocity.X, velocity.Z).Magnitude
-			local forward = if velocity:Dot(root.CFrame.LookVector) < -0.5 then -1 else 1
-			rider.distance += forward * speed * dt
-			-- La remorque garde son cap quand le tracteur tourne, puis s'aligne en roulant
+			-- Vitesse vers l'avant, négative en reculant
+			local speed = root.AssemblyLinearVelocity:Dot(root.CFrame.LookVector)
+			rider.distance += speed * dt
 			local yaw = select(2, root.CFrame:ToEulerAnglesYXZ())
+			local turned = Conduite.angle(yaw - rider.yaw)
+			-- La remorque garde son cap quand le tracteur tourne, puis s'aligne en roulant
 			local trailer = rider.trailer
 			if trailer then
-				local turned = Conduite.angle(yaw - rider.yaw)
 				local pull = speed / trailer.length * math.sin(trailer.angle) * dt
 				trailer.angle = math.clamp(trailer.angle - turned - pull, -1, 1)
 				trailer.weld.C0 = trailer.rest * CFrame.Angles(0, trailer.angle, 0)
 			end
 			rider.yaw = yaw
+			-- Chaque roue fait juste le chemin de son côté : en virage, celle du dehors tourne plus vite, et sur
+			-- place les deux vont en sens inverse
 			for _, spin in rider.spins do
-				spin.weld.C0 = spin.rest * CFrame.Angles(rider.distance * spin.rate % (2 * math.pi), 0, 0)
+				local path = speed * dt + turned * spin.rest.X
+				spin.angle = (spin.angle + path * spin.rate) % (2 * math.pi)
+				spin.weld.C0 = spin.rest * CFrame.Angles(spin.angle, 0, 0)
 			end
 			local joints = rider.joints
 			POSES[rider.kind](rider, function(name: string, x: number, z: number?)

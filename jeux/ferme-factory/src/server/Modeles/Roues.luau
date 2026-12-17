@@ -62,10 +62,12 @@ function Roues.wheel(model: Instance, name: string, cf: CFrame, radius: number, 
 		Bloc.ghost(Bloc.part(group, Vector3.new(thickness, 0.3, chord), at * CFrame.new(0, -0.11, 0), C.encre))
 		Bloc.ghost(Bloc.part(group, Vector3.new(thickness - 0.1, 0.14, chord - 0.12), at * CFrame.new(0, -0.32, 0), C.creme))
 	end
-	for i = 0, 3 do
-		local at = cf * CFrame.Angles(i * math.pi / 4, 0, 0)
-		Bloc.ghost(Bloc.part(group, Vector3.new(0.08, radius * 2 - 0.5, 0.08), at, C.acier, METAL))
+	-- Peu de rayons et un réflecteur : avec des motifs serrés, une roue rapide semble arrêtée ou à l'envers
+	for i = 0, 2 do
+		local at = cf * CFrame.Angles(i * math.pi / 3, 0, 0)
+		Bloc.ghost(Bloc.part(group, Vector3.new(0.09, radius * 2 - 0.5, 0.09), at, C.acier, METAL))
 	end
+	Bloc.ghost(Bloc.box(group, Vector3.new(thickness + 0.04, radius * 0.22, radius * 0.34), cf * CFrame.new(0, radius * 0.6, 0), C.orange))
 end
 
 -- Gros pneu plein, sa jante et ses boulons : pour les engins à moteur. cf : au moyeu
@@ -75,11 +77,12 @@ function Roues.tyre(model: Instance, cf: CFrame, radius: number, thickness: numb
 	Roues.turning(group, Bloc.ghost(Bloc.cylinder(group, thickness + 0.24, radius * 0.45, side, C.jaune, METAL)), 1 / radius)
 	Bloc.ghost(Bloc.cylinder(group, thickness, radius * 2, side, C.fer))
 	Bloc.ghost(Bloc.cylinder(group, thickness + 0.1, radius * 1.2, side, C.creme))
-	for i = 0, 7 do
-		local at = cf * CFrame.Angles(i * math.pi / 4, 0, 0)
-		Bloc.ghost(Bloc.part(group, Vector3.new(thickness + 0.06, 0.3, 0.34), at * CFrame.new(0, radius - 0.1, 0), C.encre))
+	-- Trois grands trous et peu de crampons : avec des motifs serrés, une roue rapide semble arrêtée ou à l'envers
+	for i = 0, 5 do
+		local at = cf * CFrame.Angles(i * math.pi / 3, 0, 0)
+		Bloc.ghost(Bloc.part(group, Vector3.new(thickness + 0.06, 0.3, 0.4), at * CFrame.new(0, radius - 0.1, 0), C.encre))
 		if i % 2 == 0 then
-			Bloc.ghost(Bloc.part(group, Vector3.new(thickness + 0.18, 0.2, 0.2), at * CFrame.new(0, radius * 0.42, 0), C.fer, METAL))
+			Bloc.ghost(Bloc.part(group, Vector3.new(thickness + 0.18, radius * 0.22, radius * 0.34), at * CFrame.new(0, radius * 0.41, 0), C.fer, METAL))
 		end
 	end
 end
