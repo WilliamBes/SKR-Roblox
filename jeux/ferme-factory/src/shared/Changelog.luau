@@ -25,6 +25,7 @@ Changelog.upcoming = {
 		"Buy as many seeds as you like at the seed shop, next to the merchant, and open them to find rare and legendary ones.",
 		"Pick up the crate closest to you. Each storage upgrade adds a wooden shelf to hold more of them.",
 		"New Settings menu: music and effects volume, language, and how you steer your vehicle.",
+		"Want a fresh start? The Settings menu can reset your progress, after two confirmations.",
 		"Play in English, French, Spanish, Portuguese or German.",
 		"Music, and sounds for your clicks, harvests and level ups.",
 		"Prices you can't afford yet are shown in red.",

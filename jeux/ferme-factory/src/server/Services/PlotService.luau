@@ -280,6 +280,14 @@ function PlotService.init()
 			release(farm)
 		end
 	end)
+	-- Progression remise à zéro : la ferme est rasée puis refaite d'après la sauvegarde neuve
+	Session.onReset(function(player, data)
+		local farm = owners[player]
+		if farm then
+			PlotService.refresh(farm, nil)
+			PlotService.refresh(farm, data)
+		end
+	end)
 	Session.onAction("home", function(player)
 		PlotService.home(player)
 	end)
