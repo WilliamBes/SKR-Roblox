@@ -110,6 +110,7 @@ function builders.seed(model: Instance)
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = 120
 	gui.LightInfluence = 1
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = tag
 	Icone.draw(gui, "🌾", { position = UDim2.fromScale(0.5, 0.5), size = UDim2.fromOffset(68, 68), pixels = 68 })
 end
