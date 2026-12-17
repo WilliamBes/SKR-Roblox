@@ -56,12 +56,11 @@ local function cart(parent: Instance)
 	assemble(model)
 end
 
--- Le véhicule du livreur, roues libres de tourner. Attributs : Assise, la place de sa selle depuis le sol, et
--- Place1, Place2… le centre de chaque caisse
-local function delivery(parent: Instance)
-	local kind = Config.Workers.courier.vehicle
+-- Un véhicule que le livreur peut conduire, roues libres de tourner. Attributs : Assise, la place de sa selle
+-- depuis le sol, et Place1, Place2… le centre de chaque caisse
+local function delivery(parent: Instance, kind: string)
 	local model = Vehicules.build(kind, parent, CFrame.identity)
-	model.Name = "Livraison"
+	model.Name = "Livraison." .. kind
 	local seat = model.PrimaryPart :: BasePart
 	model:SetAttribute("Assise", seat.CFrame)
 	for i, rack in Vehicules.racks(kind, Caisse.SIZE.Y / 2) do
@@ -77,20 +76,23 @@ local function delivery(parent: Instance)
 	end
 end
 
--- Fabrique les modèles que les appareils copient : une caisse par article et par rareté, la charrette, le
--- véhicule du livreur
+-- Fabrique les modèles que les appareils copient : une caisse par article et par rareté, la charrette, et chaque
+-- véhicule que le livreur peut conduire (voir Livraison.vehicle)
 function Portage.templates(parent: Instance)
 	local folder = Instance.new("Folder")
 	folder.Name = "ObjetsPorteurs"
 	for _, flow in Config.Flows do
 		for rarity = 1, #Config.Rarities do
-			local model = Caisse.build(folder, { item = flow.item, rarity = rarity, n = 0, cap = 100 }, CFrame.identity)
+			local model = Caisse.build(folder, { item = flow.item, rarity = rarity, n = 0, cap = Config.CrateSize }, CFrame.identity)
 			model.Name = flow.item .. "." .. rarity
 			assemble(model)
 		end
 	end
 	cart(folder)
-	delivery(folder)
+	local courier = Config.Workers.courier
+	for rank = courier.first, #Config.VehicleOrder - courier.behind do
+		delivery(folder, Config.VehicleOrder[rank])
+	end
 	folder.Parent = parent
 end
 

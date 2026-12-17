@@ -12,9 +12,9 @@ local UI = require(script.Parent.Composants)
 
 local GuideTutoriel = {}
 
-local ICONS = { hoe = "houe", plant = "🌱", water = "seau", fill = "💧", refill = "💧", harvest = "🌾", wait = "🌾", take = "📦", ride = "gyropode", sell = "💰", seeds = "🌱", earn = "💰", topup = "💰", buycoop = "🐔", feed = "🐔", hatch = "🥚", egg = "🥚" }
+local ICONS = { hoe = "houe", plant = "🌱", water = "seau", fill = "💧", refill = "💧", harvest = "🌾", wait = "🌾", take = "📦", ride = "gyropode", sell = "💰", seeds = "🌱", upgrade = "houe", earn = "💰", topup = "💰", buycoop = "🐔", feed = "🐔", hatch = "🥚", egg = "🥚" }
 -- Où mène la flèche pour chaque objectif hors du champ : la clé de l'état qui donne le lieu
-local PLACES = { seeds = "seedMerchant", fill = "fill", refill = "fill", take = "output", ride = "vehicle", buycoop = "coopButton", feed = "coopInput", hatch = "coopOutput", egg = "coopOutput" }
+local PLACES = { seeds = "seedMerchant", upgrade = "upgradePad", fill = "fill", refill = "fill", take = "output", ride = "vehicle", buycoop = "coopButton", feed = "coopInput", hatch = "coopOutput", egg = "coopOutput" }
 local FREE = { earn = true, topup = true } -- le joueur s'organise : ni flèche ni traînée
 local TOOL = { hoe = "hoe", plant = "seed", water = "can" } -- outil à tenir pour l'objectif
 local FIELD = { hoe = true, plant = true, water = true, harvest = true, wait = true }

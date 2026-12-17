@@ -70,9 +70,12 @@ function Rayonnage.zone(parent: Instance, cf: CFrame, building: string, sign: st
 	return { parent = parent, building = building, pad = pad, prompt = prompt, shelves = {}, crates = {}, shown = {} }
 end
 
--- Nombre d'étagères gagnées avec les améliorations
+-- Nombre d'étagères qu'il faut pour les caisses que le bâtiment peut garder
 local function shelfCount(self: Rayonnage, data: any): number
-	return if data then Progression.rank(data, self.building, Config.Storage.shelves[self.building]) else 0
+	if not data then
+		return 0
+	end
+	return Rangement.shelfCount(Config.Storage, Progression.value(Config, data, self.building, Config.Storage.shelves[self.building]))
 end
 
 -- Nombre de caisses que la zone peut montrer

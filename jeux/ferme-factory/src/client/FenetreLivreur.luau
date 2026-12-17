@@ -80,7 +80,7 @@ function FenetreLivreur.start(ctx: any)
 			local factor = state.market.factors[item] or 1
 			local percent = math.floor((factor - 1) * 100 + 0.5)
 			cell.change.set((if percent >= 0 then "▲ +" else "▼ ") .. percent .. "%", if percent >= 0 then "go" else "red")
-			cell.word.Text = ctx.tr(if Livraison.sells(state, state.market.factors, item) then "courier_sells" else "courier_waits")
+			cell.word.Text = ctx.tr(if Livraison.sells(Config, state, state.market.factors, item) then "courier_sells" else "courier_waits")
 		end
 		last.Text = if state.courierSale then ctx.tr("courier_last", { Marche.money(state.courierSale) }) else ""
 	end)

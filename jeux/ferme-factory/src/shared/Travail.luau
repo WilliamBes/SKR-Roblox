@@ -10,11 +10,18 @@ local Travail = {}
 -- Les cases de la barre d'inventaire, dans l'ordre
 Travail.TOOLS = { "hoe", "seed", "can" }
 
--- Houe et seau du personnage (rangs « tools » et « bucket ») : hoe, pour, can
+-- Outils du personnage : côté de la zone labourée (hoe), semée (seed), arrosée (pour) et récoltée (sickle) d'un
+-- geste, et contenance du seau (can)
 function Travail.tools(config: any, data: any): any
 	local hoe = config.Tools[Progression.value(config, data, "player", "tools")]
 	local bucket = config.Buckets[Progression.value(config, data, "player", "bucket")]
-	return { hoe = hoe.hoe, pour = bucket.pour, can = bucket.can }
+	return {
+		hoe = hoe.hoe,
+		seed = Progression.value(config, data, "player", "seeder"),
+		sickle = Progression.value(config, data, "player", "sickle"),
+		pour = bucket.pour,
+		can = bucket.can,
+	}
 end
 
 -- Stock de sortie d'un bâtiment, créé au besoin
@@ -35,25 +42,31 @@ function Travail.seedCount(data: any): number
 	return total
 end
 
--- Rareté de la prochaine graine plantée : celle choisie, sinon la première qui reste
+-- Rareté de la prochaine graine plantée : celle choisie par le joueur, sinon la plus rare qui reste
 function Travail.seedRarity(data: any): number?
 	if (data.seeds[data.seedChoice] or 0) > 0 then
 		return data.seedChoice
 	end
-	for rarity, n in data.seeds do
-		if n > 0 then
+	for rarity = #data.seeds, 1, -1 do
+		if data.seeds[rarity] > 0 then
 			return rarity
 		end
 	end
 	return nil
 end
 
+-- Le joueur choisit la rareté à planter. La choisir une seconde fois annule : les plus rares repassent d'abord.
 function Travail.chooseSeed(data: any, rarity: number): boolean
 	if (data.seeds[rarity] or 0) <= 0 then
 		return false
 	end
-	data.seedChoice = rarity
+	data.seedChoice = if data.seedChoice == rarity then 0 else rarity
 	return true
+end
+
+-- Parcelles que les tuyaux arrosent en ce moment, de la première à celle-ci : aucune si le réservoir est vide
+function Travail.piped(config: any, data: any): number
+	return if data.tankWater >= 1 then Progression.value(config, data, "tank", "pipes") else 0
 end
 
 -- Le sac offert à la première arrivée, avec un seau plein. Renvoie false s'il a déjà été donné.
@@ -90,6 +103,15 @@ local function water(config: any, data: any, cell: any, now: number): boolean
 	return true
 end
 
+-- Les tuyaux arrosent une case avec l'eau du réservoir
+local function pipe(config: any, data: any, cell: any, now: number): boolean
+	if data.tankWater < 1 or not water(config, data, cell, now) then
+		return false
+	end
+	data.tankWater -= 1
+	return true
+end
+
 -- Récolte une case mûre dans la sortie du champ. Renvoie la rareté du blé, ou nil s'il n'y a plus de place.
 local function harvest(config: any, data: any, cell: any, now: number, random: () -> number): number?
 	if Progression.outputFree(config, data, "field") < 1 then
@@ -103,27 +125,28 @@ local function harvest(config: any, data: any, cell: any, now: number, random: (
 	return rarity
 end
 
--- Plante la graine choisie dans une case labourée. Renvoie false s'il n'y a plus de graines.
-local function plant(config: any, data: any, cell: any, now: number): boolean
+-- Plante dans une case labourée de la parcelle p. Renvoie false s'il n'y a plus de graines.
+local function plant(config: any, data: any, p: number, cell: any, now: number): boolean
 	local rarity = Travail.seedRarity(data)
 	if not rarity then
 		return false
 	end
-	local grow = config.Field.growSeconds / Progression.value(config, data, "field", "speed")
-	Champ.plant(cell, rarity, now, grow, config.Field.drySlowdown)
-	if Progression.value(config, data, "tank", "pipes") > 0 then
-		water(config, data, cell, now)
-	end
+	Champ.plant(cell, rarity, now, Progression.growSeconds(config, data), config.Field.drySlowdown)
 	data.seeds[rarity] -= 1
-	data.seedChoice = Travail.seedRarity(data) or data.seedChoice
+	if data.seedChoice == rarity and data.seeds[rarity] <= 0 then
+		data.seedChoice = 0 -- plus aucune de celles qu'il voulait
+	end
+	if p <= Travail.piped(config, data) then
+		pipe(config, data, cell, now)
+	end
 	return true
 end
 
 -- Un geste sur la case index de la parcelle p, avec l'outil en main.
--- Renvoie { cells = cases modifiées, harvested = rareté récoltée ou nil,
+-- Renvoie { cells = cases modifiées, harvests = { { index, rarity } },
 -- reason = nil, "full" (plus de place pour le blé), "noSeed" ou "noWater" }.
 function Travail.work(config: any, data: any, tool: string, p: number, index: number, now: number, random: () -> number): any
-	local result: any = { cells = {} :: { number } }
+	local result: any = { cells = {} :: { number }, harvests = {} :: { any } }
 	local plot = data.plots[p]
 	local cell = plot and plot[index]
 	if not cell then
@@ -133,12 +156,17 @@ function Travail.work(config: any, data: any, tool: string, p: number, index: nu
 	local size = config.Field.size
 	local tools = Travail.tools(config, data)
 	if action == "harvest" then
-		result.harvested = harvest(config, data, cell, now, random)
-		if not result.harvested then
-			result.reason = "full"
-			return result
+		for _, i in Champ.area(index, size, tools.sickle) do
+			if Champ.isRipe(plot[i], now) then
+				local rarity = harvest(config, data, plot[i], now, random)
+				if not rarity then
+					result.reason = "full"
+					break
+				end
+				table.insert(result.harvests, { index = i, rarity = rarity })
+				table.insert(result.cells, i)
+			end
 		end
-		table.insert(result.cells, index)
 	elseif action == "hoe" then
 		for _, i in Champ.area(index, size, tools.hoe) do
 			if Champ.hoe(plot[i]) then
@@ -146,11 +174,15 @@ function Travail.work(config: any, data: any, tool: string, p: number, index: nu
 			end
 		end
 	elseif action == "plant" then
-		if not plant(config, data, cell, now) then
-			result.reason = "noSeed"
-			return result
+		for _, i in Champ.area(index, size, tools.seed) do
+			if plot[i].s == Champ.TILLED then
+				if not plant(config, data, p, plot[i], now) then
+					result.reason = "noSeed"
+					break
+				end
+				table.insert(result.cells, i)
+			end
 		end
-		table.insert(result.cells, index)
 	elseif action == "water" then
 		if data.can < 1 then
 			result.reason = "noWater"
@@ -172,11 +204,11 @@ end
 -- Renvoie { p, index, action }, ou nil et ce qui le bloque : "full", "noSeed", "noWater" ou nil
 -- (il attend que le blé pousse).
 function Travail.farmerTask(config: any, data: any, now: number, current: number?, last: any): (any, string?)
-	local dry = Progression.value(config, data, "tank", "pipes") <= 0
 	local can = {
 		harvest = Progression.outputFree(config, data, "field") >= 1,
-		water = dry and data.can >= 1,
+		water = data.can >= 1,
 		plant = Travail.seedCount(data) > 0,
+		piped = Travail.piped(config, data),
 	}
 	-- Un geste large demande des rangs préparés d'avance : il travaille par bandes de la plus grande largeur
 	local band = 1
@@ -189,11 +221,11 @@ function Travail.farmerTask(config: any, data: any, now: number, current: number
 	end
 	-- Le plus pressé d'abord : la place, puis l'eau, puis les graines
 	local lacks = { full = false, noWater = false, noSeed = false }
-	for _, plot in data.plots do
+	for number, plot in data.plots do
 		for _, cell in plot do
 			if not can.harvest and Champ.isRipe(cell, now) then
 				lacks.full = true
-			elseif dry and not can.water and Champ.needsWater(cell, now) then
+			elseif number > can.piped and not can.water and Champ.needsWater(cell, now) then
 				lacks.noWater = true
 			elseif not can.plant and cell.s ~= Champ.PLANTED then
 				lacks.noSeed = true
@@ -229,7 +261,7 @@ function Travail.farmerWork(config: any, data: any, task: any, now: number, rand
 			table.insert(result.harvests, { index = i, rarity = rarity })
 			done = true
 		elseif task.action == "plant" and cell.s == Champ.TILLED then
-			if not plant(config, data, cell, now) then
+			if not plant(config, data, task.p, cell, now) then
 				result.reason = "noSeed"
 				break
 			end
@@ -259,16 +291,22 @@ function Travail.pump(config: any, data: any, seconds: number)
 	end
 end
 
--- Les tuyaux arrosent tout ce qui est planté et encore sec
-function Travail.irrigate(config: any, data: any, now: number)
-	if Progression.value(config, data, "tank", "pipes") <= 0 then
-		return
-	end
-	for _, plot in data.plots do
-		for _, cell in plot do
-			water(config, data, cell, now)
+-- Les tuyaux arrosent les plants encore secs de leurs parcelles, tant qu'il y a de l'eau dans le réservoir.
+-- Renvoie { { p, cells } } : les cases arrosées de chaque parcelle.
+function Travail.irrigate(config: any, data: any, now: number): { any }
+	local result = {}
+	for p = 1, math.min(Travail.piped(config, data), #data.plots) do
+		local cells = {}
+		for i, cell in data.plots[p] do
+			if pipe(config, data, cell, now) then
+				table.insert(cells, i)
+			end
+		end
+		if #cells > 0 then
+			table.insert(result, { p = p, cells = cells })
 		end
 	end
+	return result
 end
 
 -- Remplit le seau au réservoir (l'XP vient quand l'eau sert). L'eau pompée par le forage est gratuite ; quand il n'y en a pas,

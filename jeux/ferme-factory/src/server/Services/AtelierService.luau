@@ -48,9 +48,9 @@ local function show(site: Site, data: any, building: string)
 		end
 	end
 	if recipe.water > 0 then
-		local free = Atelier.freeWater(Config, data)
+		-- Avec les tuyaux, la douche dit que l'eau arrive toute seule du réservoir
 		local water = math.floor(data.water[building] or 0)
-		table.insert(asked, { icon = "💧", n = if free then 1 else water, text = if free then "∞" else water .. " / " .. Config.BuildingWater })
+		table.insert(asked, { icon = if Atelier.piped(Config, data) then "🚿" else "💧", n = water, text = water .. " / " .. Config.BuildingWater })
 	end
 	Bloc.signItems(site.input, asked)
 	local made = { icon = Config.Items[recipe.output].icon, n = 1, text = tostring(math.floor(Caisses.count(stock))), rarities = Caisses.rarities(stock, recipe.output) }

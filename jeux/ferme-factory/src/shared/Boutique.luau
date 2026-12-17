@@ -31,9 +31,15 @@ function Boutique.bagPrice(config: any, count: number): number
 	return count * config.SeedPrice
 end
 
--- Place qui reste dans la réserve de graines
+-- Place qui reste dans la réserve de graines, celles que le livreur rapporte déjà comptées
 function Boutique.seedRoom(config: any, data: any): number
-	return math.max(0, Boutique.seedLimit(config, data) - Travail.seedCount(data))
+	local held = Travail.seedCount(data)
+	for _, load in data.hauling or {} do
+		for _, n in load.seeds or {} do
+			held += n
+		end
+	end
+	return math.max(0, Boutique.seedLimit(config, data) - held)
 end
 
 -- Le plus de graines qu'on peut acheter d'un coup, selon la place et l'argent
@@ -69,7 +75,6 @@ function Boutique.buyBag(config: any, data: any, count: number, random: () -> nu
 	for _, rarity in seeds do
 		data.seeds[rarity] += 1
 	end
-	data.seedChoice = Travail.seedRarity(data) or data.seedChoice
 	return seeds, nil
 end
 
@@ -93,7 +98,6 @@ function Boutique.rescue(config: any, data: any): number
 		end
 	end
 	data.seeds[1] += config.RescueSeeds
-	data.seedChoice = 1
 	return config.RescueSeeds
 end
 

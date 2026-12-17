@@ -219,9 +219,11 @@ local function work(player: Player, data: any, tool: any, p: any, index: any)
 	for _, i in result.cells :: { number } do
 		paint(tiles[i], data.plots[p][i])
 	end
-	if result.harvested then
+	if #result.harvests > 0 then
 		showOutput(farm, data)
-		Session.send(player, "harvest", tile.Position, result.harvested)
+		for _, harvest in result.harvests do
+			Session.send(player, "harvest", tiles[harvest.index].Position, harvest.rarity)
+		end
 	end
 	Session.changed(player)
 end
@@ -274,6 +276,23 @@ function FieldService.init()
 			if farm then
 				Travail.pump(Config, data, seconds)
 				showTank(farm, data)
+			end
+		end
+	end)
+	-- Les tuyaux arrosent ce qui est resté sec faute d'eau dans le réservoir
+	Session.onTick(Config.Pipes.interval, function()
+		local now = workspace:GetServerTimeNow()
+		for player, data in Session.all() do
+			local farm = PlotService.get(player)
+			if farm then
+				local watered = Travail.irrigate(Config, data, now)
+				for _, plot in watered do
+					FieldService.repaint(farm, data, plot.p, plot.cells)
+				end
+				if #watered > 0 then
+					showTank(farm, data)
+					Session.changed(player)
+				end
 			end
 		end
 	end)

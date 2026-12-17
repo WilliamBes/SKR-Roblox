@@ -20,9 +20,9 @@ local TAG = Vector2.new(1.5, 0.74)
 
 -- Du plus petit au plus gros compacteur. slat : lattes ; post : montants.
 local STYLES = {
-	{ upTo = 100, slat = C.boisClair, post = C.bois, material = Enum.Material.Wood },
-	{ upTo = 250, slat = C.bois, post = C.boisSombre, material = Enum.Material.Wood },
-	{ upTo = 500, slat = C.acier, post = C.fer, material = Enum.Material.Metal },
+	{ upTo = 50, slat = C.boisClair, post = C.bois, material = Enum.Material.Wood },
+	{ upTo = 75, slat = C.bois, post = C.boisSombre, material = Enum.Material.Wood },
+	{ upTo = 100, slat = C.acier, post = C.fer, material = Enum.Material.Metal },
 	{ upTo = math.huge, slat = C.jaune, post = C.orange, material = Enum.Material.Metal },
 }
 

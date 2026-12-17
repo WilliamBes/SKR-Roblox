@@ -1,6 +1,6 @@
 -- Stocks et caisses. Module pur.
 -- Un stock : { [item] = { communs, rares, légendaires } } (tampons d'entrée et de sortie des bâtiments).
--- Une caisse : { item = "wheat", rarity = 1, n = 37, cap = 100 }.
+-- Une caisse : { item = "wheat", rarity = 1, n = 37, cap = 50 }.
 local Caisses = {}
 
 local RARITIES = 3

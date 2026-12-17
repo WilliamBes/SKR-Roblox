@@ -1,10 +1,11 @@
--- Le livreur de chaque ferme : il charge au stockage, conduit jusqu'au village, vend, puis revient. Comme pour les
--- autres employés, le serveur ne pose qu'un repère avec le but et la charge : chaque appareil dessine le
--- personnage et son véhicule (voir client/Fermiers).
+-- Le livreur de chaque ferme : il charge au stockage, conduit jusqu'au village, vend, achète des graines, puis
+-- revient. Comme pour les autres employés, le serveur ne pose qu'un repère avec le but et la charge : chaque
+-- appareil dessine le personnage et son véhicule (voir client/Fermiers).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Livraison = require(ReplicatedStorage.Shared.Livraison)
+local Progression = require(ReplicatedStorage.Shared.Progression)
 local Bloc = require(script.Parent.Parent.Modeles.Bloc)
 local MarketService = require(script.Parent.MarketService)
 local PlotService = require(script.Parent.PlotService)
@@ -17,6 +18,11 @@ type Courier = { anchor: Part, wait: number, at: { number }, place: string, path
 
 local couriers: { [number]: Courier } = {}
 local lastSale: { [Player]: number } = {}
+local random = Random.new()
+
+local function chance(): number
+	return random:NextNumber()
+end
 
 local function worker(): any
 	return Config.Workers.courier
@@ -82,13 +88,16 @@ local function advance(player: Player, data: any, farm: PlotService.Farm, courie
 	local point = table.remove(courier.path, 1)
 	if point then
 		local face = courier.path[1] or facing(farm, courier.goal :: string)
-		go(farm, courier, point, face, pace(farm))
+		go(farm, courier, point, face, pace(farm) * Progression.value(Config, data, "barn", "speed"))
 		return
 	end
 	if courier.goal then
-		-- Arrivé : le temps de charger ou de vendre
+		-- Arrivé : le temps de charger ou de vendre. De retour à la ferme, il range les graines rapportées.
 		courier.place = courier.goal :: string
 		courier.goal = nil
+		if courier.place ~= "sell" and Livraison.deliver(data) > 0 then
+			Session.changed(player)
+		end
 		if courier.place ~= "home" then
 			courier.wait += worker().gesture
 			return
@@ -101,10 +110,11 @@ local function advance(player: Player, data: any, farm: PlotService.Farm, courie
 		if amount > 0 then
 			lastSale[player] = amount
 			showLoad(courier, {})
-			Session.changed(player)
 		end
+		Livraison.buy(Config, data, chance)
+		Session.changed(player)
 	end
-	local waiting = Livraison.waiting(data, factors)
+	local waiting = Livraison.waiting(Config, data, factors)
 	courier.anchor:SetAttribute("Status", if waiting == "price" then "price" else "")
 	if waiting ~= "go" then
 		if courier.place == "home" then
@@ -141,10 +151,16 @@ local function refresh(farm: PlotService.Farm, data: any)
 	local wanted = data ~= nil and data.owned.courier == true and data.owned.barn == true
 	local courier = couriers[farm.index]
 	if wanted and not courier then
-		couriers[farm.index] = appear(farm)
+		courier = appear(farm)
+		couriers[farm.index] = courier
 	elseif not wanted and courier then
 		courier.anchor:Destroy()
 		couriers[farm.index] = nil
+		courier = nil
+	end
+	-- Le véhicule qu'il conduit suit celui du joueur
+	if courier then
+		courier.anchor:SetAttribute("Vehicle", Livraison.vehicle(Config, data))
 	end
 end
 

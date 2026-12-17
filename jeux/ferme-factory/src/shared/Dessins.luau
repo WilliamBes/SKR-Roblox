@@ -529,6 +529,37 @@ icons["🔨"] = stack(
 	{ "flat", { 60, 30, 36, 6, "white", 0.5, 42 } }
 )
 
+-- Faucille : manche court et lame en croissant
+icons["faucille"] = stack(
+	tube("wood", 9, { 12, 90, 28, 66 }),
+	{ "flat", { 15, 85, 3, 12, "tan", 0.5, 35 } },
+	poly("steel", { 23, 65, 20, 51, 22, 37, 30, 25, 42, 17, 56, 14, 70, 17, 82, 25, 90, 37, 92, 51, 89, 65, 87, 63, 88, 52, 84, 41, 76, 33, 66, 29, 54, 29, 44, 33, 36, 41, 32, 52, 33, 63 }),
+	{ "flat", { 46, 18, 22, 4, "white", 0.5, -14 }, { 27, 41, 4, 16, "white", 0.5, 12 } },
+	{ { 28, 65, 13, 13, "iron", 0.25, 45 } },
+	{ "flat", { 28, 65, 4, 4, "white", 0.5 } }
+)
+
+-- Semoir : trémie pleine de graines sur sa roue, poussé par son manche ; les graines tombent derrière
+icons["semoir"] = stack(
+	{ { 50, 93, 86, 6, "brown", 0.5 } },
+	tube("wood", 7, { 12, 16, 46, 50 }),
+	{ { 13, 15, 16, 10, "red", 0.5, 45 } },
+	{ { 63, 66, 9, 18, "iron", 0.2 } },
+	poly("red", { 38, 30, 88, 30, 78, 60, 48, 60 }),
+	{ "flat", { 63, 31, 46, 5, "brown", 0.3 }, { 52, 30, 9, 7, "tan", 0.5 }, { 63, 29, 9, 7, "tan", 0.5 }, { 74, 30, 9, 7, "tan", 0.5 } },
+	{ "flat", { 50, 44, 4, 22, "white", 0.5, 18 } },
+	{ { 63, 77, 30, 30, "iron", 0.5 } },
+	{ { 63, 77, 10, 10, "steel", 0.5 } },
+	{ "flat", { 38, 76, 6, 9, "tan", 0.5, 20 }, { 30, 86, 6, 9, "tan", 0.5, 20 } }
+)
+
+-- Lune : la nuit, quand le joueur n'est pas là
+icons["🌙"] = stack(
+	poly("gold", { 65, 17, 53, 13, 39, 13, 27, 17, 17, 26, 10, 37, 8, 50, 10, 63, 17, 74, 27, 83, 39, 87, 53, 87, 65, 83, 70, 71, 59, 72, 48, 69, 40, 62, 34, 53, 32, 42, 34, 31, 40, 22, 48, 15, 59, 12, 70, 13 }),
+	{ "flat", { 17, 50, 5, 26, "white", 0.5 } },
+	poly("gold", { 82, 30, 85, 38, 93, 41, 85, 44, 82, 52, 79, 44, 71, 41, 79, 38 })
+)
+
 -- Les icônes d'un texte, si tous ses mots en sont : « 🌾 🥚 🍞 » en donne trois
 function Dessins.split(text: string): { string }?
 	local keys = {}

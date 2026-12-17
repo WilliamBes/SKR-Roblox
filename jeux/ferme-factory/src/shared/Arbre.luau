@@ -115,7 +115,7 @@ function Arbre.effect(config: any, building: string, branch: any, value: number)
 	if key == "tools" then
 		local side = config.Tools[value].hoe
 		return side .. "×" .. side
-	elseif string.sub(key, 1, 6) == "farmer" then
+	elseif key == "seeder" or key == "sickle" or string.sub(key, 1, 6) == "farmer" then
 		return value .. "×" .. value
 	elseif key == "bucket" then
 		return tostring(config.Buckets[value].can)
@@ -127,8 +127,8 @@ function Arbre.effect(config: any, building: string, branch: any, value: number)
 		return tostring(config.Vehicles[config.VehicleOrder[value]].slots)
 	elseif key == "speed" or key == "worker" or key == "walk" then
 		return "×" .. value
-	elseif key == "pipes" then
-		return ({ "—", "🌾", "🌾 🐔" })[value + 1]
+	elseif key == "pipes" and value == 0 then
+		return "—"
 	elseif key == "grinder" then
 		return "+" .. math.floor(value * 100 + 0.5) .. "%"
 	end
