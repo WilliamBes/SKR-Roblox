@@ -46,7 +46,13 @@ data.can = 0
 assert(goal(0) == "fill", "seau vide : le remplir")
 data.can = 16
 work("can", 0)
-assert(advance(0) == "water" and goal(1) == "wait", "le blé pousse")
+assert(advance(0) == "water" and goal(1) == "refill", "le blé pousse : en attendant, compléter le seau")
+data.tankWater, data.money = 0, 0
+assert(goal(1) == "wait", "pas d'eau ni d'argent : rien à compléter, le blé pousse")
+data.money = 1
+data.can = Travail.tools(Config, data).can
+assert(goal(1) == "wait", "seau plein : le blé pousse")
+data.can = 10
 assert(goal(30) == "harvest", "mûr : récolter")
 work("hoe", 30)
 assert(advance(30) == "harvest" and goal(30) == "take", "prendre la caisse")

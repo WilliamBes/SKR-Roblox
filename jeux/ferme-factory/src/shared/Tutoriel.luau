@@ -110,7 +110,8 @@ function Tutoriel.advance(config: any, data: any, now: number): { number }
 end
 
 -- Ce qu'il faut faire maintenant : { goal, done, total, save }, ou nil quand le tutoriel est fini.
--- goal : "hoe", "plant", "water", "fill", "harvest", "wait", "take", "ride" (le vélo), "sell",
+-- goal : "hoe", "plant", "water", "fill", "harvest", "wait" (le blé pousse) ou "refill" (en attendant,
+-- compléter le seau au réservoir), "take", "ride" (le vélo), "sell",
 -- "seeds" (en acheter),
 -- "buycoop", "feed", "hatch" (l'œuf arrive) ou "egg" (le ramasser).
 -- done et total : l'avancée de l'objectif, quand il se compte. save : { money, price } quand il faut
@@ -135,6 +136,13 @@ function Tutoriel.guide(config: any, data: any, now: number): any
 		end
 		return goal("plant", field.planted)
 	end
+	-- Le seau peut-il se remplir un peu ? Pas de seau à remplir avec les tuyaux, ni d'eau à tirer sans eau pompée ni argent.
+	local function canTopUp(): boolean
+		if Progression.value(config, data, "tank", "pipes") > 0 or data.can >= Travail.tools(config, data).can then
+			return false
+		end
+		return data.tankWater >= 1 or data.money >= config.Field.waterPrice
+	end
 	-- Obtenir du blé : récolter ce qui est mûr, arroser ou attendre ce qui pousse, sinon semer
 	local function reap(): any
 		if field.ripe > 0 then
@@ -142,7 +150,8 @@ function Tutoriel.guide(config: any, data: any, now: number): any
 		elseif field.dry > 0 and Progression.value(config, data, "tank", "pipes") <= 0 then
 			return if data.can < 1 then goal("fill") else goal("water", field.watered)
 		elseif field.planted > 0 then
-			return goal("wait", field.wheat)
+			-- Le blé pousse : plutôt qu'attendre, le seau (vidé en arrosant) retourne au réservoir
+			return if canTopUp() then goal("refill") else goal("wait", field.wheat)
 		end
 		return sow()
 	end
