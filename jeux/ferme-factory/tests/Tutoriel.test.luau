@@ -2,6 +2,7 @@ local Atelier = require("../src/shared/Atelier")
 local Boutique = require("../src/shared/Boutique")
 local Config = require("../src/shared/Config")
 local Donnees = require("../src/shared/Donnees")
+local Progression = require("../src/shared/Progression")
 local Travail = require("../src/shared/Travail")
 local Tutoriel = require("../src/shared/Tutoriel")
 
@@ -67,22 +68,33 @@ data.sales = 1
 assert(advance(30) == "sell" and goal(30) == "seeds", "première vente, puis acheter des graines")
 data.money = 1
 assert(Boutique.buyBag(Config, data, 1, low))
-assert(advance(30) == "seeds" and data.tutorial == Tutoriel.WHEAT_DONE, "premier sac")
+assert(advance(30) == "seeds", "premier sac")
+
+-- La première amélioration : la houe, dès qu'il a de quoi la payer
+local first = Tutoriel.FIRST_UPGRADE
+local price = Progression.branch(Config, first.building, first.key).costs[1]
+local guide = Tutoriel.guide(Config, data, 30)
+assert(guide.goal == "topup" and guide.save.price == price, "tout dépensé en graines : vendre encore un peu")
+data.money = price
+assert(goal(30) == "upgrade", "l'acheter")
+assert(Progression.upgrade(Config, data, first.building, first.key), "achetée")
+assert(advance(30) == "upgrade" and data.tutorial == Tutoriel.WHEAT_DONE, "fin de la partie blé")
 
 -- Deuxième partie : le poulailler jusqu'au premier œuf
 data.carried = {}
-data.money = 1
-local guide = Tutoriel.guide(Config, data, 30)
-assert(guide.goal == "earn" and guide.save.price == 5 and guide.done == nil, "vendre pour le prix du poulailler")
+data.money, data.earned = 1, 0
+local coopPrice = Progression.button(Config, "coop").price
+guide = Tutoriel.guide(Config, data, 30)
+assert(guide.goal == "earn" and guide.save.price == coopPrice and guide.done == nil, "vendre pour le prix du poulailler")
 data.output.field = { wheat = { 10, 0, 0 } }
 assert(goal(30) == "earn", "du blé attend : le but ne change pas")
 data.carried = { { item = "wheat", rarity = 1, n = 10, cap = 100 } }
 assert(goal(30) == "earn", "une caisse dans les bras : toujours le même but")
 data.carried, data.output.field = {}, nil
-data.earned, data.money = 5, 4.2
+data.earned, data.money = coopPrice, coopPrice - 0.8
 guide = Tutoriel.guide(Config, data, 30)
-assert(guide.goal == "topup" and guide.save.money == 4.2, "vendu pour 5 $, mais des graines ont coûté : compléter")
-data.money = 5
+assert(guide.goal == "topup" and guide.save.money == coopPrice - 0.8, "assez vendu, mais des graines ont coûté : compléter")
+data.money = coopPrice
 assert(goal(30) == "buycoop", "l'acheter")
 data.owned.coop = true
 data.can = 0
@@ -113,6 +125,12 @@ advance(0)
 work("hoe", 0)
 advance(0)
 assert(goal(0) == "seeds", "sans graines")
+
+-- L'ancien tutoriel fini (douze étapes) reste fini avec la nouvelle étape
+data = Donnees.new(Config)
+data.tutorial, data.xp.coop = 12, 5
+Donnees.migrate(Config, data)
+assert(data.tutorial == #Tutoriel.STEPS and goal(0) == "fini", "toujours fini")
 
 -- Un ancien joueur n'a pas de tutoriel, ni de statistiques
 data = Donnees.new(Config)

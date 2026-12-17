@@ -19,32 +19,48 @@ assert(#data.carried == 2 and data.carried[1].n == 50 and data.can == 0, "le res
 items, water = Atelier.feed(Config, data, "coop")
 assert(items == 0 and water == 0, "poulailler plein, seau vide")
 
-local made = Atelier.step(Config, data, "coop", 19, low)
+local made = Atelier.step(Config, data, "coop", 9, low)
 assert(made == 0, "la fournée n'est pas finie")
 made = Atelier.step(Config, data, "coop", 1, low)
-assert(made == 1 and Caisses.count(data.output.coop) == 1, "un œuf en 20 s")
+assert(made == 1 and Caisses.count(data.output.coop) == 1, "un œuf en 10 s")
 assert(Caisses.count(data.input.coop) == 98 and data.water.coop == 15 and data.xp.coop == 1, "2 blés, 1 eau, 1 XP")
 
 local _, why = Atelier.step(Config, data, "coop", 1000, low)
 assert(why == "water" and Caisses.count(data.output.coop) == 16, "arrêt faute d'eau")
 assert(data.progress.coop == 0, "à l'arrêt, rien ne s'accumule")
 
--- Les tuyaux abreuvent : plus d'eau à porter, arrêt à la sortie pleine
+-- Les tuyaux abreuvent avec l'eau du réservoir : plus d'eau à porter, arrêt à la sortie pleine
 data.upgrades.tank = { pipes = 2 }
+assert(not Atelier.piped(Config, data), "réservoir vide : pas d'eau dans les tuyaux")
+data.tankWater = 10000
+assert(Atelier.piped(Config, data), "réservoir plein : les tuyaux abreuvent")
 data.input.coop = { wheat = { 1300, 0, 0 } }
-data.xp.tank = 0
+data.xp.tank, data.can = 0, 20
+_, water = Atelier.feed(Config, data, "coop")
+assert(water == 0 and data.can == 20, "le seau n'est plus versé")
 _, why = Atelier.step(Config, data, "coop", 20000, low)
-assert(data.xp.tank == 584, "l'eau des tuyaux compte aussi, une par fournée")
-assert(why == "full" and Caisses.count(data.output.coop) == 600, "sortie pleine")
+local eggs = 3 * Config.CrateSize
+assert(why == "full" and Caisses.count(data.output.coop) == eggs, "sortie pleine")
+assert(data.xp.tank == 200 and data.tankWater == 10000 - 200, "la réserve se remplit au réservoir, cent unités à la fois")
+data.upgrades.tank = { pipes = 1 }
+assert(not Atelier.piped(Config, data), "le premier rang n'arrose que le champ")
 data.upgrades.tank = nil
 
--- Broyeur : un œuf de plus toutes les 4 fournées
+-- Broyeur : la moitié d'un œuf en plus par fournée au rang 4
 data = Donnees.new(Config)
 data.owned.coop = true
-data.upgrades.coop = { grinder = 1 }
+data.upgrades.coop = { grinder = 4 }
 data.input.coop = { wheat = { 8, 0, 0 } }
 data.water.coop = 4
-assert(Atelier.step(Config, data, "coop", 80, low) == 5, "4 fournées, 5 œufs")
+assert(Atelier.step(Config, data, "coop", 40, low) == 6, "4 fournées, 6 œufs")
+
+-- Poules et soins de l'éleveur : des fournées plus rapprochées
+data = Donnees.new(Config)
+data.owned.coop, data.owned.keeper = true, true
+data.upgrades.coop = { hens = 1 }
+data.input.coop = { wheat = { 100, 0, 0 } }
+data.water.coop = 100
+assert(Atelier.step(Config, data, "coop", 10.1, low) == 3, "deux poules soignées : trois œufs en 10 s")
 
 -- L'éleveur : blé du champ, eau du réservoir
 data = Donnees.new(Config)
@@ -54,8 +70,10 @@ local errand, lack = Atelier.errand(Config, data, "coop")
 assert(errand == nil and lack == "noWheat", "rien à porter")
 data.output.field = { wheat = { 300, 0, 0 } }
 assert(Atelier.errand(Config, data, "coop") == "wheat", "porter du blé")
-assert(Atelier.deliver(Config, data, "coop", "wheat") == 100, "une caisse, à la place libre")
-assert(Caisses.count(data.output.field) == 200, "prise au champ")
+assert(Atelier.deliver(Config, data, "coop", "wheat") == Config.CrateSize, "une caisse")
+assert(Caisses.count(data.output.field) == 300 - Config.CrateSize, "prise au champ")
+assert(Atelier.errand(Config, data, "coop") == "wheat", "encore à moitié vide : une autre")
+assert(Atelier.deliver(Config, data, "coop", "wheat") == Config.CrateSize, "jusqu'à la place libre")
 errand, lack = Atelier.errand(Config, data, "coop")
 assert(errand == nil and lack == "noWater", "ni forage ni argent")
 data.money = 1

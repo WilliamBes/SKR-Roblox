@@ -41,7 +41,7 @@ data.output.field = { wheat = { 1000, 0, 0 } }
 sent = {}
 job = Transport.choose(Config, data, sent)
 assert(job.to == "coop", "tout au poulailler")
-Transport.load(Config, data, "p1", job, 1, sent)
+Transport.load(Config, data, "p1", job, 2, sent)
 assert(Transport.room(Config, data, "coop", "wheat") == 0, "ce qui est en route compte")
 assert(Transport.choose(Config, data, sent).to == "barn", "poulailler servi : le reste au stockage")
 Transport.unload(Config, data, "p1")
