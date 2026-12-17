@@ -20,6 +20,9 @@ Config.AdminMoney = 1e9
 
 -- Nombre d'actions du client acceptées par seconde et par joueur
 Config.ActionLimit = 30
+-- Remise à zéro de la progression (Réglages) : le serveur n'agit que si la confirmation suit la première demande
+-- de moins de `window` secondes
+Config.Reset = { window = 60 }
 -- Événements gardés dans la fenêtre des notifications
 Config.Notifications = 10
 -- Écran de chargement (client/ReplicatedFirst) : temps minimal affiché, durée du fondu, abandon de l'attente,

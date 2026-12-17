@@ -8,7 +8,7 @@ local UI = require(script.Parent.Composants)
 
 local FenetreReglages = {}
 
-local WIDTH, HEIGHT = 748, 410
+local WIDTH, HEIGHT = 748, 470
 local BLOCK = 345
 local ICONS = { master = "🔊", music = "🎵", effects = "🔔" }
 local STEERING_ICONS = { camera = "👷", vehicle = "🚲" }
@@ -85,7 +85,53 @@ function FenetreReglages.start(ctx: any)
 		choices[steering] = { button = button, info = info }
 	end
 
+	----------------------------------------------------------------------------------------------------
+	-- Remise à zéro : deux écrans de confirmation d'affilée. Le serveur refuse si la seconde demande
+	-- n'a pas suivi la première (voir Session).
+
+	-- Un peu rentré : la fenêtre a des coins arrondis que le fond de la confirmation ne doit pas dépasser
+	local overlay = UI.make("Frame", { Name = "Confirmation", Position = UDim2.fromOffset(6, 0), Size = UDim2.new(1, -12, 1, -6), BackgroundColor3 = UI.Colors.cream, Active = true, Visible = false, ZIndex = 10, Parent = window.face }, { UI.corner(18) })
+	local question = UI.text({ Position = UDim2.fromOffset(40, 40), Size = UDim2.new(1, -80, 0, 44), Max = 32, TextColor3 = UI.Colors.ink, Parent = overlay })
+	local warning = UI.note({ Position = UDim2.fromOffset(60, 100), Size = UDim2.new(1, -120, 0, 80), Max = 22, Parent = overlay })
+	local step = 0
+	local labels: () -> ()
+	local function ask(stage: number)
+		step = stage
+		overlay.Visible = true
+		question.Text = ctx.tr(if stage == 1 then "reset_q1" else "reset_q2")
+		warning.Text = ctx.tr(if stage == 1 then "reset_t1" else "reset_t2")
+		if stage == 2 then
+			ctx.send("resetAsk") -- le délai du serveur court à partir de ce second écran
+		end
+		labels()
+	end
+	local function leave()
+		step = 0
+		overlay.Visible = false
+	end
+	local cancel = Fenetres.action(overlay, UDim2.new(0.5, -270, 1, -110), UDim2.fromOffset(250, 62), "card", leave, 22)
+	local confirm = Fenetres.action(overlay, UDim2.new(0.5, 20, 1, -110), UDim2.fromOffset(250, 62), "red", function()
+		if step == 1 then
+			ask(2)
+			return
+		end
+		ctx.send("resetConfirm")
+		leave()
+		fenetres.close()
+	end, 22)
+	function labels()
+		cancel.set(ctx.tr("reset_cancel"), "card")
+		confirm.set(ctx.tr(if step == 2 then "reset_yes" else "reset_next"), "red")
+	end
+	window.onClose = leave
+
+	local resetButton = Fenetres.action(play, UDim2.fromOffset(18, 304), UDim2.new(1, -36, 0, 50), "red", function()
+		ask(1)
+	end, 19)
+	resetButton.set(ctx.tr("set_reset"), "red")
+
 	ctx.onSettings(function(settings)
+		resetButton.set(ctx.tr("set_reset"), "red")
 		for channel, row in rows do
 			row.slider.set(settings[channel])
 			row.percent.Text = math.floor(settings[channel] * 100 + 0.5) .. "%"

@@ -129,6 +129,9 @@ function CarryService.init()
 	Session.onLeave(function(player)
 		held[player] = nil
 	end)
+	Session.onReset(function(player)
+		held[player] = nil
+	end)
 	Session.onJoin(function(player)
 		player.CharacterAdded:Connect(function(character)
 			if character:WaitForChild("HumanoidRootPart", 10) then
