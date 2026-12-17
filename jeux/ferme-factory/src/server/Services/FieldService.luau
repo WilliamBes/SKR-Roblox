@@ -262,6 +262,12 @@ function FieldService.init()
 			Session.notify(player, "msg_starter", { Config.StartSeeds }, "good")
 		end
 	end)
+	-- Un nouveau départ redonne le sac de bienvenue
+	Session.onReset(function(player, data)
+		if Travail.starterBag(Config, data, chance) then
+			Session.notify(player, "msg_starter", { Config.StartSeeds }, "good")
+		end
+	end)
 	Session.onTick(1, function(seconds)
 		for player, data in Session.all() do
 			local farm = PlotService.get(player)

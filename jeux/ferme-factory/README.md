@@ -12,7 +12,7 @@ Nom de travail. Un jeu de gestion de ferme : produire à la main, vendre, achete
 2. Dans Roblox Studio, ouvrir la place du jeu (ou une place vide), puis cliquer sur « Connect » dans l'extension Rojo.
 3. Appuyer sur Play.
 
-Réglages de la place à faire une fois : 4 joueurs maximum par serveur, et « Studio Access to API Services » activé pour tester la sauvegarde.
+Réglages de la place à faire une fois : 4 joueurs maximum par serveur, et « Studio Access to API Services » activé pour tester la sauvegarde. La place doit être publiée sur Roblox (Fichier > Publier sur Roblox) : une place jamais publiée n'a pas de DataStore, donc rien n'est sauvegardé et le tutoriel recommence à chaque lancement.
 
 **Mode admin** (dans Studio seulement) : le bouton « ADMIN ∞ », sous l'argent, allume ou éteint l'argent illimité. Allumé, il lève aussi les niveaux d'XP exigés pour acheter. Une fois utilisé, plus rien n'est sauvegardé jusqu'à la fin de la partie, pour ne pas abîmer la vraie sauvegarde. Les joueurs du jeu en ligne n'ont ni le bouton ni la possibilité de le déclencher.
 
@@ -41,6 +41,7 @@ Réglages de la place à faire une fois : 4 joueurs maximum par serveur, et « S
 - Stockage : on y range les caisses portées (zone « Store ») et on les reprend (zone « Pick up »). Capacité améliorable.
 - Zones de caisses (champ, poulailler, stockage) : caisses espacées au sol, puis une étagère en bois de plus à chaque amélioration du stockage. La réserve se compte en caisses : 6 au sol, 6 par étagère ; le panneau montre combien sont rangées. On prend la caisse la plus proche de soi, et le personnage lève les bras pour la porter. Les panneaux montrent chaque objet demandé, même à 0, et la quantité de chaque rareté quand on s'approche ; de loin, ils sont presque transparents.
 - Réglages : volumes (général, musique, effets), langue (anglais, français, espagnol, portugais, allemand) et conduite des véhicules (au guidon avec la caméra qui suit, au départ, ou selon la caméra). Ils sont sauvegardés.
+- Remise à zéro : un bouton rouge dans les Réglages efface toute la progression (ferme, argent, améliorations, tutoriel), après deux écrans de confirmation. Le serveur exige deux demandes à moins d'une minute d'écart. Le son, la langue et la conduite sont gardés.
 - Transporteurs : une fois engagés, ils portent les caisses du champ et du poulailler vers le poulailler ou le stockage, à pied puis avec une charrette (jusqu’à 3 porteurs, plus rapides et plus chargés avec les améliorations). Quand les sorties sont vides, ils ravitaillent le poulailler depuis le stockage.
 - Livraisons (dans le menu, avec le premier transporteur) : une carte par bâtiment, des boutons − et + par destination (total 100 %), un bouton pour partager à égalité, un voyant « Full » ; la part d’une destination pleine va aux autres. Au départ, le blé est partagé moitié poulailler, moitié stockage.
 - Bouton « Invite », dans le menu : ouvre la fenêtre d'invitation de Roblox pour faire venir des amis.

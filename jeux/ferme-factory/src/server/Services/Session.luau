@@ -20,6 +20,7 @@ local remotes: Folder
 local actions: { [string]: (Player, any, ...any) -> () } = {}
 local joinHandlers: { (Player, any) -> () } = {}
 local leaveHandlers: { (Player, any) -> () } = {}
+local resetHandlers: { (Player, any) -> () } = {}
 local tickHandlers: { { every: number, wait: number, fn: (number) -> () } } = {}
 local stateHandlers: { (Player, any, any) -> () } = {}
 local loaded: { [Player]: any } = {}
@@ -27,6 +28,7 @@ local dirty: { [Player]: boolean } = {}
 local calls: { [Player]: { second: number, count: number } } = {}
 local hints: { [Player]: { [string]: number } } = {}
 local admins: { [Player]: number } = {} -- mode admin allumé : argent d'avant, rendu à l'extinction
+local resetAsked: { [Player]: number } = {} -- heure de la première demande de remise à zéro (voir resetProgress)
 
 local function remote(name: string): RemoteEvent
 	local event = Instance.new("RemoteEvent")
@@ -108,6 +110,12 @@ end
 
 function Session.onLeave(handler: (Player, any) -> ())
 	table.insert(leaveHandlers, handler)
+end
+
+-- fn(joueur, sauvegarde) quand sa progression est remise à zéro : à appeler pour oublier ce que le service gardait
+-- de lui (la sauvegarde est déjà neuve ; un service qui construit des choses pour le joueur les refait ici)
+function Session.onReset(handler: (Player, any) -> ())
+	table.insert(resetHandlers, handler)
 end
 
 -- fn(dt) toutes les `every` secondes
@@ -210,8 +218,53 @@ local function join(player: Player, data: any)
 	end
 end
 
+-- Remet la progression du joueur à zéro, sur place : sa table de sauvegarde reste la même (c'est celle qui sera
+-- écrite), seuls ses réglages (son, langue, conduite) sont gardés.
+local function resetProgress(player: Player, data: any)
+	resetAsked[player] = nil
+	local settings = data.settings
+	for key in data do
+		data[key] = nil
+	end
+	for key, value in Donnees.new(Config) do
+		data[key] = value
+	end
+	data.settings = settings
+	data.lastSeen = os.time()
+	Donnees.migrate(Config, data)
+	if testMode() then
+		applyTest(data)
+	end
+	admins[player] = nil
+	for _, handler in resetHandlers do
+		local ok, err = pcall(handler, player, data)
+		if not ok then
+			warn("[Session] remise à zéro de " .. player.Name .. " : " .. tostring(err))
+		end
+	end
+	Session.changed(player)
+	Session.notify(player, "msg_reset", nil, "good")
+	-- Un personnage neuf : sans véhicule, sans caisses, de retour sur la ferme
+	task.spawn(player.LoadCharacter, player)
+	-- Écrit tout de suite : un départ juste après ne doit pas rendre l'ancienne progression
+	task.spawn(function()
+		store:saveNow(player)
+	end)
+end
+
 function Session.start()
 	remotes.Parent = ReplicatedStorage
+	-- Deux demandes de suite, la seconde dans le délai : la remise à zéro ne part jamais d'un seul message
+	Session.onAction("resetAsk", function(player)
+		resetAsked[player] = os.clock()
+	end)
+	Session.onAction("resetConfirm", function(player, data)
+		local asked = resetAsked[player]
+		resetAsked[player] = nil
+		if asked and os.clock() - asked <= Config.Reset.window then
+			resetProgress(player, data)
+		end
+	end)
 	-- Hors de Studio, la demande « admin » n'existe pas : un joueur ne peut pas l'obtenir
 	if RunService:IsStudio() then
 		Session.onAction("admin", toggleAdmin)
@@ -247,6 +300,7 @@ function Session.start()
 		calls[player] = nil
 		hints[player] = nil
 		admins[player] = nil
+		resetAsked[player] = nil
 	end)
 
 	store = PlayerData.new(Config.DataStoreName, Donnees.new(Config), {

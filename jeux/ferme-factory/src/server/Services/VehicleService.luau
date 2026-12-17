@@ -290,6 +290,15 @@ function VehicleService.init()
 		data.vehicle = ""
 		last[player] = nil
 	end)
+	-- Le véhicule garé disparaît avec le reste ; le personnage est remplacé par Session (il n'a plus de véhicule)
+	Session.onReset(function(player, data)
+		local farm = PlotService.get(player)
+		last[player] = nil
+		if farm then
+			places[farm.index] = nil
+			showParked(farm, data)
+		end
+	end)
 end
 
 return VehicleService

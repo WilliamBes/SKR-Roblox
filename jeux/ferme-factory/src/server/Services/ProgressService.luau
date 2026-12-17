@@ -220,6 +220,10 @@ function ProgressService.init()
 		levels[player] = nil
 		standing[player] = nil
 	end)
+	Session.onReset(function(player)
+		levels[player] = nil
+		standing[player] = nil
+	end)
 	-- L'XP et les ventes changent sans arrêt : les boutons et les niveaux suivent
 	Session.onTick(0.2, function()
 		for player, data in Session.all() do

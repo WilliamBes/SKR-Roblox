@@ -195,6 +195,9 @@ function PorterService.init()
 	Session.onLeave(function(player)
 		sent[player] = nil
 	end)
+	Session.onReset(function(player)
+		sent[player] = nil
+	end)
 	Session.onAction("flow", function(player, data, source, dest, value)
 		if data.owned.porter and Transport.setShare(Config, data, source, dest, value) then
 			sent[player] = nil -- les parts repartent de zéro

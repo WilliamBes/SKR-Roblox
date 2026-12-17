@@ -60,6 +60,9 @@ function TutorialService.init()
 	Session.onLeave(function(player)
 		shown[player] = nil
 	end)
+	Session.onReset(function(player)
+		shown[player] = nil
+	end)
 	Session.onTick(Config.Tutorial.interval, function()
 		for player, data in Session.all() do
 			if PlotService.get(player) then
