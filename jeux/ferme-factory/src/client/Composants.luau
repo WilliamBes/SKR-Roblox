@@ -58,6 +58,11 @@ end
 
 function Composants.make(className: string, props: { [string]: any }, children: { Instance }?): any
 	local instance = Instance.new(className)
+	-- Billboard et Surface sont créés en ordre « Global » : les calques d'une icône passeraient sous le
+	-- fond de sa pastille (goutte noire). Même ordre que l'écran : chaque cadre compte parmi ses voisins.
+	if className == "BillboardGui" or className == "SurfaceGui" then
+		(instance :: any).ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	end
 	for k, v in props do
 		if k ~= "Parent" then
 			(instance :: any)[k] = v

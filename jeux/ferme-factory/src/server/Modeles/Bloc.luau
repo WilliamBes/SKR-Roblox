@@ -236,6 +236,7 @@ function Bloc.paint(part: BasePart, text: string, face: Enum.NormalId, color: Co
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = 40
 	gui.LightInfluence = 1
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
