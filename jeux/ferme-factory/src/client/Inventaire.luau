@@ -15,7 +15,7 @@ local Inventaire = {}
 
 local SLOT = 84 -- côté d'une case de la barre
 local GAP = 12
-local PILL = 34 -- largeur d'un compteur de rareté
+local PILL = 54 -- largeur d'un compteur de rareté
 local ICONS = { hoe = "houe", seed = "🌱", can = "seau" }
 local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three }
 local WORK_KEY = Enum.KeyCode.F
@@ -38,11 +38,11 @@ function Inventaire.start(ctx: any)
 
 	local slots: { [string]: TextButton } = {}
 	local details: { [string]: TextLabel } = {}
-	local pills: { { label: TextLabel, stroke: UIStroke } } = {}
+	local pills: { { pill: UI.Pill, stroke: UIStroke } } = {}
 
 	local function highlight()
 		for tool, button in slots do
-			UI.recolor(button, if tool == selected then UI.Colors.orange else UI.Colors.card)
+			UI.recolor(button, if tool == selected then "sel" else "card")
 		end
 	end
 
@@ -55,17 +55,16 @@ function Inventaire.start(ctx: any)
 	end
 
 	for i, tool in Travail.TOOLS do
-		local button, face = UI.bubbleButton({
+		local button, _, label = UI.tile({
 			Name = tool,
 			Position = UDim2.fromOffset((i - 1) * (SLOT + GAP), 0),
 			Size = UDim2.fromOffset(SLOT, SLOT),
 			Parent = bar,
-		}, UI.Colors.card, 18, function()
+		}, ICONS[tool], ctx.tr("tool_" .. tool), "card", function()
 			choose(tool)
 		end)
 		slots[tool] = button
-		UI.emoji(face, ICONS[tool], UDim2.fromScale(0.5, 0.38), 48)
-		details[tool] = UI.text({ Position = UDim2.new(0, 4, 1, -27), Size = UDim2.new(1, -8, 0, 23), Text = ctx.tr("tool_" .. tool), Parent = face })
+		details[tool] = label
 	end
 	highlight()
 	-- Le tutoriel montre la case à toucher
@@ -81,20 +80,19 @@ function Inventaire.start(ctx: any)
 	local middle = (seedSlot - 1) * (SLOT + GAP) + SLOT / 2
 	for rarity, info in Config.Rarities do
 		local x = middle + (rarity - (#Config.Rarities + 1) / 2) * (PILL + 5)
-		local pill = UI.make("TextButton", {
+		-- La zone touchable dépasse l'étiquette, pour le doigt
+		local touch = UI.make("TextButton", {
 			Name = "Rarete" .. rarity,
 			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.fromOffset(x, -8),
-			Size = UDim2.fromOffset(PILL, 30),
-			BackgroundColor3 = UI.rgb(info.color),
+			Position = UDim2.fromOffset(x, -4),
+			Size = UDim2.fromOffset(PILL + 5, 40),
+			BackgroundTransparency = 1,
 			Text = "",
 			Parent = bar,
-		}, { UI.corner(10) })
-		local stroke = UI.stroke(UI.Colors.dark, 2)
-		stroke.Parent = pill
-		local label = UI.text({ Position = UDim2.fromOffset(2, 4), Size = UDim2.new(1, -4, 1, -8), Text = "0", Parent = pill })
-		pills[rarity] = { label = label, stroke = stroke }
-		pill.Activated:Connect(function()
+		})
+		local pill = UI.pill({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -5), Size = UDim2.fromOffset(PILL, 27), Parent = touch }, "0", info.tone)
+		pills[rarity] = { pill = pill, stroke = pill.frame:FindFirstChildOfClass("UIStroke") :: UIStroke }
+		touch.Activated:Connect(function()
 			choose("seed")
 			ctx.send("seed", rarity)
 		end)
@@ -104,10 +102,10 @@ function Inventaire.start(ctx: any)
 		details.seed.Text = tostring(Travail.seedCount(state))
 		details.can.Text = math.floor(state.can) .. " / " .. Travail.tools(Config, state).can
 		local planted = Travail.seedRarity(state)
-		for rarity, pill in pills do
-			pill.label.Text = tostring(state.seeds[rarity])
-			pill.stroke.Color = if rarity == planted then Color3.new(1, 1, 1) else UI.Colors.dark
-			pill.stroke.Thickness = if rarity == planted then 4 else 2
+		for rarity, entry in pills do
+			entry.pill.set(tostring(state.seeds[rarity]))
+			entry.stroke.Color = if rarity == planted then Color3.new(1, 1, 1) else UI.Tones[Config.Rarities[rarity].tone][3]
+			entry.stroke.Thickness = if rarity == planted then 3.5 else 2
 		end
 	end)
 
@@ -221,9 +219,9 @@ function Inventaire.start(ctx: any)
 		Size = UDim2.fromOffset(108, 108),
 		Visible = false,
 		Parent = ctx.gui,
-	}, UI.Colors.green, 54)
+	}, "go", 54)
 	UI.emoji(workFace, "✋", UDim2.fromScale(0.5, 0.4), 54)
-	local workLabel = UI.text({ Position = UDim2.new(0, 8, 1, -34), Size = UDim2.new(1, -16, 0, 24), Text = "", Parent = workFace })
+	local workLabel = UI.text({ Position = UDim2.new(0, 14, 1, -35), Size = UDim2.new(1, -28, 0, 20), Max = 16, Text = "", Tone = "go", Parent = workFace })
 	local touch = Instance.new("InputBinding")
 	touch.UIButton = workButton
 	touch.Parent = hold

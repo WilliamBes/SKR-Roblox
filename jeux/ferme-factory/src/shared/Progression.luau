@@ -121,6 +121,18 @@ function Progression.rankSoon(config: any, building: string, key: string, rank: 
 	return ready ~= nil and rank > ready
 end
 
+-- Améliorations qui deviennent possibles en arrivant au niveau level : le rang suivant d'une branche le demande
+function Progression.unlocked(config: any, data: any, building: string, level: number): number
+	local count = 0
+	for _, branch in config.Trees[building] do
+		local rank = Progression.rank(data, building, branch.key)
+		if branch.levels[rank + 1] == level and (not branch.employee or data.owned[branch.employee]) then
+			count += 1
+		end
+	end
+	return count
+end
+
 -- Améliorations achetées et total, pour le compteur « 15 / 30 »
 function Progression.count(config: any, data: any, building: string): (number, number)
 	local bought, total = 0, 0

@@ -1,4 +1,6 @@
--- Briques de l'interface : surfaces bombées avec épaisseur et reflet, dans des tons de ferme.
+-- Briques de l'interface : boutons à dégradé, bord fin de la même couleur, tranche et reflet en diagonale.
+-- Une « teinte » (go, info, sel…) donne quatre couleurs : claire, pleine, foncée, très foncée.
+-- Titres et boutons en Fredoka One, à contour foncé quand le texte est clair ; explications en Nunito, sans contour.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
@@ -7,25 +9,48 @@ local Icone = require(ReplicatedStorage.Shared.Icone)
 
 local Composants = {}
 
-local DARK = Color3.fromRGB(62, 40, 24)
 local WHITE = Color3.new(1, 1, 1)
-local LIP = 5 -- épaisseur visible sous un bouton, en pixels
+local DEPTH = 4 -- tranche visible sous un bouton, en pixels
+local OUTLINE = 0.085 -- contour des lettres, en part de leur taille
+local SHINE, SHINE_PALE = 0.17, 0.42 -- force du reflet, sur une couleur vive ou pâle
+local SHINE_ANGLE, SHINE_EDGE = 25, 0.38 -- inclinaison du reflet et part de la surface qu'il couvre
+
+local TITLE = Font.fromEnum(Enum.Font.FredokaOne)
+local NOTE = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.ExtraBold)
+
+local hex = Color3.fromHex
+
+export type Tone = { Color3 }
+
+Composants.Tones = {
+	go = { hex("79d65a"), hex("35a53a"), hex("22752b"), hex("14501d") },
+	info = { hex("66bdf8"), hex("2b86dd"), hex("1b5ba0"), hex("103c6e") },
+	purple = { hex("b896ff"), hex("8656e8"), hex("5832a8"), hex("3a1f78") },
+	orange = { hex("ffb765"), hex("ee7a1c"), hex("ab4e0c"), hex("743204") },
+	mint = { hex("7fe3d2"), hex("1fa994"), hex("127063"), hex("0a4a42") },
+	red = { hex("ff8f86"), hex("e04444"), hex("9c2430"), hex("6b1420") },
+	pink = { hex("ff9fd0"), hex("e2559a"), hex("9c2d68"), hex("6b1745") },
+	sel = { hex("ffe78a"), hex("ffc52b"), hex("c98a08"), hex("6b4500") }, -- choisi, objectif, or
+	off = { hex("e3e0e8"), hex("c9c4d1"), hex("938c9f"), hex("57505f") }, -- impossible pour l'instant
+	card = { hex("ffffff"), hex("f4eefb"), hex("cbbfdb"), hex("5b4a70") }, -- neutre
+	dark = { hex("6a5376"), hex("4a3658"), hex("2e2038"), hex("2e2038") }, -- argent
+} :: { [string]: Tone }
+local Tones = Composants.Tones
 
 Composants.Colors = {
-	dark = DARK,
-	panel = Color3.fromRGB(150, 104, 66),
-	card = Color3.fromRGB(184, 138, 94),
-	green = Color3.fromRGB(96, 190, 78),
-	gold = Color3.fromRGB(255, 190, 40),
-	blue = Color3.fromRGB(68, 156, 235),
-	orange = Color3.fromRGB(245, 135, 45),
-	red = Color3.fromRGB(222, 75, 65),
-	purple = Color3.fromRGB(160, 100, 220),
-	cash = Color3.fromRGB(255, 230, 105),
-	chip = Color3.fromRGB(48, 32, 20),
-	grey = Color3.fromRGB(135, 125, 115),
-	cream = Color3.fromRGB(250, 236, 205),
+	ink = hex("4a3350"), -- texte sur fond clair
+	soft = hex("6f5a75"), -- explication sur fond clair
+	cream = hex("fffaf1"),
+	cash = hex("ffe45e"), -- l'argent, toujours en jaune
+	poor = hex("a3172a"), -- pas assez d'argent, plein
+	gain = hex("1f6427"), -- ce qu'on gagne
+	outline = hex("3a2236"), -- contour d'un texte clair hors d'un bouton
+	line = hex("e6d8ea"), -- bord d'une carte
+	track = hex("e4d9ec"), -- fond d'une barre
+	trackEdge = hex("c3b3d0"),
+	veil = hex("281830"), -- voile derrière une fenêtre
 }
+local Colors = Composants.Colors
 
 function Composants.rgb(color: { number }): Color3
 	return Color3.fromRGB(color[1], color[2], color[3])
@@ -58,19 +83,88 @@ function Composants.stroke(color: Color3?, thickness: number?)
 	})
 end
 
--- Texte blanc à contour foncé
-function Composants.text(props): TextLabel
+----------------------------------------------------------------------------------------------------
+-- Textes
+
+local function light(color: Color3): boolean
+	return color.R * 0.3 + color.G * 0.59 + color.B * 0.11 > 0.62
+end
+
+-- Couleur d'un texte posé sur une teinte
+function Composants.onTone(tone: string): Color3
+	return if tone == "card" or tone == "off" then Tones[tone][4] else WHITE
+end
+
+-- Change la couleur d'un titre. Clair, il a un contour ; foncé, il n'en a pas.
+function Composants.paint(label: TextLabel, color: Color3, outline: Color3?)
+	label.TextColor3 = color
+	local stroke = label:FindFirstChildOfClass("UIStroke") :: UIStroke
+	stroke.Enabled = light(color)
+	if outline then
+		stroke.Color = outline
+	end
+end
+
+local function write(props, font: Font): TextLabel
+	local max = props.Max
+	props.Max = nil
 	props.BackgroundTransparency = 1
-	props.Font = Enum.Font.FredokaOne
-	props.TextColor3 = props.TextColor3 or WHITE
+	props.FontFace = font
 	props.TextScaled = true
 	props.ZIndex = props.ZIndex or 3
-	return make("TextLabel", props, { make("UIStroke", { Color = DARK, Thickness = 2 }) })
+	props.Text = props.Text or ""
+	local label = make("TextLabel", props)
+	if max then
+		make("UITextSizeConstraint", { MaxTextSize = max, Parent = label })
+	end
+	return label
 end
+
+-- Titre ou texte de bouton. Max : taille de texte maximale ; Outline : couleur du contour ;
+-- Tone : le texte suit la teinte de la surface où il est posé, même après recolor.
+function Composants.text(props): TextLabel
+	local outline, tone, color = props.Outline, props.Tone, props.TextColor3
+	props.Outline, props.Tone = nil, nil
+	local label = write(props, TITLE)
+	make("UIStroke", { Color = outline or Colors.outline, Thickness = OUTLINE, StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize, Parent = label })
+	if tone then
+		label:SetAttribute("Tone", true)
+		Composants.paint(label, color or Composants.onTone(tone), Tones[tone][4])
+	else
+		Composants.paint(label, color or WHITE)
+	end
+	return label
+end
+
+-- Explication, sans contour. Outline : contour pour un texte posé sur le monde.
+function Composants.note(props): TextLabel
+	local outline = props.Outline
+	props.Outline = nil
+	props.TextColor3 = props.TextColor3 or Colors.soft
+	-- À taille égale, cette police paraît plus petite que celle des titres
+	props.Max = if props.Max then math.floor(props.Max * 1.2 + 0.5) else nil
+	local label = write(props, NOTE)
+	if outline then
+		make("UIStroke", { Color = outline, Thickness = OUTLINE, StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize, Parent = label })
+	end
+	return label
+end
+
+-- Une somme dans un texte enrichi (RichText) : en jaune
+function Composants.cash(text: string): string
+	return '<font color="#ffe45e">' .. text .. "</font>"
+end
+
+----------------------------------------------------------------------------------------------------
+-- Icônes
 
 -- Change l'icône d'un cadre posé par Composants.emoji. Les icônes du jeu sont dessinées (voir
 -- shared/Dessins) ; les autres restent des émojis écrits.
 function Composants.setEmoji(holder: GuiObject, text: string)
+	if holder:GetAttribute("Key") == text then
+		return
+	end
+	holder:SetAttribute("Key", text)
 	holder:ClearAllChildren()
 	if Dessins.icons[text] then
 		Icone.fill(holder, text, holder:GetAttribute("Pixels") :: number)
@@ -102,64 +196,160 @@ function Composants.emoji(parent: GuiObject, text: string, position: UDim2, size
 	return holder
 end
 
--- Pose une surface bombée dans holder et renvoie sa face, où placer le contenu
-function Composants.surface(holder: GuiObject, color: Color3, radius: number, gloss: number?): Frame
-	make("Frame", {
-		Name = "Lip",
-		Position = UDim2.fromOffset(0, LIP),
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = color:Lerp(DARK, 0.45),
-		ZIndex = holder.ZIndex,
-		Parent = holder,
-	}, { Composants.corner(radius), Composants.stroke(DARK, 2.5) })
+-- Signes simples, en traits : points { x1, y1, x2, y2, … } sur une grille de 24
+local GLYPHS: { [string]: { { number } } } = {
+	plus = { { 4, 12, 20, 12 }, { 12, 4, 12, 20 } },
+	minus = { { 4, 12, 20, 12 } },
+	cross = { { 5, 5, 19, 19 }, { 19, 5, 5, 19 } },
+	left = { { 15, 5, 8, 12, 15, 19 } },
+	right = { { 9, 5, 16, 12, 9, 19 } },
+	check = { { 4, 13, 9.5, 18.5, 20, 6.5 } },
+	arrow = { { 3, 12, 20, 12 }, { 13, 5, 20, 12, 13, 19 } },
+}
+
+-- Signe centré sur position : plus, minus, cross, left, right, check, arrow ou lock
+function Composants.glyph(parent: GuiObject, kind: string, position: UDim2, size: number, color: Color3, zIndex: number?): Frame
+	local holder = make("Frame", {
+		Name = "Signe",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = position,
+		Size = UDim2.fromOffset(size, size),
+		BackgroundTransparency = 1,
+		ZIndex = zIndex or 4,
+		Parent = parent,
+	})
+	if kind == "lock" then
+		make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.fromScale(0.5, 0.12),
+			Size = UDim2.fromScale(0.42, 0.6),
+			BackgroundTransparency = 1,
+			Parent = holder,
+		}, { make("UICorner", { CornerRadius = UDim.new(0.5, 0) }), Composants.stroke(color, size * 0.12) })
+		make("Frame", { Position = UDim2.fromScale(0.14, 0.44), Size = UDim2.fromScale(0.72, 0.48), BackgroundColor3 = color, Parent = holder }, { Composants.corner(size * 0.12) })
+		return holder
+	end
+	local width = math.max(3.5, size * 0.19)
+	for _, points in GLYPHS[kind] do
+		for i = 1, #points - 3, 2 do
+			local from, to = Vector2.new(points[i], points[i + 1]) * size / 24, Vector2.new(points[i + 2], points[i + 3]) * size / 24
+			local line = to - from
+			make("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromOffset((from.X + to.X) / 2, (from.Y + to.Y) / 2),
+				Size = UDim2.fromOffset(line.Magnitude + width, width),
+				Rotation = math.deg(math.atan2(line.Y, line.X)),
+				BackgroundColor3 = color,
+				BorderSizePixel = 0,
+				Parent = holder,
+			}, { make("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+		end
+	end
+	return holder
+end
+
+----------------------------------------------------------------------------------------------------
+-- Surfaces et boutons
+
+local function gradient(tone: string): ColorSequence
+	return ColorSequence.new(Tones[tone][1], Tones[tone][2])
+end
+
+local function shine(tone: string): NumberSequence
+	local clear = 1 - (if tone == "card" or tone == "off" or tone == "sel" then SHINE_PALE else SHINE)
+	return NumberSequence.new({
+		NumberSequenceKeypoint.new(0, clear),
+		NumberSequenceKeypoint.new(SHINE_EDGE, clear),
+		NumberSequenceKeypoint.new(SHINE_EDGE + 0.005, 1),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+end
+
+-- Reflet en diagonale d'une surface arrondie
+function Composants.reflect(face: GuiObject, tone: string, radius: number)
+	make("Frame", { Name = "Reflet", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, ZIndex = 1, Parent = face }, {
+		Composants.corner(radius),
+		make("UIGradient", { Rotation = SHINE_ANGLE, Transparency = shine(tone) }),
+	})
+end
+
+-- Pose une surface colorée dans holder et renvoie sa face, où placer le contenu. depth : épaisseur de la tranche
+function Composants.surface(holder: GuiObject, tone: string, radius: number, depth: number?): Frame
+	local dark = Tones[tone][3]
+	local thickness = depth or DEPTH
+	if thickness > 0 then
+		make("Frame", {
+			Name = "Lip",
+			Position = UDim2.fromOffset(0, thickness),
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = dark,
+			ZIndex = 1,
+			Parent = holder,
+		}, { Composants.corner(radius), Composants.stroke(dark, 2) })
+	end
 	local face = make("Frame", {
 		Name = "Face",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = WHITE,
-		ZIndex = holder.ZIndex,
+		ZIndex = 2,
 		Parent = holder,
 	}, {
 		Composants.corner(radius),
-		Composants.stroke(DARK, 2.5),
-		make("UIGradient", {
-			Rotation = 90,
-			Color = ColorSequence.new(color:Lerp(WHITE, 0.22), color:Lerp(DARK, 0.08)),
-		}),
+		Composants.stroke(dark, 2),
+		make("UIGradient", { Rotation = 90, Color = gradient(tone) }),
 	})
-	-- Reflet, créé en premier pour rester sous le contenu
+	Composants.reflect(face, tone, radius)
+	-- Filet clair en haut
 	make("Frame", {
-		Position = UDim2.fromOffset(8, 4),
-		Size = UDim2.new(1, -16, 0.26, 0),
+		Name = "Filet",
+		Position = UDim2.fromOffset(radius * 0.7, 1),
+		Size = UDim2.new(1, -radius * 1.4, 0, 2),
 		BackgroundColor3 = WHITE,
-		BackgroundTransparency = gloss or 0.75,
+		BackgroundTransparency = 0.5,
+		BorderSizePixel = 0,
 		Parent = face,
-	}, { Composants.corner(math.max(4, radius - 6)) })
+	})
 	return face
 end
 
--- Change la couleur d'une surface posée dans holder
-function Composants.recolor(holder: GuiObject, color: Color3)
-	local lip = holder:FindFirstChild("Lip") :: Frame
-	lip.BackgroundColor3 = color:Lerp(DARK, 0.45)
-	local gradient = (holder:FindFirstChild("Face") :: Frame):FindFirstChildOfClass("UIGradient") :: UIGradient
-	gradient.Color = ColorSequence.new(color:Lerp(WHITE, 0.22), color:Lerp(DARK, 0.08))
+-- Change la teinte d'une surface posée dans holder, et des textes qui la suivent
+function Composants.recolor(holder: GuiObject, tone: string)
+	if holder:GetAttribute("Shown") == tone then
+		return
+	end
+	holder:SetAttribute("Shown", tone)
+	local dark = Tones[tone][3]
+	local lip = holder:FindFirstChild("Lip") :: Frame?
+	if lip then
+		lip.BackgroundColor3 = dark;
+		(lip:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = dark
+	end
+	local face = holder:FindFirstChild("Face") :: any
+	face:FindFirstChildOfClass("UIGradient").Color = gradient(tone)
+	face:FindFirstChildOfClass("UIStroke").Color = dark
+	face.Reflet.UIGradient.Transparency = shine(tone)
+	for _, label in face:GetDescendants() do
+		if label:IsA("TextLabel") and label:GetAttribute("Tone") then
+			Composants.paint(label, Composants.onTone(tone), Tones[tone][4])
+		end
+	end
 end
 
 local pressListeners: { () -> () } = {}
 
--- fn() chaque fois qu'un bouton bombé est activé
+-- fn() chaque fois qu'un bouton est activé
 function Composants.onPress(fn: () -> ())
 	table.insert(pressListeners, fn)
 end
 
--- Bouton bombé qui s'enfonce quand on appuie. Renvoie le bouton et sa face.
-function Composants.bubbleButton(props, color: Color3, radius: number, onClick: (() -> ())?): (TextButton, Frame)
+-- Bouton qui s'enfonce quand on appuie. Renvoie le bouton et sa face.
+function Composants.bubbleButton(props, tone: string, radius: number, onClick: (() -> ())?): (TextButton, Frame)
 	props.BackgroundTransparency = 1
 	props.Text = ""
 	local b = make("TextButton", props)
-	local face = Composants.surface(b, color, radius)
+	local face = Composants.surface(b, tone, radius)
 	local function press(down: boolean)
-		face.Position = UDim2.fromOffset(0, if down then LIP - 1 else 0)
+		face.Position = UDim2.fromOffset(0, if down then DEPTH - 1 else 0)
 	end
 	b.MouseButton1Down:Connect(function()
 		press(true)
@@ -181,13 +371,86 @@ function Composants.bubbleButton(props, color: Color3, radius: number, onClick: 
 	return b, face
 end
 
+-- Bouton carré : une icône et son nom dessous. Renvoie le bouton, sa face et son texte.
+function Composants.tile(props, icon: string, text: string, tone: string, onClick: (() -> ())?): (TextButton, Frame, TextLabel)
+	local side = props.Size.Y.Offset
+	local b, face = Composants.bubbleButton(props, tone, 18, onClick)
+	Composants.emoji(face, icon, UDim2.fromScale(0.5, 0.4), math.floor(side * 0.55))
+	local label = Composants.text({ Position = UDim2.new(0, 4, 1, -25), Size = UDim2.new(1, -8, 0, 19), Max = 16, Text = text, Tone = tone, Parent = face })
+	return b, face, label
+end
+
+-- Pastille de rappel dans le coin d'un bouton
+function Composants.dot(button: GuiObject): Frame
+	return make("Frame", {
+		Name = "Rappel",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(1, -3, 0, 3),
+		Size = UDim2.fromOffset(18, 18),
+		BackgroundColor3 = Tones.red[2],
+		Visible = false,
+		ZIndex = 5,
+		Parent = button,
+	}, { Composants.corner(9), Composants.stroke(WHITE, 2.5) })
+end
+
+export type Pill = { frame: Frame, label: TextLabel, set: (string, string?, Color3?) -> () }
+
+-- Étiquette arrondie : rareté, niveau, prix. set(texte, teinte, couleur du texte)
+function Composants.pill(props, text: string, tone: string, color: Color3?): Pill
+	local max = props.Max
+	props.Max = nil
+	props.BackgroundColor3 = Tones[tone][2]
+	local frame = make("Frame", props, { make("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+	local stroke = Composants.stroke(Tones[tone][3], 2)
+	stroke.Parent = frame
+	local label = Composants.text({ Position = UDim2.new(0, 7, 0.12, 0), Size = UDim2.new(1, -14, 0.76, 0), Max = max, Text = text, Tone = tone, TextColor3 = color, Parent = frame })
+	return {
+		frame = frame,
+		label = label,
+		set = function(newText: string, newTone: string?, newColor: Color3?)
+			label.Text = newText
+			if newTone then
+				frame.BackgroundColor3 = Tones[newTone][2]
+				stroke.Color = Tones[newTone][3]
+				Composants.paint(label, newColor or Composants.onTone(newTone), Tones[newTone][4])
+			end
+		end,
+	}
+end
+
+-- Barre de progression. set(part de 0 à 1, teinte)
+function Composants.bar(parent: GuiObject, position: UDim2, size: UDim2, tone: string, onDark: boolean?): { frame: Frame, set: (number, string?) -> () }
+	local round = UDim.new(0.5, 0)
+	local frame = make("Frame", {
+		Position = position,
+		Size = size,
+		BackgroundColor3 = if onDark then Colors.veil else Colors.track,
+		BackgroundTransparency = if onDark then 0.4 else 0,
+		ZIndex = 3,
+		Parent = parent,
+	}, { make("UICorner", { CornerRadius = round }), Composants.stroke(if onDark then Colors.veil else Colors.trackEdge, 2) })
+	local fill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = WHITE, Parent = frame }, { make("UICorner", { CornerRadius = round }) })
+	local paint = make("UIGradient", { Rotation = 90, Color = gradient(tone), Parent = fill })
+	return {
+		frame = frame,
+		set = function(ratio: number, newTone: string?)
+			fill.Size = UDim2.fromScale(math.clamp(ratio, 0, 1), 1)
+			fill.Visible = ratio > 0
+			if newTone then
+				paint.Color = gradient(newTone)
+			end
+		end,
+	}
+end
+
 local function isPress(input: InputObject): boolean
 	return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
 end
 
 -- Curseur horizontal de 0 à 1 (souris et doigt). onChange pendant le glissement, onCommit une fois relâché.
 -- La zone touchable est plus haute que la barre, pour le doigt.
-function Composants.slider(parent: GuiObject, position: UDim2, size: UDim2, value: number, color: Color3, onChange: (number) -> (), onCommit: (number) -> ())
+function Composants.slider(parent: GuiObject, position: UDim2, size: UDim2, value: number, tone: string, onChange: (number) -> (), onCommit: (number) -> ())
 	local hit = make("TextButton", {
 		Position = position,
 		Size = size,
@@ -197,35 +460,27 @@ function Composants.slider(parent: GuiObject, position: UDim2, size: UDim2, valu
 		ZIndex = 3,
 		Parent = parent,
 	})
-	local track = make("Frame", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0, 0.5),
-		Size = UDim2.new(1, 0, 0, 16),
-		BackgroundColor3 = DARK,
-		ZIndex = 3,
-		Parent = hit,
-	}, { Composants.corner(8) })
-	local fill = make("Frame", {
-		Size = UDim2.fromScale(value, 1),
-		BackgroundColor3 = color,
-		ZIndex = 3,
-		Parent = track,
-	}, { Composants.corner(8) })
+	local bar = Composants.bar(hit, UDim2.new(0, 0, 0.5, -8), UDim2.new(1, 0, 0, 16), tone)
+	local track = bar.frame
 	local knob = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(value, 0.5),
-		Size = UDim2.fromOffset(28, 28),
-		BackgroundColor3 = WHITE,
+		Size = UDim2.fromOffset(32, 32),
+		BackgroundTransparency = 1,
 		ZIndex = 4,
 		Parent = track,
-	}, { Composants.corner(14), Composants.stroke(DARK, 3) })
+	})
+	local knobFace = Composants.surface(knob, "card", 16, 3);
+	(knobFace:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = Tones[tone][3];
+	(knob:FindFirstChild("Lip") :: Frame).BackgroundColor3 = Tones[tone][3]
 
 	local current = value
 	local function set(newValue: number)
 		current = math.clamp(newValue, 0, 1)
-		fill.Size = UDim2.fromScale(current, 1)
+		bar.set(current)
 		knob.Position = UDim2.fromScale(current, 0.5)
 	end
+	set(value)
 	local function fromInput(input: InputObject): number
 		return math.clamp((input.Position.X - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
 	end

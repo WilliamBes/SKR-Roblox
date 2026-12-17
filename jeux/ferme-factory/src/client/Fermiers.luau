@@ -208,14 +208,14 @@ local function makeRig(parent: Instance, kind: string): Rig
 		Rotation = 45,
 		BackgroundColor3 = UI.Colors.cream,
 		Parent = bubble,
-	}, { UI.stroke(UI.Colors.dark, 2) })
+	}, { UI.stroke(UI.Colors.line, 2) })
 	local face = UI.make("Frame", {
 		Size = UDim2.fromOffset(58, 56),
 		Position = UDim2.fromOffset(2, 2),
 		BackgroundColor3 = UI.Colors.cream,
 		ZIndex = 2,
 		Parent = bubble,
-	}, { UI.corner(18), UI.stroke(UI.Colors.dark, 3) })
+	}, { UI.corner(18), UI.stroke(UI.Colors.line, 2.5) })
 	local bubbleIcon = UI.emoji(face, "🌱", UDim2.fromScale(0.5, 0.5), 40)
 	bubble.Adornee = top
 	return { kind = kind, model = model, pieces = pieces, tools = tools, bits = bits, bubble = bubble, bubbleIcon = bubbleIcon, position = Vector3.zero, yaw = 0, clock = 0, stride = 0, status = "", crates = {}, loadKey = "" }
@@ -462,7 +462,7 @@ function Fermiers.start(ctx: any)
 	-- L'employé qu'on vient d'engager salue dans un message
 	ctx.onEvent("bought", function(key: string)
 		if ModeleFermier.styles[key] then
-			ctx.message(ctx.tr("msg_" .. key .. "Starts"), "good")
+			ctx.message(ctx.tr("msg_" .. key .. "Starts"), "build", "👷")
 		end
 	end)
 end

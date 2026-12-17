@@ -28,6 +28,7 @@ Dessins.colors = {
 	sky = { 150, 214, 252 },
 	steel = { 186, 196, 212 },
 	iron = { 108, 118, 138 },
+	plum = { 91, 74, 112 },
 }
 
 local icons: { [string]: { any } } = {}
@@ -377,6 +378,53 @@ icons["✋"] = {
 	{ "flat", { 42, 45, 2, 24, "wood", 0.5 }, { 54, 43, 2, 26, "wood", 0.5 }, { 66, 49, 2, 20, "wood", 0.5 } },
 	{ { 53, 90, 48, 12, "blue", 0.3 } },
 }
+
+-- Trois traits : le bouton qui déplie le menu
+icons["menu"] = {
+	{ "flat", { 50, 25, 70, 14, "plum", 0.5 }, { 50, 50, 70, 14, "plum", 0.5 }, { 50, 75, 70, 14, "plum", 0.5 } },
+}
+
+-- Deux chemins qui se croisent : les livraisons
+icons["🔀"] = stack(
+	tube("gold", 10, { 10, 70, 32, 70, 64, 30, 78, 30 }),
+	tube("gold", 10, { 10, 30, 32, 30, 64, 70, 78, 70 }),
+	poly("gold", { 76, 14, 96, 30, 76, 46 }),
+	poly("gold", { 76, 54, 96, 70, 76, 86 })
+)
+
+icons["🔔"] = {
+	{ { 50, 84, 24, 18, "amber", 0.5 } },
+	{ { 50, 14, 14, 14, "gold", 0.5 }, { 50, 42, 52, 54, "gold", 0.5 }, { 50, 56, 52, 34, "gold", 0.1 }, { 50, 73, 76, 14, "gold", 0.5 } },
+	{ "flat", { 36, 46, 7, 28, "cream", 0.5 } },
+}
+
+icons["🔊"] = stack(
+	{ { 22, 50, 26, 32, "steel", 0.2 } },
+	poly("steel", { 26, 40, 54, 16, 54, 84, 26, 60 }),
+	tube("sky", 6, { 66, 36, 72, 50, 66, 64 }),
+	tube("sky", 6, { 79, 24, 88, 50, 79, 76 })
+)
+
+icons["🎵"] = stack(
+	tube("blue", 8, { 36, 72, 36, 24, 79, 14, 79, 62 }),
+	{ { 26, 74, 28, 21, "blue", 0.5 } },
+	{ { 69, 65, 28, 21, "blue", 0.5 } }
+)
+
+icons["🌍"] = stack(
+	{ { 50, 50, 80, 80, "blue", 0.5 } },
+	smooth("green", { 24, 34, 40, 20, 52, 28, 46, 42, 34, 50, 22, 46 }),
+	smooth("green", { 54, 50, 74, 44, 80, 58, 66, 76, 54, 70 }),
+	{ "flat", { 34, 24, 14, 6, "sky", 0.5, -30 } }
+)
+
+icons["⭐"] = poly("gold", { 50, 8, 62, 36, 93, 39, 70, 59, 76, 89, 50, 74, 24, 89, 30, 59, 7, 39, 38, 36 })
+
+icons["🔨"] = stack(
+	tube("wood", 12, { 22, 84, 56, 46 }),
+	{ { 62, 36, 58, 28, "steel", 0.15, 42 } },
+	{ "flat", { 60, 30, 36, 6, "white", 0.5, 42 } }
+)
 
 -- Les icônes d'un texte, si tous ses mots en sont : « 🌾 🥚 🍞 » en donne trois
 function Dessins.split(text: string): { string }?

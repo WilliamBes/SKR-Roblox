@@ -2,11 +2,11 @@
 local Arbre = {}
 
 -- Cases visibles d'une branche de max rangs dont rank sont achetés : les achetées ("bought"),
--- la suivante ("next"), puis une inconnue ("hidden", affichée « ? »)
+-- la suivante ("next"), puis celle d'après ("later", plus sombre)
 function Arbre.cells(rank: number, max: number): { string }
 	local cells = {}
 	for i = 1, math.min(rank + 2, max) do
-		cells[i] = if i <= rank then "bought" elseif i == rank + 1 then "next" else "hidden"
+		cells[i] = if i <= rank then "bought" elseif i == rank + 1 then "next" else "later"
 	end
 	return cells
 end
@@ -26,17 +26,26 @@ function Arbre.direction(i: number, count: number): (number, number)
 	return math.cos(angle), math.sin(angle)
 end
 
--- Effet d'un rang, tel qu'écrit sur une case
-function Arbre.effect(config: any, key: string, value: number): string
+-- 26, 8.7 : une décimale sous 10
+local function seconds(value: number): string
+	local rounded = if value < 10 then math.floor(value * 10 + 0.5) / 10 else math.floor(value + 0.5)
+	return rounded .. " s"
+end
+
+-- Effet d'un rang, tel qu'écrit sur une case. branch : sa ligne de Config.Trees.
+function Arbre.effect(config: any, building: string, branch: any, value: number): string
+	local key = branch.key
 	if key == "tools" then
 		local side = config.Tools[value].hoe
 		return side .. "×" .. side
 	elseif key == "bucket" then
 		return tostring(config.Buckets[value].can)
+	elseif key == "speed" and building == "field" then
+		return seconds(config.Field.growSeconds / value)
+	elseif key == "speed" and config.Recipes[building] then
+		return seconds(config.Recipes[building].seconds / value)
 	elseif key == "speed" or key == "worker" then
 		return "×" .. value
-	elseif key == "drill" then
-		return value .. "/s"
 	elseif key == "pipes" then
 		return ({ "—", "🌾", "🌾 🐔" })[value + 1]
 	elseif key == "grinder" then

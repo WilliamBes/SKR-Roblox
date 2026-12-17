@@ -40,11 +40,11 @@ local function show(site: Site, data: any, building: string)
 	Rayonnage.show(site.store, data, Caisses.list(stock, Config.ItemOrder, Progression.crateSize(Config, data, building), Rayonnage.room(site.store, data)))
 	-- Tout ce que la recette demande, même quand il n'y en a pas
 	local input = data.input[building] or {}
-	local asked = {}
+	local asked: { any } = {}
 	for _, item in Config.ItemOrder do
 		if recipe.inputs[item] then
 			local count = math.floor(Caisses.count(input, item))
-			table.insert(asked, { icon = Config.Items[item].icon, n = count, text = count .. " / " .. Progression.value(Config, data, building, "input") })
+			table.insert(asked, { icon = Config.Items[item].icon, n = count, text = count .. " / " .. Progression.value(Config, data, building, "input"), rarities = Caisses.rarities(input, item) })
 		end
 	end
 	if recipe.water > 0 then

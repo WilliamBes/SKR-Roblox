@@ -201,6 +201,13 @@ function PorterService.init()
 			Session.changed(player)
 		end
 	end)
+	Session.onAction("flowEven", function(player, data)
+		if data.owned.porter then
+			Transport.even(Config, data)
+			sent[player] = nil
+			Session.changed(player)
+		end
+	end)
 	-- Les voyants « plein » du menu
 	Session.onState(function(_player, data, state)
 		local full = {}

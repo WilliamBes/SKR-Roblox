@@ -36,7 +36,7 @@ local function show(site: Site, data: any)
 	for _, item in Config.ItemOrder do
 		local n = math.floor(Transport.count(data, BUILDING, item))
 		if n >= 1 or Transport.produced(Config, data, item) then
-			table.insert(held, { icon = Config.Items[item].icon, n = n, text = tostring(n) })
+			table.insert(held, { icon = Config.Items[item].icon, n = n, text = tostring(n), rarities = Transport.rarities(data, item) })
 		end
 	end
 	Bloc.signItems(site.store.pad, held)

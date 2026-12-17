@@ -1,5 +1,5 @@
--- Le menu des flux, ouvert par son bouton dès le premier transporteur : un onglet par bâtiment
--- source, un schéma des flèches actives, puis une ligne par destination avec son curseur.
+-- Les livraisons, dans le menu dès le premier transporteur : une carte par bâtiment source et, sur chaque
+-- ligne, une destination avec sa part. Un bouton partage tout à égalité.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -9,106 +9,98 @@ local UI = require(script.Parent.Composants)
 
 local Repartition = {}
 
-local WIDTH, HEIGHT = 640, 430
-local ROW = 70
-local CHIP = 130
+local WIDTH, HEIGHT = 700, 424
+local ROW = 48
+local TOP = 46 -- début de la première carte
 
 type Row = {
-	card: GuiObject,
-	slider: any,
+	frame: Frame,
 	percent: TextLabel,
-	full: Frame,
-	chip: Frame,
-	chipText: TextLabel,
+	controls: Frame,
+	all: UI.Pill,
+	full: UI.Pill,
+	share: number,
 }
+type Card = { frame: Frame, head: Frame, rows: { [string]: Row } }
 
 function Repartition.start(ctx: any)
 	local fenetres = ctx.fenetres
-	local window = fenetres.create("Flux", ctx.tr("flows_title"), WIDTH, HEIGHT, UI.Colors.orange)
+	local window = fenetres.create("Flux", ctx.tr("flows_title"), "🔀", WIDTH, HEIGHT, "orange")
+	local face = window.face
+	UI.note({ Position = UDim2.fromOffset(24, 12), Size = UDim2.new(1, -48, 0, 24), Max = 17, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Text = ctx.tr("flows_hint"), Parent = face })
 
-	local names, pages = {}, {}
-	for i, source in Config.FlowOrder do
-		names[i] = ctx.tr("name_" .. source)
-		pages[i] = Fenetres.page(window.face)
-	end
-
-	local rows: { [string]: { [string]: Row } } = {}
-	for i, source in Config.FlowOrder do
-		local page = pages[i]
-		local flow = Config.Flows[source]
-		rows[source] = {}
-
-		-- Schéma : ce que le bâtiment produit, puis une flèche vers chaque destination
-		local from = UI.make("Frame", {
-			Position = UDim2.fromOffset(20, 0),
-			Size = UDim2.fromOffset(70, 50),
-			BackgroundColor3 = UI.Colors.card,
-			Parent = page,
-		}, { UI.corner(14), UI.stroke(UI.Colors.dark, 2) })
-		UI.emoji(from, Config.Items[flow.item].icon, UDim2.fromScale(0.5, 0.5), 40)
-
-		for _, dest in flow.to do
-			local chip = UI.make("Frame", {
-				Size = UDim2.fromOffset(CHIP, 50),
-				BackgroundColor3 = UI.Colors.grey,
-				Parent = page,
-			}, { UI.corner(14), UI.stroke(UI.Colors.dark, 2) })
-			UI.text({ Position = UDim2.fromOffset(4, 10), Size = UDim2.fromOffset(32, 30), Text = "▶", Parent = chip })
-			UI.emoji(chip, Config.BuildingIcons[dest], UDim2.fromOffset(56, 25), 36)
-			local chipText = UI.text({ Position = UDim2.fromOffset(76, 12), Size = UDim2.fromOffset(50, 26), Text = "", Parent = chip })
-
-			local card = Fenetres.card(page, UDim2.fromOffset(20, 0), UDim2.new(1, -40, 0, ROW - 10))
-			local holder = card.Parent :: GuiObject
-			UI.emoji(card, Config.BuildingIcons[dest], UDim2.new(0, 34, 0.5, 0), 40)
-			UI.text({ Position = UDim2.fromOffset(62, 14), Size = UDim2.fromOffset(150, 32), Text = ctx.tr("name_" .. dest), TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
-			local percent = UI.text({ Position = UDim2.new(1, -170, 0, 14), Size = UDim2.fromOffset(70, 32), Text = "", Parent = card })
-			local slider = UI.slider(card, UDim2.fromOffset(240, 6), UDim2.new(1, -428, 1, -12), 0, UI.Colors.green, function(value)
-				percent.Text = math.floor(value * 100 + 0.5) .. "%"
-			end, function(value)
-				ctx.send("flow", source, dest, math.floor(value * 100 + 0.5))
+	local function row(card: Frame, source: string, dest: string): Row
+		local frame = UI.make("Frame", { Size = UDim2.new(1, -150, 0, ROW), BackgroundTransparency = 1, ZIndex = 2, Parent = card })
+		UI.glyph(frame, "arrow", UDim2.new(0, 14, 0.5, 0), 22, UI.Tones.orange[2])
+		UI.emoji(frame, Config.BuildingIcons[dest], UDim2.new(0, 50, 0.5, 0), 34)
+		UI.text({ Position = UDim2.new(0, 74, 0.5, -13), Size = UDim2.fromOffset(186, 26), Max = 18, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Text = ctx.tr("name_" .. dest), Parent = frame })
+		local full = UI.pill({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 268, 0.5, 0), Size = UDim2.fromOffset(72, 25), Max = 14, Visible = false, Parent = frame }, ctx.tr("flows_full"), "red")
+		local all = UI.pill({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(150, 28), Max = 15, Parent = frame }, ctx.tr("flows_all"), "go")
+		local controls = UI.make("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, -2), Size = UDim2.fromOffset(160, 36), BackgroundTransparency = 1, ZIndex = 3, Parent = frame })
+		local percent = UI.text({ Position = UDim2.fromOffset(46, 5), Size = UDim2.new(1, -92, 1, -10), Max = 20, TextColor3 = UI.Colors.ink, Parent = controls })
+		local result: Row = { frame = frame, percent = percent, controls = controls, all = all, full = full, share = 0 }
+		for _, side in { { "Moins", "minus", UDim2.new(), -1 }, { "Plus", "plus", UDim2.new(1, -42, 0, 0), 1 } } do
+			Fenetres.sign(controls, (side[1] :: string) .. "_" .. source .. "_" .. dest, side[2] :: string, side[3] :: UDim2, UDim2.fromOffset(42, 36), function()
+				-- Affiché tout de suite ; le serveur confirme
+				result.share = math.clamp(result.share + (side[4] :: number) * Config.FlowStep, 0, 100)
+				percent.Text = result.share .. "%"
+				ctx.send("flow", source, dest, result.share)
 			end)
-			slider.frame.Name = "Curseur_" .. source .. "_" .. dest
-			local full = UI.make("Frame", {
-				Position = UDim2.new(1, -90, 0.5, -16),
-				Size = UDim2.fromOffset(76, 32),
-				BackgroundColor3 = UI.Colors.red,
-				Visible = false,
-				Parent = card,
-			}, { UI.corner(12), UI.stroke(UI.Colors.dark, 2) })
-			UI.text({ Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8), Text = ctx.tr("flows_full"), Parent = full })
-
-			rows[source][dest] = { card = holder, slider = slider, percent = percent, full = full, chip = chip, chipText = chipText }
 		end
+		return result
 	end
-	Fenetres.tabs(window.face, names, pages)
 
-	local button = ctx.addButton("Flux", "🔀", "ui_flows", UI.Colors.orange, function()
+	local cards: { [string]: Card } = {}
+	for _, source in Config.FlowOrder do
+		local frame = Fenetres.card(face, UDim2.fromOffset(22, TOP), UDim2.new(1, -44, 0, 0))
+		local head = UI.make("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), Size = UDim2.fromOffset(124, 80), BackgroundTransparency = 1, ZIndex = 2, Parent = frame })
+		UI.emoji(head, Config.Items[Config.Flows[source].item].icon, UDim2.new(0.5, 0, 0, 27), 48)
+		UI.text({ Position = UDim2.fromOffset(0, 55), Size = UDim2.new(1, 0, 0, 23), Max = 17, TextColor3 = UI.Colors.ink, Text = ctx.tr("name_" .. source), Parent = head })
+		local rows = {}
+		for _, dest in Config.Flows[source].to do
+			rows[dest] = row(frame, source, dest)
+		end
+		cards[source] = { frame = frame, head = head, rows = rows }
+	end
+
+	local even = Fenetres.action(face, UDim2.new(0.5, -125, 1, -62), UDim2.fromOffset(250, 44), "card", function()
+		ctx.send("flowEven")
+	end, 18)
+	even.button.Name = "Egalite"
+	even.set(ctx.tr("flows_even"), "card")
+
+	local button = ctx.addButton("Flux", "🔀", "flows_title", "orange", function()
 		fenetres.toggle(window)
 	end)
 	button.Visible = false
 
 	ctx.onState(function(state)
 		button.Visible = state.owned.porter == true
+		local y = TOP
 		for _, source in Config.FlowOrder do
+			local card = cards[source]
 			local shares = Transport.shares(Config, state, source)
 			local order = Transport.destinations(Config, state, source)
-			for dest, row in rows[source] do
+			card.frame.Visible = state.owned[source] == true and #order > 0
+			if not card.frame.Visible then
+				continue
+			end
+			local height = math.max(96, #order * ROW + 20)
+			card.frame.Position = UDim2.fromOffset(22, y)
+			card.frame.Size = UDim2.new(1, -44, 0, height)
+			y += height + 12
+			for dest, line in card.rows do
 				local index = table.find(order, dest)
-				row.card.Visible = index ~= nil
-				row.chip.Visible = index ~= nil
-				if not index then
-					continue
+				line.frame.Visible = index ~= nil
+				if index then
+					line.share = shares[dest]
+					line.percent.Text = shares[dest] .. "%"
+					line.frame.Position = UDim2.new(0, 144, 0.5, (index - 1 - #order / 2) * ROW)
+					-- Une seule destination : rien à régler
+					line.controls.Visible = #order > 1
+					line.all.frame.Visible = #order == 1
+					line.full.frame.Visible = state.flowFull ~= nil and state.flowFull[dest] == true
 				end
-				local share = shares[dest]
-				row.card.Position = UDim2.fromOffset(20, 62 + (index - 1) * ROW)
-				row.chip.Position = UDim2.fromOffset(100 + (index - 1) * (CHIP + 10), 0)
-				row.chip.BackgroundColor3 = if share > 0 then UI.Colors.green else UI.Colors.grey
-				row.chipText.Text = share .. "%"
-				row.percent.Text = share .. "%"
-				row.slider.set(share / 100)
-				-- Une seule destination : rien à régler
-				row.slider.frame.Visible = #order > 1
-				row.full.Visible = state.flowFull ~= nil and state.flowFull[dest] == true
 			end
 		end
 	end)

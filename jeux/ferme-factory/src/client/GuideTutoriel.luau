@@ -18,10 +18,7 @@ local PLACES = { seeds = "seedMerchant", fill = "fill", take = "output", ride = 
 local TOOL = { hoe = "hoe", plant = "seed", water = "can" } -- outil à tenir pour l'objectif
 local FIELD = { hoe = true, plant = true, water = true, harvest = true, wait = true }
 local OBJECTIVES = Tutoriel.WHEAT_DONE - 1 -- points de la carte, au plus
-local SMALL_SCREEN, SMALL_CARD = 500, 0.75 -- sous cette hauteur (téléphone), la carte rétrécit et monte
-local PLUM = Color3.fromRGB(48, 26, 52)
-local SUN = Color3.fromRGB(255, 204, 40)
-local LEAF = Color3.fromRGB(86, 200, 64)
+local NARROW = 960 -- sous cette largeur, la carte passe sous le compteur d'argent
 
 -- La case convient-elle à l'objectif ?
 local function suits(goal: string, tile: Instance, now: number): boolean
@@ -44,33 +41,27 @@ function GuideTutoriel.start(ctx: any)
 
 	local card = UI.make("Frame", {
 		Name = "Tutoriel",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -152),
-		Size = UDim2.fromOffset(440, 78),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Size = UDim2.fromOffset(400, 66),
 		BackgroundTransparency = 1,
 		Visible = false,
 		Parent = ctx.gui,
 	})
 	local pop = UI.make("UIScale", { Parent = card })
-	local face = UI.surface(card, SUN, 24, 0.6)
+	local face = UI.surface(card, "sel", 22)
 	local badge = UI.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0, 36, 0.5, 0),
-		Size = UDim2.fromOffset(88, 88),
+		Position = UDim2.new(0, 26, 0.5, 0),
+		Size = UDim2.fromOffset(80, 80),
 		BackgroundColor3 = UI.Colors.cream,
 		ZIndex = 3,
 		Parent = face,
-	}, { UI.corner(44), UI.stroke(PLUM, 4) })
-	local icon = UI.emoji(badge, "houe", UDim2.fromScale(0.5, 0.5), 60, 4)
-	local title = UI.text({ Position = UDim2.fromOffset(92, 9), Size = UDim2.new(1, -108, 0, 34), Text = "", Parent = face })
+	}, { UI.corner(40), UI.stroke(UI.Tones.sel[3], 2.5) })
+	local icon = UI.emoji(badge, "houe", UDim2.fromScale(0.5, 0.5), 54, 4)
+	local title = UI.text({ Position = UDim2.fromOffset(78, 9), Size = UDim2.new(1, -92, 0, 27), Max = 21, Text = "", Tone = "sel", Parent = face })
 	local dots = {}
 	for i = 1, OBJECTIVES do
-		dots[i] = UI.make("Frame", {
-			Position = UDim2.new(0, 150 + (i - 1) * 30, 1, -22),
-			Size = UDim2.fromOffset(20, 12),
-			ZIndex = 3,
-			Parent = face,
-		}, { UI.corner(6), UI.stroke(PLUM, 2.5) })
+		dots[i] = UI.make("Frame", { Size = UDim2.fromOffset(20, 11), ZIndex = 3, Parent = face }, { UI.corner(6), UI.stroke(UI.Tones.sel[4], 2) })
 	end
 
 	-- Doigt au-dessus de l'outil à prendre
@@ -102,8 +93,8 @@ function GuideTutoriel.start(ctx: any)
 			local current = state.tutorial - first
 			for i, dot in dots do
 				dot.Visible = i <= count
-				dot.Position = UDim2.new(0, 150 + (i - 1) * 30 + (OBJECTIVES - count) * 15, 1, -22)
-				dot.BackgroundColor3 = if i < current then LEAF elseif i == current then UI.Colors.cream else UI.Colors.chip
+				dot.Position = UDim2.new(0.5, 32 + (i - 1 - count / 2) * 27, 1, -22)
+				dot.BackgroundColor3 = if i < current then UI.Tones.go[2] elseif i == current then UI.Colors.cream else UI.Tones.sel[3]
 			end
 		end
 	end)
@@ -145,6 +136,7 @@ function GuideTutoriel.start(ctx: any)
 		if not guide or not root or not root:IsA("BasePart") then
 			card.Visible = false
 			finger.Visible = false
+			ctx.messagesBelowGoal(false)
 			arrow.show(nil, nil, nil, clock)
 			return
 		end
@@ -152,8 +144,7 @@ function GuideTutoriel.start(ctx: any)
 			since = 0
 			target = targetOf(root.Position)
 		end
-		local small = workspace.CurrentCamera.ViewportSize.Y < SMALL_SCREEN
-		pop.Scale += ((if small then SMALL_CARD else 1) - pop.Scale) * math.min(1, dt * 10)
+		pop.Scale += (1 - pop.Scale) * math.min(1, dt * 10)
 
 		local goal = guide.goal
 		local tool = TOOL[goal]
@@ -178,10 +169,9 @@ function GuideTutoriel.start(ctx: any)
 			local above = if tool == "seed" then 40 else 4
 			finger.Position = UDim2.fromOffset(top.X / scale, top.Y / scale - above - math.abs(math.sin(clock * 5)) * 14)
 		end
-		-- En bas, la carte laisse la place au doigt. Sur téléphone elle cacherait le personnage :
-		-- elle passe sous le compteur d’argent
-		card.AnchorPoint = Vector2.new(0.5, if small then 0 else 1)
-		card.Position = if small then UDim2.new(0.5, 0, 0, 70) else UDim2.new(0.5, 0, 1, if pick then -256 else -152)
+		local drop = if workspace.CurrentCamera.ViewportSize.X / ctx.scale.Scale < NARROW then 62 else 0
+		card.Position = UDim2.new(0.5, 10, 0, 14 + drop)
+		ctx.messagesBelowGoal(card.Visible, drop)
 		arrow.show(target, root.Position, guide.farm, clock)
 	end)
 end

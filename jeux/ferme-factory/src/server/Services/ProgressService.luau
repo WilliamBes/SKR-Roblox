@@ -52,6 +52,7 @@ local function upgradePad(farm: PlotService.Farm, key: string): BasePart
 	local pad = disc(sites[farm.index].folder, "Amelioration_" .. key, PlotService.at(farm, spot), UPGRADE, 1)
 	pad:SetAttribute("Building", key)
 	pad:SetAttribute("Owner", (farm.owner :: Player).UserId)
+	pad:SetAttribute("SignReach", Config.Pads.labelReach)
 	Bloc.sign(pad, "sign_upgrades", 3.5, "⬆️")
 	pad:AddTag("PanneauArbre")
 	return pad
@@ -104,7 +105,6 @@ local function update(farm: PlotService.Farm, data: any)
 			if not pad then
 				pad = disc(site.folder, "Achat_" .. key, PlotService.at(farm, spot), READY, Config.Pads.buttonSize)
 				pad:SetAttribute("Key", key)
-				pad:SetAttribute("Category", button.category)
 				pad:SetAttribute("Price", button.price)
 				site.buttons[key] = pad
 			end

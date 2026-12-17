@@ -68,11 +68,11 @@ function Velo.start(ctx: any)
 		ctx.fenetres.close()
 		ctx.send("ride")
 	end
-	local button = ctx.addButton("Velo", "🚲", "ui_bike", UI.Colors.blue, toggle)
+	local button = ctx.addMain("Velo", "🚲", "ui_bike", "info", toggle)
 	ctx.onState(function(state)
 		if (state.vehicle ~= "") ~= riding then
 			riding = state.vehicle ~= ""
-			UI.recolor(button, if riding then UI.Colors.orange else UI.Colors.blue)
+			UI.recolor(button, if riding then "orange" else "info")
 		end
 	end)
 

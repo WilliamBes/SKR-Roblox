@@ -1,70 +1,114 @@
--- Affichage permanent : l'argent en haut et la colonne de boutons à gauche.
+-- Affichage permanent : l'argent en haut à gauche et, au bord gauche, les boutons toujours utiles et le
+-- bouton Menu, qui déplie les autres.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextChatService = game:GetService("TextChatService")
 
 local Marche = require(ReplicatedStorage.Shared.Marche)
 local UI = require(script.Parent.Composants)
 
 local Hud = {}
 
-local BUTTON = 82 -- côté d'un bouton de la colonne
+local MARGIN = 16
+local BUTTON = 80 -- côté d'un bouton
 local GAP = 12
+local PAD = 14 -- marge du menu déplié
+
+-- Compteur d'argent : chiffres jaunes sur prune
+function Hud.money(ctx: any, position: UDim2, anchor: Vector2, parent: GuiObject?): Frame
+	local holder = UI.make("Frame", { Name = "Argent", AnchorPoint = anchor, Position = position, Size = UDim2.fromOffset(186, 46), BackgroundTransparency = 1, ZIndex = 5, Parent = parent or ctx.gui })
+	local face = UI.surface(holder, "dark", 23)
+	UI.emoji(face, "💰", UDim2.new(0, 28, 0.5, 0), 36)
+	local label = UI.text({ Name = "Montant", Position = UDim2.fromOffset(52, 7), Size = UDim2.new(1, -68, 1, -14), Max = 27, Text = "0 $", TextColor3 = UI.Colors.cash, Parent = face })
+	ctx.onState(function(state)
+		label.Text = Marche.money(state.money)
+	end)
+	return holder
+end
 
 function Hud.start(ctx: any)
-	local top = UI.make("Frame", {
-		Name = "Argent",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 6),
-		Size = UDim2.fromOffset(260, 58),
-		BackgroundTransparency = 1,
-		Parent = ctx.gui,
-	})
-	local face = UI.surface(top, UI.Colors.panel, 29, 0.85)
-	UI.emoji(face, "💰", UDim2.new(0, 32, 0.5, 0), 40)
-	local money = UI.text({
-		Name = "Montant",
-		Position = UDim2.fromOffset(58, 8),
-		Size = UDim2.new(1, -72, 1, -16),
-		Text = "0 $",
-		TextColor3 = UI.Colors.cash,
-		Parent = face,
-	})
-	ctx.onState(function(state)
-		money.Text = Marche.money(state.money)
-	end)
+	Hud.money(ctx, UDim2.fromOffset(MARGIN, 12), Vector2.zero)
+	-- La discussion de Roblox, en haut à gauche par défaut, cacherait l'argent : elle passe en bas
+	local chat = TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
+	if chat then
+		chat.VerticalAlignment = Enum.VerticalAlignment.Bottom
+		chat.HeightScale = 0.5
+	end
 
 	local column = UI.make("Frame", {
 		Name = "Boutons",
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 10, 0.45, 0),
-		Size = UDim2.fromOffset(BUTTON * 2 + GAP, BUTTON * 3 + GAP * 2),
+		Position = UDim2.new(0, MARGIN, 0.46, 0),
+		Size = UDim2.fromOffset(BUTTON, BUTTON * 2 + GAP),
 		BackgroundTransparency = 1,
 		Parent = ctx.gui,
 	})
-
 	local count = 0
-	-- Ajoute un bouton à la colonne (deux de large). Renvoie le bouton et sa pastille de rappel.
-	function ctx.addButton(name: string, icon: string, labelKey: string, color: Color3, onClick: () -> ()): (TextButton, Frame)
-		local x, y = count % 2, count // 2
+	local function place(props: any): any
+		props.Position = UDim2.fromOffset(0, count * (BUTTON + GAP + 2))
+		props.Size = UDim2.fromOffset(BUTTON, BUTTON)
+		props.Parent = column
 		count += 1
-		local b, buttonFace = UI.bubbleButton({
-			Name = name,
-			Position = UDim2.fromOffset(x * (BUTTON + GAP), y * (BUTTON + GAP)),
-			Size = UDim2.fromOffset(BUTTON, BUTTON),
-			Parent = column,
-		}, color, 20, onClick)
-		UI.emoji(buttonFace, icon, UDim2.fromScale(0.5, 0.38), 44)
-		UI.text({ Position = UDim2.new(0, 3, 1, -28), Size = UDim2.new(1, -6, 0, 24), Text = ctx.tr(labelKey), Parent = buttonFace })
-		local dot = UI.make("Frame", {
-			Name = "Rappel",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(1, -6, 0, 6),
-			Size = UDim2.fromOffset(22, 22),
-			BackgroundColor3 = UI.Colors.red,
-			Visible = false,
-			ZIndex = 5,
-			Parent = b,
-		}, { UI.corner(11), UI.stroke(Color3.new(1, 1, 1), 2) })
-		return b, dot
+		return props
+	end
+
+	-- Bouton toujours à l'écran
+	function ctx.addMain(name: string, icon: string, labelKey: string, tone: string, onClick: () -> ()): TextButton
+		local button = UI.tile(place({ Name = name }), icon, ctx.tr(labelKey), tone, onClick)
+		return button
+	end
+
+	----------------------------------------------------------------------------------------------------
+	-- Le menu déplié, à droite du bouton Menu
+
+	local menu: TextButton
+	local panel = UI.make("Frame", {
+		Name = "Menu",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, MARGIN + BUTTON + 18, 0.46, (BUTTON + GAP + 2) / 2 + 2),
+		Size = UDim2.fromOffset(0, BUTTON + PAD * 2 + 4),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 4,
+		Parent = ctx.gui,
+	})
+	local lip = UI.Tones.card[3]
+	UI.make("Frame", { Position = UDim2.fromOffset(0, 4), Size = UDim2.fromScale(1, 1), BackgroundColor3 = lip, Parent = panel }, { UI.corner(22), UI.stroke(lip, 2) })
+	local body = UI.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.Colors.cream, ZIndex = 2, Parent = panel }, { UI.corner(22), UI.stroke(lip, 2) })
+	local buttons: { TextButton } = {}
+
+	local function fold(open: boolean)
+		panel.Visible = open
+		UI.recolor(menu, if open then "orange" else "sel")
+	end
+	-- Les boutons cachés ne laissent pas de trou
+	local function arrange()
+		local shown = 0
+		for _, button in buttons do
+			if button.Visible then
+				button.Position = UDim2.fromOffset(PAD + shown * (BUTTON + GAP), PAD)
+				shown += 1
+			end
+		end
+		panel.Size = UDim2.fromOffset(PAD * 2 - GAP + shown * (BUTTON + GAP), panel.Size.Y.Offset)
+	end
+
+	-- Ajoute un bouton au menu ; l'appuyer replie le menu
+	function ctx.addButton(name: string, icon: string, labelKey: string, tone: string, onClick: () -> ()): TextButton
+		local button = UI.tile({ Name = name, Size = UDim2.fromOffset(BUTTON, BUTTON), ZIndex = 3, Parent = body }, icon, ctx.tr(labelKey), tone, function()
+			fold(false)
+			onClick()
+		end)
+		table.insert(buttons, button)
+		button:GetPropertyChangedSignal("Visible"):Connect(arrange)
+		arrange()
+		return button
+	end
+
+	-- À appeler après les boutons toujours à l'écran : Menu vient sous eux
+	function ctx.addMenu()
+		menu = ctx.addMain("OuvrirMenu", "menu", "ui_menu", "sel", function()
+			fold(not panel.Visible)
+		end)
 	end
 end
 

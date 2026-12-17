@@ -1,65 +1,49 @@
--- Fenêtres du jeu : fond assombri, panneau, titre et croix. Une seule fenêtre ouverte à la fois.
+-- Fenêtres du jeu : bandeau de couleur avec icône, titre et croix, sur un corps crème. Une seule fenêtre
+-- ouverte à la fois. Une fenêtre de côté laisse voir le jeu ; les autres le couvrent d'un voile.
+local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 
 local UI = require(script.Parent.Composants)
 
 local Fenetres = {}
 
-local TOUCH = UserInputService.PreferredInput == Enum.PreferredInput.Touch
--- Croix de fermeture, plus grande au doigt
-local CROSS_SIZE = if TOUCH then UDim2.fromOffset(70, 68) else UDim2.fromOffset(50, 48)
+local HEADER = 62 -- hauteur du bandeau
+local CROSS = 46
+local RADIUS = 24
 
-export type Window = { frame: Frame, face: Frame, onClose: (() -> ())? }
-export type Action = { button: TextButton, set: (string, Color3, Color3?) -> () }
+export type Window = { frame: Frame, face: Frame, side: boolean?, onClose: (() -> ())? }
+export type Action = { button: TextButton, set: (string, string, Color3?) -> () }
 
--- Bouton bombé avec un texte, dont on peut changer le texte et la couleur
-function Fenetres.action(parent: GuiObject, position: UDim2, size: UDim2, color: Color3, onClick: () -> ()): Action
-	local b, face = UI.bubbleButton({ Position = position, Size = size, ZIndex = parent.ZIndex + 1, Parent = parent }, color, 14, onClick)
-	local label = UI.text({ Position = UDim2.fromOffset(8, 5), Size = UDim2.new(1, -16, 1, -10), Text = "", ZIndex = b.ZIndex + 1, Parent = face })
+-- Bouton avec un texte, dont on peut changer le texte et la teinte. max : taille de texte maximale
+function Fenetres.action(parent: GuiObject, position: UDim2, size: UDim2, tone: string, onClick: () -> (), max: number?): Action
+	local b, face = UI.bubbleButton({ Position = position, Size = size, ZIndex = 3, Parent = parent }, tone, 14, onClick)
+	local label = UI.text({ Position = UDim2.new(0, 10, 0.14, 0), Size = UDim2.new(1, -20, 0.72, 0), Max = max or 22, RichText = true, Text = "", Tone = tone, Parent = face })
 	return {
 		button = b,
-		set = function(text: string, newColor: Color3, textColor: Color3?)
+		set = function(text: string, newTone: string, textColor: Color3?)
 			label.Text = text
-			label.TextColor3 = textColor or Color3.new(1, 1, 1)
-			UI.recolor(b, newColor)
+			UI.recolor(b, newTone)
+			UI.paint(label, textColor or UI.onTone(newTone))
 		end,
 	}
 end
 
--- Case posée dans une fenêtre ; renvoie sa face
+-- Petit bouton qui ne porte qu'un signe (voir Composants.glyph)
+function Fenetres.sign(parent: GuiObject, name: string, kind: string, position: UDim2, size: UDim2, onClick: () -> ()): TextButton
+	local b, face = UI.bubbleButton({ Name = name, Position = position, Size = size, ZIndex = 3, Parent = parent }, "info", 13, onClick)
+	UI.glyph(face, kind, UDim2.fromScale(0.5, 0.5), 24, Color3.new(1, 1, 1))
+	return b
+end
+
+-- Carte blanche posée dans une fenêtre
 function Fenetres.card(parent: GuiObject, position: UDim2, size: UDim2): Frame
-	local holder = UI.make("Frame", { Position = position, Size = size, BackgroundTransparency = 1, ZIndex = parent.ZIndex, Parent = parent })
-	return UI.surface(holder, UI.Colors.card, 14, 1)
-end
-
--- Page d'une fenêtre, sous ses onglets
-function Fenetres.page(parent: GuiObject): Frame
 	return UI.make("Frame", {
-		Position = UDim2.fromOffset(0, 90),
-		Size = UDim2.new(1, 0, 1, -90),
-		BackgroundTransparency = 1,
-		ZIndex = parent.ZIndex,
+		Position = position,
+		Size = size,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		ZIndex = 2,
 		Parent = parent,
-	})
-end
-
--- Un onglet par page, le premier affiché
-function Fenetres.tabs(parent: GuiObject, names: { string }, pages: { Frame })
-	local buttons: { Action } = {}
-	local function show(number: number)
-		for i, page in pages do
-			page.Visible = i == number
-			buttons[i].set(names[i], if i == number then UI.Colors.orange else UI.Colors.grey)
-		end
-	end
-	for i in pages do
-		buttons[i] = Fenetres.action(parent, UDim2.new(0.5, -(#pages * 190 - 10) / 2 + (i - 1) * 190, 0, 38), UDim2.fromOffset(180, 40), UI.Colors.grey, function()
-			show(i)
-		end)
-		buttons[i].button.Name = "Onglet" .. i
-	end
-	show(1)
+	}, { UI.corner(18), UI.stroke(UI.Colors.line, 2) })
 end
 
 -- Zone défilante au doigt. L'appelant règle CanvasSize
@@ -72,21 +56,28 @@ function Fenetres.scroll(parent: GuiObject, position: UDim2, size: UDim2): Scrol
 		BorderSizePixel = 0,
 		CanvasSize = UDim2.new(),
 		ScrollingDirection = Enum.ScrollingDirection.Y,
-		ScrollBarThickness = 10,
-		ScrollBarImageColor3 = Color3.new(1, 1, 1),
-		ZIndex = parent.ZIndex,
+		ScrollBarThickness = 8,
+		ScrollBarImageColor3 = UI.Tones.card[4],
+		ZIndex = 2,
 		Parent = parent,
 	})
 end
 
+-- Croix de fermeture. position : son coin en haut à droite
+function Fenetres.cross(parent: GuiObject, position: UDim2, onClick: () -> ()): TextButton
+	local b, face = UI.bubbleButton({ Name = "Fermer", AnchorPoint = Vector2.new(1, 0), Position = position, Size = UDim2.fromOffset(CROSS, CROSS - 2), ZIndex = 6, Parent = parent }, "red", 13, onClick)
+	UI.glyph(face, "cross", UDim2.fromScale(0.5, 0.5), 22, Color3.new(1, 1, 1))
+	return b
+end
+
 function Fenetres.new(gui: ScreenGui)
-	-- Fond assombri, plus grand que l'écran car l'UIScale du ScreenGui le réduit aussi
+	-- Voile, plus grand que l'écran car l'UIScale du ScreenGui le réduit aussi
 	local shade = UI.make("TextButton", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(3, 3),
-		BackgroundColor3 = Color3.new(0, 0, 0),
-		BackgroundTransparency = 0.5,
+		BackgroundColor3 = UI.Colors.veil,
+		BackgroundTransparency = 0.55,
 		AutoButtonColor = false,
 		Text = "",
 		Visible = false,
@@ -96,11 +87,17 @@ function Fenetres.new(gui: ScreenGui)
 
 	local current: Window? = nil
 
+	-- La liste des joueurs de Roblox passe devant tout : cachée tant qu'une fenêtre est ouverte
+	local function showPlayers(visible: boolean)
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, visible)
+	end
+
 	local function close()
 		local window = current
 		current = nil
 		shade.Visible = false
 		if window then
+			showPlayers(true)
 			window.frame.Visible = false
 			if window.onClose then
 				window.onClose()
@@ -109,49 +106,44 @@ function Fenetres.new(gui: ScreenGui)
 	end
 	shade.Activated:Connect(close)
 
-	local function create(name: string, title: string, width: number, height: number, color: Color3): Window
+	-- icon : dessin du bandeau. side : fenêtre collée à droite, sans voile
+	local function create(name: string, title: string, icon: string, width: number, height: number, tone: string, side: boolean?): Window
+		local dark = UI.Tones[tone][3]
 		local frame = UI.make("Frame", {
 			Name = name,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.54),
+			AnchorPoint = Vector2.new(if side then 1 else 0.5, 0.5),
+			Position = if side then UDim2.new(1, -18, 0.5, 0) else UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromOffset(width, height),
 			BackgroundTransparency = 1,
-			Active = true, -- un clic sur la fenêtre ne ferme pas par le fond
+			Active = true, -- un clic sur la fenêtre ne ferme pas par le voile
 			Visible = false,
 			ZIndex = 21,
 			Parent = gui,
 		})
 		local scale = UI.make("UIScale", { Parent = frame })
-		local face = UI.surface(frame, UI.Colors.panel, 24, 1)
+		UI.make("Frame", { Position = UDim2.fromOffset(0, 6), Size = UDim2.fromScale(1, 1), BackgroundColor3 = dark, Parent = frame }, { UI.corner(RADIUS), UI.stroke(dark, 2) })
+		local body = UI.make("Frame", { Name = "Corps", Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.Colors.cream, ZIndex = 2, Parent = frame }, { UI.corner(RADIUS), UI.stroke(dark, 2) })
 
-		local banner = UI.make("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, -26),
-			Size = UDim2.fromOffset(math.min(340, width - 150), 52),
-			BackgroundTransparency = 1,
-			ZIndex = 23,
-			Parent = face,
+		-- Le bandeau dépasse sous le contenu crème, qui cache ses coins du bas
+		local banner = UI.make("Frame", { Name = "Bandeau", Size = UDim2.new(1, 0, 0, HEADER + RADIUS), BackgroundColor3 = Color3.new(1, 1, 1), Parent = body }, {
+			UI.corner(RADIUS),
+			UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.Tones[tone][1], UI.Tones[tone][2]) }),
 		})
-		local bannerFace = UI.surface(banner, color, 20)
-		UI.text({ Position = UDim2.fromOffset(12, 7), Size = UDim2.new(1, -24, 1, -14), Text = title, ZIndex = 24, Parent = bannerFace })
+		UI.reflect(banner, tone, RADIUS)
+		UI.make("Frame", { Position = UDim2.fromOffset(0, HEADER), Size = UDim2.new(1, 0, 0, RADIUS + 1), BackgroundColor3 = UI.Colors.cream, BorderSizePixel = 0, ZIndex = 2, Parent = body })
+		UI.make("Frame", { Position = UDim2.fromOffset(0, HEADER - 2), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = dark, BorderSizePixel = 0, ZIndex = 2, Parent = body })
+		UI.emoji(body, icon, UDim2.fromOffset(38, HEADER / 2 - 1), 42)
+		UI.text({ Position = UDim2.fromOffset(68, 13), Size = UDim2.new(1, -136, 0, 35), Max = 28, Text = title, TextXAlignment = Enum.TextXAlignment.Left, Tone = tone, Parent = body })
+		Fenetres.cross(body, UDim2.new(1, -9, 0, 6), close)
 
-		local _, crossFace = UI.bubbleButton({
-			Name = "Fermer",
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, 14, 0, -18),
-			Size = CROSS_SIZE,
-			ZIndex = 25,
-			Parent = face,
-		}, UI.Colors.red, 16, close)
-		UI.text({ Position = UDim2.fromOffset(10, 7), Size = UDim2.new(1, -20, 1, -14), Text = "X", ZIndex = 26, Parent = crossFace })
-
+		local face = UI.make("Frame", { Name = "Contenu", Position = UDim2.fromOffset(0, HEADER), Size = UDim2.new(1, 0, 1, -HEADER), BackgroundTransparency = 1, ZIndex = 3, Parent = body })
 		frame:GetPropertyChangedSignal("Visible"):Connect(function()
 			if frame.Visible then
-				scale.Scale = 0.8
+				scale.Scale = 0.85
 				TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 			end
 		end)
-		return { frame = frame, face = face }
+		return { frame = frame, face = face, side = side }
 	end
 
 	local function open(window: Window)
@@ -160,7 +152,8 @@ function Fenetres.new(gui: ScreenGui)
 		end
 		close()
 		current = window
-		shade.Visible = true
+		shade.Visible = not window.side
+		showPlayers(false)
 		window.frame.Visible = true
 	end
 

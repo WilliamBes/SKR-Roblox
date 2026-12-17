@@ -14,7 +14,7 @@ Nom de travail. Un jeu de gestion de ferme : produire à la main, vendre, achete
 
 Réglages de la place à faire une fois : 4 joueurs maximum par serveur, et « Studio Access to API Services » activé pour tester la sauvegarde.
 
-**Mode admin** (dans Studio seulement) : le bouton « ADMIN ∞ », à droite de l'argent, allume ou éteint l'argent illimité. Allumé, il lève aussi les niveaux d'XP exigés pour acheter. Une fois utilisé, plus rien n'est sauvegardé jusqu'à la fin de la partie, pour ne pas abîmer la vraie sauvegarde. Les joueurs du jeu en ligne n'ont ni le bouton ni la possibilité de le déclencher.
+**Mode admin** (dans Studio seulement) : le bouton « ADMIN ∞ », sous l'argent, allume ou éteint l'argent illimité. Allumé, il lève aussi les niveaux d'XP exigés pour acheter. Une fois utilisé, plus rien n'est sauvegardé jusqu'à la fin de la partie, pour ne pas abîmer la vraie sauvegarde. Les joueurs du jeu en ligne n'ont ni le bouton ni la possibilité de le déclencher.
 
 ## Ce qui est fait
 
@@ -28,7 +28,7 @@ Réglages de la place à faire une fois : 4 joueurs maximum par serveur, et « S
 - Allée principale de la ferme : en terre au départ, goudronnée une fois le transporteur engagé et sa charrette achetée (`Config.Farm.paveLane`). Goudronnée, elle a ses marquages, bordures de pierre, bas-côtés, bouches d'égout, passages aux allées de terre, bornes lumineuses et barrière au bout.
 - Icônes dessinées (`src/shared/Dessins.luau`) pour les outils, les articles, les bâtiments et les améliorations, à l'écran comme sur les caisses et les panneaux.
 
-- Marchand du village : vente des caisses portées (rare × 3, légendaire × 10), prix communs au serveur qui changent chaque minute, tableau des prix avec la courbe des 30 dernières minutes. À côté, l'étal de graines : un curseur choisit combien en acheter, de 1 à la place qui reste dans la réserve, avec un bouton « Odds » (chances). Jusqu'à 50, chaque graine se retourne ; au-delà, seul le total par rareté s'affiche. Qui n'a plus rien pour repartir reçoit quelques graines.
+- Marchand du village : vente des caisses portées (rare × 3, légendaire × 10), prix communs au serveur qui changent chaque minute, tableau des prix avec la courbe des 30 dernières minutes. À côté, l'étal de graines : une fenêtre sur le côté choisit combien en acheter (10, 50, 100, « Max » ou un curseur), de 1 à la place qui reste dans la réserve, et affiche les chances de chaque rareté. Un bouton du résultat permet de racheter la même quantité. Jusqu'à 50, chaque graine se retourne ; au-delà, seul le total par rareté s'affiche. Qui n'a plus rien pour repartir reçoit quelques graines.
 
 - Niveaux et améliorations : chaque bâtiment gagne de l'expérience (niveau affiché au-dessus). Marcher sur la pastille dorée devant lui ouvre son arbre d'améliorations en alvéoles (glisser, zoom). Champ : jusqu'à 6 parcelles, meilleurs outils, stockage, réserve de graines, vitesse de pousse, caisses plus grandes. Réservoir : forage (eau gratuite), capacité, tuyaux qui arrosent le champ. Les bâtiments changent d'allure avec les améliorations.
 - Fermier : une fois engagé, il laboure, plante, arrose et récolte le champ, rang par rang. Il utilise les graines de la ferme et puise son eau au réservoir (payante sans forage) ; une bulle au-dessus de sa tête dit ce qui lui manque. Sa vitesse s'améliore dans l'arbre du champ.
@@ -38,12 +38,14 @@ Réglages de la place à faire une fois : 4 joueurs maximum par serveur, et « S
 - Poulailler : on apporte le blé et l’eau à sa zone d’entrée, les poules pondent, les œufs se prennent à la sortie et se vendent au marchand. Arbre d’améliorations (dont le broyeur, qui donne plus d’œufs) et stades visuels. Les tuyaux de rang 2 l’abreuvent tout seuls.
 - Éleveur : une fois engagé, il porte le blé du champ et l’eau du réservoir aux poules.
 - Stockage : on y range les caisses portées (zone « Store ») et on les reprend (zone « Pick up »). Capacité améliorable.
-- Zones de caisses (champ, poulailler, stockage) : caisses espacées au sol, puis une étagère en bois de plus à chaque amélioration du stockage. On prend la caisse la plus proche de soi, et le personnage lève les bras pour la porter. Les panneaux montrent chaque objet demandé, même à 0.
+- Zones de caisses (champ, poulailler, stockage) : caisses espacées au sol, puis une étagère en bois de plus à chaque amélioration du stockage. On prend la caisse la plus proche de soi, et le personnage lève les bras pour la porter. Les panneaux montrent chaque objet demandé, même à 0, et la quantité de chaque rareté quand on s'approche.
 - Réglages : volumes (général, musique, effets), langue (anglais, français, espagnol, portugais, allemand) et conduite du vélo (selon la caméra, ou au guidon avec la caméra qui suit). Ils sont sauvegardés.
 - Transporteurs : une fois engagés, ils portent les caisses du champ et du poulailler vers le poulailler ou le stockage, à pied puis avec une charrette (jusqu’à 3 porteurs, plus rapides et plus chargés avec les améliorations). Quand les sorties sont vides, ils ravitaillent le poulailler depuis le stockage.
-- Menu des flux (bouton « Flows », avec le premier transporteur) : un onglet par bâtiment, un curseur par destination (total 100 %), un voyant « Full » ; la part d’une destination pleine va aux autres. Au départ, le blé est partagé moitié poulailler, moitié stockage.
-- Bouton « Invite », à gauche de l'écran : ouvre la fenêtre d'invitation de Roblox pour faire venir des amis.
+- Livraisons (dans le menu, avec le premier transporteur) : une carte par bâtiment, des boutons − et + par destination (total 100 %), un bouton pour partager à égalité, un voyant « Full » ; la part d’une destination pleine va aux autres. Au départ, le blé est partagé moitié poulailler, moitié stockage.
+- Bouton « Invite », dans le menu : ouvre la fenêtre d'invitation de Roblox pour faire venir des amis.
 - Bonus d'amis : +10 % de ventes et d'XP par ami présent sur le serveur, au plus 3 amis (+30 %). Une pastille verte sur « Invite » montre le bonus en cours.
+- Écran de jeu : argent et cloche des notifications en haut à gauche (les 10 derniers événements, une couleur par type), objectif en haut, vélo et bouton « Menu » à gauche, qui déplie les autres boutons.
+- Arbre d'amélioration : une branche d'hexagones par amélioration à gauche, et une fiche à droite (explication, avant et après, niveau demandé, suite, prix).
 - Boutons d'achat au sol (moulin, boulangerie…) : ils apparaissent selon la progression, marqués « Coming soon » tant que le contenu n'est pas fait.
 
 La boucle complète est jouable à la main : cultiver, vendre, racheter des graines, améliorer, puis nourrir les poules et ramasser les œufs.

@@ -80,7 +80,7 @@ C'est `src/shared/Visage.luau` : ne pas redessiner un visage à la main.
 | Personnages | jambes courtes, grosses bottes, mains pleines, chapeau à pans posé en arrière pour éclairer le visage |
 | Animaux | en blocs à arête cassée, couleurs franches, pattes et bec ou museau bien visibles |
 | Objets, outils, caisses | arête cassée, cerclages ou lattes, une couleur d'accent |
-| Interface | mêmes couleurs, grosses formes simples |
+| Interface | boutons en dégradé, bord fin de la même couleur, tranche et léger reflet en diagonale ; titres en Fredoka One, explications en Nunito ; argent toujours en jaune ; une teinte par sens (`Composants.Tones`) |
 
 ## Les briques
 
