@@ -91,7 +91,7 @@ local function showOutput(farm: PlotService.Farm, data: any)
 	Rayonnage.show(field.store, data, list)
 	if data then
 		local stock = Travail.stock(data, "field")
-		local wheat = { icon = Config.Items.wheat.icon, n = 1, text = tostring(math.floor(Caisses.count(stock))) }
+		local wheat = { icon = Config.Items.wheat.icon, n = 1, text = tostring(math.floor(Caisses.count(stock))), rarities = Caisses.rarities(stock, "wheat") }
 		Rayonnage.count(field.store, { wheat }, Caisses.crates(stock, Progression.crateSize(Config, data, "field")), Progression.value(Config, data, "field", "output"))
 		local top = data.carried[#data.carried]
 		local putBack = #data.carried >= Progression.carrySlots(Config, data) and top.item == "wheat"

@@ -69,6 +69,21 @@ function Transport.setShare(config: any, data: any, source: any, dest: any, valu
 	return true
 end
 
+-- Partage à égalité ce que produit chaque bâtiment source entre ses destinations
+function Transport.even(config: any, data: any)
+	for _, source in config.FlowOrder do
+		local order = Transport.destinations(config, data, source)
+		local shares, left = {}, 100
+		for i, dest in order do
+			shares[dest] = math.floor(left / (#order - i + 1) + 0.5)
+			left -= shares[dest]
+		end
+		if #order > 0 then
+			sub(data, "flows")[source] = shares
+		end
+	end
+end
+
 ----------------------------------------------------------------------------------------------------
 -- Ce qu'il y a et la place qui reste
 
@@ -84,6 +99,17 @@ function Transport.count(data: any, from: string, item: string): number
 		end
 	end
 	return total
+end
+
+-- Objets d'un article rangés au stockage, par rareté
+function Transport.rarities(data: any, item: string): { number }
+	local result = { 0, 0, 0 }
+	for _, crate in data.barn do
+		if crate.item == item then
+			result[crate.rarity] += crate.n
+		end
+	end
+	return result
 end
 
 -- Taille des caisses d'un article : celle du bâtiment qui le produit

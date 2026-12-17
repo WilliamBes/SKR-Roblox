@@ -10,11 +10,12 @@ local UI = require(script.Parent.Composants)
 local TableauPrix = {}
 
 local PIXELS = 40 -- pixels par stud sur l'écran du tableau
-local UP = Color3.fromRGB(125, 235, 110)
-local DOWN = Color3.fromRGB(255, 125, 105)
-local NORMAL = Color3.fromRGB(110, 132, 112)
+local GAP = 8
+local TITLE = 48
+local CHART = Vector2.new(196, 50)
+local NORMAL = UI.Colors.trackEdge
 
-type Cell = { price: TextLabel, change: TextLabel, chart: Frame }
+type Cell = { price: UI.Pill, change: UI.Pill, chart: Frame }
 
 local function segment(parent: Instance, from: Vector2, to: Vector2, color: Color3, thickness: number)
 	local line = to - from
@@ -25,12 +26,13 @@ local function segment(parent: Instance, from: Vector2, to: Vector2, color: Colo
 		Rotation = math.deg(math.atan2(line.Y, line.X)),
 		BackgroundColor3 = color,
 		BorderSizePixel = 0,
+		ZIndex = 2,
 		Parent = parent,
 	})
 end
 
+-- Une ligne par produit : dessin, nom, courbe, prix et écart
 local function build(ctx: any, screen: BasePart): { [string]: Cell }
-	local width, height = screen.Size.X * PIXELS, screen.Size.Y * PIXELS
 	local gui = UI.make("SurfaceGui", {
 		Name = "Prix",
 		Face = Enum.NormalId.Front,
@@ -40,34 +42,21 @@ local function build(ctx: any, screen: BasePart): { [string]: Cell }
 		Parent = screen,
 	})
 	local labels: { [string]: TextLabel } = {}
-	labels.board_title = UI.text({ Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 42), Text = "", TextColor3 = UI.Colors.cream, Parent = gui })
+	labels.board_title = UI.text({ Position = UDim2.fromOffset(0, 7), Size = UDim2.new(1, 0, 0, 36), Max = 34, Parent = gui })
 	local cells: { [string]: Cell } = {}
-	local cellWidth, cellHeight = (width - 30) / 2, (height - 66) / 2
+	local height = (screen.Size.Y * PIXELS - TITLE - GAP) / #Config.ItemOrder - GAP
 	for i, item in Config.ItemOrder do
-		local column, row = (i - 1) % 2, (i - 1) // 2
 		local frame = UI.make("Frame", {
-			Position = UDim2.fromOffset(10 + column * (cellWidth + 10), 54 + row * (cellHeight + 6)),
-			Size = UDim2.fromOffset(cellWidth, cellHeight),
-			BackgroundColor3 = Color3.fromRGB(96, 72, 62),
-			BorderSizePixel = 0,
+			Position = UDim2.fromOffset(14, TITLE + (i - 1) * (height + GAP)),
+			Size = UDim2.new(1, -28, 0, height),
+			BackgroundColor3 = UI.Colors.cream,
 			Parent = gui,
-		}, { UI.corner(12) })
-		labels["item_" .. item] = UI.text({
-			Position = UDim2.fromOffset(46, 6),
-			Size = UDim2.new(0.43, -50, 0, 30),
-			Text = "",
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Parent = frame,
-		})
-		UI.emoji(frame, Config.Items[item].icon, UDim2.fromOffset(25, 22), 36)
-		local price = UI.text({ Position = UDim2.new(0.43, 0, 0, 6), Size = UDim2.new(0.31, 0, 0, 30), Text = "", TextColor3 = UI.Colors.cash, Parent = frame })
-		local change = UI.text({ Position = UDim2.new(0.75, 0, 0, 10), Size = UDim2.new(0.24, 0, 0, 22), Text = "", Parent = frame })
-		local chart = UI.make("Frame", {
-			Position = UDim2.fromOffset(10, 44),
-			Size = UDim2.fromOffset(cellWidth - 20, cellHeight - 52),
-			BackgroundTransparency = 1,
-			Parent = frame,
-		})
+		}, { UI.corner(16), UI.stroke(UI.Colors.line, 2) })
+		UI.emoji(frame, Config.Items[item].icon, UDim2.new(0, 36, 0.5, 0), 52)
+		labels["item_" .. item] = UI.text({ Position = UDim2.new(0, 70, 0.5, -15), Size = UDim2.fromOffset(112, 30), Max = 24, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Parent = frame })
+		local chart = UI.make("Frame", { Position = UDim2.new(0, 188, 0.5, -CHART.Y / 2), Size = UDim2.fromOffset(CHART.X, CHART.Y), BackgroundTransparency = 1, Parent = frame })
+		local price = UI.pill({ Position = UDim2.new(0, 396, 0.5, -18), Size = UDim2.fromOffset(112, 36), Max = 22, Parent = frame }, "", "dark", UI.Colors.cash)
+		local change = UI.pill({ Position = UDim2.new(0, 518, 0.5, -15), Size = UDim2.fromOffset(98, 30), Max = 18, Parent = frame }, "", "go")
 		cells[item] = { price = price, change = change, chart = chart }
 	end
 	local function write()
@@ -82,25 +71,28 @@ end
 
 local function draw(cell: Cell, item: string, market: any)
 	local percent = math.floor((market.factors[item] - 1) * 100 + 0.5)
-	local color = if percent >= 0 then UP else DOWN
+	local tone = if percent >= 0 then "go" else "red"
+	local color = UI.Tones[tone][2]
 	-- Sous 1 $, trois décimales : un prix de quelques centimes doit se voir bouger
 	local price = Marche.price(Config, market.factors, item, 1)
-	cell.price.Text = if price < 1 then string.format("%.3f $", price) else Marche.money(price)
-	cell.change.Text = (if percent >= 0 then "▲ +" else "▼ ") .. percent .. "%"
-	cell.change.TextColor3 = color
+	cell.price.set(if price < 1 then string.format("%.3f $", price) else Marche.money(price))
+	cell.change.set((if percent >= 0 then "▲ +" else "▼ ") .. percent .. "%", tone)
 	cell.chart:ClearAllChildren()
-	local width, height = cell.chart.Size.X.Offset, cell.chart.Size.Y.Offset
 	local bounds = Config.Market
 	local function y(factor: number): number
-		return height * (1 - (factor - bounds.min) / (bounds.max - bounds.min))
+		return CHART.Y * (1 - (factor - bounds.min) / (bounds.max - bounds.min))
 	end
-	-- Le prix normal, pour juger si c'est le moment de vendre
-	segment(cell.chart, Vector2.new(0, y(1)), Vector2.new(width, y(1)), NORMAL, 2)
+	-- Le prix normal, en repère
+	segment(cell.chart, Vector2.new(0, y(1)), Vector2.new(CHART.X, y(1)), NORMAL, 2)
 	local points = market.history[item]
-	local gap = width / (bounds.history - 1)
+	local gap = CHART.X / (bounds.history - 1)
 	local start = bounds.history - #points
 	for i = 2, #points do
-		segment(cell.chart, Vector2.new((start + i - 2) * gap, y(points[i - 1])), Vector2.new((start + i - 1) * gap, y(points[i])), color, 4)
+		local from, to = Vector2.new((start + i - 2) * gap, y(points[i - 1])), Vector2.new((start + i - 1) * gap, y(points[i]))
+		segment(cell.chart, from, to, color, 4)
+		-- Teinte légère sous la courbe
+		local top = (from.Y + to.Y) / 2
+		UI.make("Frame", { Position = UDim2.fromOffset(math.floor(from.X), top), Size = UDim2.fromOffset(math.floor(to.X) - math.floor(from.X), CHART.Y - top), BackgroundColor3 = color, BackgroundTransparency = 0.86, BorderSizePixel = 0, Parent = cell.chart })
 	end
 end
 

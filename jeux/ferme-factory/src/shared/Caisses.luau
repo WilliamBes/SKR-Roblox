@@ -27,6 +27,15 @@ function Caisses.count(stock: any, item: string?): number
 	return total
 end
 
+-- Quantité entière de chaque rareté d'un item
+function Caisses.rarities(stock: any, item: string): { number }
+	local result = {}
+	for rarity = 1, RARITIES do
+		result[rarity] = math.floor(stock[item] and stock[item][rarity] or 0)
+	end
+	return result
+end
+
 function Caisses.add(stock: any, item: string, rarity: number, n: number)
 	local counts = slot(stock, item)
 	counts[rarity] += n

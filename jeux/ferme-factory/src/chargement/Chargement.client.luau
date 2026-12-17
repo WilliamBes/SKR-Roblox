@@ -1,5 +1,6 @@
 -- Écran de chargement : couvre l'écran tant que le monde se construit et que le personnage n'est pas sur sa ferme,
--- puis s'efface en fondu. Aucun texte à traduire : le nom du jeu et une barre qui avance.
+-- puis s'efface en fondu. La ferme du joueur se voit derrière le nom du jeu dès qu'elle est construite.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,8 +12,7 @@ ReplicatedFirst:RemoveDefaultLoadingScreen()
 local player = Players.LocalPlayer
 local shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(shared:WaitForChild("Config"))
-local Palette = require(shared:WaitForChild("Palette"))
-local C = Palette.couleurs
+local T = require(shared:WaitForChild("T"))
 local settings = Config.Loading
 
 local gui = Instance.new("ScreenGui")
@@ -22,51 +22,87 @@ gui.ResetOnSpawn = false
 gui.DisplayOrder = 1000
 gui.Parent = player:WaitForChild("PlayerGui")
 
-local background = Instance.new("Frame")
-background.Size = UDim2.fromScale(1, 1)
-background.BackgroundColor3 = C.boisSombre
-background.BorderSizePixel = 0
-background.Parent = gui
+local function make(className: string, props: { [string]: any }): any
+	local instance = Instance.new(className)
+	for key, value in props do
+		if key ~= "Parent" then
+			(instance :: any)[key] = value
+		end
+	end
+	instance.Parent = props.Parent
+	return instance
+end
 
-local title = Instance.new("TextLabel")
-title.AnchorPoint = Vector2.new(0.5, 0.5)
-title.Position = UDim2.fromScale(0.5, 0.42)
-title.Size = UDim2.fromScale(0.9, 0.18)
-title.BackgroundTransparency = 1
-title.Font = Enum.Font.FredokaOne
-title.Text = "Ferme Factory"
-title.TextColor3 = C.creme
-title.TextScaled = true
-title.Parent = background
-local limit = Instance.new("UITextSizeConstraint") -- reste lisible sans déborder sur téléphone
-limit.MaxTextSize = 72
-limit.Parent = title
+-- Ciel et pré, en attendant que la ferme soit là ; puis un voile vert, et la ferme derrière
+local background = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Parent = gui })
+make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("66bdf8"), Color3.fromHex("79d65a")), Parent = background })
+local veil = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromHex("1e3c1e"), BackgroundTransparency = 1, BorderSizePixel = 0, Parent = gui })
+local front = make("CanvasGroup", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = gui })
 
-local track = Instance.new("Frame")
-track.AnchorPoint = Vector2.new(0.5, 0.5)
-track.Position = UDim2.fromScale(0.5, 0.58)
-track.Size = UDim2.new(0.5, 0, 0, 12)
-track.BackgroundColor3 = C.toit
-track.BorderSizePixel = 0
-track.Parent = background
-local trackLimit = Instance.new("UISizeConstraint")
-trackLimit.MaxSize = Vector2.new(360, 12)
-trackLimit.Parent = track
-Instance.new("UICorner", track).CornerRadius = UDim.new(1, 0)
+local function write(text: string, y: number, height: number, max: number, outline: Color3, parent: Instance): TextLabel
+	local label = make("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, y),
+		Size = UDim2.fromScale(0.9, height),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.FredokaOne,
+		Text = text,
+		TextColor3 = Color3.new(1, 1, 1),
+		TextScaled = true,
+		Parent = parent,
+	})
+	make("UITextSizeConstraint", { MaxTextSize = max, Parent = label }) -- reste lisible sans déborder sur téléphone
+	make("UIStroke", { Color = outline, Thickness = 0.085, StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize, Parent = label })
+	return label
+end
+local PLUM = Color3.fromHex("3a2236")
+write("Ferme Factory", 0.38, 0.2, 92, Color3.fromHex("14501d"), front)
+write(T:get(player.LocaleId, "load_title"), 0.63, 0.06, 22, PLUM, front)
+write(T:get(player.LocaleId, "tip_" .. math.random(settings.tips)), 0.9, 0.06, 20, PLUM, front)
 
-local bar = Instance.new("Frame")
-bar.Size = UDim2.fromScale(0.3, 1)
-bar.BackgroundColor3 = C.jaune
-bar.BorderSizePixel = 0
-bar.Parent = track
-Instance.new("UICorner", bar).CornerRadius = UDim.new(1, 0)
+local track = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.new(0.5, 0, 0, 22), BackgroundColor3 = Color3.fromHex("281428"), BackgroundTransparency = 0.45, Parent = front })
+make("UISizeConstraint", { MaxSize = Vector2.new(420, 22), Parent = track })
+make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = track })
+local bar = make("Frame", { Size = UDim2.fromScale(0.05, 1), BackgroundColor3 = Color3.new(1, 1, 1), Parent = track })
+make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = bar })
+make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("ffe78a"), Color3.fromHex("ffc52b")), Parent = bar })
 
--- La barre fait des allers-retours tant qu'on attend
-local clock = 0
+-- L'interface du jeu reste cachée jusqu'à la fin
+local interface: ScreenGui? = nil
+task.spawn(function()
+	local found = player:WaitForChild("PlayerGui"):WaitForChild("Interface", settings.timeout)
+	if found and gui.Parent then
+		interface = found
+		found.Enabled = false
+	end
+end)
+GuiService.TouchControlsEnabled = false
+
+-- La ferme du joueur, et son repère. Même calcul que WorldService.farmCFrame.
+local function ownFarm(): CFrame?
+	for i = 1, Config.MaxPlayers do
+		local farm = workspace:FindFirstChild("Ferme" .. i)
+		if farm and farm:GetAttribute("Owner") == player.UserId then
+			local angle = math.rad(90 * (i - 1))
+			return CFrame.lookAt(Vector3.new(math.cos(angle), 0, math.sin(angle)) * Config.Map.farmDistance, Vector3.zero)
+		end
+	end
+	return nil
+end
+
+-- La barre avance de moins en moins vite, sans jamais finir avant l'heure
+local camera = workspace.CurrentCamera :: Camera
+local progress = 0.05
+local scene: CFrame? = nil -- la vue de la ferme, une fois construite
+local drift = 0
 local sweep = RunService.RenderStepped:Connect(function(dt)
-	clock += dt
-	local x = (math.sin(clock * 3) + 1) / 2 * 0.7
-	bar.Position = UDim2.fromScale(x, 0)
+	progress += (0.93 - progress) * math.min(1, dt * 0.5)
+	bar.Size = UDim2.fromScale(progress, 1)
+	if scene then
+		drift += dt
+		camera.CameraType = Enum.CameraType.Scriptable
+		camera.CFrame = scene * CFrame.new(drift * 1.5, 0, 0)
+	end
 end)
 
 -- Prêt : jeu chargé, monde construit et personnage posé (il naît sur sa ferme)
@@ -76,9 +112,11 @@ if not game:IsLoaded() then
 end
 workspace:WaitForChild("Monde", settings.timeout)
 local deadline = started + settings.timeout
+local farm: CFrame? = nil
 while os.clock() < deadline do
 	local character = player.Character
-	if character and character:FindFirstChild("HumanoidRootPart") and character:IsDescendantOf(workspace) then
+	farm = ownFarm()
+	if farm and character and character:FindFirstChild("HumanoidRootPart") and character:IsDescendantOf(workspace) then
 		break
 	end
 	task.wait(0.1)
@@ -87,15 +125,29 @@ local left = settings.minimum - (os.clock() - started)
 if left > 0 then
 	task.wait(left)
 end
+-- La ferme apparaît derrière le nom du jeu, quelques instants
+if farm then
+	scene = CFrame.lookAt(farm * Vector3.new(table.unpack(settings.camera)), farm * Vector3.new(table.unpack(settings.target)))
+	local reveal = TweenInfo.new(settings.fade, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, settings.settle)
+	TweenService:Create(background, reveal, { BackgroundTransparency = 1 }):Play()
+	TweenService:Create(veil, reveal, { BackgroundTransparency = 0.72 }):Play()
+	task.wait(settings.settle + settings.fade + settings.view)
+end
 
 sweep:Disconnect()
+bar.Size = UDim2.fromScale(1, 1)
+camera.CameraType = Enum.CameraType.Custom
+local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+if humanoid then
+	camera.CameraSubject = humanoid
+end
 local info = TweenInfo.new(settings.fade)
-for _, item in { title } do
-	TweenService:Create(item, info, { TextTransparency = 1 }):Play()
-end
-for _, item in { track, bar } do
-	TweenService:Create(item, info, { BackgroundTransparency = 1 }):Play()
-end
-TweenService:Create(background, info, { BackgroundTransparency = 1 }):Play()
+background.Visible = false
+TweenService:Create(front, info, { GroupTransparency = 1 }):Play()
+TweenService:Create(veil, info, { BackgroundTransparency = 1 }):Play()
 task.wait(settings.fade)
 gui:Destroy()
+GuiService.TouchControlsEnabled = true
+if interface then
+	interface.Enabled = true
+end

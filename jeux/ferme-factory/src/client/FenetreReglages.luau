@@ -1,4 +1,4 @@
--- Le menu Réglages : volume des sons, langue du jeu et façon de conduire.
+-- Le menu Réglages, en deux blocs : le son (trois volumes) et le jeu (langue et conduite, expliquée).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -8,27 +8,34 @@ local UI = require(script.Parent.Composants)
 
 local FenetreReglages = {}
 
-local WIDTH, HEIGHT = 640, 440
-local ROW = 54
-local LEFT = 220 -- début des commandes, à droite des noms
+local WIDTH, HEIGHT = 748, 410
+local BLOCK = 345
 local ICONS = { master = "🔊", music = "🎵", effects = "🔔" }
+local STEERING_ICONS = { camera = "👷", vehicle = "🚲" }
 
 function FenetreReglages.start(ctx: any)
 	local fenetres = ctx.fenetres
-	local window = fenetres.create("Reglages", ctx.tr("ui_settings"), WIDTH, HEIGHT, UI.Colors.blue)
-	local face = window.face
-	local function name(icon: string, key: string, y: number)
-		UI.emoji(face, icon, UDim2.fromOffset(42, y + 21), 30)
-		UI.text({ Position = UDim2.fromOffset(68, y + 5), Size = UDim2.fromOffset(LEFT - 84, 32), Text = ctx.tr(key), TextXAlignment = Enum.TextXAlignment.Left, Parent = face })
+	local window = fenetres.create("Reglages", ctx.tr("ui_settings"), "⚙️", WIDTH, HEIGHT, "info")
+	local function block(x: number, key: string): Frame
+		local card = Fenetres.card(window.face, UDim2.fromOffset(x, 18), UDim2.new(0, BLOCK, 1, -40))
+		UI.text({ Position = UDim2.fromOffset(18, 12), Size = UDim2.new(1, -36, 0, 26), Max = 21, Text = ctx.tr(key), TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
+		return card
+	end
+	local function name(card: Frame, icon: string, key: string, y: number, width: number)
+		UI.emoji(card, icon, UDim2.fromOffset(33, y + 13), 28)
+		UI.text({ Position = UDim2.fromOffset(56, y), Size = UDim2.fromOffset(width, 26), Max = 17, Text = ctx.tr(key), TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
 	end
 
-	-- Sons
+	----------------------------------------------------------------------------------------------------
+	-- Son
+
+	local sound = block(22, "set_sound")
 	local rows: { [string]: { slider: any, percent: TextLabel } } = {}
 	for i, channel in Config.AudioChannels do
-		local y = 40 + (i - 1) * ROW
-		name(ICONS[channel], "set_" .. channel, y)
-		local percent = UI.text({ Position = UDim2.fromOffset(WIDTH - 96, y + 6), Size = UDim2.fromOffset(76, 30), Text = "", Parent = face })
-		local slider = UI.slider(face, UDim2.fromOffset(LEFT, y), UDim2.fromOffset(WIDTH - LEFT - 116, 42), 1, UI.Colors.green, function(value)
+		local y = 48 + (i - 1) * 76
+		name(sound, ICONS[channel], "set_" .. channel, y, 180)
+		local percent = UI.note({ Position = UDim2.new(1, -88, 0, y + 2), Size = UDim2.fromOffset(70, 22), Max = 17, TextXAlignment = Enum.TextXAlignment.Right, Parent = sound })
+		local slider = UI.slider(sound, UDim2.fromOffset(34, y + 28), UDim2.new(1, -68, 0, 38), 1, "go", function(value)
 			percent.Text = math.floor(value * 100 + 0.5) .. "%"
 			ctx.setSetting(channel, value, true)
 		end, function(value)
@@ -38,10 +45,12 @@ function FenetreReglages.start(ctx: any)
 		rows[channel] = { slider = slider, percent = percent }
 	end
 
-	-- Langue : une flèche de chaque côté de son nom
-	local languageY = 40 + #Config.AudioChannels * ROW + 8
-	name("🌍", "set_language", languageY)
-	local languageName = UI.text({ Position = UDim2.fromOffset(LEFT + 70, languageY + 5), Size = UDim2.fromOffset(WIDTH - LEFT - 160, 34), Text = "", Parent = face })
+	----------------------------------------------------------------------------------------------------
+	-- Jeu : la langue, une flèche de chaque côté de son nom
+
+	local play = block(22 + BLOCK + 14, "set_game")
+	name(play, "🌍", "set_language", 48, 180)
+	local languageName = UI.text({ Position = UDim2.fromOffset(72, 88), Size = UDim2.new(1, -144, 0, 28), Max = 22, TextColor3 = UI.Colors.ink, Parent = play })
 	local function current(): number
 		local code = T:resolve(ctx.locale())
 		for i, language in Config.Languages do
@@ -55,28 +64,26 @@ function FenetreReglages.start(ctx: any)
 		local count = #Config.Languages
 		ctx.setSetting("language", Config.Languages[(current() - 1 + step) % count + 1].code)
 	end
-	for _, side in { { "LanguePrecedente", "<", LEFT, -1 }, { "LangueSuivante", ">", WIDTH - 80, 1 } } do
-		local arrow = Fenetres.action(face, UDim2.fromOffset(side[3] :: number, languageY), UDim2.fromOffset(60, 44), UI.Colors.blue, function()
-			turn(side[4] :: number)
-		end)
-		arrow.button.Name = side[1] :: string
-		arrow.set(side[2] :: string, UI.Colors.blue)
-	end
+	Fenetres.sign(play, "LanguePrecedente", "left", UDim2.fromOffset(18, 80), UDim2.fromOffset(50, 42), function()
+		turn(-1)
+	end)
+	Fenetres.sign(play, "LangueSuivante", "right", UDim2.new(1, -68, 0, 80), UDim2.fromOffset(50, 42), function()
+		turn(1)
+	end)
 
-	-- Conduite : un bouton par façon de faire, et ce qu'elle change
-	local steeringY = languageY + ROW + 8
-	name("🚲", "set_steering", steeringY)
-	local choices: { [string]: Fenetres.Action } = {}
-	local half = (WIDTH - LEFT - 20) / #Config.Steerings
+	-- Conduite : un bouton par façon de faire, avec ce qu'elle change
+	name(play, "🚲", "set_steering", 142, 220)
+	local choices: { [string]: { button: TextButton, info: TextLabel } } = {}
+	local half = (BLOCK - 36 + 10) / #Config.Steerings
 	for i, steering in Config.Steerings do
-		local choice = Fenetres.action(face, UDim2.fromOffset(LEFT + (i - 1) * half, steeringY), UDim2.fromOffset(half - 10, 48), UI.Colors.grey, function()
+		local button, face = UI.bubbleButton({ Name = "Conduite_" .. steering, Position = UDim2.fromOffset(18 + (i - 1) * half, 178), Size = UDim2.fromOffset(half - 10, 108), ZIndex = 3, Parent = play }, "card", 16, function()
 			ctx.setSetting("steering", steering)
 		end)
-		choice.button.Name = "Conduite_" .. steering
-		choices[steering] = choice
+		UI.emoji(face, STEERING_ICONS[steering], UDim2.new(0.5, 0, 0, 26), 36)
+		UI.text({ Position = UDim2.fromOffset(6, 47), Size = UDim2.new(1, -12, 0, 23), Max = 18, Text = ctx.tr("steer_" .. steering), Tone = "card", Parent = face })
+		local info = UI.note({ Position = UDim2.fromOffset(6, 71), Size = UDim2.new(1, -12, 0, 32), Max = 14, Text = ctx.tr("steer_" .. steering .. "_info"), Parent = face })
+		choices[steering] = { button = button, info = info }
 	end
-	local info = UI.text({ Position = UDim2.fromOffset(24, steeringY + 64), Size = UDim2.new(1, -48, 0, 54), Text = "", TextWrapped = true, TextColor3 = UI.Colors.cream, Parent = face })
-	UI.make("UITextSizeConstraint", { MaxTextSize = 24, Parent = info })
 
 	ctx.onSettings(function(settings)
 		for channel, row in rows do
@@ -85,12 +92,13 @@ function FenetreReglages.start(ctx: any)
 		end
 		languageName.Text = Config.Languages[current()].name
 		for steering, choice in choices do
-			choice.set(ctx.tr("steer_" .. steering), if steering == settings.steering then UI.Colors.green else UI.Colors.grey)
+			local on = steering == settings.steering
+			UI.recolor(choice.button, if on then "go" else "card")
+			choice.info.TextColor3 = if on then Color3.new(1, 1, 1) else UI.Colors.soft
 		end
-		info.Text = ctx.tr("steer_" .. settings.steering .. "_info")
 	end)
 
-	ctx.addButton("Reglages", "⚙️", "ui_settings", UI.Colors.grey, function()
+	ctx.addButton("Reglages", "⚙️", "ui_settings", "card", function()
 		fenetres.toggle(window)
 	end)
 end

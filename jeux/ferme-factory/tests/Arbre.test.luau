@@ -1,12 +1,13 @@
 local Arbre = require("../src/shared/Arbre")
 local Config = require("../src/shared/Config")
+local Progression = require("../src/shared/Progression")
 
 local cells = Arbre.cells(0, 5)
-assert(#cells == 2 and cells[1] == "next" and cells[2] == "hidden", "au départ : la première case et un « ? »")
+assert(#cells == 2 and cells[1] == "next" and cells[2] == "later", "au départ : la première case et celle d'après")
 cells = Arbre.cells(3, 5)
-assert(#cells == 5 and cells[3] == "bought" and cells[4] == "next" and cells[5] == "hidden", "en cours")
+assert(#cells == 5 and cells[3] == "bought" and cells[4] == "next" and cells[5] == "later", "en cours")
 cells = Arbre.cells(4, 5)
-assert(#cells == 5 and cells[5] == "next", "pas de « ? » après la dernière")
+assert(#cells == 5 and cells[5] == "next", "rien après la dernière")
 cells = Arbre.cells(5, 5)
 assert(#cells == 5 and cells[5] == "bought", "branche finie")
 
@@ -18,7 +19,8 @@ for count = 2, 8 do
 end
 
 -- Dans chaque arbre complet, aucune case n'en recouvre une autre, et une branche débloquée part de la bonne case
-local size = { width = 86, minimum = 108, step = 90, fork = 160, spread = math.rad(34) }
+-- Mêmes mesures que l'écran (client/ArbreAmeliorations)
+local size = { width = 110, minimum = 122, step = 112, fork = 200, spread = math.rad(34) }
 for building, tree in Config.Trees do
 	local places = Arbre.layout(tree, size)
 	local cellsAt = {}
@@ -41,7 +43,7 @@ for building, tree in Config.Trees do
 			local x, y = at(branch.key, n)
 			for _, other in cellsAt do
 				local gap = math.sqrt((x - other[1]) ^ 2 + (y - other[2]) ^ 2)
-				assert(gap >= 80, building .. " : " .. branch.key .. " " .. n .. " recouvre " .. other[3] .. " (" .. math.floor(gap) .. ")")
+				assert(gap >= 100, building .. " : " .. branch.key .. " " .. n .. " recouvre " .. other[3] .. " (" .. math.floor(gap) .. ")")
 			end
 			table.insert(cellsAt, { x, y, branch.key .. " " .. n })
 		end
@@ -49,18 +51,23 @@ for building, tree in Config.Trees do
 end
 
 -- Chaque rang de chaque branche a un texte
-for _, tree in Config.Trees do
+for building, tree in Config.Trees do
 	for _, branch in tree do
 		for _, value in branch.values do
-			assert(type(Arbre.effect(Config, branch.key, value)) == "string", "effet : " .. branch.key)
+			assert(type(Arbre.effect(Config, building, branch, value)) == "string", "effet : " .. branch.key)
 		end
 	end
 end
-assert(Arbre.effect(Config, "tools", 2) == "2×2", "outils")
-assert(Arbre.effect(Config, "farmerCan", 3) == "3×3", "largeur de travail du fermier")
+local function effect(building: string, key: string, value: number): string
+	return Arbre.effect(Config, building, Progression.branch(Config, building, key), value)
+end
+assert(effect("field", "tools", 2) == "2×2", "outils")
+assert(effect("tank", "bucket", 2) == "81", "seau")
+assert(effect("field", "speed", 1.15) == "26 s", "pousse du blé, en secondes")
+assert(effect("coop", "speed", 2.8) == "7.1 s", "fournée, en secondes")
+assert(effect("barn", "speed", 1.3) == "×1.3", "marche des porteurs")
+assert(effect("field", "output", 300) == "300", "stock")
+assert(effect("field", "farmerCan", 3) == "3×3", "largeur de travail du fermier")
 assert(Arbre.inCrates("field", "output") and Arbre.inCrates("barn", "capacity") and not Arbre.inCrates("tank", "capacity"), "en caisses")
-assert(Arbre.effect(Config, "bucket", 2) == "81", "seau")
-assert(Arbre.effect(Config, "speed", 1.15) == "×1.15", "vitesse")
-assert(Arbre.effect(Config, "output", 300) == "300", "stock")
 
 print("Arbre OK")

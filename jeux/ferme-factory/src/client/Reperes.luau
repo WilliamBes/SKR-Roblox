@@ -4,59 +4,52 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Marche = require(ReplicatedStorage.Shared.Marche)
+local Progression = require(ReplicatedStorage.Shared.Progression)
+local Flottant = require(script.Parent.Flottant)
 local Panneaux = require(script.Parent.Panneaux)
 local UI = require(script.Parent.Composants)
 
 local Reperes = {}
 
-local CATEGORY = Color3.fromRGB(255, 220, 70)
-local PRICE = Color3.fromRGB(140, 255, 150)
-local TOO_EXPENSIVE = Color3.fromRGB(255, 92, 80) -- ce qu'on ne peut pas acheter maintenant
+local WIDTH = 250
 local WHITE = Color3.new(1, 1, 1)
+-- Dessin d'un achat qui n'est pas un bâtiment, par achat puis par catégorie
+local ICONS = { keeper = "🐔", porter = "📦", employee = "👷", conveyor = "⚙️", vehicle = "🚲" }
 
--- Taille en studs : le texte grossit quand on s'approche
-local function billboard(part: Instance, width: number, height: number, above: number, far: number): BillboardGui
-	return UI.make("BillboardGui", {
-		Name = "Repere",
-		Size = UDim2.fromScale(width, height),
-		StudsOffsetWorldSpace = Vector3.new(0, above, 0),
-		MaxDistance = far,
-		AlwaysOnTop = true,
-		Parent = part,
-	})
+local function iconOf(key: string): string
+	return Config.BuildingIcons[key] or ICONS[key] or ICONS[Progression.button(Config, key).category]
 end
 
--- Catégorie, nom, description et prix, au-dessus d'un bouton au sol
+-- Dessin, nom, description et prix, au-dessus d'un bouton au sol : seulement pour qui s'approche
 -- Renvoie la fonction à appeler quand l'argent du joueur change
 local function purchase(ctx: any, pad: any): (number) -> ()
-	local size = Config.Pads.label
-	local gui = billboard(pad, size.width, size.height, size.above, 90)
-	local function line(y: number, height: number, color: Color3): TextLabel
-		return UI.text({ Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, height), Text = "", TextColor3 = color, Parent = gui })
-	end
-	local category = line(0, 0.17, CATEGORY)
-	local name = line(0.17, 0.33, UI.Colors.cream)
-	local info = line(0.5, 0.21, WHITE)
-	local price = line(0.72, 0.28, PRICE)
+	local outline = UI.Colors.outline
+	local root = Flottant.new(pad, "Repere", WIDTH, 170, Config.Pads.labelAbove - 1.5, Config.Pads.labelReach).root
+	UI.emoji(root, iconOf(pad:GetAttribute("Key")), UDim2.new(0.5, 0, 0, 30), 60)
+	local name = UI.text({ Position = UDim2.fromOffset(0, 62), Size = UDim2.new(1, 0, 0, 29), Max = 24, Parent = root })
+	local info = UI.note({ Position = UDim2.fromOffset(0, 91), Size = UDim2.new(1, 0, 0, 22), Max = 17, TextColor3 = WHITE, Outline = outline, Parent = root })
+	local tag = UI.make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 120), BackgroundTransparency = 1, Parent = root })
+	local face = UI.surface(tag, "go", 20)
+	local price = UI.text({ Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -28, 1, -16), Max = 22, Tone = "go", Parent = face })
 
 	local money = 0
 	local function write()
 		local key = pad:GetAttribute("Key")
-		category.Text = string.upper(ctx.tr("cat_" .. pad:GetAttribute("Category")))
 		name.Text = ctx.tr("name_" .. key)
 		info.Text = ctx.tr("info_" .. key)
-		local amount = Marche.money(pad:GetAttribute("Price"))
 		local building = pad:GetAttribute("NeedBuilding")
+		local text, tone, color = Marche.money(pad:GetAttribute("Price")), "go", UI.Colors.cash
 		if pad:GetAttribute("Soon") then
-			price.Text = amount .. "  🔨 " .. ctx.tr("ui_soon")
-			price.TextColor3 = CATEGORY
+			text, tone, color = ctx.tr("ui_soon"), "off", nil
 		elseif building then
-			price.Text = amount .. "  🔒 " .. ctx.tr("ui_needLevel", { ctx.tr("name_" .. building), pad:GetAttribute("NeedLevel") })
-			price.TextColor3 = TOO_EXPENSIVE
-		else
-			price.Text = amount
-			price.TextColor3 = if money + 1e-9 >= pad:GetAttribute("Price") then PRICE else TOO_EXPENSIVE
+			text, tone, color = text .. " · " .. ctx.tr("ui_needLevel", { ctx.tr("name_" .. building), pad:GetAttribute("NeedLevel") }), "off", nil
+		elseif money + 1e-9 < pad:GetAttribute("Price") then
+			tone, color = "off", UI.Colors.poor
 		end
+		price.Text = text
+		UI.recolor(tag, tone)
+		UI.paint(price, color or UI.onTone(tone), UI.Tones[tone][4])
+		tag.Size = UDim2.fromOffset(math.clamp((utf8.len(text) or #text) * 12 + 34, 100, WIDTH), 40)
 	end
 	pad.AttributeChanged:Connect(write)
 	write()
@@ -72,23 +65,14 @@ end
 
 -- Nom du bâtiment, niveau et barre d'expérience
 local function level(ctx: any, anchor: any)
-	local gui = billboard(anchor, 12, 3.2, 0, 140)
-	local title = UI.text({ Size = UDim2.fromScale(1, 0.64), Text = "", TextColor3 = UI.Colors.cream, Parent = gui })
-	local bar = UI.make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.7),
-		Size = UDim2.fromScale(0.62, 0.22),
-		BackgroundColor3 = UI.Colors.chip,
-		Parent = gui,
-	}, { UI.make("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
-	local fill = UI.make("Frame", {
-		BackgroundColor3 = UI.Colors.green,
-		Parent = bar,
-	}, { UI.make("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
-
+	local root = Flottant.new(anchor, "Repere", 290, 56, 0, Config.Pads.levelReach).root
+	local title = UI.text({ Size = UDim2.fromOffset(206, 31), Max = 25, TextXAlignment = Enum.TextXAlignment.Right, Parent = root })
+	local tag = UI.pill({ Position = UDim2.fromOffset(216, 2), Size = UDim2.fromOffset(70, 27), Max = 16, Parent = root }, "", "go")
+	local bar = UI.bar(root, UDim2.fromOffset(35, 38), UDim2.fromOffset(220, 14), "go", true)
 	local function write()
-		title.Text = ctx.tr("name_" .. anchor:GetAttribute("Building")) .. " · " .. ctx.tr("ui_level", { anchor:GetAttribute("Level") })
-		fill.Size = UDim2.fromScale(anchor:GetAttribute("Progress") or 0, 1)
+		title.Text = ctx.tr("name_" .. anchor:GetAttribute("Building"))
+		tag.set(ctx.tr("ui_level", { anchor:GetAttribute("Level") }))
+		bar.set(anchor:GetAttribute("Progress") or 0)
 	end
 	anchor.AttributeChanged:Connect(write)
 	write()
@@ -125,10 +109,11 @@ function Reperes.start(ctx: any)
 	end)
 
 	ctx.onEvent("levelUp", function(building: string, reached: number)
-		ctx.message(ctx.tr("msg_levelUp", { ctx.tr("name_" .. building), reached }), "good")
+		local opened = if ctx.state then Progression.unlocked(Config, ctx.state, building, reached) else 0
+		ctx.banner(Config.BuildingIcons[building], ctx.tr("msg_levelUp", { ctx.tr("name_" .. building), reached }), if opened > 0 then ctx.tr("level_unlocked", { opened }) else nil)
 	end)
 	ctx.onEvent("bought", function(key: string)
-		ctx.message(ctx.tr("msg_bought", { ctx.tr("name_" .. key) }), "good")
+		ctx.message(ctx.tr("msg_bought", { ctx.tr("name_" .. key) }), "build", iconOf(key))
 	end)
 end
 

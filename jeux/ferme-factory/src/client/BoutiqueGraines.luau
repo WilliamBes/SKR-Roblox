@@ -1,6 +1,7 @@
--- La boutique de l'étal de graines : une section par culture (le blé pour l'instant), où un curseur choisit
--- combien de graines acheter, de 1 à la place qui reste, et les chances affichées sur demande. Puis
--- l'ouverture : chaque graine se retourne et montre sa rareté ; un gros achat montre le total par rareté.
+-- La boutique de l'étal de graines, sur le côté pour laisser voir le jeu : combien de graines acheter (boutons,
+-- nombres tout prêts ou curseur, de 1 à la place qui reste) et les chances de chaque rareté. Puis l'ouverture :
+-- chaque graine se retourne et montre sa rareté ; un gros achat montre le total par rareté. De là, on peut
+-- racheter le même nombre d'un appui.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -14,50 +15,53 @@ local UI = require(script.Parent.Composants)
 
 local BoutiqueGraines = {}
 
-local GRID = Vector2.new(520, 300) -- place des graines dans la fenêtre d'ouverture
-local TOO_EXPENSIVE = Color3.fromRGB(255, 92, 80)
+local WIDTH, HEIGHT = 376, 500
+local INNER = WIDTH - 44
+local GRID = Vector2.new(616, 236) -- place des graines dans la fenêtre d'ouverture
 
 function BoutiqueGraines.start(ctx: any)
 	local fenetres = ctx.fenetres
 
-	local shop = fenetres.create("Graines", ctx.tr("shop_title"), 600, 430, UI.Colors.green)
-	local stock = UI.text({ Position = UDim2.fromOffset(20, 36), Size = UDim2.new(1, -40, 0, 30), Text = "", Parent = shop.face })
+	local shop = fenetres.create("Graines", ctx.tr("tool_seed"), "🌱", WIDTH, HEIGHT, "go", true)
+	local area = UI.make("Frame", { Position = UDim2.fromOffset(22, 14), Size = UDim2.new(1, -44, 1, -20), BackgroundTransparency = 1, Parent = shop.face })
 
 	----------------------------------------------------------------------------------------------------
-	-- Les graines de blé
+	-- La réserve et le nombre de graines
 
-	local card = Fenetres.card(shop.face, UDim2.fromOffset(20, 76), UDim2.new(1, -40, 0, 196))
-	UI.emoji(card, "🌱", UDim2.fromOffset(58, 60), 84)
-	UI.text({ Position = UDim2.fromOffset(112, 14), Size = UDim2.fromOffset(240, 34), Text = ctx.tr("shop_wheat"), TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
-	local amount = UI.text({
-		Name = "Nombre",
-		Position = UDim2.fromOffset(112, 52),
-		Size = UDim2.fromOffset(240, 46),
-		Text = "×1",
-		TextColor3 = UI.Colors.cash,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = card,
-	})
+	UI.note({ Size = UDim2.fromOffset(170, 22), Max = 16, TextXAlignment = Enum.TextXAlignment.Left, Text = ctx.tr("shop_reserve"), Parent = area })
+	local stock = UI.text({ Position = UDim2.new(1, -150, 0, 0), Size = UDim2.fromOffset(150, 22), Max = 18, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = UI.Colors.ink, Parent = area })
+	local reserve = UI.bar(area, UDim2.fromOffset(1, 28), UDim2.new(1, -2, 0, 14), "go")
+
+	local amount = UI.text({ Name = "Nombre", Position = UDim2.fromOffset(90, 54), Size = UDim2.new(1, -180, 0, 40), Max = 38, Text = "1", TextColor3 = UI.Colors.ink, Parent = area })
+	UI.note({ Position = UDim2.fromOffset(90, 92), Size = UDim2.new(1, -180, 0, 18), Max = 15, Text = ctx.tr("tool_seed"), Parent = area })
+
 	local wanted = 1 -- graines à acheter
 	local room = 1 -- place qui reste
-	local buy = Fenetres.action(card, UDim2.new(1, -206, 0, 22), UDim2.fromOffset(190, 72), UI.Colors.green, function()
-		ctx.send("buyBag", wanted)
-	end)
-	buy.button.Name = "Acheter"
-
 	local slider: any
+	local buy: Fenetres.Action
+	local quick: { { count: number, action: Fenetres.Action } } = {}
+
+	local function setBuy(action: Fenetres.Action, count: number, words: string)
+		local state = ctx.state
+		local block = Boutique.bagBlock(Config, state, count)
+		local price = Marche.money(Boutique.bagPrice(Config, count))
+		if block == "room" then
+			action.set(ctx.tr("flows_full"), "off", UI.Colors.poor)
+		elseif block then
+			action.set(words .. " · " .. price, "off", UI.Colors.poor)
+		else
+			action.set(words .. " · " .. UI.cash(price), "go")
+		end
+	end
 	local function show()
 		wanted = math.clamp(wanted, 1, math.max(1, room))
-		amount.Text = "×" .. wanted
-		local state = ctx.state
-		if not state then
-			return
+		amount.Text = tostring(wanted)
+		for _, entry in quick do
+			local count = if entry.count > 0 then entry.count else room
+			entry.action.set(if entry.count > 0 then tostring(entry.count) else ctx.tr("shop_max"), if count == wanted then "sel" elseif count > room or room < 1 then "off" else "card")
 		end
-		local block = Boutique.bagBlock(Config, state, wanted)
-		if block == "room" then
-			buy.set(ctx.tr("flows_full"), UI.Colors.grey)
-		else
-			buy.set(Marche.money(Boutique.bagPrice(Config, wanted)), if block then UI.Colors.grey else UI.Colors.green, if block then TOO_EXPENSIVE else nil)
+		if ctx.state then
+			setBuy(buy, wanted, ctx.tr("ui_buy"))
 		end
 	end
 	local function choose(count: number)
@@ -69,47 +73,64 @@ function BoutiqueGraines.start(ctx: any)
 		wanted = 1 + math.floor(value * (room - 1) + 0.5)
 		show()
 	end
-	-- Le curseur, entre deux boutons pour choisir à une graine près
-	slider = UI.slider(card, UDim2.fromOffset(92, 130), UDim2.new(1, -184, 0, 48), 0, UI.Colors.green, slide, slide)
+
+	local big = UDim2.fromOffset(54, 46)
+	Fenetres.sign(area, "Moins", "minus", UDim2.fromOffset(24, 58), big, function()
+		choose(wanted - 1)
+	end)
+	Fenetres.sign(area, "Plus", "plus", UDim2.new(1, -78, 0, 58), big, function()
+		choose(wanted + 1)
+	end)
+	-- Nombres tout prêts ; 0 : toute la place qui reste
+	local counts = table.clone(Config.SeedPurchase.amounts)
+	table.insert(counts, 0)
+	local each = (INNER + 8) / #counts
+	for i, count in counts do
+		local action = Fenetres.action(area, UDim2.fromOffset((i - 1) * each, 124), UDim2.fromOffset(each - 8, 38), "card", function()
+			choose(if count > 0 then count else room)
+		end, 18)
+		action.button.Name = "Nombre" .. count
+		quick[i] = { count = count, action = action }
+	end
+	slider = UI.slider(area, UDim2.fromOffset(16, 174), UDim2.new(1, -32, 0, 38), 0, "go", slide, slide)
 	slider.frame.Name = "CurseurGraines"
-	for _, side in { { "Moins", "−", UDim2.fromOffset(16, 130), -1 }, { "Plus", "+", UDim2.new(1, -72, 0, 130), 1 } } do
-		local step = Fenetres.action(card, side[3] :: UDim2, UDim2.fromOffset(56, 46), UI.Colors.blue, function()
-			choose(wanted + (side[4] :: number))
-		end)
-		step.button.Name = side[1] :: string
-		step.set(side[2] :: string, UI.Colors.blue)
+	buy = Fenetres.action(area, UDim2.fromOffset(0, 222), UDim2.new(1, 0, 0, 54), "go", function()
+		ctx.send("buyBag", wanted)
+	end, 24)
+	buy.button.Name = "Acheter"
+
+	-- Les chances de chaque rareté
+	UI.note({ Position = UDim2.fromOffset(0, 292), Size = UDim2.new(1, 0, 0, 20), Max = 15, TextXAlignment = Enum.TextXAlignment.Left, Text = ctx.tr("shop_yourOdds"), Parent = area })
+	for rarity, info in Config.Rarities do
+		local y = 318 + (rarity - 1) * 33
+		UI.pill({ Name = "Chance" .. rarity, Position = UDim2.fromOffset(1, y), Size = UDim2.fromOffset(120, 26), Max = 15, Parent = area }, ctx.tr("rarity_" .. info.key), info.tone)
+		local bar = UI.bar(area, UDim2.fromOffset(134, y + 7), UDim2.new(1, -192, 0, 12), info.tone)
+		bar.set(math.max(0.04, Config.SeedOdds[rarity] / 100))
+		UI.text({ Position = UDim2.new(1, -52, 0, y + 3), Size = UDim2.fromOffset(52, 20), Max = 16, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = UI.Colors.ink, Text = Config.SeedOdds[rarity] .. "%", Parent = area })
 	end
 
-	-- Les chances de chaque rareté, avant d'acheter
-	local odds = UI.make("Frame", {
-		Name = "Chances",
-		Position = UDim2.fromOffset(20, 350),
-		Size = UDim2.new(1, -40, 0, 50),
-		BackgroundTransparency = 1,
-		Visible = false,
-		Parent = shop.face,
-	})
-	local chips: { [number]: TextLabel } = {}
-	for rarity, info in Config.Rarities do
-		local chip = UI.make("Frame", {
-			Position = UDim2.new((rarity - 1) / #Config.Rarities, 5, 0, 0),
-			Size = UDim2.new(1 / #Config.Rarities, -10, 1, 0),
-			BackgroundColor3 = UI.rgb(info.color),
-			Parent = odds,
-		}, { UI.corner(12), UI.stroke(UI.Colors.dark, 2) })
-		chips[rarity] = UI.text({ Position = UDim2.fromOffset(6, 10), Size = UDim2.new(1, -12, 1, -20), Text = "", Parent = chip })
-	end
-	local oddsButton = Fenetres.action(shop.face, UDim2.new(0.5, -90, 0, 290), UDim2.fromOffset(180, 44), UI.Colors.blue, function()
-		odds.Visible = not odds.Visible
+	----------------------------------------------------------------------------------------------------
+	-- Ouverture
+
+	local pack = fenetres.create("Sac", ctx.tr("bag_title"), "🌱", 660, 400, "orange")
+	local grid = UI.make("Frame", { Position = UDim2.fromOffset(22, 12), Size = UDim2.fromOffset(GRID.X, GRID.Y), BackgroundTransparency = 1, Parent = pack.face })
+	local summary = UI.note({ Position = UDim2.new(0, 24, 1, -76), Size = UDim2.fromOffset(222, 50), Max = 17, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Parent = pack.face })
+	local bought = 1 -- graines du dernier achat
+	local again = Fenetres.action(pack.face, UDim2.new(1, -392, 1, -78), UDim2.fromOffset(242, 52), "go", function()
+		ctx.send("buyBag", bought)
 	end)
-	oddsButton.set(ctx.tr("shop_odds"), UI.Colors.blue)
-	oddsButton.button.Name = "BoutonChances"
+	again.button.Name = "Racheter"
+	local ok = Fenetres.action(pack.face, UDim2.new(1, -138, 1, -78), UDim2.fromOffset(116, 52), "info", function()
+		fenetres.open(shop)
+	end)
+	ok.set(ctx.tr("ui_ok"), "info")
+	ok.button.Name = "OK"
 
 	ctx.onState(function(state)
-		stock.Text = ctx.tr("shop_stock", { Travail.seedCount(state), Boutique.seedLimit(Config, state) })
-		for rarity, info in Config.Rarities do
-			chips[rarity].Text = ctx.tr("rarity_" .. info.key) .. " " .. Config.SeedOdds[rarity] .. "%"
-		end
+		local held, limit = Travail.seedCount(state), Boutique.seedLimit(Config, state)
+		stock.Text = held .. " / " .. limit
+		reserve.set(held / limit)
+		setBuy(again, bought, ctx.tr("bag_again", { bought }))
 		local left = Boutique.seedRoom(Config, state)
 		if left ~= room then
 			room = left
@@ -119,17 +140,6 @@ function BoutiqueGraines.start(ctx: any)
 		end
 	end)
 
-	----------------------------------------------------------------------------------------------------
-	-- Ouverture
-
-	local pack = fenetres.create("Sac", ctx.tr("bag_title"), 560, 430, UI.Colors.orange)
-	local grid = UI.make("Frame", { Position = UDim2.fromOffset(20, 40), Size = UDim2.fromOffset(GRID.X, GRID.Y), BackgroundTransparency = 1, Parent = pack.face })
-	local ok = Fenetres.action(pack.face, UDim2.new(0.5, -90, 1, -70), UDim2.fromOffset(180, 52), UI.Colors.green, function()
-		fenetres.open(shop)
-	end)
-	ok.set(ctx.tr("ui_ok"), UI.Colors.green)
-	ok.button.Name = "OK"
-
 	-- La carte se retourne : elle s'écrase, change de face puis reprend sa largeur
 	local function reveal(flipped: Frame, icon: Frame, side: number, rarity: number)
 		if not flipped.Parent then
@@ -138,12 +148,18 @@ function BoutiqueGraines.start(ctx: any)
 		TweenService:Create(flipped, TweenInfo.new(0.1), { Size = UDim2.fromOffset(0, side) }):Play()
 		task.wait(0.1)
 		local info = Config.Rarities[rarity]
-		flipped.BackgroundColor3 = UI.rgb(info.color)
+		UI.recolor(flipped, info.tone)
 		UI.setEmoji(icon, "🌱")
+		local face = flipped:FindFirstChild("Face") :: Frame
+		if rarity == #Config.Rarities then
+			local ring = face:FindFirstChildOfClass("UIStroke") :: UIStroke
+			ring.Color = Color3.fromHex("fff3b0")
+			ring.Thickness = 4
+		end
 		-- Le nom de la rareté ne tient que sur les grandes cartes
 		if side >= 80 then
-			icon.Position = UDim2.fromScale(0.5, 0.38)
-			UI.text({ Position = UDim2.new(0, 4, 1, -28), Size = UDim2.new(1, -8, 0, 22), Text = ctx.tr("rarity_" .. info.key), Parent = flipped })
+			icon.Position = UDim2.fromScale(0.5, 0.4)
+			UI.text({ Position = UDim2.new(0, 5, 1, -27), Size = UDim2.new(1, -10, 0, 20), Max = 16, Text = ctx.tr("rarity_" .. info.key), Outline = UI.Tones[info.tone][4], Parent = face })
 		end
 		TweenService:Create(flipped, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(side, side) }):Play()
 	end
@@ -151,8 +167,8 @@ function BoutiqueGraines.start(ctx: any)
 	-- Côté et nombre de colonnes qui donnent les plus grandes cartes
 	local function layout(count: number): (number, number)
 		local best, bestColumns = 0, 1
-		for columns = 1, math.min(count, 10) do
-			local cell = math.min(170, GRID.X // columns, GRID.Y // math.ceil(count / columns))
+		for columns = 1, math.min(count, 13) do
+			local cell = math.min(150, GRID.X // columns, GRID.Y // math.ceil(count / columns))
 			if cell > best then
 				best, bestColumns = cell, columns
 			end
@@ -164,17 +180,18 @@ function BoutiqueGraines.start(ctx: any)
 		local count = #seeds
 		local cell, columns = layout(count)
 		local rows = math.ceil(count / columns)
-		local side = cell - (if cell > 80 then 10 else 6)
+		local side = cell - (if cell > 80 then 14 else 9)
 		for i, rarity in seeds do
 			local column, row = (i - 1) % columns, (i - 1) // columns
 			local flipped = UI.make("Frame", {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromOffset(GRID.X / 2 + (column - (columns - 1) / 2) * cell, GRID.Y / 2 + (row - (rows - 1) / 2) * cell),
 				Size = UDim2.fromOffset(side, side),
-				BackgroundColor3 = UI.Colors.card,
+				BackgroundTransparency = 1,
 				Parent = grid,
-			}, { UI.corner(side // 6), UI.stroke(UI.Colors.dark, 3) })
-			local icon = UI.emoji(flipped, "❔", UDim2.fromScale(0.5, 0.5), side * 0.55)
+			})
+			local face = UI.surface(flipped, "card", side // 6, if side > 60 then 4 else 2)
+			local icon = UI.emoji(face, "❔", UDim2.fromScale(0.5, 0.5), side * 0.55)
 			-- Un petit achat se retourne graine par graine, un gros d'un seul coup
 			local wait = if count <= 5 then 0.3 + 0.35 * (i - 1) else 0.6
 			task.delay(wait, reveal, flipped, icon, side, rarity)
@@ -189,13 +206,14 @@ function BoutiqueGraines.start(ctx: any)
 				Name = "Total" .. rarity,
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromOffset((rarity - 0.5) * width, GRID.Y / 2),
-				Size = UDim2.fromOffset(width - 16, 230),
-				BackgroundColor3 = UI.rgb(info.color),
+				Size = UDim2.fromOffset(width - 18, 210),
+				BackgroundTransparency = 1,
 				Parent = grid,
-			}, { UI.corner(22), UI.stroke(UI.Colors.dark, 3) })
-			UI.emoji(total, "🌱", UDim2.new(0.5, 0, 0, 62), 88)
-			UI.text({ Position = UDim2.fromOffset(8, 116), Size = UDim2.new(1, -16, 0, 56), Text = "×" .. totals[rarity], Parent = total })
-			UI.text({ Position = UDim2.fromOffset(8, 182), Size = UDim2.new(1, -16, 0, 32), Text = ctx.tr("rarity_" .. info.key), Parent = total })
+			})
+			local face = UI.surface(total, info.tone, 22)
+			UI.emoji(face, "🌱", UDim2.new(0.5, 0, 0, 60), 80)
+			UI.text({ Position = UDim2.fromOffset(8, 108), Size = UDim2.new(1, -16, 0, 48), Max = 42, Text = "+" .. totals[rarity], Tone = info.tone, Parent = face })
+			UI.text({ Position = UDim2.fromOffset(8, 164), Size = UDim2.new(1, -16, 0, 28), Max = 23, Text = ctx.tr("rarity_" .. info.key), Tone = info.tone, Parent = face })
 			local pop = UI.make("UIScale", { Scale = 0, Parent = total })
 			TweenService:Create(pop, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.15 + 0.2 * (rarity - 1)), { Scale = 1 }):Play()
 		end
@@ -203,7 +221,13 @@ function BoutiqueGraines.start(ctx: any)
 
 	-- seeds : la rareté de chaque graine, ou nil pour un gros achat
 	ctx.onEvent("bag", function(totals: { number }, seeds: { number }?)
+		bought = 0
+		for _, n in totals do
+			bought += n
+		end
 		grid:ClearAllChildren()
+		summary.Text = ctx.tr("bag_summary", totals)
+		setBuy(again, bought, ctx.tr("bag_again", { bought }))
 		fenetres.open(pack)
 		if seeds then
 			showSeeds(seeds)
@@ -223,8 +247,7 @@ function BoutiqueGraines.start(ctx: any)
 	end
 	ctx.onEvent("seedShop", function()
 		openedAt = position()
-		odds.Visible = false
-		choose(1)
+		choose(math.min(Config.SeedPurchase.amounts[1], math.max(1, room)))
 		fenetres.open(shop)
 	end)
 	RunService.Heartbeat:Connect(function()

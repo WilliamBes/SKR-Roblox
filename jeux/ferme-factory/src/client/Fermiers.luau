@@ -459,7 +459,7 @@ function Fermiers.start(ctx: any)
 	-- L'employé qu'on vient d'engager salue dans un message
 	ctx.onEvent("bought", function(key: string)
 		if ModeleFermier.styles[key] then
-			ctx.message(ctx.tr("msg_" .. key .. "Starts"), "good")
+			ctx.message(ctx.tr("msg_" .. key .. "Starts"), "build", "👷")
 		end
 	end)
 end

@@ -29,7 +29,7 @@ end
 
 function Invitation.start(ctx: any)
 	local asking = false -- Roblox met parfois un instant à répondre : un seul essai à la fois
-	local button = ctx.addButton("Inviter", "amis", "ui_invite", UI.Colors.purple, function()
+	local button = ctx.addButton("Inviter", "amis", "ui_invite", "purple", function()
 		if asking then
 			return
 		end
@@ -40,21 +40,11 @@ function Invitation.start(ctx: any)
 		end
 		asking = false
 	end)
-	local badge = UI.make("Frame", {
-		Name = "BonusAmis",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, 6, 0, 4),
-		Size = UDim2.fromOffset(58, 28),
-		BackgroundColor3 = UI.Colors.green,
-		Visible = false,
-		ZIndex = 5,
-		Parent = button,
-	}, { UI.corner(14), UI.stroke(Color3.new(1, 1, 1), 2) })
-	local label = UI.text({ Position = UDim2.fromOffset(4, 3), Size = UDim2.new(1, -8, 1, -6), Text = "", Parent = badge })
+	local badge = UI.pill({ Name = "BonusAmis", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 6, 0, 2), Size = UDim2.fromOffset(56, 25), Visible = false, ZIndex = 5, Parent = button }, "", "go")
 	ctx.onState(function(state)
 		local bonus = percent(state.friendBonus - 1)
-		badge.Visible = bonus > 0
-		label.Text = "+" .. bonus .. "%"
+		badge.frame.Visible = bonus > 0
+		badge.set("+" .. bonus .. "%")
 	end)
 end
 
