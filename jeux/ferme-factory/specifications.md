@@ -223,7 +223,7 @@ Débloqué avec le premier transporteur.
 
 ## Vente
 
-1. Au début, le joueur apporte ses caisses au marchand (à pied, puis à vélo).
+1. Au début, le joueur apporte ses caisses au marchand (à pied, en gyropode, puis avec de plus gros véhicules).
 2. Plus tard, il embauche un **livreur PNJ.** Le livreur conduit un véhicule jusqu'au village et vend selon une règle choisie : « tout vendre » ou « vendre si le prix dépasse X fois le marché ».
 
 ## Sacs de graines
@@ -236,9 +236,9 @@ Débloqué avec le premier transporteur.
 
 # 10. Véhicules
 
-- Achetés au **magasin de véhicules** du village, garés au garage de la ferme.
+- Débloqués dans l’**arbre du personnage** (branche véhicule). Le magasin de véhicules du village les expose.
 - Conduits par le joueur (joystick sur téléphone). Les caisses transportées se voient à l'arrière.
-- Vélo offert à tous dès le départ : 2 emplacements de caisse. Puis voiture, camion (départ : 6 et 20 caisses), à acheter.
+- Gyropode offert à tous dès le départ : une caisse, dans les bras. Puis, à débloquer dans l’arbre du personnage : vélo (2 caisses), triporteur (4), quad (6), tracteur et remorque (10), pick-up (16), camion (24), dirigeable (40, passe au-dessus des obstacles).
 - Le livreur PNJ conduit aussi un véhicule pour la vente automatique.
 
 # 11. Interface

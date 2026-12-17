@@ -406,6 +406,30 @@ function Transport.take(config: any, data: any, wanted: any?): (any, string?)
 	return crate, nil
 end
 
+-- Comme take mais, sur un véhicule, charge d'un coup toutes les caisses du même article qui tiennent dessus.
+-- Renvoie leur nombre, et pourquoi quand c'est 0.
+function Transport.takeAll(config: any, data: any, wanted: any?): (number, string?)
+	local first, why = Transport.take(config, data, wanted)
+	if not first then
+		return 0, why
+	end
+	local taken = 1
+	while data.vehicle ~= "" do
+		local following = nil
+		for _, crate in data.barn do
+			if crate.item == first.item then
+				following = crate
+				break
+			end
+		end
+		if not following or not Transport.take(config, data, following) then
+			break
+		end
+		taken += 1
+	end
+	return taken, nil
+end
+
 ----------------------------------------------------------------------------------------------------
 -- Chemins
 

@@ -27,34 +27,90 @@ local function around(a: { number }, b: { number }, centre: { number }, radius: 
 	return { centre[1] + ox / distance * push, centre[2] + oz / distance * push }
 end
 
--- Points à relier, de from à to : on sort de la ferme par son portail et on contourne la fontaine
-function Chemin.route(config: any, from: { number }, to: { number }): { { number } }
-	local starts, ends = inside(config, from), inside(config, to)
-	if starts and ends then
-		return { from, to }
-	end
-	if ends then
-		-- Le retour est l'aller, à l'envers
-		local back = Chemin.route(config, to, from)
-		local points = {}
-		for i = #back, 1, -1 do
-			table.insert(points, back[i])
+-- Le segment a-b traverse-t-il le carré de demi-côté half autour de centre ?
+local function crosses(a: { number }, b: { number }, centre: { number }, half: number): boolean
+	local enter, leave = 0, 1
+	for axis = 1, 2 do
+		local start, delta = a[axis] - centre[axis], b[axis] - a[axis]
+		if math.abs(delta) < 1e-6 then
+			if math.abs(start) > half then
+				return false
+			end
+		else
+			local t1, t2 = (-half - start) / delta, (half - start) / delta
+			enter = math.max(enter, math.min(t1, t2))
+			leave = math.min(leave, math.max(t1, t2))
 		end
-		return points
 	end
-	local points = { from }
-	if starts then
-		local halfDepth = config.Map.farmDepth / 2
-		table.insert(points, { 0, -halfDepth + 6 })
-		table.insert(points, { 0, -halfDepth - 6 })
-		-- La rue mène droit à la place
-		table.insert(points, { 0, -config.Map.farmDistance + config.Map.plaza / 2 + 6 })
+	return enter < leave
+end
+
+-- Ajoute à points le chemin dans la ferme jusqu'à b : tout droit, ou par l'allée centrale si un bâtiment
+-- barre le passage
+local function across(config: any, points: { { number } }, b: { number })
+	local a = points[#points]
+	for key, building in config.Farm.buildings do
+		if key ~= "field" and crosses(a, b, building.at, config.Tutorial.around * building.scale) then
+			local lane = if building.at[1] < 0 then -config.Tutorial.corridor else config.Tutorial.corridor
+			table.insert(points, { lane, a[2] })
+			table.insert(points, { lane, b[2] })
+			break
+		end
 	end
-	local detour = around(points[#points], to, { 0, -config.Map.farmDistance }, config.Tutorial.fountain)
+	table.insert(points, b)
+end
+
+-- Ajoute à points le chemin hors de la ferme jusqu'à b, par la rue et en contournant la fontaine
+local function outside(config: any, points: { { number } }, b: { number })
+	local front = -config.Map.farmDepth / 2
+	local square = -config.Map.farmDistance + config.Map.plaza / 2 + 6
+	local a = points[#points]
+	-- Le long de la clôture ou derrière la ferme : en faire le tour par l'avant
+	local function corner(p: { number })
+		if p[2] > front and math.abs(p[1]) > config.Map.farmWidth / 2 then
+			table.insert(points, { (if p[1] < 0 then -1 else 1) * (config.Map.farmWidth / 2 + 8), front - 8 })
+		end
+	end
+	corner(a)
+	-- La rue mène droit à la place : seulement pour qui la traverse en entier
+	if a[2] > square and b[2] < square and math.abs(a[1]) < config.Map.plaza / 2 then
+		table.insert(points, { 0, square })
+	end
+	local detour = around(points[#points], b, { 0, -config.Map.farmDistance }, config.Tutorial.fountain)
 	if detour then
 		table.insert(points, detour)
 	end
-	table.insert(points, to)
+	corner(b)
+	table.insert(points, b)
+end
+
+-- Points à relier, de from à to. Le chemin part toujours de from et n'y revient jamais en arrière : on passe
+-- la clôture par le portail, et on contourne les bâtiments et la fontaine.
+function Chemin.route(config: any, from: { number }, to: { number }): { { number } }
+	local gate = { 0, -config.Map.farmDepth / 2 }
+	local starts, ends = inside(config, from), inside(config, to)
+	if starts then
+		local points = { from }
+		if ends then
+			across(config, points, to)
+		else
+			across(config, points, gate)
+			outside(config, points, to)
+		end
+		return points
+	elseif not ends then
+		local points = { from }
+		outside(config, points, to)
+		return points
+	end
+	-- Pour rentrer : du portail jusqu'à from, à l'envers, puis le chemin dans la ferme
+	local back = { gate }
+	outside(config, back, from)
+	local points = {}
+	for i = #back, 1, -1 do
+		table.insert(points, back[i])
+	end
+	across(config, points, to)
 	return points
 end
 

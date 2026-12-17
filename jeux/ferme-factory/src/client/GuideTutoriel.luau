@@ -12,9 +12,9 @@ local UI = require(script.Parent.Composants)
 
 local GuideTutoriel = {}
 
-local ICONS = { hoe = "houe", plant = "🌱", water = "seau", fill = "💧", refill = "💧", harvest = "🌾", wait = "🌾", take = "📦", ride = "🚲", sell = "💰", seeds = "🌱", buycoop = "🐔", feed = "🐔", hatch = "🥚", egg = "🥚" }
+local ICONS = { hoe = "houe", plant = "🌱", water = "seau", fill = "💧", refill = "💧", harvest = "🌾", wait = "🌾", take = "📦", ride = "gyropode", sell = "💰", seeds = "🌱", buycoop = "🐔", feed = "🐔", hatch = "🥚", egg = "🥚" }
 -- Où mène la flèche pour chaque objectif hors du champ : la clé de l'état qui donne le lieu
-local PLACES = { seeds = "seedMerchant", fill = "fill", refill = "fill", take = "output", ride = "bike", buycoop = "coopButton", feed = "coopInput", hatch = "coopOutput", egg = "coopOutput" }
+local PLACES = { seeds = "seedMerchant", fill = "fill", refill = "fill", take = "output", ride = "vehicle", buycoop = "coopButton", feed = "coopInput", hatch = "coopOutput", egg = "coopOutput" }
 local TOOL = { hoe = "hoe", plant = "seed", water = "can" } -- outil à tenir pour l'objectif
 local FIELD = { hoe = true, plant = true, water = true, harvest = true, wait = true }
 local OBJECTIVES = Tutoriel.WHEAT_DONE - 1 -- points de la carte, au plus

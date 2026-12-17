@@ -24,16 +24,21 @@ end
 
 -- Nombre de graines que la ferme peut garder
 function Boutique.seedLimit(config: any, data: any): number
-	return Progression.value(config, data, "field", "input")
+	return Progression.value(config, data, "player", "seeds")
 end
 
 function Boutique.bagPrice(config: any, count: number): number
 	return count * config.SeedPrice
 end
 
--- Place qui reste dans la réserve de graines : le plus qu'on peut acheter d'un coup
+-- Place qui reste dans la réserve de graines
 function Boutique.seedRoom(config: any, data: any): number
 	return math.max(0, Boutique.seedLimit(config, data) - Travail.seedCount(data))
+end
+
+-- Le plus de graines qu'on peut acheter d'un coup, selon la place et l'argent
+function Boutique.seedMax(config: any, data: any): number
+	return math.min(Boutique.seedRoom(config, data), math.floor((data.money + 1e-9) / config.SeedPrice))
 end
 
 -- Ce qui empêche d'acheter count graines d'un coup : nil si rien, "bag" (nombre impossible),
@@ -72,7 +77,7 @@ end
 -- aucun blé, aucun plant) en reçoit quelques-unes. Renvoie le nombre donné.
 function Boutique.rescue(config: any, data: any): number
 	local hauled = next(data.hauling or {}) ~= nil -- des transporteurs ont encore des caisses sur le dos
-	if data.money + 1e-9 >= config.SeedPrice or Travail.seedCount(data) > 0 or #data.carried > 0 or #data.barn > 0 or hauled then
+	if data.money + 1e-9 >= config.SeedPrice or Travail.seedCount(data) > 0 or #data.carried > 0 or #data.cargo > 0 or #data.barn > 0 or hauled then
 		return 0
 	end
 	for _, stock in data.output do

@@ -30,16 +30,43 @@ function Donnees.new(config: any): any
 		flows = {}, -- flows[source][destination] = pourcentage réglé (voir Transport)
 		hauling = {}, -- hauling[porteur] = ce qu'il transporte (voir Transport)
 		carried = {}, -- caisses portées par le joueur ou son véhicule
-		vehicle = "", -- véhicule sorti ("" : à pied)
+		vehicle = "", -- véhicule conduit ("" : à pied)
+		cargo = {}, -- caisses restées sur le véhicule garé (voir Travail.unload)
 		settings = Reglages.new(config), -- sons, langue et conduite (voir Reglages)
 	}
 	for _, key in config.StartOwned do
 		data.owned[key] = true
 	end
-	for _, building in config.BuildingOrder do
+	for _, building in config.TreeOrder do
 		data.xp[building] = 0
 	end
 	return data
+end
+
+-- Améliorations passées d'un bâtiment au personnage : { bâtiment, ancienne branche, nouvelle branche }
+local MOVED = { { "field", "tools", "tools" }, { "field", "input", "seeds" }, { "tank", "bucket", "bucket" } }
+
+-- Met une ancienne sauvegarde à la forme actuelle. Sans effet sur une sauvegarde déjà à jour.
+function Donnees.migrate(config: any, data: any)
+	for _, move in MOVED do
+		local ranks = data.upgrades[move[1]]
+		if ranks and ranks[move[2]] then
+			local own = data.upgrades.player or {}
+			data.upgrades.player = own
+			own[move[3]] = math.max(own[move[3]] or 0, ranks[move[2]])
+			ranks[move[2]] = nil
+		end
+	end
+	-- Le personnage part avec l'XP déjà gagnée par la ferme
+	if (data.xp.player or 0) == 0 then
+		local total = 0
+		for _, building in config.BuildingOrder do
+			total += data.xp[building] or 0
+		end
+		data.xp.player = total
+	end
+	-- Le vélo était offert : il se débloque maintenant après le gyropode
+	data.owned.bike = nil
 end
 
 return Donnees

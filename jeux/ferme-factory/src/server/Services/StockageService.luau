@@ -84,8 +84,8 @@ local function build(farm: PlotService.Farm): Site
 			return
 		end
 		local wanted, slot = Rayonnage.nearest(store, player)
-		local crate, why = Transport.take(Config, data, wanted)
-		if not crate then
+		local taken, why = Transport.takeAll(Config, data, wanted)
+		if taken == 0 then
 			Session.hint(player, if why == "hands" then "hint_handsFull" else "hint_barnEmpty")
 			return
 		end

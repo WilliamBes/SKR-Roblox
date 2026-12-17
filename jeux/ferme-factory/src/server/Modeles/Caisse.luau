@@ -12,6 +12,7 @@ local Caisse = {}
 
 -- Encombrement, récolte comprise : les caisses s'empilent et se rangent sur les étagères
 Caisse.SIZE = Vector3.new(2.3, 1.7, 1.9)
+Caisse.DETAILED = 6 -- caisses dessinées en détail dans un chargement
 
 local C = Palette.couleurs
 local RIM = 1.2 -- hauteur du bord ; la récolte dépasse au-dessus
@@ -24,6 +25,15 @@ local STYLES = {
 	{ upTo = 500, slat = C.acier, post = C.fer, material = Enum.Material.Metal },
 	{ upTo = math.huge, slat = C.jaune, post = C.orange, material = Enum.Material.Metal },
 }
+
+local function styleOf(crate: any): any
+	for _, style in STYLES do
+		if crate.cap <= style.upTo then
+			return style
+		end
+	end
+	return STYLES[#STYLES]
+end
 
 -- Ce qui oblige à reconstruire la caisse ; le nombre d'objets, lui, se change sur place
 function Caisse.key(crate: any): string
@@ -99,16 +109,29 @@ function Caisse.update(model: Model, crate: any)
 	Cagette.fill(model, crate.n, crate.cap)
 end
 
+-- La même en quelques pavés, pour les gros chargements : ni étiquette ni récolte détaillée
+function Caisse.light(parent: Instance, crate: any, cf: CFrame): Model
+	local model = Bloc.model(parent, "Caisse")
+	local style = styleOf(crate)
+	local size = Caisse.SIZE
+	local function box(width: number, height: number, depth: number, y: number, color: Color3, material: Enum.Material?): BasePart
+		local part = Bloc.ghost(Bloc.box(model, Vector3.new(width, height, depth), cf * CFrame.new(0, y - size.Y / 2, 0), color, material, { arete = 0.04 }))
+		part.CastShadow = true
+		return part
+	end
+	model.PrimaryPart = box(size.X - 0.2, RIM - 0.08, size.Z - 0.2, RIM / 2 - 0.02, Palette.sombre(style.post, 0.35))
+	for i = 0, 2 do
+		box(size.X - 0.08, 0.33, size.Z - 0.08, 0.18 + i * 0.39, if i == 1 then Palette.clair(style.slat, 0.15) else style.slat, style.material)
+	end
+	box(size.X + 0.06, 0.12, size.Z + 0.06, RIM + 0.04, Bloc.rgb(Config.Rarities[crate.rarity].color))
+	box(size.X - 0.3, 0.3, size.Z - 0.3, RIM + 0.1, FILLS[crate.item].bed)
+	return model
+end
+
 -- cf : centre de la caisse
 function Caisse.build(parent: Instance, crate: any, cf: CFrame): Model
 	local model = Bloc.model(parent, "Caisse")
-	local style = STYLES[#STYLES]
-	for _, candidate in STYLES do
-		if crate.cap <= candidate.upTo then
-			style = candidate
-			break
-		end
-	end
+	local style = styleOf(crate)
 	local size = Caisse.SIZE
 	local half = size / 2
 	local rarity = Bloc.rgb(Config.Rarities[crate.rarity].color)
@@ -169,6 +192,15 @@ function Caisse.build(parent: Instance, crate: any, cf: CFrame): Model
 	end
 	Caisse.update(model, crate)
 	return model
+end
+
+-- La i-ème caisse d'un chargement : les premières en détail, les suivantes plus simples. Un camion plein en
+-- porte des dizaines.
+function Caisse.loaded(parent: Instance, crate: any, cf: CFrame, i: number): Model
+	if i <= Caisse.DETAILED then
+		return Caisse.build(parent, crate, cf)
+	end
+	return Caisse.light(parent, crate, cf)
 end
 
 return Caisse

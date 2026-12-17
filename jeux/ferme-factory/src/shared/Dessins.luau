@@ -194,6 +194,109 @@ icons["🚲"] = stack(
 	{ { 50, 67, 12, 12, "gold", 0.5 } }
 )
 
+-- Gyropode : mât et guidon, deux roues de part et d'autre de la plateforme, phare
+icons["gyropode"] = stack(
+	{ { 50, 46, 9, 56, "steel", 0.3 } },
+	{ { 50, 17, 54, 9, "steel", 0.5 } },
+	{ { 24, 17, 17, 13, "brown", 0.4 }, { 76, 17, 17, 13, "brown", 0.4 } },
+	{ { 50, 40, 22, 20, "gold", 0.25 } },
+	{ { 16, 72, 20, 42, "iron", 0.4 }, { 84, 72, 20, 42, "iron", 0.4 } },
+	{ "flat", { 16, 72, 6, 22, "steel", 0.5 }, { 84, 72, 6, 22, "steel", 0.5 } },
+	{ { 50, 76, 50, 18, "green", 0.25 } },
+	{ { 50, 64, 46, 8, "wood", 0.3 } },
+	{ { 50, 79, 12, 10, "cream", 0.5 } }
+)
+
+local function wheels(size: number, y: number, ...: number): { any }
+	local layer, hubs = {}, { "flat" } :: { any }
+	for _, x in { ... } do
+		table.insert(layer, { x, y, size, size, "black", 0.5 })
+		table.insert(hubs, { x, y, size * 0.4, size * 0.4, "gold", 0.5 })
+	end
+	return { layer, hubs }
+end
+
+-- Deux piles de calques à la suite
+local function over(back: { any }, front: { any }): { any }
+	return table.move(front, 1, #front, #back + 1, back)
+end
+
+-- Triporteur : bac à caisses devant (à gauche), selle et roue derrière
+icons["triporteur"] = over({
+	{ { 72, 58, 8, 40, "green", 0.4, -24 }, { 60, 68, 44, 8, "green", 0.4, 12 } },
+	{ { 60, 34, 8, 44, "steel", 0.4, -12 }, { 59, 15, 20, 9, "brown", 0.5 } },
+	{ { 79, 38, 24, 9, "brown", 0.5 } },
+	{ { 28, 34, 26, 22, "gold", 0.2 } },
+	{ { 29, 54, 48, 28, "wood", 0.15 } },
+	{ "flat", { 29, 45, 48, 6, "green", 0.2 } },
+}, wheels(28, 78, 28, 80))
+
+icons["quad"] = over({
+	{ { 80, 26, 24, 22, "gold", 0.2 } },
+	{ { 78, 40, 36, 7, "iron", 0.4 }, { 24, 42, 30, 7, "iron", 0.4 } },
+	{ { 40, 32, 7, 30, "steel", 0.4, 18 }, { 46, 18, 20, 9, "brown", 0.5 } },
+	{ { 60, 42, 30, 11, "brown", 0.5 } },
+	{ { 50, 57, 76, 22, "orange", 0.4 } },
+	{ { 10, 54, 10, 12, "wheat", 0.4 } },
+}, wheels(36, 74, 24, 77))
+
+icons["tracteur"] = over({
+	{ { 30, 28, 8, 30, "iron", 0.3 } },
+	{ { 48, 30, 6, 36, "brown", 0.2 }, { 82, 30, 6, 36, "brown", 0.2 } },
+	{ { 65, 13, 48, 11, "red", 0.4 } },
+	{ { 34, 52, 46, 26, "red", 0.25 }, { 66, 58, 34, 24, "red", 0.25 } },
+	{ "flat", { 34, 47, 44, 5, "cream", 0.2 } },
+	{ { 12, 52, 8, 13, "wheat", 0.4 } },
+}, over(wheels(28, 80, 22), wheels(48, 69, 72)))
+
+icons["pickup"] = over({
+	{ { 68, 37, 20, 20, "gold", 0.2 }, { 87, 37, 20, 20, "gold", 0.2 } },
+	{ { 42, 38, 34, 32, "blue", 0.3 } },
+	{ "flat", { 41, 38, 22, 19, "sky", 0.25 } },
+	{ { 50, 60, 92, 23, "blue", 0.28 } },
+	{ "flat", { 77, 51, 40, 5, "wood", 0.2 } },
+	{ { 7, 58, 8, 11, "wheat", 0.4 } },
+}, wheels(27, 75, 24, 76))
+
+icons["camion"] = over({
+	{ { 54, 34, 20, 19, "gold", 0.2 }, { 73, 34, 20, 19, "gold", 0.2 }, { 91, 34, 14, 19, "gold", 0.2 } },
+	{ { 54, 16, 20, 19, "amber", 0.2 }, { 73, 16, 20, 19, "amber", 0.2 }, { 91, 16, 14, 19, "amber", 0.2 } },
+	{ { 70, 53, 58, 25, "wood", 0.12 } },
+	{ "flat", { 70, 53, 54, 4, "brown", 0.2 } },
+	{ { 23, 44, 38, 54, "gold", 0.2 } },
+	{ "flat", { 20, 35, 24, 20, "sky", 0.2 } },
+	{ { 50, 71, 94, 9, "iron", 0.3 } },
+}, wheels(27, 80, 23, 60, 86))
+
+icons["dirigeable"] = stack(
+	{ { 88, 22, 16, 22, "blue", 0.2, 20 }, { 88, 48, 16, 22, "blue", 0.2, -20 } },
+	{ { 48, 35, 88, 52, "red", 0.5 } },
+	{ "flat", { 48, 35, 22, 49, "cream", 0.15 }, { 19, 35, 9, 34, "cream", 0.3 }, { 77, 35, 9, 34, "cream", 0.3 } },
+	{ "flat", { 32, 68, 4, 22, "brown", 0, 8 }, { 66, 68, 4, 22, "brown", 0, -8 } },
+	{ { 42, 71, 16, 14, "gold", 0.2 }, { 58, 71, 16, 14, "gold", 0.2 } },
+	{ { 50, 85, 56, 18, "wood", 0.4 } }
+)
+
+-- Personnage : tête, chapeau de paille et chemise
+icons["personnage"] = {
+	{ { 50, 88, 62, 28, "red", 0.4 } },
+	{ "flat", { 50, 90, 20, 20, "blue", 0.1 }, { 36, 86, 7, 22, "blue", 0.3 }, { 64, 86, 7, 22, "blue", 0.3 } },
+	{ { 50, 56, 44, 44, "tan", 0.5 } },
+	{ { 50, 24, 46, 32, "wheat", 0.42 } },
+	{ { 50, 38, 84, 13, "wheat", 0.5 } },
+	{ "flat", { 50, 30, 45, 7, "red", 0.2 } },
+	{ "flat", { 41, 58, 7, 9, "black", 0.5 }, { 59, 58, 7, 9, "black", 0.5 }, { 50, 70, 16, 4, "brown", 0.5 } },
+}
+
+-- Botte : tige, pied, semelle et revers, avec deux traits de vitesse
+icons["botte"] = stack(
+	{ { 52, 40, 30, 54, "brown", 0.15 }, { 64, 68, 54, 24, "brown", 0.45 } },
+	{ { 62, 83, 62, 10, "dark", 0.35 } },
+	{ { 52, 17, 38, 14, "tan", 0.35 } },
+	{ "flat", { 46, 42, 6, 28, "crust", 0.5 }, { 74, 64, 18, 5, "crust", 0.5, 12 } },
+	{ "flat", { 16, 48, 20, 7, "sky", 0.5 }, { 12, 64, 16, 7, "sky", 0.5 } }
+)
+
 icons["💧"] = {
 	{ { 50, 63, 56, 56, "blue", 0.5 }, { 50, 43, 28, 28, "blue", 0.08, 45 } },
 	{ "flat", { 37, 62, 9, 20, "sky", 0.5, 22 }, { 42, 78, 7, 7, "sky", 0.5 } },

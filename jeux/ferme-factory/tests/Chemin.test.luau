@@ -8,11 +8,32 @@ local direct = Chemin.route(Config, { 10, 0 }, { 20, -50 })
 assert(#direct == 2, "sur la ferme : tout droit")
 
 local out = Chemin.route(Config, { 40, -40 }, { 30, village + 20 })
-assert(out[2][1] == 0 and out[2][2] > front and out[3][2] < front, "sortie par le portail")
+assert(out[2][1] == 0 and out[2][2] == front and out[3][2] < front, "sortie par le portail")
 assert(out[#out][1] == 30, "jusqu'au but")
 
 local back = Chemin.route(Config, { 30, village + 20 }, { 40, -40 })
 assert(#back == #out and back[1][1] == 30 and back[#back][1] == 40, "le retour suit l'aller")
+
+-- Où que soit le joueur sur le trajet, la traînée part de lui et ne le renvoie jamais en arrière
+local function forward(x: number, target: { number }, step: number)
+	for z = village + 60, front + 20 do
+		local points = Chemin.route(Config, { x, z }, target)
+		assert(points[1][1] == x and points[1][2] == z, "part du joueur")
+		assert((points[2][2] - z) * step >= 0, "en arrière à z = " .. z)
+	end
+end
+forward(0, { 20, -85 }, 1) -- de la rue vers sa ferme
+forward(4, { -30, village + 20 }, -1) -- de la rue, ou du portail, vers le village
+
+-- Dans la ferme, un bâtiment en travers se contourne par l'allée : du réservoir au poulailler
+local tank, coop = Config.Farm.buildings.tank, Config.Farm.buildings.coop
+local round = Chemin.route(Config, tank.fill, coop.input)
+assert(#round == 4 and math.abs(round[2][1]) <= Config.Farm.laneWidth / 2, "par l'allée")
+assert(#Chemin.route(Config, Config.Farm.spawn, tank.fill) == 2, "rien en travers : tout droit")
+
+-- De l'autre côté de la clôture, on fait le tour par l'avant
+local beside = Chemin.route(Config, { Config.Map.farmWidth / 2 + 20, 0 }, { 20, -85 })
+assert(beside[2][1] > Config.Map.farmWidth / 2 and beside[2][2] < front and beside[3][2] == front, "par le coin, puis le portail")
 
 -- La fontaine, au centre du village, se contourne
 local across = Chemin.route(Config, { 0, village + 60 }, { 0, village - 30 })

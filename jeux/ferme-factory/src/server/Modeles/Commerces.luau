@@ -4,7 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Bloc = require(script.Parent.Bloc)
-local Velo = require(script.Parent.Velo)
+local Vehicules = require(script.Parent.Vehicules)
 
 local Commerces = {}
 
@@ -71,56 +71,6 @@ function Commerces.market(parent: Instance, base: CFrame)
 	end
 end
 
--- Roue à pans, axe le long de X
-local function wheel(parent: Instance, cf: CFrame, diameter: number, thickness: number)
-	local turned = cf * CFrame.Angles(0, 0, math.rad(90))
-	Bloc.cylinder(parent, thickness, diameter, turned, C.fer)
-	Bloc.ghost(Bloc.cylinder(parent, thickness + 0.1, diameter * 0.45, turned, C.jaune, METAL))
-end
-
-local function car(parent: Instance, base: CFrame, color: Color3)
-	local model = Bloc.model(parent, "VoitureExpo")
-	local at = placer(base)
-	Bloc.box(model, Vector3.new(5, 1.6, 10), at(0, 2, 0), color, nil, { arete = 0.3 })
-	local cabin = Bloc.box(model, Vector3.new(4.6, 1.8, 4.6), at(0, 3.7, 0.8), C.vitre, Enum.Material.Glass, { arete = 0.14, haut = { 0.9, 0.82 } })
-	cabin.Reflectance = 0.15
-	Bloc.box(model, Vector3.new(4.5, 0.4, 4.1), at(0, 4.75, 0.8), color, nil, { arete = 0.14 })
-	for _, z in { -5.1, 5.1 } do
-		Bloc.box(model, Vector3.new(5.2, 0.5, 0.4), at(0, 1.4, z), C.creme, nil, { arete = 0.1 })
-	end
-	for _, x in { -2.4, 2.4 } do
-		wheel(model, at(x, 1.2, -3.2), 2.4, 0.9)
-		wheel(model, at(x, 1.2, 3.2), 2.4, 0.9)
-	end
-	for _, x in { -1.6, 1.6 } do
-		Bloc.part(model, Vector3.new(1, 0.6, 0.2), at(x, 2.2, -5.05), C.lampe, Enum.Material.Neon)
-		Bloc.part(model, Vector3.new(1, 0.5, 0.2), at(x, 2.2, 5.05), C.rouge, Enum.Material.Neon)
-	end
-end
-
-local function truck(parent: Instance, base: CFrame)
-	local model = Bloc.model(parent, "CamionExpo")
-	local at = placer(base)
-	Bloc.part(model, Vector3.new(5.6, 1, 15), at(0, 2.2, 0), C.fer)
-	Bloc.box(model, Vector3.new(6, 4.6, 4.4), at(0, 4.8, -5.2), C.bleu, nil, { arete = 0.35 })
-	Bloc.box(model, Vector3.new(6.2, 0.4, 4.6), at(0, 7.2, -5.2), C.creme, nil, { arete = 0.14 })
-	glass(model, Vector3.new(5, 1.8, 0.3), at(0, 5.7, -7.35))
-	Bloc.part(model, Vector3.new(6, 0.5, 9.6), at(0, 2.95, 2.5), C.boisSombre, WOOD)
-	-- Ridelles en planches
-	for i, y in { 3.65, 4.55 } do
-		local tint = if i == 1 then C.bois else C.boisClair
-		for _, x in { -2.85, 2.85 } do
-			Bloc.part(model, Vector3.new(0.3, 0.84, 9.6), at(x, y, 2.5), tint, WOOD)
-		end
-		Bloc.part(model, Vector3.new(6, 0.84, 0.3), at(0, y, 7.15), tint, WOOD)
-	end
-	for _, x in { -2.9, 2.9 } do
-		for _, z in { -5, 2.2, 5.4 } do
-			wheel(model, at(x, 1.5, z), 3, 1.1)
-		end
-	end
-end
-
 -- Magasin de véhicules : hall vitré au fond, parc d'exposition devant
 function Commerces.vehicleShop(parent: Instance, base: CFrame)
 	local model = Bloc.model(parent, "MagasinVehicules")
@@ -149,9 +99,9 @@ function Commerces.vehicleShop(parent: Instance, base: CFrame)
 	Bloc.sign(banner, "sign_vehicles", 7)
 	Bloc.ghost(Bloc.part(model, Vector3.new(46.4, 0.4, 1.3), at(0, 9.1, 5.6), C.creme, WOOD))
 	-- Exposition
-	Velo.build(model, at(-16, 0.35, -10) * CFrame.Angles(0, math.rad(60), 0)).Name = "VeloExpo"
-	car(model, at(-2, 0.35, -10) * CFrame.Angles(0, math.rad(25), 0), C.rouge)
-	truck(model, at(15, 0.35, -9) * CFrame.Angles(0, math.rad(-25), 0))
+	Vehicules.build("bike", model, at(-16, 0.35, -10) * CFrame.Angles(0, math.rad(60), 0)).Name = "VeloExpo"
+	Vehicules.build("quad", model, at(-5, 0.35, -10) * CFrame.Angles(0, math.rad(25), 0)).Name = "QuadExpo"
+	Vehicules.build("pickup", model, at(12, 0.35, -13) * CFrame.Angles(0, math.rad(-25), 0)).Name = "PickupExpo"
 	-- Fanions
 	local flags = { C.rouge, C.jaune, C.bleu, C.feuille }
 	for i = 0, 12 do

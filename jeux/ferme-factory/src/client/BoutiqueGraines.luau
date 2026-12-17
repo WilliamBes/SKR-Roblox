@@ -36,7 +36,7 @@ function BoutiqueGraines.start(ctx: any)
 	UI.note({ Position = UDim2.fromOffset(90, 92), Size = UDim2.new(1, -180, 0, 18), Max = 15, Text = ctx.tr("tool_seed"), Parent = area })
 
 	local wanted = 1 -- graines à acheter
-	local room = 1 -- place qui reste
+	local most = 1 -- le plus qu'on peut acheter, selon la place et l'argent
 	local slider: any
 	local buy: Fenetres.Action
 	local quick: { { count: number, action: Fenetres.Action } } = {}
@@ -54,11 +54,11 @@ function BoutiqueGraines.start(ctx: any)
 		end
 	end
 	local function show()
-		wanted = math.clamp(wanted, 1, math.max(1, room))
+		wanted = math.clamp(wanted, 1, math.max(1, most))
 		amount.Text = tostring(wanted)
 		for _, entry in quick do
-			local count = if entry.count > 0 then entry.count else room
-			entry.action.set(if entry.count > 0 then tostring(entry.count) else ctx.tr("shop_max"), if count == wanted then "sel" elseif count > room or room < 1 then "off" else "card")
+			local count = if entry.count > 0 then entry.count else most
+			entry.action.set(if entry.count > 0 then tostring(entry.count) else ctx.tr("shop_max"), if count == wanted then "sel" elseif count > most or most < 1 then "off" else "card")
 		end
 		if ctx.state then
 			setBuy(buy, wanted, ctx.tr("ui_buy"))
@@ -67,10 +67,10 @@ function BoutiqueGraines.start(ctx: any)
 	local function choose(count: number)
 		wanted = count
 		show()
-		slider.set(if room > 1 then (wanted - 1) / (room - 1) else 1)
+		slider.set(if most > 1 then (wanted - 1) / (most - 1) else 1)
 	end
 	local function slide(value: number)
-		wanted = 1 + math.floor(value * (room - 1) + 0.5)
+		wanted = 1 + math.floor(value * (most - 1) + 0.5)
 		show()
 	end
 
@@ -81,13 +81,13 @@ function BoutiqueGraines.start(ctx: any)
 	Fenetres.sign(area, "Plus", "plus", UDim2.new(1, -78, 0, 58), big, function()
 		choose(wanted + 1)
 	end)
-	-- Nombres tout prêts ; 0 : toute la place qui reste
+	-- Nombres tout prêts ; 0 : le plus possible
 	local counts = table.clone(Config.SeedPurchase.amounts)
 	table.insert(counts, 0)
 	local each = (INNER + 8) / #counts
 	for i, count in counts do
 		local action = Fenetres.action(area, UDim2.fromOffset((i - 1) * each, 124), UDim2.fromOffset(each - 8, 38), "card", function()
-			choose(if count > 0 then count else room)
+			choose(if count > 0 then count else most)
 		end, 18)
 		action.button.Name = "Nombre" .. count
 		quick[i] = { count = count, action = action }
@@ -131,9 +131,9 @@ function BoutiqueGraines.start(ctx: any)
 		stock.Text = held .. " / " .. limit
 		reserve.set(held / limit)
 		setBuy(again, bought, ctx.tr("bag_again", { bought }))
-		local left = Boutique.seedRoom(Config, state)
-		if left ~= room then
-			room = left
+		local now = Boutique.seedMax(Config, state)
+		if now ~= most then
+			most = now
 			choose(wanted)
 		else
 			show()
@@ -247,7 +247,7 @@ function BoutiqueGraines.start(ctx: any)
 	end
 	ctx.onEvent("seedShop", function()
 		openedAt = position()
-		choose(math.min(Config.SeedPurchase.amounts[1], math.max(1, room)))
+		choose(math.min(Config.SeedPurchase.amounts[1], math.max(1, most)))
 		fenetres.open(shop)
 	end)
 	RunService.Heartbeat:Connect(function()

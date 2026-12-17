@@ -19,7 +19,7 @@ function Prairie.free(config: any, x: number, z: number, radius: number): boolea
 	if box(0, (farm.laneEnd - halfDepth) / 2, lane, (farm.laneEnd + halfDepth) / 2) or box(garage[1], garage[2], 19, 17) or box((garage[1] + 16 - lane) / 2, garage[2] - 21, (-lane - garage[1] - 16) / 2, 6) then
 		return false
 	end
-	if box(farm.bikeSpot[1], farm.bikeSpot[2], 6, 4) then
+	if box(farm.vehicleSpot[1], farm.vehicleSpot[2], 6, 4) or box(farm.character[1], farm.character[2], 6, 6) then
 		return false
 	end
 	for _, path in farm.paths do

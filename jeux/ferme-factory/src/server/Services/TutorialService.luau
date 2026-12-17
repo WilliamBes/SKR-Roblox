@@ -7,6 +7,7 @@ local Tutoriel = require(ReplicatedStorage.Shared.Tutoriel)
 local PlotService = require(script.Parent.PlotService)
 local Session = require(script.Parent.Session)
 local StatsService = require(script.Parent.StatsService)
+local VehicleService = require(script.Parent.VehicleService)
 
 local TutorialService = {}
 
@@ -49,7 +50,7 @@ function TutorialService.init()
 			guide.seedMerchant = seeds
 			guide.fill = PlotService.at(farm, places.tank.fill).Position
 			guide.output = PlotService.at(farm, places.field.output).Position
-			guide.bike = PlotService.at(farm, Config.Farm.bikeSpot).Position
+			guide.vehicle = VehicleService.parkedCFrame(farm).Position
 			guide.coopButton = PlotService.at(farm, Config.Farm.buttons.coop).Position
 			guide.coopInput = PlotService.at(farm, places.coop.input).Position
 			guide.coopOutput = PlotService.at(farm, places.coop.output).Position

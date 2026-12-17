@@ -57,8 +57,8 @@ assert(goal(30) == "harvest", "mûr : récolter")
 work("hoe", 30)
 assert(advance(30) == "harvest" and goal(30) == "take", "prendre la caisse")
 Travail.takeCrate(Config, data, "field")
-assert(advance(30) == "take" and goal(30) == "ride", "monter à vélo")
-data.vehicle = "bike"
+assert(advance(30) == "take" and goal(30) == "ride", "monter sur le gyropode")
+data.vehicle = "gyro"
 assert(advance(30) == "ride" and goal(30) == "sell", "vendre")
 data.vehicle = ""
 Travail.putBack(Config, data, "field", "wheat")

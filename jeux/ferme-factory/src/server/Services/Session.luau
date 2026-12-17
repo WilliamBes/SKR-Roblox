@@ -55,7 +55,13 @@ end
 function Session.near(player: Player, position: Vector3, reach: number): boolean
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	return root ~= nil and root:IsA("BasePart") and (root.Position - position).Magnitude <= reach
+	if not root or not root:IsA("BasePart") then
+		return false
+	end
+	-- Au volant d'un grand véhicule, on agit d'un peu plus loin
+	local data = loaded[player]
+	local car = data and Config.Vehicles[data.vehicle]
+	return (root.Position - position).Magnitude <= reach + (if car then car.reach or 0 else 0)
 end
 
 -- À appeler après toute modification : le client recevra le nouvel état
@@ -185,6 +191,7 @@ local function join(player: Player, data: any)
 	if loaded[player] or player.Parent == nil then
 		return
 	end
+	Donnees.migrate(Config, data)
 	if testMode() then
 		applyTest(data)
 	end

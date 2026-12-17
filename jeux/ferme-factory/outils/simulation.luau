@@ -239,7 +239,7 @@ end
 
 -- Les graines pour la prochaine fournée du champ
 local function buySeeds()
-	local wanted = math.min(value("field", "input"), value("field", "plots") * Config.Field.size ^ 2 * 3) - seedCount()
+	local wanted = math.min(value("player", "seeds"), value("field", "plots") * Config.Field.size ^ 2 * 3) - seedCount()
 	local n = math.max(0, math.min(wanted, math.floor(data.money / Config.SeedPrice)))
 	data.money -= n * Config.SeedPrice
 	data.seeds[1] += n
@@ -251,7 +251,7 @@ end
 local function shop()
 	local goal = math.huge
 	for _, button in Config.Buttons do
-		if button.key ~= "truck" and Progression.buttonState(Config, data, button) == "ready" then
+		if Progression.buttonState(Config, data, button) == "ready" then
 			if Progression.buy(Config, data, button.key) then
 				mark("achat : " .. button.key)
 				return true
@@ -260,7 +260,7 @@ local function shop()
 		end
 	end
 	local best, bestBuilding, bestCost = nil, nil, math.huge
-	for _, building in Config.BuildingOrder do
+	for _, building in Config.TreeOrder do
 		for _, branch in Config.Trees[building] do
 			local block = Progression.upgradeBlock(Config, data, building, branch.key)
 			if not block then
@@ -273,6 +273,9 @@ local function shop()
 	end
 	if best and bestCost <= math.max(goal * 0.22, 3) then
 		Progression.upgrade(Config, data, bestBuilding :: string, best)
+		if best == "vehicle" then
+			mark("véhicule : " .. Progression.bestVehicle(Config, data))
+		end
 		return true
 	end
 	return false
@@ -291,13 +294,11 @@ local function start(seconds: number, fn: () -> ())
 end
 
 local function speed(): number
-	local vehicle = Progression.bestVehicle(Config, data)
-	return if vehicle then Config.Vehicles[vehicle].speed else Config.WalkSpeed
+	return Config.Vehicles[Progression.bestVehicle(Config, data)].speed
 end
 
 local function slots(): number
-	local vehicle = Progression.bestVehicle(Config, data)
-	return if vehicle then Config.Vehicles[vehicle].slots else Config.HandSlots
+	return Config.Vehicles[Progression.bestVehicle(Config, data)].slots
 end
 
 local firstSale = true
@@ -357,8 +358,8 @@ local function choose()
 	end
 	if not data.owned.farmer and seedCount() > 0 and out.field < capacity("field") then
 		-- Un tour de champ à la main. La toute première fois : une petite rangée, pour vendre vite.
-		local hoeTool = Config.Tools[value("field", "tools")]
-		local bucket = Config.Buckets[value("tank", "bucket")]
+		local hoeTool = Config.Tools[value("player", "tools")]
+		local bucket = Config.Buckets[value("player", "bucket")]
 		local tiles = math.min(value("field", "plots") * Config.Field.size ^ 2, seedCount(), capacity("field") - out.field)
 		if firstSale then
 			tiles = math.min(tiles, 12)
@@ -431,7 +432,7 @@ end
 print("  " .. table.concat(line, "  "))
 print(string.format("Fin à %s, boulanger %s", clock(time), if data.owned.baker then "engagé" else "PAS atteint"))
 local levels = {}
-for _, building in Config.BuildingOrder do
+for _, building in Config.TreeOrder do
 	table.insert(levels, building .. " " .. Progression.buildingLevel(Config, data, building))
 end
 print("Niveaux : " .. table.concat(levels, ", "))

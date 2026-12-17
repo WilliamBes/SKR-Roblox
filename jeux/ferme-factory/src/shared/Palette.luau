@@ -67,4 +67,18 @@ function Nuances.varie(random: Random, from: Color3, to: Color3): Color3
 	return from:Lerp(to, random:NextNumber())
 end
 
-return { couleurs = Palette, clair = Nuances.clair, sombre = Nuances.sombre, varie = Nuances.varie }
+-- Terre du champ, en matière Ground. Cette matière assombrit : la terre sèche est éclaircie d'autant. Arrosée, elle
+-- garde sa couleur la plus foncée : on voit d'un coup d'œil ce qui reste à arroser.
+local function earth(color: Color3): Color3
+	return Color3.new(math.min(1, color.R * 1.7), math.min(1, color.G * 1.7), math.min(1, color.B * 1.7))
+end
+local DRY = Palette.terre:Lerp(Palette.chemin, 0.35)
+local Sols = {
+	brute = earth(Palette.terre:Lerp(Palette.chemin, 0.6)),
+	seche = earth(DRY),
+	sillonSec = earth(Nuances.clair(DRY, 0.06)),
+	mouillee = Nuances.sombre(Palette.terre, 0.55),
+	sillonMouille = Nuances.sombre(Palette.terre, 0.4),
+}
+
+return { couleurs = Palette, sols = Sols, clair = Nuances.clair, sombre = Nuances.sombre, varie = Nuances.varie }

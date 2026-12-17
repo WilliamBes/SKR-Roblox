@@ -1,9 +1,9 @@
--- Les bras du joueur à pied quand il porte quelque chose : une caisse (levés devant lui, les mains
+-- Les bras du joueur, à pied ou debout sur son véhicule, quand il porte quelque chose : une caisse (levés devant lui, les mains
 -- sous la caisse) ou le seau (bras droit le long du corps, poing fermé sur la poignée).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
-local Velo = require(script.Parent.Velo)
+local Vehicule = require(script.Parent.Vehicule)
 
 local Portage = {}
 
@@ -55,8 +55,8 @@ function Portage.start()
 				bearers[player] = nil
 				continue
 			end
-			local riding = character:FindFirstChild("Velo") ~= nil
-			local carrying = not riding and character:FindFirstChild("Caisses") ~= nil
+			local riding = character:FindFirstChild("Vehicule") ~= nil
+			local carrying = Vehicule.armsFull(character)
 			local tool = character:FindFirstChild("Outil")
 			local bucket = not riding and tool ~= nil and tool:GetAttribute("Kind") == "can"
 			local bearer = bearers[player]
@@ -64,12 +64,12 @@ function Portage.start()
 				if not carrying and not bucket then
 					continue
 				end
-				bearer = { character = character, joints = Velo.joints(character), lift = 0, hold = 0 }
+				bearer = { character = character, joints = Vehicule.joints(character), lift = 0, hold = 0 }
 				bearers[player] = bearer
 			end
 			local step = math.min(1, dt * RAISE)
 			bearer.lift += ((if carrying then 1 else 0) - bearer.lift) * step
-			-- À vélo, le bras va droit au guidon : pas de retour en douceur
+			-- Sur un véhicule, le bras va droit au guidon : pas de retour en douceur
 			bearer.hold = if riding then 0 else bearer.hold + ((if bucket then 1 else 0) - bearer.hold) * step
 			if not carrying and not bucket and bearer.lift < 0.02 and bearer.hold < 0.02 then
 				bearers[player] = nil
