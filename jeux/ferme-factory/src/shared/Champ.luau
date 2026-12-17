@@ -14,6 +14,18 @@ function Champ.newPlot(size: number): { any }
 	return cells
 end
 
+-- Parcelle d'une ancienne sauvegarde, d'une autre taille : chaque case garde sa place
+function Champ.resize(plot: { any }, size: number): { any }
+	local old = math.floor(math.sqrt(#plot) + 0.5)
+	local cells = Champ.newPlot(size)
+	for y = 0, math.min(old, size) - 1 do
+		for x = 1, math.min(old, size) do
+			cells[y * size + x] = plot[y * old + x]
+		end
+	end
+	return cells
+end
+
 function Champ.hoe(cell: any): boolean
 	if cell.s ~= Champ.DIRT then
 		return false

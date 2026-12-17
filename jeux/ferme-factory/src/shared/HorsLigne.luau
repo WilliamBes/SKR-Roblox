@@ -35,6 +35,7 @@ local function field(config: any, data: any, seconds: number, produced: any, ran
 		if dry then
 			data.can -= 1
 		end
+		Progression.addXp(config, data, "tank", 1)
 		local seed = Rarete.pick(seeds, random())
 		seeds[seed] -= 1
 		local consumed = { 0, 0, 0 }
@@ -63,7 +64,9 @@ local function workshop(config: any, data: any, building: string, employee: stri
 			break
 		end
 		local consumed = Recettes.consume(recipe, input, random)
-		if not endless then
+		if endless then
+			Progression.addXp(config, data, "tank", recipe.water)
+		else
 			data.water[building] = water - recipe.water
 		end
 		local count

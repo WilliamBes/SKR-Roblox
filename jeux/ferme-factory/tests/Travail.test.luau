@@ -10,11 +10,11 @@ end
 
 local data = Donnees.new(Config)
 assert(Travail.starterBag(Config, data, low), "sac offert à la première arrivée")
-assert(Travail.seedCount(data) == Config.StartSeeds and data.can == 16, "64 graines et un seau plein")
+assert(Travail.seedCount(data) == Config.StartSeeds and data.can == 16, "81 graines et un seau plein")
 assert(not Travail.starterBag(Config, data, low), "une seule fois")
 
 Travail.ensurePlots(Config, data)
-assert(#data.plots == 1 and #data.plots[1] == 64, "une parcelle au départ")
+assert(#data.plots == 1 and #data.plots[1] == 81, "une parcelle au départ")
 
 local function work(tool: string, index: number, now: number)
 	return Travail.work(Config, data, tool, 1, index, now, low)
@@ -22,7 +22,7 @@ end
 
 assert(#work("seed", 1, 0).cells == 0, "pas de graine sur de la terre non labourée")
 assert(#work("hoe", 1, 0).cells == 1, "la houe de base laboure une case")
-assert(#work("seed", 1, 0).cells == 1 and Travail.seedCount(data) == 63, "planter consomme une graine")
+assert(#work("seed", 1, 0).cells == 1 and Travail.seedCount(data) == 80, "planter consomme une graine")
 assert(#work("can", 1, 0).cells == 1 and data.can == 15, "arroser consomme une unité d'eau")
 assert(#work("can", 1, 1).cells == 0 and data.can == 15, "déjà arrosée")
 assert(#work("hoe", 1, 29).cells == 0, "pas encore mûre")
@@ -52,8 +52,9 @@ data.output.field = { wheat = { 600, 0, 0 } }
 assert(work("hoe", 3, 1000).reason == "full" and data.plots[1][3].s == Champ.PLANTED, "pas de place")
 
 -- Seau au réservoir
-data.can, data.money = 0, 1
+data.can, data.money, data.xp.tank = 0, 1, 0
 local units, paid = Travail.fillCan(Config, data)
+assert(data.xp.tank == 0, "remplir le seau ne rapporte rien : l'XP vient quand l'eau sert")
 assert(units == 16 and math.abs(paid - 0.064) < 1e-9 and data.can == 16, "seau rempli et payé")
 assert(select(3, Travail.fillCan(Config, data)) == "full", "déjà plein")
 data.can, data.money = 0, 0.01
@@ -84,8 +85,9 @@ data.seeds, data.seedChoice, data.can = { 5, 0, 0 }, 1, 0
 work("hoe", 1, 0)
 work("seed", 1, 0)
 assert(not data.plots[1][1].w, "sans tuyaux, la graine reste sèche")
-data.upgrades.tank = { pipes = 1 }
+data.upgrades.tank, data.xp.tank = { pipes = 1 }, 0
 Travail.irrigate(Config, data, 0)
+assert(data.xp.tank == 1, "les tuyaux font aussi progresser le réservoir")
 assert(data.plots[1][1].w and data.plots[1][1].t == 30, "les tuyaux arrosent le champ existant")
 work("hoe", 2, 0)
 work("seed", 2, 0)
@@ -126,13 +128,14 @@ local function farm(now: number): string?
 	Travail.farmerWork(Config, data, task, now, low)
 	return task.action
 end
-for _ = 1, 8 do
+for _ = 1, 9 do
 	assert(farm(0) == "hoe", "un rang labouré")
 end
 for _ = 1, 5 do
 	assert(farm(0) == "plant", "puis planté")
 end
 assert(farm(0) == "water", "puis arrosé")
+assert(data.xp.tank == 1, "une unité d'eau, un XP")
 assert(data.can == 2 and data.money == 1 and data.plots[1][1].w and not data.plots[1][2].w, "il arrose avec le seau du joueur, une case à la fois")
 lastTask = nil
 assert(farm(30) == "harvest" and Caisses.count(data.output.field) == 1, "il récolte dans les caisses du champ")
@@ -158,15 +161,15 @@ end
 assert(farm(0) == "hoe" and count(function(cell)
 	return cell.s == Champ.TILLED
 end) == 4, "quatre cases labourées d'un geste")
-for _ = 1, 3 do
+for _ = 1, 4 do
 	farm(0)
 end
 assert(farm(0) == "plant" and Travail.seedCount(data) == 46, "la bande finie, il plante par quatre")
-for _ = 1, 3 do
+for _ = 1, 4 do
 	farm(0)
 end
 assert(farm(0) == "water" and data.can == 46, "quatre cases arrosées, quatre unités d'eau")
-for _ = 1, 3 do
+for _ = 1, 4 do
 	farm(0)
 end
 data.output.field = {}

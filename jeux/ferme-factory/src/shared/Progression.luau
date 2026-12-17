@@ -86,9 +86,9 @@ function Progression.outputFree(config: any, data: any, building: string): numbe
 	return Caisses.room(data.output[building] or {}, item, 1, Progression.crateSize(config, data, building), Progression.value(config, data, building, "output"))
 end
 
--- La branche est-elle montrée ? Celles qui ont un needsRank n'apparaissent qu'une fois ce rang atteint.
+-- La branche est-elle montrée ? Celles qu'une autre débloque n'apparaissent qu'à ce moment-là.
 function Progression.shown(data: any, building: string, branch: any): boolean
-	return branch.needsRank == nil or Progression.rank(data, building, branch.needs) >= branch.needsRank
+	return branch.needs == nil or Progression.rank(data, building, branch.needs) >= (branch.needsRank or 1)
 end
 
 -- Ce qui empêche d'acheter le rang suivant : nil si rien, sinon "building", "employee",
@@ -102,7 +102,7 @@ function Progression.upgradeBlock(config: any, data: any, building: string, key:
 	if branch.employee and not data.owned[branch.employee] then
 		return "employee", branch.employee
 	end
-	if branch.needs and Progression.rank(data, building, branch.needs) < (branch.needsRank or 1) then
+	if not Progression.shown(data, building, branch) then
 		return "needs", branch.needs
 	end
 	local rank = Progression.rank(data, building, key)

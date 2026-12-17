@@ -22,6 +22,9 @@ Champ.water(cell, 30, 2)
 assert(cell.t == 45, "il restait 30 s, il en reste 15")
 
 assert(#Champ.area(1, 8, 1) == 1, "houe de base : une case")
+local wider = Champ.resize(plot, 9)
+assert(#wider == 81 and wider[1] == plot[1] and wider[10] == plot[9] and wider[9].s == Champ.DIRT, "ancienne parcelle agrandie, chaque case à sa place")
+
 local area = Champ.area(64, 8, 2)
 assert(#area == 4 and area[1] == 55 and area[4] == 64, "au bord, le carré reste dans la parcelle")
 area = Champ.area(10, 8, 3)

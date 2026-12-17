@@ -37,6 +37,7 @@ function Atelier.feed(config: any, data: any, building: string): (number, number
 		water = math.max(0, math.min(data.can, config.BuildingWater - held))
 		data.can -= water
 		data.water[building] = held + water
+		Progression.addXp(config, data, "tank", water)
 	end
 	return items, water
 end
@@ -67,7 +68,9 @@ function Atelier.step(config: any, data: any, building: string, seconds: number,
 		end
 		elapsed -= duration
 		local consumed = Recettes.consume(recipe, input, random)
-		if not endless then
+		if endless then
+			Progression.addXp(config, data, "tank", recipe.water)
+		else
 			data.water[building] = water - recipe.water
 		end
 		local count, carry = Recettes.yield(bonus, data.progress[building .. "Bonus"] or 0)
@@ -130,9 +133,7 @@ function Atelier.deliver(config: any, data: any, building: string, errand: strin
 	data.money = math.max(0, data.money - paid * config.Field.waterPrice)
 	local units = pumped + paid
 	data.water[building] = held + units
-	if units > 0 then
-		Progression.addXp(config, data, "tank", units)
-	end
+	Progression.addXp(config, data, "tank", units)
 	return units
 end
 
