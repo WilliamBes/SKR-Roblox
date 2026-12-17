@@ -186,7 +186,7 @@ local function build(farm: PlotService.Farm)
 			end
 		else
 			local wanted, slot = Rayonnage.nearest(store, player)
-			if not Travail.takeCrate(Config, data, "field", wanted) then
+			if Travail.takeCrates(Config, data, "field", wanted) == 0 then
 				Session.hint(player, "hint_empty")
 				return
 			end

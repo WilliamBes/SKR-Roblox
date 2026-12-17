@@ -35,16 +35,18 @@ local function survey(data: any, now: number): any
 		end
 	end
 	field.stock = Caisses.count(data.output.field or {})
-	field.carried = #data.carried
+	field.carried = #data.carried + #data.cargo
 	field.wheat = field.stock
 	field.carriedWheat = 0
 	field.carriedEggs = 0
-	for _, crate in data.carried do
-		if crate.item == "wheat" then
-			field.wheat += crate.n
-			field.carriedWheat += crate.n
-		elseif crate.item == "egg" then
-			field.carriedEggs += crate.n
+	for _, list in { data.carried, data.cargo } do
+		for _, crate in list do
+			if crate.item == "wheat" then
+				field.wheat += crate.n
+				field.carriedWheat += crate.n
+			elseif crate.item == "egg" then
+				field.carriedEggs += crate.n
+			end
 		end
 	end
 	return field

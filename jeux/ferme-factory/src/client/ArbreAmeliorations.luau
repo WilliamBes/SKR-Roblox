@@ -1,7 +1,9 @@
--- L'arbre d'améliorations d'un bâtiment : à gauche, une branche d'alvéoles par amélioration ; à droite, la
--- fiche de la branche choisie, qui explique ce qu'elle change et permet de l'acheter. Il s'ouvre en marchant
--- sur le panneau au sol. Glisser pour se déplacer, molette ou pincement pour zoomer.
+-- L'arbre d'améliorations du personnage ou d'un bâtiment : à gauche, une branche d'alvéoles par amélioration,
+-- tout ce qui reste à découvrir en gris ; à droite, la fiche de la branche choisie, qui explique ce qu'elle change
+-- et permet de l'acheter. Il s'ouvre en marchant sur le panneau au sol, et se rouvre avec l'invite du panneau.
+-- Glisser pour se déplacer, molette ou pincement pour zoomer.
 local CollectionService = game:GetService("CollectionService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -25,7 +27,7 @@ local FIRST = 122 -- distance minimale entre le centre et la première
 local LABEL = Vector2.new(190, 44) -- nom d'une branche, au bout
 local LAYOUT = { width = WIDTH + SPACE, minimum = FIRST, step = STEP, fork = 200, spread = math.rad(34) }
 local DRAG = 10 -- pixels à partir desquels un appui devient un glissement
-local ZOOM_MIN, ZOOM_MAX, ZOOM_STEP = 0.45, 1.5, 1.2
+local ZOOM_MIN, ZOOM_MAX, ZOOM_STEP = 0.36, 1.5, 1.2
 local SHEET = 340 -- largeur de la fiche
 local MARGIN = 16
 
@@ -102,6 +104,10 @@ function ArbreAmeliorations.start(ctx: any)
 	-- Les tailles relatives suivent déjà l'écran : l'UIScale du ScreenGui ne réduit que les pixels
 	local screen = UI.make("Frame", { Name = "Arbre", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 	local window = fenetres.adopt(screen)
+	-- Les invites du monde se dessinent devant l'écran : cachées tant que l'arbre est ouvert
+	function window.onClose()
+		ProximityPromptService.Enabled = true
+	end
 	-- Fond : un bouton, pour que le doigt qui glisse ne fasse pas tourner la caméra
 	UI.make("TextButton", {
 		Name = "Fond",
@@ -188,8 +194,11 @@ function ArbreAmeliorations.start(ctx: any)
 		place()
 	end
 
-	-- Effet d'un rang, écrit en entier : les réserves se comptent en caisses
+	-- Effet d'un rang, écrit en entier : les réserves se comptent en caisses, les véhicules ont un nom
 	local function effect(branch: any, rank: number): string
+		if branch.key == "vehicle" then
+			return ctx.tr("name_" .. Config.VehicleOrder[branch.values[rank + 1]])
+		end
 		local text = Arbre.effect(Config, building, branch, branch.values[rank + 1])
 		return if Arbre.inCrates(building, branch.key) then ctx.tr("tree_crates", { text }) else text
 	end
@@ -222,7 +231,7 @@ function ArbreAmeliorations.start(ctx: any)
 		local tone = UI.Tones[branch.tone]
 		hexagon(icon, 74, tone[3], tone[3], 1)
 		hexagon(icon, 66, tone[1], tone[2], 2)
-		UI.emoji(icon, branch.icon, UDim2.fromScale(0.5, 0.5), 38, 4)
+		UI.emoji(icon, Arbre.icon(Config, branch, math.min(rank + 1, max)), UDim2.fromScale(0.5, 0.5), 38, 4)
 		UI.text({
 			Position = UDim2.fromOffset(94, 16),
 			Size = UDim2.new(1, -94 - 68, 0, 50),
@@ -320,7 +329,7 @@ function ArbreAmeliorations.start(ctx: any)
 	----------------------------------------------------------------------------------------------------
 	-- Les cases
 
-	-- Fond d'une case. look : "bought", "next", "locked" ou "later"
+	-- Fond d'une case. look : "bought", "next", "locked", "later" ou "future"
 	local function hex(name: string, x: number, y: number, height: number, tone: string, look: string, selected: boolean): TextButton
 		local colors = UI.Tones[tone]
 		local holder = UI.make("TextButton", {
@@ -353,7 +362,7 @@ function ArbreAmeliorations.start(ctx: any)
 			Size = UDim2.fromScale(0.26, 0.6),
 			Rotation = 22,
 			BackgroundColor3 = WHITE,
-			BackgroundTransparency = if dim then 0.94 else 0.84,
+			BackgroundTransparency = if dim or look == "future" then 0.94 else 0.84,
 			ZIndex = 3,
 			Parent = holder,
 		}, { UI.corner(6) })
@@ -383,7 +392,7 @@ function ArbreAmeliorations.start(ctx: any)
 		local outline = UI.Tones[branch.tone][4]
 		local holder = hex(branch.key .. n, x, y, HEIGHT, branch.tone, look, kind == "next" and branch.key == chosen)
 		local plain = foot == ""
-		UI.emoji(holder, branch.icon, UDim2.fromScale(0.5, if plain then 0.36 else 0.27), if plain then 36 else 27, 4)
+		UI.emoji(holder, Arbre.icon(Config, branch, n), UDim2.fromScale(0.5, if plain then 0.36 else 0.27), if plain then 36 else 27, 4)
 		gain(holder, UDim2.fromScale(0.5, if plain then 0.6 else 0.42), WIDTH - 12, 21, Arbre.effect(Config, building, branch, branch.values[n + 1]), { Max = 18, Outline = outline })
 		if not plain then
 			gain(holder, UDim2.fromScale(0.5, 0.67), WIDTH - 22, 18, foot, { Max = 16, Outline = outline, TextColor3 = tint })
@@ -403,32 +412,43 @@ function ArbreAmeliorations.start(ctx: any)
 		local places = Arbre.layout(Config.Trees[building], LAYOUT)
 		-- Au moins la case du centre, avec un peu d'air
 		local minX, minY, maxX, maxY = -HEIGHT, -HEIGHT, HEIGHT, HEIGHT
-		for _, branch in shownBranches(state, building) do
+		for _, branch in Config.Trees[building] do
 			local at = places[branch.key]
-			local first = at.start
-			local dx, dy = math.cos(at.angle), math.sin(at.angle)
 			local tone = UI.Tones[branch.tone]
 			local rank = Progression.rank(state, building, branch.key)
-			local cells = Arbre.cells(rank, #branch.costs)
-			local last = first + (#cells - 1) * STEP
-			UI.make("Frame", {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromOffset(at.x + dx * last / 2, at.y + dy * last / 2),
-				Size = UDim2.fromOffset(last, 10),
-				Rotation = math.deg(math.atan2(dy, dx)),
-				BackgroundColor3 = tone[3],
-				BorderSizePixel = 0,
-				ZIndex = 1,
-				Parent = tree,
-			})
+			local shown = Progression.shown(state, building, branch)
+			local cells = Arbre.cells(rank, #branch.costs, shown)
 			for n, kind in cells do
-				local radius = first + (n - 1) * STEP
-				cell(state, branch, at.x + dx * radius, at.y + dy * radius, n, kind)
+				local x, y = Arbre.spot(at, branch.bend, STEP, n)
+				local fromX, fromY = Arbre.spot(at, branch.bend, STEP, n - 1)
+				-- Trait depuis la case d'avant
+				UI.make("Frame", {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromOffset((fromX + x) / 2, (fromY + y) / 2),
+					Size = UDim2.fromOffset(math.sqrt((x - fromX) ^ 2 + (y - fromY) ^ 2), 10),
+					Rotation = math.deg(math.atan2(y - fromY, x - fromX)),
+					BackgroundColor3 = if kind == "future" then UI.Tones.future[3] else tone[3],
+					BorderSizePixel = 0,
+					ZIndex = 1,
+					Parent = tree,
+				})
+				if kind == "future" then
+					hex(branch.key .. n, x, y, HEIGHT, "future", "future", false).Interactable = false
+				else
+					cell(state, branch, x, y, n, kind)
+				end
+				minX, minY = math.min(minX, x - HEIGHT / 2), math.min(minY, y - HEIGHT / 2)
+				maxX, maxY = math.max(maxX, x + HEIGHT / 2), math.max(maxY, y + HEIGHT / 2)
+			end
+
+			if not shown then
+				continue
 			end
 			-- Nom de la branche et effet actuel, au bout, écrits vers l'extérieur
-			local beyond = last + HEIGHT / 2 + 8
+			local endX, endY, dx, dy = Arbre.spot(at, branch.bend, STEP, #cells)
+			local beyond = HEIGHT / 2 + 8
 			local anchor = Vector2.new(0.5 - dx * 0.5, 0.5 - dy * 0.5)
-			local corner = Vector2.new(at.x + dx * beyond, at.y + dy * beyond) - anchor * LABEL
+			local corner = Vector2.new(endX + dx * beyond, endY + dy * beyond) - anchor * LABEL
 			local align = if dx < -0.3 then Enum.TextXAlignment.Right elseif dx > 0.3 then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
 			local words = UI.make("Frame", { Position = UDim2.fromOffset(corner.X, corner.Y), Size = UDim2.fromOffset(LABEL.X, LABEL.Y), BackgroundTransparency = 1, ZIndex = 5, Parent = tree })
 			UI.text({ Size = UDim2.new(1, 0, 0, 24), Max = 18, Text = titleOf(branch), TextColor3 = tone[1]:Lerp(WHITE, 0.4), TextXAlignment = align, Parent = words })
@@ -453,7 +473,7 @@ function ArbreAmeliorations.start(ctx: any)
 	local function fit(minX: number, minY: number, maxX: number, maxY: number)
 		local size = screen.AbsoluteSize / ctx.scale.Scale
 		local width, height = size.X - SHEET - MARGIN * 4, size.Y - 24
-		local scale = math.clamp(math.min(width / (maxX - minX), height / (maxY - minY)), 0.5, 1.3)
+		local scale = math.clamp(math.min(width / (maxX - minX), height / (maxY - minY)), ZOOM_MIN, 1.3)
 		zoom.Scale = scale
 		pan = -Vector2.new(minX + maxX, minY + maxY) / 2 * scale
 		place()
@@ -490,7 +510,7 @@ function ArbreAmeliorations.start(ctx: any)
 	end)
 
 	ctx.onEvent("upgraded", function(key: string, branch: string)
-		ctx.message(ctx.tr("msg_upgraded", { branchName(key, branch) }), "upgrade", Progression.branch(Config, key, branch).icon)
+		ctx.message(ctx.tr("msg_upgraded", { branchName(key, branch) }), "upgrade", Arbre.icon(Config, Progression.branch(Config, key, branch), Progression.rank(ctx.state, key, branch)))
 	end)
 
 	-- La branche montrée à l'ouverture : la première qu'on peut acheter
@@ -513,6 +533,7 @@ function ArbreAmeliorations.start(ctx: any)
 		drawn = ""
 		moved = false
 		fenetres.open(window)
+		ProximityPromptService.Enabled = false
 		refresh(ctx.state)
 	end
 
@@ -592,10 +613,18 @@ function ArbreAmeliorations.start(ctx: any)
 	end)
 
 	----------------------------------------------------------------------------------------------------
-	-- Marcher sur un panneau de sa ferme ouvre l'arbre ; s'en éloigner le ferme
+	-- Marcher sur un panneau de sa ferme ouvre l'arbre ; s'en éloigner le ferme. Une fois fermé, l'invite du
+	-- panneau le rouvre sans bouger
 
 	local standing: Instance? = nil
 	local openedOn: BasePart? = nil
+	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt)
+		local pad = prompt.Parent
+		if pad and pad:IsA("BasePart") and pad:HasTag("PanneauArbre") and not fenetres.any() then
+			openedOn = pad
+			open(pad:GetAttribute("Building") :: any)
+		end
+	end)
 	local since = 0
 	RunService.Heartbeat:Connect(function(dt)
 		since += dt

@@ -1,17 +1,24 @@
 -- Ce que chaque joueur tient : ses caisses dans les bras, sinon l'outil choisi dans la main.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Travail = require(ReplicatedStorage.Shared.Travail)
 local Modeles = script.Parent.Parent.Modeles
 local Bloc = require(Modeles.Bloc)
 local Caisse = require(Modeles.Caisse)
 local Outils = require(Modeles.Outils)
-local Velo = require(Modeles.Velo)
+local Vehicules = require(Modeles.Vehicules)
 local Session = require(script.Parent.Session)
 
 local CarryService = {}
 
+
+type Shown = { key: string, model: Model, n: number }
+type Load = { holder: BasePart, kind: string, crates: { Shown } }
+
 local held: { [Player]: string } = {} -- outil choisi par chaque joueur
+-- Ce que montre chaque modèle « Caisses » : sur quoi, et ses caisses dans l'ordre du chargement
+local loads: { [Instance]: Load } = setmetatable({}, { __mode = "k" }) :: any
 local showHandlers: { (Player) -> () } = {}
 
 -- fn(joueur) après chaque changement de ce qu'il porte
@@ -33,8 +40,8 @@ local function showTool(character: Model, kind: string?)
 	end
 end
 
--- Redessine ce que le joueur tient, d'après sa sauvegarde et son outil choisi. À vélo, les caisses
--- vont sur les porte-caisses et les mains restent au guidon.
+-- Redessine ce que le joueur tient, d'après sa sauvegarde et son outil choisi. Sur un véhicule, les caisses
+-- vont sur ses porte-caisses et les mains restent au guidon ; sans porte-caisses, le joueur garde la sienne.
 function CarryService.show(player: Player)
 	local data = Session.data(player)
 	for _, handler in showHandlers do
@@ -46,31 +53,63 @@ function CarryService.show(player: Player)
 	if not character or not humanoid or not root or not root:IsA("BasePart") then
 		return
 	end
-	local old = character:FindFirstChild("Caisses")
-	if old then
-		old:Destroy()
-	end
+
 	local riding = data ~= nil and data.vehicle ~= ""
 	local empty = not data or #data.carried == 0
 	showTool(character, if data and empty and not riding then held[player] or Travail.TOOLS[1] else nil)
+	local old = character:FindFirstChild("Caisses")
 	if empty then
+		if old then
+			old:Destroy()
+		end
 		return
 	end
-	local racks = Velo.racks(Caisse.SIZE.Y / 2)
-	local ground = CFrame.new(0, -(humanoid.HipHeight + root.Size.Y / 2), 0)
-	local model = Bloc.model(nil, "Caisses")
+	local racks = if riding then Vehicules.racks(data.vehicle, Caisse.SIZE.Y / 2) else {}
+	local ground = CFrame.new(0, -(humanoid.HipHeight + root.Size.Y / 2 + (if riding then Config.Vehicles[data.vehicle].lift or 0 else 0)), 0)
+	-- Sur une remorque, les caisses tournent avec elle (voir VehicleService : l'attache garde sa place au repos)
+	local vehicle = if riding then character:FindFirstChild("Vehicule") else nil
+	local trailer = vehicle and vehicle:FindFirstChild("Remorque")
+	local hub = if trailer and trailer:IsA("Model") then trailer.PrimaryPart else nil
+	local holder: BasePart = hub or root
+	local rest = if hub then (hub:FindFirstChild("Attache") :: Instance):GetAttribute("Repos") :: CFrame else CFrame.identity
+	-- Seules les caisses qui changent sont refaites : un gros chargement en compte des dizaines
+	local load = if old then loads[old] else nil
+	if old and (not load or load.holder ~= holder or load.kind ~= data.vehicle) then
+		old:Destroy()
+		old, load = nil, nil
+	end
+	local model = old or Bloc.model(nil, "Caisses")
+	local crates: { Shown } = if load then load.crates else {}
+	loads[model] = { holder = holder, kind = data.vehicle, crates = crates }
+	model:SetAttribute("Arms", racks[1] == nil) -- les bras portent (voir client/Portage)
+	for i = #crates, #data.carried + 1, -1 do
+		crates[i].model:Destroy()
+		crates[i] = nil
+	end
 	for i, crate in data.carried do
+		local key = Caisse.key(crate)
+		local shown = crates[i]
+		if shown and shown.key == key then
+			if i <= Caisse.DETAILED and shown.n ~= crate.n then
+				shown.n = crate.n
+				Caisse.update(shown.model, crate)
+			end
+			continue
+		elseif shown then
+			shown.model:Destroy()
+		end
 		local offset = CFrame.new(0, 0.2 + (i - 1) * (Caisse.SIZE.Y + 0.2), -(Caisse.SIZE.Z / 2 + 0.8))
-		if riding and racks[i] then
+		if racks[i] then
 			offset = ground * racks[i]
 		end
-		local built = Caisse.build(model, crate, root.CFrame * offset)
+		local built = Caisse.loaded(model, crate, root.CFrame * offset, i)
+		crates[i] = { key = key, model = built, n = crate.n }
 		for _, part in built:GetChildren() do
 			if part:IsA("BasePart") then
 				local weld = Instance.new("Weld")
-				weld.Part0 = root
+				weld.Part0 = holder
 				weld.Part1 = part
-				weld.C0 = root.CFrame:ToObjectSpace(part.CFrame)
+				weld.C0 = rest:Inverse() * root.CFrame:ToObjectSpace(part.CFrame)
 				weld.Parent = part
 				part.Massless = true
 				part.Anchored = false

@@ -27,4 +27,20 @@ for name, building in farm.buildings do
 	end
 end
 
+-- Le panneau du personnage : entre la route du garage et la clôture, sans les toucher
+local character, pad = farm.character, 4
+assert(character[2] + pad <= farm.garage[2] - 21 - 5, "panneau du personnage sur la route")
+assert(character[2] - pad >= -Config.Map.farmDepth / 2 + 1, "panneau du personnage dans la clôture")
+assert(math.abs(character[1] - farm.buildings.tank.at[1]) < 1, "face au réservoir")
+
+-- Acheter un bâtiment ne doit pas refermer ses murs ou sa clôture sur le joueur : leur face avant est à 8 studs
+-- du centre, pour un modèle de taille 1
+for key, building in farm.buildings do
+	local button = (farm.buttons :: any)[key]
+	if button then
+		assert(math.abs(button[2] - building.at[2]) >= 8 * building.scale + Config.Pads.radius, "bouton d'achat trop près : " .. key)
+		assert(math.abs(button[2] - building.panel[2]) > 2 * Config.Pads.radius or math.abs(button[1] - building.panel[1]) > 2 * Config.Pads.radius, "bouton d'achat sur le panneau : " .. key)
+	end
+end
+
 print("Zones OK")

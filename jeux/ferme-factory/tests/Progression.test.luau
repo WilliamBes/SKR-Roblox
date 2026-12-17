@@ -41,25 +41,35 @@ assert(Progression.value(Config, data, "field", "plots") == 1, "une parcelle")
 assert(Progression.crateSize(Config, data, "field") == 100, "caisses de 100")
 
 data.money = 0
-assert(Progression.upgradeBlock(Config, data, "field", "tools") == "level", "niveau d'abord")
-data.xp.field = 100000
-assert(Progression.upgradeBlock(Config, data, "field", "tools") == "money", "puis l'argent")
+assert(Progression.upgradeBlock(Config, data, "player", "tools") == "level", "niveau d'abord")
+data.xp.player = 100000
+assert(Progression.upgradeBlock(Config, data, "player", "tools") == "money", "puis l'argent")
 data.money = 1000
-assert(Progression.upgrade(Config, data, "field", "tools"), "achat")
-assert(Progression.value(Config, data, "field", "tools") == 2 and data.money == 997, "rang 1, argent débité")
-assert(Progression.upgrade(Config, data, "field", "tools"), "rang 2")
-assert(Progression.upgradeBlock(Config, data, "field", "tools") == "max", "au maximum")
--- Le seau vit dans le réservoir, séparé de la houe : niveau 2 du réservoir, 3 $, 16 → 81
-assert(Progression.value(Config, data, "tank", "bucket") == 1 and Config.Buckets[1].can == 16, "seau de départ")
-data.xp.tank = 0
-assert(Progression.upgradeBlock(Config, data, "tank", "bucket") == "level", "niveau du réservoir d'abord")
-data.xp.tank = 30
-assert(Progression.upgrade(Config, data, "tank", "bucket"), "seau rang 1")
-assert(Config.Buckets[Progression.value(Config, data, "tank", "bucket")].can == 81, "seau de 81")
+assert(Progression.upgrade(Config, data, "player", "tools"), "achat")
+assert(Progression.value(Config, data, "player", "tools") == 2 and data.money == 997, "rang 1, argent débité")
+assert(Progression.upgrade(Config, data, "player", "tools"), "rang 2")
+assert(Progression.upgradeBlock(Config, data, "player", "tools") == "max", "au maximum")
+-- Le seau, séparé de la houe : niveau 2 du personnage, 3 $, 16 → 81
+assert(Progression.value(Config, data, "player", "bucket") == 1 and Config.Buckets[1].can == 16, "seau de départ")
+data.xp.player = 0
+assert(Progression.upgradeBlock(Config, data, "player", "bucket") == "level", "niveau du personnage d'abord")
+data.xp.player = 40
+assert(Progression.upgrade(Config, data, "player", "bucket"), "seau rang 1")
+assert(Config.Buckets[Progression.value(Config, data, "player", "bucket")].can == 81, "seau de 81")
 assert(Progression.upgradeBlock(Config, data, "field", "worker") == "employee", "il faut le fermier")
 assert(Progression.upgradeBlock(Config, data, "coop", "speed") == "building", "il faut le poulailler")
-local bought, total = Progression.count(Config, data, "field")
-assert(bought == 2 and total > 20, "compteur d'améliorations")
+local bought, total = Progression.count(Config, data, "player")
+assert(bought == 3 and total > 12, "compteur d'améliorations")
+data.xp.player = 100000
+assert(Progression.walkSpeed(Config, data) == Config.WalkSpeed, "marche de départ")
+assert(Progression.upgrade(Config, data, "player", "walk") and Progression.walkSpeed(Config, data) > Config.WalkSpeed, "marche plus vite")
+
+-- Arroser puis récolter un champ entier donne au personnage le même niveau qu'au champ
+data = Donnees.new(Config)
+Progression.addXp(Config, data, "tank", 81)
+Progression.addXp(Config, data, "field", 81)
+assert(data.xp.player == 162, "le personnage gagne l'XP de toute la ferme")
+assert(Progression.buildingLevel(Config, data, "player") == Progression.buildingLevel(Config, data, "field"), "au rythme du champ")
 
 data = Donnees.new(Config)
 data.money, data.xp.tank = 1000, 100000
@@ -71,7 +81,7 @@ assert(not Progression.rankSoon(Config, "field", "worker", 1), "le fermier est l
 assert(not Progression.rankSoon(Config, "tank", "pipes", 2), "le second rang de tuyaux abreuve le poulailler")
 local partial = { Soon = { ranks = { tank = { pipes = 1 } } } }
 assert(not Progression.rankSoon(partial, "tank", "pipes", 1) and Progression.rankSoon(partial, "tank", "pipes", 2), "rang à venir")
-assert(not Progression.rankSoon(Config, "field", "tools", 2), "le reste est disponible")
+assert(not Progression.rankSoon(Config, "player", "tools", 2), "le reste est disponible")
 for key in Config.Soon.buttons do
 	assert(Progression.button(Config, key), "bouton inconnu : " .. key)
 end
@@ -87,10 +97,10 @@ data.money = 100
 assert(Progression.buy(Config, data, "coop") and data.owned.coop, "acheté")
 assert(not Progression.buy(Config, data, "coop"), "pas deux fois")
 
-data.sales = 5
+data.sales = 0
 local farmer = Progression.button(Config, "farmer")
 local state, building, level = Progression.buttonState(Config, data, farmer)
-assert(state == "locked" and building == "field" and level == 5, "visible mais verrouillé par le niveau")
+assert(state == "locked" and building == "field" and level == 5, "visible dès l'arrivée, mais verrouillé par le niveau")
 assert(not Progression.buy(Config, data, "farmer"), "verrouillé : pas d'achat")
 
 assert(Progression.addXp(Config, data, "field", 20) == 2, "monte au niveau 2")
@@ -108,9 +118,33 @@ Progression.addXp(Config, data, "field", 10)
 assert(math.abs(data.xp.field - 22) < 1e-9, "ils partent : le bonus s'arrête")
 
 assert(Progression.carrySlots(Config, data) == 1, "une caisse dans les bras")
-assert(Progression.bestVehicle(Config, data) == "bike", "le vélo est offert")
+assert(Progression.bestVehicle(Config, data) == "gyro", "le gyropode est offert")
+data.vehicle = "gyro"
+assert(Progression.carrySlots(Config, data) == 1, "sur le gyropode, une caisse dans les bras")
+data.xp.player, data.money = 100000, 1000
+assert(Progression.upgrade(Config, data, "player", "vehicle") and Progression.bestVehicle(Config, data) == "bike", "puis le vélo se débloque")
 data.vehicle = "bike"
 assert(Progression.carrySlots(Config, data) == 2, "deux caisses sur le vélo")
+-- Chaque véhicule va plus vite et porte plus que le précédent, et plus vite qu'à pied
+local walk = Progression.branch(Config, "player", "walk").values
+local before = { speed = Config.WalkSpeed * walk[#walk], slots = 0 }
+for _, key in Config.VehicleOrder do
+	local vehicle = Config.Vehicles[key]
+	assert(vehicle.speed > before.speed and vehicle.slots > before.slots, "véhicule sans progrès : " .. key)
+	before = vehicle
+end
+assert(#Progression.branch(Config, "player", "vehicle").values == #Config.VehicleOrder, "un rang par véhicule")
+
+-- Une ancienne sauvegarde garde ses améliorations, passées au personnage
+local old = Donnees.new(Config)
+old.xp.field, old.xp.tank, old.owned.bike = 300, 100, true
+old.upgrades = { field = { tools = 1, input = 2, plots = 1 }, tank = { bucket = 2 } }
+for _ = 1, 2 do
+	Donnees.migrate(Config, old)
+	local ranks = old.upgrades.player
+	assert(ranks.tools == 1 and ranks.seeds == 2 and ranks.bucket == 2 and old.upgrades.field.plots == 1, "rangs déplacés")
+	assert(old.upgrades.field.tools == nil and old.upgrades.tank.bucket == nil and old.xp.player == 400 and not old.owned.bike, "rien en double")
+end
 
 -- Mode admin : plus aucun niveau d'XP exigé, les autres conditions tiennent toujours
 local admin: any = { admin = true, money = 1e9, sales = 0, xp = {}, upgrades = {}, owned = { field = true } }

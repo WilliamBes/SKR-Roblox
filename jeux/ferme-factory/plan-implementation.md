@@ -116,8 +116,7 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 
 ### 10. Véhicules et livreur (`feat/ferme-vehicules`)
 
-- Vélo (2 caisses, offert à tous) : fait à l’étape 8. Voiture (6), camion (20), conduits au joystick, caisses visibles.
-- Achat au magasin de véhicules du village (pas de bouton au sol sur la ferme).
+- Fait : gyropode offert, puis vélo, triporteur, quad, tracteur, pick-up, camion et dirigeable, débloqués dans l’arbre du personnage, caisses visibles.
 - Livreur PNJ : conduit au village, vend selon la règle « tout » ou « au-dessus de X ».
 
 ### 11. Moulin, boulangerie et convoyeurs (`feat/ferme-boulangerie`)

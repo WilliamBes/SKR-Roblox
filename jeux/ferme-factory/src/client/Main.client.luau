@@ -28,7 +28,7 @@ local Repartition = require(script.Parent.Repartition)
 local Reperes = require(script.Parent.Reperes)
 local Sons = require(script.Parent.Sons)
 local TableauPrix = require(script.Parent.TableauPrix)
-local Velo = require(script.Parent.Velo)
+local Vehicule = require(script.Parent.Vehicule)
 
 local ctx: any = Contexte.new()
 ctx.fenetres = Fenetres.new(ctx.gui)
@@ -46,7 +46,7 @@ TableauPrix.start(ctx)
 BoutiqueGraines.start(ctx)
 Reperes.start(ctx)
 ArbreAmeliorations.start(ctx)
-Velo.start(ctx)
+Vehicule.start(ctx)
 Portage.start()
 
 -- Le menu et ses boutons, dans l'ordre

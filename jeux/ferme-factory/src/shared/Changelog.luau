@@ -24,7 +24,7 @@ Changelog.upcoming = {
 		"Sell your crates to the village merchant. Prices change every minute: check the price board.",
 		"Buy as many seeds as you like at the seed shop, next to the merchant, and open them to find rare and legendary ones.",
 		"Pick up the crate closest to you. Each storage upgrade adds a wooden shelf to hold more of them.",
-		"New Settings menu: music and effects volume, language, and how you steer your bike.",
+		"New Settings menu: music and effects volume, language, and how you steer your vehicle.",
 		"Play in English, French, Spanish, Portuguese or German.",
 		"Music, and sounds for your clicks, harvests and level ups.",
 		"Prices you can't afford yet are shown in red.",
@@ -34,7 +34,11 @@ Changelog.upcoming = {
 		"Your character holds the hoe, the seed bag or the watering bucket you pick.",
 		"Hire a farmer: they hoe, plant, water and harvest your field for you. Keep seeds in stock!",
 		"New players get a friendly guide: a bouncing arrow and a glowing trail lead you to your first ride, your first sale, your first seed bag, then your first egg.",
-		"Everyone gets a free bike, parked by your farm gate: it speeds up, coasts, brakes and leans into turns, and carries two crates on its racks. Steer with your keys, stick or thumb, and jump to hop off. No footstep noise while you ride.",
+		"Everyone gets a free gyropod, parked by your farm gate: stand on it, lean into your turns and take a crate along in your arms. It waits right where you hop off, and the vehicle button brings it back under your feet.",
+		"New character upgrades, on the golden pad facing your water tank: a wider hoe, a bigger bucket, more seeds, faster walking and new vehicles.",
+		"Unlock the bike after the gyropod: it is faster and carries two crates on its racks. Crates stay on it when you hop off.",
+		"Six more vehicles to unlock, each faster and roomier than the last: cargo trike, quad, tractor with its trailer, pickup, delivery truck and an airship that flies over fences and houses with 40 crates.",
+		"Load while driving: pull up to the crates and one press fills your vehicle.",
 		"Build the chicken coop: bring wheat and water, collect eggs and upgrade it.",
 		"Hire a chicken keeper who brings wheat and water to your hens.",
 		"Build the storage barn: stock your crates and sell them when the price is high.",
@@ -50,6 +54,9 @@ Changelog.upcoming = {
 		"Storage upgrades now tell you how many crates fit, on the floor and on the shelves. Signs show how many are stored.",
 		"Golden pads show which building they upgrade.",
 		"Unlocked upgrades now grow out of the one that unlocks them, right in the upgrade tree.",
+		"Every upgrade tree shows its full shape: grey hexagons mark all that is still to discover.",
+		"Closed an upgrade tree? Open it again from its golden pad without stepping off.",
+		"The farmer's button is there from the start, so you know what you are growing towards.",
 	},
 	visuals = {
 		"A brand new look for every button, menu, message and price tag, with a clearer screen and a fold-out menu.",
@@ -71,6 +78,7 @@ Changelog.upcoming = {
 		"Crates fill up little by little: the more they hold, the more wheat ears, eggs, flour bags or brioches you see.",
 		"Eggs finally look like eggs, and crates hold the same wheat ears as your field.",
 		"Building signs show every item they need, even when there is none.",
+		"Storage amounts stay see-through from afar and become clear when you walk up to them.",
 		"A warm carved-wood look everywhere: new buildings, trees, village, characters, animals and tools.",
 	},
 	balance = {
@@ -78,10 +86,12 @@ Changelog.upcoming = {
 		"Your water tank gains XP for every bit of water used, on your field or in your buildings, pipes included.",
 		"Dry wheat grows very slowly: water it to harvest 10 times faster.",
 		"Farmers work at a calmer pace, with their own hoe: your hoe upgrades are for you only. Upgrade their speed to catch up.",
-		"Bikes now steer with your movement keys by default. You can switch back in the Settings.",
+		"Vehicles now steer with your movement keys by default. You can switch back in the Settings.",
 	},
 	fixes = {
 		"Side shelves in storage areas now face the right way.",
+		"The guide's glowing trail always starts from you and takes the right way, wherever you are.",
+		"Buying the chicken coop no longer traps you inside its fence.",
 	},
 }
 

@@ -10,10 +10,10 @@ local Travail = {}
 -- Les cases de la barre d'inventaire, dans l'ordre
 Travail.TOOLS = { "hoe", "seed", "can" }
 
--- Houe (rang « tools » du champ) et seau (rang « bucket » du réservoir) : hoe, pour, can
+-- Houe et seau du personnage (rangs « tools » et « bucket ») : hoe, pour, can
 function Travail.tools(config: any, data: any): any
-	local hoe = config.Tools[Progression.value(config, data, "field", "tools")]
-	local bucket = config.Buckets[Progression.value(config, data, "tank", "bucket")]
+	local hoe = config.Tools[Progression.value(config, data, "player", "tools")]
+	local bucket = config.Buckets[Progression.value(config, data, "player", "bucket")]
 	return { hoe = hoe.hoe, pour = bucket.pour, can = bucket.can }
 end
 
@@ -315,6 +315,42 @@ function Travail.takeCrate(config: any, data: any, building: string, wanted: any
 	end
 	table.insert(data.carried, crate)
 	return crate, nil
+end
+
+-- Comme takeCrate mais, sur un véhicule, charge d'un coup tout ce qui tient dessus. Renvoie le nombre de caisses.
+function Travail.takeCrates(config: any, data: any, building: string, wanted: any?): number
+	local taken = 0
+	while Travail.takeCrate(config, data, building, if taken == 0 then wanted else nil) do
+		taken += 1
+		if data.vehicle == "" then
+			break
+		end
+	end
+	return taken
+end
+
+-- En descendant du véhicule (à appeler avant de vider data.vehicle), les caisses restent sur ses porte-caisses.
+-- Le joueur garde la sienne dans les bras à pied, ou si le véhicule n'a pas de porte-caisses (arms).
+function Travail.unload(config: any, data: any)
+	local vehicle = config.Vehicles[data.vehicle]
+	local kept = if vehicle and not vehicle.arms then 0 else config.HandSlots
+	while #data.carried > kept do
+		table.insert(data.cargo, 1, table.remove(data.carried))
+	end
+end
+
+-- En montant, il reprend ce qui était resté sur le véhicule. Renvoie false, sans rien changer, s'il n'y a pas
+-- la place pour tout.
+function Travail.load(config: any, data: any): boolean
+	if #data.carried + #data.cargo > config.Vehicles[Progression.bestVehicle(config, data)].slots then
+		return false
+	end
+	-- Celles du véhicule d'abord : elles gardent leur place
+	for i, crate in data.cargo do
+		table.insert(data.carried, i, crate)
+	end
+	data.cargo = {}
+	return true
 end
 
 -- Repose la dernière caisse portée à la sortie du bâtiment qui l'a produite, autant qu'il y a de place.

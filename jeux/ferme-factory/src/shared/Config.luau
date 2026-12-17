@@ -82,8 +82,10 @@ Config.RescueSeeds = 8 -- graines offertes à qui n'a plus rien pour repartir
 -- Bâtiments
 
 Config.BuildingOrder = { "tank", "field", "coop", "mill", "bakery", "barn" }
-Config.BuildingIcons = { tank = "💧", field = "🌾", coop = "🐔", mill = "🥣", bakery = "🍞", barn = "📦" }
-Config.StartOwned = { "tank", "field", "bike" } -- le vélo est offert à tous
+-- Ce qui a un niveau et un arbre d'améliorations : le personnage (« player »), puis les bâtiments
+Config.TreeOrder = { "player", "tank", "field", "coop", "mill", "bakery", "barn" }
+Config.BuildingIcons = { player = "personnage", tank = "💧", field = "🌾", coop = "🐔", mill = "🥣", bakery = "🍞", barn = "📦" }
+Config.StartOwned = { "player", "tank", "field" }
 
 -- Recettes des bâtiments qui transforment. water : unités d'eau ; seconds : durée d'une fournée.
 Config.Recipes = {
@@ -118,6 +120,7 @@ Config.Storage = {
 	shelves = { field = "output", coop = "output", mill = "output", bakery = "output", barn = "capacity" },
 	reach = 12,
 	detail = 20,
+	faded = 0.7, -- transparence des quantités écrites, vues de plus loin que detail
 }
 
 -- Transporteurs : ce que chaque bâtiment source produit, où cela peut aller (seules les destinations
@@ -129,13 +132,13 @@ Config.Flows = {
 	coop = { item = "egg", to = { "barn" }, default = { barn = 100 } },
 }
 
--- Houe selon le rang « tools » du champ : côté de la zone labourée
+-- Houe selon le rang « tools » du personnage : côté de la zone labourée
 Config.Tools = {
 	{ hoe = 1 },
 	{ hoe = 2 },
 	{ hoe = 3 },
 }
--- Seau selon le rang « bucket » du réservoir : côté de la zone arrosée, contenance (81 = une parcelle
+-- Seau selon le rang « bucket » du personnage : côté de la zone arrosée, contenance (81 = une parcelle
 -- entière, 9 × 9 cases, arrosée avec un seul seau)
 Config.Buckets = {
 	{ pour = 1, can = 16 },
@@ -145,7 +148,9 @@ Config.Buckets = {
 
 -- XP nécessaire pour atteindre le niveau n : base × (n − 1) ^ power. 1 objet produit = 1 XP, et
 -- pour le réservoir 1 unité d'eau utilisée = 1 XP (case arrosée ou eau donnée à un bâtiment).
+-- Le personnage gagne toute l'XP de sa ferme : un blé arrosé lui en donne 2, d'où sa base double du champ.
 Config.Levels = {
+	player = { base = 40, power = 1.8 },
 	tank = { base = 30, power = 1.8 },
 	field = { base = 20, power = 1.8 },
 	coop = { base = 4, power = 1.8 },
@@ -174,6 +179,19 @@ local WORKER = "pink"
 
 
 Config.Trees = {
+	-- Ce qui concerne le joueur lui-même. Le fermier a ses propres outils (branches farmer… du champ)
+	player = {
+		-- Véhicule : rang dans Config.VehicleOrder. Chacun porte plus de caisses que le précédent.
+		-- bend : case où cette longue branche tourne, pour tenir à l'écran
+		{ key = "vehicle", icon = "gyropode", tone = "info", bend = 2, values = { 1, 2, 3, 4, 5, 6, 7, 8 }, costs = { 8, 20, 45, 90, 160, 280, 500 }, levels = { 4, 6, 8, 10, 13, 16, 20 } },
+		-- Seau : contenance et zone arrosée (voir Config.Buckets). Premier rang à 3 $, dès la première récolte
+		{ key = "bucket", icon = "seau", tone = SPEED, values = { 1, 2, 3 }, costs = { 3, 30 }, levels = { 2, 4 } },
+		-- Vitesse de marche, en multiple de Config.WalkSpeed
+		{ key = "walk", icon = "botte", tone = PACK, values = { 1, 1.08, 1.16, 1.24, 1.32 }, costs = { 4, 18, 70, 240 }, levels = { 2, 5, 8, 11 } },
+		-- Réserve de graines : nombre de graines que la ferme peut garder
+		{ key = "seeds", icon = "🌱", tone = INPUT, values = { 128, 256, 512, 1000, 2500 }, costs = { 3, 12, 45, 150 }, levels = { 3, 5, 7, 9 } },
+		{ key = "tools", icon = "houe", tone = SPECIAL, values = { 1, 2, 3 }, costs = { 3, 30 }, levels = { 2, 6 } },
+	},
 	tank = {
 		-- La capacité garde l'eau pompée : elle ne sert qu'avec le forage
 		{ key = "capacity", icon = "💧", name = "tank", needs = "drill", tone = OUTPUT, values = { 100, 250, 600, 1500, 4000 }, costs = { 3, 15, 60, 220 }, levels = { 1, 3, 5, 7 } },
@@ -181,17 +199,11 @@ Config.Trees = {
 		{ key = "drill", icon = "🛢️", tone = SPECIAL, values = { 0, 1, 2, 4, 8 }, costs = { 15, 40, 120, 350 }, levels = { 2, 4, 6, 8 } },
 		-- Tuyaux : 1 arrose le champ, 2 abreuve aussi les bâtiments
 		{ key = "pipes", icon = "🚿", tone = INPUT, values = { 0, 1, 2 }, costs = { 18, 90 }, levels = { 3, 6 } },
-		-- Seau : contenance et zone arrosée (voir Config.Buckets). Premier rang à 3 $, dès la première récolte
-		{ key = "bucket", icon = "seau", tone = SPEED, values = { 1, 2, 3 }, costs = { 3, 30 }, levels = { 2, 4 } },
 	},
 	field = {
 		{ key = "plots", icon = "🗺️", tone = SPECIAL, values = { 1, 2, 3, 4, 5, 6 }, costs = { 10, 30, 75, 180, 400 }, levels = { 3, 6, 8, 10, 12 } },
-		-- Houe du joueur : le fermier a la sienne (farmerHoe)
-		{ key = "tools", icon = "houe", tone = SPEED, values = { 1, 2, 3 }, costs = { 3, 30 }, levels = { 2, 6 } },
 		{ key = "output", icon = "📦", tone = OUTPUT, values = { 6, 12, 18, 24, 30, 36 }, costs = { 2, 9, 30, 90, 260 }, levels = { 2, 4, 6, 8, 10 } },
 		{ key = "compactor", icon = "🗜️", tone = PACK, values = { 100, 250, 500, 1000 }, costs = { 6, 40, 200 }, levels = { 4, 7, 10 } },
-		-- Réserve de graines : nombre de graines que la ferme peut garder
-		{ key = "input", icon = "🌱", name = "seeds", tone = INPUT, values = { 128, 256, 512, 1000, 2500 }, costs = { 3, 12, 45, 150 }, levels = { 3, 5, 7, 9 } },
 		-- Vitesse de pousse
 		{ key = "speed", icon = "⚡", name = "growth", tone = "sel", values = { 1, 1.15, 1.3, 1.5, 1.75, 2 }, costs = { 5, 15, 45, 140, 420 }, levels = { 3, 5, 7, 9, 11 } },
 		{ key = "worker", icon = "👷", tone = WORKER, employee = "farmer", values = { 1, 1.35, 1.75, 2.3, 3 }, costs = { 25, 80, 220, 600 }, levels = { 6, 8, 10, 12 } },
@@ -244,19 +256,18 @@ Config.Trees = {
 
 Config.Buttons = {
 	{ key = "coop", category = "building", price = 5, requires = { sales = 1 } },
-	{ key = "farmer", category = "employee", price = 14, requires = { sales = 2, level = { field = 5 } } },
+	-- Montré dès l'arrivée, verrouillé par le niveau : le joueur voit vers quoi il va
+	{ key = "farmer", category = "employee", price = 14, requires = { level = { field = 5 } } },
 	{ key = "barn", category = "building", price = 20, requires = { owned = { "coop" } } },
 	{ key = "keeper", category = "employee", price = 30, requires = { owned = { "coop" }, level = { coop = 4 } } },
 	{ key = "porter", category = "employee", price = 40, requires = { owned = { "barn", "farmer" } } },
-	{ key = "car", category = "vehicle", price = 60, requires = { owned = { "bike", "barn" } } },
 	{ key = "mill", category = "building", price = 90, requires = { owned = { "barn", "farmer" }, level = { field = 8 } } },
 	{ key = "beltMill", category = "conveyor", price = 60, requires = { owned = { "mill" } } },
 	{ key = "artisan", category = "employee", price = 90, requires = { owned = { "mill" }, level = { mill = 4 } } },
-	{ key = "courier", category = "employee", price = 100, requires = { owned = { "car", "porter" } } },
+	{ key = "courier", category = "employee", price = 100, requires = { owned = { "mill", "porter" } } },
 	{ key = "bakery", category = "building", price = 180, requires = { owned = { "mill", "keeper" }, level = { coop = 5, mill = 5 } } },
 	{ key = "beltFlour", category = "conveyor", price = 70, requires = { owned = { "bakery" } } },
 	{ key = "beltEgg", category = "conveyor", price = 70, requires = { owned = { "bakery" } } },
-	{ key = "truck", category = "vehicle", price = 350, requires = { owned = { "car", "bakery" } } },
 	{ key = "baker", category = "employee", price = 300, requires = { owned = { "bakery" }, level = { bakery = 5 } } },
 }
 
@@ -265,7 +276,7 @@ Config.Buttons = {
 Config.Soon = {
 	buttons = {
 		mill = true, beltMill = true, artisan = true, courier = true,
-		bakery = true, beltFlour = true, beltEgg = true, baker = true, car = true, truck = true,
+		bakery = true, beltFlour = true, beltEgg = true, baker = true,
 	},
 	-- Nombre de rangs déjà disponibles dans ces branches
 	ranks = {},
@@ -274,13 +285,14 @@ Config.Soon = {
 -- Pastilles au sol : boutons d'achat et panneaux d'amélioration, distances en studs
 Config.Pads = {
 	radius = 3.6, -- marcher à cette distance du centre achète, ou ouvre l'arbre
-	height = 8, -- écart de hauteur toléré
+	height = 9, -- écart de hauteur toléré (le pilote du dirigeable est en l'air)
 	leave = 14, -- l'arbre se ferme quand on s'éloigne d'autant (moins que PromptReach)
 	buttonSize = 0.75, -- taille des boutons d'achat, en part de celle des panneaux d'amélioration
 	-- Nom et prix au-dessus d'un bouton, ou nom d'un panneau : hauteur, et distance à laquelle ils apparaissent
 	labelAbove = 4.5,
 	labelReach = 30,
 	levelReach = 70, -- niveau écrit au-dessus d'un bâtiment
+	again = 5, -- l'invite qui rouvre l'arbre d'un panneau apparaît à cette distance
 }
 
 ----------------------------------------------------------------------------------------------------
@@ -316,13 +328,43 @@ Config.Belts = {
 }
 
 Config.HandSlots = 1 -- caisses portées dans les bras
-Config.WalkSpeed = 16
-Config.VehicleOrder = { "bike", "car", "truck" }
--- Vélo : où il attend au garage (depuis le centre du garage) et cadence des jambes, en tours par stud
+Config.WalkSpeed = 16 -- studs/s, avant l'amélioration « walk » du personnage
+-- Véhicules dans l'ordre de la branche « vehicle » du personnage : le premier est offert. Chacun a son modèle
+-- (server/Modeles/Vehicules), sa façon de s'y tenir (client/Vehicule) et son nom (Lang, name_…)
+Config.VehicleOrder = { "gyro", "bike", "trike", "quad", "tractor", "pickup", "truck", "airship" }
+-- Vélo : cadence des jambes, en tours par stud
 Config.Bike = { pedal = 0.055 }
 -- Conduite au choix du joueur (menu Réglages) : "vehicle", les touches de
 -- déplacement tournent le guidon, avancent et freinent ; "camera", on va là où l'on pousse. La première est celle de départ
 Config.Steerings = { "vehicle", "camera" }
+
+-- Réglages communs aux engins à quatre roues, sauf ceux que own change
+local function fourWheels(own: { [string]: any }): { [string]: any }
+	local car: { [string]: any } = {
+		reverse = 10,
+		accel = 18,
+		brake = 42,
+		drag = 10,
+		turn = 2.2,
+		turnSpeed = 8,
+		pivot = 0.35,
+		cornering = 55,
+		cornerSlow = 0.4,
+		behind = 2.4,
+		grip = 9,
+		lean = 0.04,
+		suspension = 12,
+		step = 1.5,
+		travel = 1.2,
+		upright = 30,
+		handlebar = 0.75,
+	}
+	for key, value in own do
+		car[key] = value
+	end
+	return car
+end
+
 Config.Vehicles = {
 	-- Conduite (voir shared/Conduite et client/Pilotage). speed, reverse : studs/s. accel, brake, drag
 	-- (élan perdu joystick lâché) : studs/s². turn : rotation maximale en rad/s, turnSpeed : vitesse à
@@ -331,8 +373,43 @@ Config.Vehicles = {
 	-- grip : adhérence de côté, lean : inclinaison maximale (radians). wheels : roues avant et arrière,
 	-- en studs depuis le milieu. suspension : raideur, step : marche franchie, travel : débattement.
 	-- upright : vivacité du redressement. handlebar : part de turn quand le joueur conduit au guidon.
+	-- slots : caisses emportées ; arms : pas de porte-caisses, la caisse reste dans les bras ; icon : son dessin ;
+	-- lift : hauteur du plancher, où le joueur est debout ou assis ; tilt : penché vers l'avant en pleine
+	-- vitesse (radians).
+	-- Pour les plus grands. body : largeur et hauteur de ce qui touche les murs ; park : écart de la place de
+	-- départ ; zoom : recul de la caméra ; reach : studs ajoutés à la distance des invites ; hover : flottement
+	-- de haut en bas (studs), pour un engin qui vole : il passe au-dessus de ce qui le gêne, jusqu'à climb
+	-- studs plus haut que lui, et le voit venir ahead secondes à l'avance.
+	-- Le gyropode n'a pas de porte-caisses : le joueur y monte avec une caisse dans les bras
+	gyro = {
+		slots = 1,
+		arms = true,
+		icon = "gyropode",
+		speed = 23,
+		reverse = 7,
+		accel = 20,
+		brake = 40,
+		drag = 12,
+		turn = 3.6,
+		turnSpeed = 4,
+		pivot = 1,
+		cornering = 60,
+		cornerSlow = 0.35,
+		behind = 2.4,
+		grip = 10,
+		lean = 0.18,
+		lift = 0.75,
+		tilt = 0.13,
+		wheels = { 0.7, 0.7 },
+		suspension = 14,
+		step = 1.2,
+		travel = 1,
+		upright = 40,
+		handlebar = 0.8,
+	},
 	bike = {
 		slots = 2,
+		icon = "🚲",
 		speed = 26,
 		reverse = 6,
 		accel = 18,
@@ -353,8 +430,35 @@ Config.Vehicles = {
 		upright = 40,
 		handlebar = 0.65,
 	},
-	car = { slots = 6, speed = 36 },
-	truck = { slots = 20, speed = 32 },
+	trike = fourWheels({ slots = 4, icon = "triporteur", speed = 28, reverse = 7, turn = 2.6, lean = 0.08, wheels = { 3.95, 2.2 }, body = { 4.4, 1.8 }, park = 1, zoom = 14 }),
+	quad = fourWheels({ slots = 6, icon = "quad", speed = 31, accel = 26, turn = 2.6, lift = 0.35, wheels = { 2.7, 2.6 }, body = { 3.6, 2 }, park = 0.6, zoom = 14 }),
+	tractor = fourWheels({ slots = 10, icon = "tracteur", speed = 34, lift = 1.5, wheels = { 4.7, 0.75 }, body = { 3.6, 3 }, park = 1, zoom = 22, reach = 2 }),
+	pickup = fourWheels({ slots = 16, icon = "pickup", speed = 38, accel = 22, lift = 0.9, wheels = { 3.9, 7 }, body = { 4.6, 3 }, park = 1.2, zoom = 22, reach = 4 }),
+	truck = fourWheels({ slots = 24, icon = "camion", speed = 41, lift = 1.9, wheels = { 2.2, 9.7 }, body = { 5.6, 4 }, park = 2.4, zoom = 27, reach = 5 }),
+	airship = fourWheels({
+		slots = 40,
+		icon = "dirigeable",
+		speed = 46,
+		accel = 16,
+		brake = 24,
+		drag = 8,
+		turn = 1.9,
+		grip = 3,
+		lean = 0.1,
+		lift = 4.6,
+		hover = 0.3,
+		climb = 35,
+		ahead = 1,
+		wheels = { 2, 8 },
+		body = { 5, 3 },
+		suspension = 3,
+		step = 4.4,
+		travel = 80,
+		upright = 8,
+		park = 3,
+		zoom = 36,
+		reach = 8,
+	}),
 }
 
 ----------------------------------------------------------------------------------------------------
@@ -367,6 +471,8 @@ Config.Tutorial = {
 	chevrons = 40, -- chevrons dessinés au plus
 	speed = 6, -- studs par seconde : les chevrons glissent vers le but
 	fountain = 20, -- la traînée passe à cette distance du centre du village
+	corridor = 6, -- et à cette distance de l'axe de la ferme quand un bâtiment barre le passage
+	around = 9, -- demi-largeur d'un bâtiment à contourner, pour un modèle de taille 1
 }
 
 ----------------------------------------------------------------------------------------------------
@@ -437,6 +543,8 @@ Config.Farm = {
 		mill = { at = { -88, 40 }, turn = 0, scale = 1.5, input = { -102, 14 }, output = { -74, 14 }, panel = { -88, 14 }, label = { -88, 40, 32 } },
 		bakery = { at = { -42, 112 }, turn = 0, scale = 1.7, input = { -58, 86 }, output = { -26, 86 }, panel = { -42, 86 }, label = { -42, 112, 28 } },
 	},
+	-- Panneau d'améliorations du personnage : face au réservoir, entre la route du garage et la clôture
+	character = { -36, -151 },
 	-- L'éleveur : sa place devant l'enclos, où il nourrit et ramasse, et le chemin vers le blé et l'eau
 	keeper = {
 		home = { -36, 21 },
@@ -445,12 +553,13 @@ Config.Farm = {
 		wheat = { { -10, 17 }, { -8, -40 }, { 14, -78 } },
 		water = { { -31, 17 }, { -31, 2 }, { -28, -56 }, { -36, -125 } },
 	},
-	-- Emplacement de chaque bouton d'achat. Les véhicules s'achètent au magasin du village.
+	-- Emplacement de chaque bouton d'achat : assez loin du bâtiment pour que sa clôture ou ses murs ne se
+	-- referment pas sur le joueur, même à vélo (voir tests/Zones)
 	buttons = {
-		coop = { -36, 28 },
-		barn = { -62, -52 },
-		mill = { -88, 28 },
-		bakery = { -42, 98 },
+		coop = { -36, 5.5 },
+		barn = { -62, -71 },
+		mill = { -88, 23 },
+		bakery = { -42, 94 },
 		farmer = { 34, -143 }, -- devant la première parcelle, hors de l'allée goudronnée
 		keeper = { -16, 26 },
 		porter = { -26, -62 },
@@ -461,8 +570,8 @@ Config.Farm = {
 		beltFlour = { -70, 73 },
 		beltEgg = { -24, 73 },
 	},
-	garage = { -88, -116 }, -- où les voitures et camions du joueur se garent
-	bikeSpot = { -16, -148 }, -- place du vélo, près de l'entrée (à droite en arrivant de la route)
+	garage = { -88, -116 }, -- abri à véhicules
+	vehicleSpot = { -16, -148 }, -- où le véhicule attend au départ, près de l'entrée (à droite en arrivant de la route)
 	-- Les transporteurs : l'allée qu'ils empruntent (x), leurs places d'attente devant le stockage, et où
 	-- ils se tiennent pour prendre ou déposer à chaque lieu
 	porter = {

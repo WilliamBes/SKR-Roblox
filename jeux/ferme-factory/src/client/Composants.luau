@@ -32,6 +32,7 @@ Composants.Tones = {
 	pink = { hex("ff9fd0"), hex("e2559a"), hex("9c2d68"), hex("6b1745") },
 	sel = { hex("ffe78a"), hex("ffc52b"), hex("c98a08"), hex("6b4500") }, -- choisi, objectif, or
 	off = { hex("e3e0e8"), hex("c9c4d1"), hex("938c9f"), hex("57505f") }, -- impossible pour l'instant
+	future = { hex("857b91"), hex("6a6177"), hex("50475d"), hex("3b3346") }, -- pas encore découvert
 	card = { hex("ffffff"), hex("f4eefb"), hex("cbbfdb"), hex("5b4a70") }, -- neutre
 	dark = { hex("6a5376"), hex("4a3658"), hex("2e2038"), hex("2e2038") }, -- argent
 } :: { [string]: Tone }

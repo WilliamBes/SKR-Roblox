@@ -51,10 +51,13 @@ function Hud.start(ctx: any)
 		return props
 	end
 
-	-- Bouton toujours à l'écran
-	function ctx.addMain(name: string, icon: string, labelKey: string, tone: string, onClick: () -> ()): TextButton
-		local button = UI.tile(place({ Name = name }), icon, ctx.tr(labelKey), tone, onClick)
-		return button
+	-- Bouton toujours à l'écran. Renvoie le bouton et de quoi changer son dessin et son nom
+	function ctx.addMain(name: string, icon: string, labelKey: string, tone: string, onClick: () -> ()): (TextButton, (string, string) -> ())
+		local button, face, label = UI.tile(place({ Name = name }), icon, ctx.tr(labelKey), tone, onClick)
+		return button, function(newIcon: string, newKey: string)
+			UI.setEmoji(face:FindFirstChild("Icone") :: Frame, newIcon)
+			label.Text = ctx.tr(newKey)
+		end
 	end
 
 	----------------------------------------------------------------------------------------------------

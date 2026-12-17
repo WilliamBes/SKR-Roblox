@@ -2,6 +2,7 @@ local Caisses = require("../src/shared/Caisses")
 local Champ = require("../src/shared/Champ")
 local Config = require("../src/shared/Config")
 local Donnees = require("../src/shared/Donnees")
+local Progression = require("../src/shared/Progression")
 local Travail = require("../src/shared/Travail")
 
 local function low()
@@ -114,6 +115,39 @@ assert(Travail.putBack(Config, data, "field", "wheat") and data.carried[1].n == 
 data.carried = {}
 assert(select(2, Travail.takeCrate(Config, { carried = {}, output = {}, vehicle = "", upgrades = {} }, "field")) == "empty", "rien à prendre")
 
+-- En descendant du vélo, les caisses restent dessus ; en remontant, tout revient. À pied, la sienne reste en main
+do
+	local rider: any = Donnees.new(Config)
+	local first, second = { item = "wheat", rarity = 1, n = 5 }, { item = "egg", rarity = 1, n = 6 }
+	rider.upgrades.player = { vehicle = 1 }
+	rider.carried = { first, second }
+	rider.vehicle = "bike"
+	Travail.unload(Config, rider)
+	rider.vehicle = ""
+	assert(#rider.carried == 0 and rider.cargo[1] == first and rider.cargo[2] == second, "les caisses restent sur le vélo")
+	assert(Travail.load(Config, rider) and rider.carried[2] == second and #rider.cargo == 0, "tout est repris, dans l'ordre")
+	rider.cargo = { first }
+	assert(not Travail.load(Config, rider) and #rider.cargo == 1 and #rider.carried == 2, "pas la place : rien ne bouge")
+	rider.cargo, rider.carried = {}, { first }
+	Travail.unload(Config, rider)
+	assert(#rider.carried == 1, "à pied, il garde sa caisse dans les bras")
+	rider.vehicle = "gyro"
+	Travail.unload(Config, rider)
+	assert(#rider.carried == 1, "sur le gyropode aussi")
+
+	-- Au volant, une seule pression charge tout ce qui tient ; à pied, une caisse
+	rider.upgrades.player.vehicle = 3
+	rider.carried = {}
+	rider.output.field = {}
+	local size = Progression.crateSize(Config, rider, "field")
+	Caisses.add(rider.output.field, "wheat", 1, size * 8)
+	rider.vehicle = ""
+	assert(Travail.takeCrates(Config, rider, "field") == 1, "à pied, une seule")
+	rider.vehicle = "quad"
+	assert(Travail.takeCrates(Config, rider, "field") == 5 and #rider.carried == 6, "le quad se remplit d'un coup")
+	assert(Caisses.count(rider.output.field) == size * 2, "le reste attend au champ")
+end
+
 -- Le fermier : labourer, planter, arroser, attendre, récolter
 data = Donnees.new(Config)
 data.seeds, data.money, data.can = { 5, 0, 0 }, 1, 3
@@ -142,7 +176,7 @@ assert(farm(30) == "harvest" and Caisses.count(data.output.field) == 1, "il réc
 
 data.plots, data.seeds, lastTask = {}, { 5, 0, 0 }, nil
 Travail.ensurePlots(Config, data)
-data.upgrades.field = { tools = 2 }
+data.upgrades.player = { tools = 2 }
 farm(40)
 assert(data.plots[1][1].s == Champ.TILLED and data.plots[1][2].s == Champ.DIRT, "la houe du joueur ne l'aide pas")
 

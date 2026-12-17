@@ -2,6 +2,7 @@
 -- Le serveur marque les pièces (tags « Panneau » et « Invite ») et donne les clés de texte.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Dessins = require(ReplicatedStorage.Shared.Dessins)
@@ -15,6 +16,7 @@ local CHIP = Vector2.new(140, 36) -- pastille d'un objet compté
 local DETAIL = 30 -- hauteur de la ligne des raretés
 local FAR = 130 -- studs : un panneau sans distance propre se voit de loin
 local MISSING = Color3.fromRGB(255, 150, 138)
+local FADE = TweenInfo.new(0.25)
 
 type Chip = { icon: string, text: TextLabel, detail: Frame, rarities: { UI.Pill } }
 
@@ -76,17 +78,21 @@ function Panneaux.start(ctx: any)
 			y = 48
 		end
 		local label = UI.text({ Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, 28), Max = 23, Parent = root })
-		local counter = UI.text({ Position = UDim2.fromOffset(0, y + 28), Size = UDim2.new(1, 0, 0, 22), Max = 18, Parent = root })
-		local row = UI.make("Frame", { Size = UDim2.new(1, 0, 0, CHIP.Y + DETAIL), BackgroundTransparency = 1, Parent = root })
+		-- Les quantités, presque effacées de loin : elles ne gênent pas la vue, et se lisent en s'approchant
+		local amounts = UI.make("CanvasGroup", { Name = "Quantites", Position = UDim2.fromOffset(0, y + 28), BackgroundTransparency = 1, GroupTransparency = Config.Storage.faded, Parent = root })
+		local counter = UI.text({ Size = UDim2.new(1, 0, 0, 22), Max = 18, Parent = amounts })
+		local row = UI.make("Frame", { Size = UDim2.new(1, 0, 0, CHIP.Y + DETAIL), BackgroundTransparency = 1, Parent = amounts })
 		local chips: { Chip } = {}
 		local close, detailed = false, false
 
 		local function arrange()
-			local height = y + 30 + (if counter.Text ~= "" then 22 else 0)
+			local height = if counter.Text ~= "" then 24 else 2
 			row.Position = UDim2.fromOffset(0, height)
 			if #chips > 0 then
 				height += CHIP.Y + 10 + (if detailed and close then DETAIL else 0)
 			end
+			amounts.Size = UDim2.new(1, 0, 0, height)
+			height += y + 28
 			sign.resize(math.max(WIDTH, #chips * (CHIP.X + 10)), height)
 		end
 		-- SignValue : un compteur que le serveur tient à jour, écrit sous le nom. SignName : ce que le panneau
@@ -146,6 +152,7 @@ function Panneaux.start(ctx: any)
 			if now ~= close then
 				close = now
 				items()
+				TweenService:Create(amounts, FADE, { GroupTransparency = if close then 0 else Config.Storage.faded }):Play()
 			end
 		end
 	end)

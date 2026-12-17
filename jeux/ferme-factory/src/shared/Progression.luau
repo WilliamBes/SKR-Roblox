@@ -34,10 +34,13 @@ function Progression.hasLevel(config: any, data: any, building: string, level: n
 	return data.admin == true or Progression.buildingLevel(config, data, building) >= level
 end
 
--- Ajoute de l'XP à un bâtiment, bonus d'amis compris ; renvoie son nouveau niveau s'il vient de monter
+-- Ajoute de l'XP à un bâtiment, bonus d'amis compris ; renvoie son nouveau niveau s'il vient de monter.
+-- Le personnage gagne la même.
 function Progression.addXp(config: any, data: any, building: string, amount: number): number?
 	local before = Progression.buildingLevel(config, data, building)
-	data.xp[building] = (data.xp[building] or 0) + amount * Progression.friendBonus(config, data)
+	local gained = amount * Progression.friendBonus(config, data)
+	data.xp[building] = (data.xp[building] or 0) + gained
+	data.xp.player = (data.xp.player or 0) + gained
 	local after = Progression.buildingLevel(config, data, building)
 	return if after > before then after else nil
 end
@@ -245,18 +248,17 @@ function Progression.friendBonus(config: any, data: any): number
 	return Progression.friendMultiplier(present[data] or 0, config.Friends)
 end
 
--- Meilleur véhicule acheté, ou nil
-function Progression.bestVehicle(config: any, data: any): string?
-	local best = nil
-	for _, key in config.VehicleOrder do
-		if data.owned[key] then
-			best = key
-		end
-	end
-	return best
+-- Le véhicule du joueur : le dernier débloqué dans l'arbre du personnage
+function Progression.bestVehicle(config: any, data: any): string
+	return config.VehicleOrder[Progression.value(config, data, "player", "vehicle")]
 end
 
--- Caisses que le joueur peut emporter, selon le véhicule sorti
+-- Vitesse du joueur à pied, en studs par seconde
+function Progression.walkSpeed(config: any, data: any): number
+	return config.WalkSpeed * Progression.value(config, data, "player", "walk")
+end
+
+-- Caisses que le joueur peut emporter, selon ce qu'il conduit
 function Progression.carrySlots(config: any, data: any): number
 	local vehicle = config.Vehicles[data.vehicle]
 	return if vehicle then vehicle.slots else config.HandSlots

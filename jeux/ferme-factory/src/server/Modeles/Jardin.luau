@@ -7,7 +7,7 @@ local Palette = require(ReplicatedStorage.Shared.Palette)
 local Prairie = require(ReplicatedStorage.Shared.Prairie)
 local Bloc = require(script.Parent.Bloc)
 local Decor = require(script.Parent.Decor)
-local Velo = require(script.Parent.Velo)
+local Vehicules = require(script.Parent.Vehicules)
 
 local Jardin = {}
 
@@ -98,7 +98,7 @@ function Jardin.build(parent: Instance, cf: CFrame, seed: number, halfGate: numb
 		Decor.pumpkin(garden, at(spot[1], spot[2], i * 50), spot[3])
 	end
 
-	Velo.parking(garden, cf * CFrame.new(Config.Farm.bikeSpot[1], 0, Config.Farm.bikeSpot[2]))
+	Vehicules.parking(garden, cf * CFrame.new(Config.Farm.vehicleSpot[1], 0, Config.Farm.vehicleSpot[2]))
 
 	return gate(parent, cf * CFrame.new(0, 0, edge), halfGate)
 end

@@ -1,14 +1,23 @@
 -- Disposition d'un arbre d'améliorations : quelles cases montrer, où, et ce qu'elles disent. Module pur.
 local Arbre = {}
 
--- Cases visibles d'une branche de max rangs dont rank sont achetés : les achetées ("bought"),
--- la suivante ("next"), puis celle d'après ("later", plus sombre)
-function Arbre.cells(rank: number, max: number): { string }
+-- Cases d'une branche de max rangs dont rank sont achetés : les achetées ("bought"), la suivante ("next"),
+-- celle d'après ("later", plus sombre), puis toutes celles à venir ("future", grises et sans dessin).
+-- shown : faux pour une branche pas encore débloquée, toute à venir
+function Arbre.cells(rank: number, max: number, shown: boolean): { string }
 	local cells = {}
-	for i = 1, math.min(rank + 2, max) do
-		cells[i] = if i <= rank then "bought" elseif i == rank + 1 then "next" else "later"
+	for i = 1, max do
+		cells[i] = if not shown or i > rank + 2 then "future" elseif i <= rank then "bought" elseif i == rank + 1 then "next" else "later"
 	end
 	return cells
+end
+
+-- Dessin de la case n d'une branche : dans celle des véhicules, chaque case montre le sien (0 : celui offert)
+function Arbre.icon(config: any, branch: any, n: number): string
+	if branch.key == "vehicle" then
+		return config.Vehicles[config.VehicleOrder[branch.values[n + 1]]].icon
+	end
+	return branch.icon
 end
 
 -- Distance du centre à la première case : assez loin pour que les cases de deux branches voisines
@@ -20,8 +29,8 @@ function Arbre.firstRadius(branches: number, width: number, minimum: number): nu
 	return math.max(minimum, width / (2 * math.sin(math.pi / branches)))
 end
 
--- Où pousse chaque branche d'un arbre : { [clé] = { x, y, angle, start } }. Sa case n est à start + (n − 1) × step
--- du point x, y, dans la direction angle (y vers le bas, comme à l'écran). Les branches libres partent du
+-- Où pousse chaque branche d'un arbre : { [clé] = { x, y, angle, start } }. Sa première case est à start du point
+-- x, y, dans la direction angle (y vers le bas, comme à l'écran) ; les suivantes : voir spot. Les branches libres partent du
 -- centre, la première vers le haut ; une branche débloquée par une autre (needs) part de la case qui la
 -- débloque, en éventail de part et d'autre. size : { width, minimum, step, fork, spread } (largeur d'une case,
 -- distance du centre à la première case, d'une case à la suivante, d'une case à celle qu'elle débloque, et
@@ -49,12 +58,12 @@ function Arbre.layout(branches: { any }, size: any): { [string]: any }
 		places[branch.key] = place
 		local fan: { any } = children[branch.key] or {}
 		for i, child in fan do
-			local from = place.start + ((child.needsRank or 1) - 1) * size.step
+			local x, y = Arbre.spot(place, branch.bend, size.step, child.needsRank or 1)
 			-- Alternés : un d'un côté, un de l'autre, de plus en plus écartés
 			local side = (i + 1) // 2 * (if i % 2 == 1 then 1 else -1)
 			grow(child, {
-				x = place.x + math.cos(place.angle) * from,
-				y = place.y + math.sin(place.angle) * from,
+				x = x,
+				y = y,
 				angle = place.angle + side * size.spread,
 				start = size.fork,
 			})
@@ -71,6 +80,22 @@ function Arbre.layout(branches: { any }, size: any): { [string]: any }
 		end
 	end
 	return places
+end
+
+-- Centre de la case n d'une branche, et le sens dans lequel elle y pousse : x, y, dx, dy. n = 0 : d'où elle part.
+-- Une longue branche tourne à droite après sa case bend, pour que l'arbre tienne à l'écran sans rapetisser.
+function Arbre.spot(place: any, bend: number?, step: number, n: number): (number, number, number, number)
+	if n == 0 then
+		return place.x, place.y, math.cos(place.angle), math.sin(place.angle)
+	end
+	local straight = if bend then math.min(n, bend) else n
+	local dx, dy = math.cos(place.angle), math.sin(place.angle)
+	local far, side = place.start + (straight - 1) * step, (n - straight) * step
+	local x, y = place.x + dx * far - dy * side, place.y + dy * far + dx * side
+	if side > 0 then
+		return x, y, -dy, dx
+	end
+	return x, y, dx, dy
 end
 
 -- Branches dont l'effet est un nombre de caisses
@@ -98,7 +123,9 @@ function Arbre.effect(config: any, building: string, branch: any, value: number)
 		return seconds(config.Field.growSeconds / value)
 	elseif key == "speed" and config.Recipes[building] then
 		return seconds(config.Recipes[building].seconds / value)
-	elseif key == "speed" or key == "worker" then
+	elseif key == "vehicle" then
+		return tostring(config.Vehicles[config.VehicleOrder[value]].slots)
+	elseif key == "speed" or key == "worker" or key == "walk" then
 		return "×" .. value
 	elseif key == "pipes" then
 		return ({ "—", "🌾", "🌾 🐔" })[value + 1]

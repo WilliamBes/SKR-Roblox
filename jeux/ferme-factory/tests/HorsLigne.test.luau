@@ -2,6 +2,7 @@ local Caisses = require("../src/shared/Caisses")
 local Config = require("../src/shared/Config")
 local Donnees = require("../src/shared/Donnees")
 local HorsLigne = require("../src/shared/HorsLigne")
+local Progression = require("../src/shared/Progression")
 
 local function middle()
 	return 0.5
@@ -16,8 +17,7 @@ data.owned.farmer = true
 assert(next(HorsLigne.run(Config, data, 30, middle)) == nil, "absence trop courte")
 produced = HorsLigne.run(Config, data, 8 * 3600, middle)
 -- Que des communs : six caisses pleines
-local capacity = Config.Trees.field[3].values[1] * 100
-assert(Config.Trees.field[3].key == "output", "branche de sortie du champ")
+local capacity = Progression.branch(Config, "field", "output").values[1] * 100
 assert(produced.wheat == capacity, "arrêt quand la sortie est pleine : " .. tostring(produced.wheat))
 assert(data.seeds[1] == 1000 - capacity, "une graine par blé")
 assert(data.xp.field == capacity, "un XP par blé")

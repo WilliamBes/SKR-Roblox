@@ -2,14 +2,16 @@ local Arbre = require("../src/shared/Arbre")
 local Config = require("../src/shared/Config")
 local Progression = require("../src/shared/Progression")
 
-local cells = Arbre.cells(0, 5)
-assert(#cells == 2 and cells[1] == "next" and cells[2] == "later", "au départ : la première case et celle d'après")
-cells = Arbre.cells(3, 5)
+local cells = Arbre.cells(0, 5, true)
+assert(#cells == 5 and cells[1] == "next" and cells[2] == "later" and cells[3] == "future" and cells[5] == "future", "au départ : la première case, celle d'après, et le reste en gris")
+cells = Arbre.cells(3, 5, true)
 assert(#cells == 5 and cells[3] == "bought" and cells[4] == "next" and cells[5] == "later", "en cours")
-cells = Arbre.cells(4, 5)
+cells = Arbre.cells(4, 5, true)
 assert(#cells == 5 and cells[5] == "next", "rien après la dernière")
-cells = Arbre.cells(5, 5)
+cells = Arbre.cells(5, 5, true)
 assert(#cells == 5 and cells[5] == "bought", "branche finie")
+cells = Arbre.cells(0, 2, false)
+assert(#cells == 2 and cells[1] == "future" and cells[2] == "future", "branche pas encore débloquée : toute en gris")
 
 -- Deux branches voisines gardent au moins la largeur d'une case entre leurs premières cases
 for count = 2, 8 do
@@ -25,9 +27,8 @@ for building, tree in Config.Trees do
 	local places = Arbre.layout(tree, size)
 	local cellsAt = {}
 	local function at(key: string, n: number): (number, number)
-		local place = places[key]
-		local far = place.start + (n - 1) * size.step
-		return place.x + math.cos(place.angle) * far, place.y + math.sin(place.angle) * far
+		local x, y = Arbre.spot(places[key], Progression.branch(Config, building, key).bend, size.step, n)
+		return x, y
 	end
 	for i, branch in tree do
 		if i == 1 and not branch.needs then
@@ -61,8 +62,15 @@ end
 local function effect(building: string, key: string, value: number): string
 	return Arbre.effect(Config, building, Progression.branch(Config, building, key), value)
 end
-assert(effect("field", "tools", 2) == "2×2", "outils")
-assert(effect("tank", "bucket", 2) == "81", "seau")
+assert(effect("player", "tools", 2) == "2×2", "outils")
+assert(effect("player", "bucket", 2) == "81", "seau")
+assert(effect("player", "walk", 1.08) == "×1.08", "marche")
+for rank, key in Config.VehicleOrder do
+	assert(effect("player", "vehicle", rank) == tostring(Config.Vehicles[key].slots), "caisses du véhicule")
+end
+local vehicles = Progression.branch(Config, "player", "vehicle")
+assert(Arbre.icon(Config, vehicles, 0) == "gyropode" and Arbre.icon(Config, vehicles, 1) == "🚲", "chaque case montre son véhicule")
+assert(Arbre.icon(Config, Progression.branch(Config, "player", "tools"), 2) == "houe", "les autres gardent leur dessin")
 assert(effect("field", "speed", 1.15) == "26 s", "pousse du blé, en secondes")
 assert(effect("coop", "speed", 2.8) == "7.1 s", "fournée, en secondes")
 assert(effect("barn", "speed", 1.3) == "×1.3", "marche des porteurs")

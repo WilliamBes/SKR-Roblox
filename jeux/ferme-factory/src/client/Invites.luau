@@ -12,7 +12,7 @@ local HEIGHT = 50
 local ICONS = {
 	prompt_sell = "💰",
 	prompt_seeds = "🌱",
-	prompt_ride = "🚲",
+	prompt_upgrade = "⭐",
 	prompt_feed = "🌾",
 	prompt_fill = "seau",
 	prompt_take = "📦",
@@ -63,7 +63,7 @@ function Invites.start(ctx: any)
 			local made, face = UI.bubbleButton({ Name = "Bouton", Size = UDim2.fromScale(1, 1), Parent = root }, "card", 16)
 			button = made
 			local left = 10 + keyCap(face, prompt, input)
-			UI.emoji(face, ICONS[prompt:GetAttribute("TextKey")] or "✋", UDim2.new(0, left + 18, 0.5, 0), 34)
+			UI.emoji(face, prompt:GetAttribute("Icon") or ICONS[prompt:GetAttribute("TextKey")] or "✋", UDim2.new(0, left + 18, 0.5, 0), 34)
 			local words = (utf8.len(text) or #text) * 10.5 + 10
 			UI.text({ Position = UDim2.fromOffset(left + 42, 13), Size = UDim2.fromOffset(words, 24), Max = 19, Text = text, Tone = "card", TextXAlignment = Enum.TextXAlignment.Left, Parent = face })
 			local width = left + 42 + words + 12

@@ -18,6 +18,10 @@ for name, branches in Config.Trees do
 	end
 end
 
+for key, vehicle in Config.Vehicles do
+	has(vehicle.icon, "véhicule " .. key)
+end
+
 for key, layers in Dessins.icons do
 	for _, layer in layers do
 		for _, shape in layer do

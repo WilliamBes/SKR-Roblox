@@ -48,7 +48,7 @@ local function disc(parent: Instance, name: string, cf: CFrame, color: Color3, s
 end
 
 local function upgradePad(farm: PlotService.Farm, key: string): BasePart
-	local spot = Config.Farm.buildings[key].panel
+	local spot = if key == "player" then Config.Farm.character else Config.Farm.buildings[key].panel
 	local pad = disc(sites[farm.index].folder, "Amelioration_" .. key, PlotService.at(farm, spot), UPGRADE, 1)
 	pad:SetAttribute("Building", key)
 	pad:SetAttribute("Owner", (farm.owner :: Player).UserId)
@@ -56,6 +56,10 @@ local function upgradePad(farm: PlotService.Farm, key: string): BasePart
 	-- Le panneau dit quel bâtiment on améliore
 	pad:SetAttribute("SignName", "name_" .. key)
 	Bloc.sign(pad, "sign_upgrades", 3.5, Config.BuildingIcons[key])
+	-- Rouvre l'arbre après l'avoir fermé, sans avoir à quitter le panneau
+	local again = Bloc.prompt(pad, "prompt_upgrade", "Action")
+	again:SetAttribute("FarmOnly", true)
+	again.MaxActivationDistance = Config.Pads.again
 	pad:AddTag("PanneauArbre")
 	return pad
 end
@@ -72,20 +76,24 @@ end
 -- Met la ferme à jour d'après la sauvegarde ; data est nil pour une ferme libre
 local function update(farm: PlotService.Farm, data: any)
 	local site = sites[farm.index]
-	for _, key in Config.BuildingOrder do
+	for _, key in Config.TreeOrder do
 		local owned = data ~= nil and data.owned[key] == true
 		if owned and not site.pads[key] then
 			site.pads[key] = upgradePad(farm, key)
-			site.anchors[key] = levelAnchor(farm, key)
+			if Config.Farm.buildings[key] then
+				site.anchors[key] = levelAnchor(farm, key)
+			end
 		elseif not owned and site.pads[key] then
 			(site.pads[key].Parent :: Instance):Destroy()
-			site.anchors[key]:Destroy()
 			site.pads[key] = nil
-			site.anchors[key] = nil
+			if site.anchors[key] then
+				site.anchors[key]:Destroy()
+				site.anchors[key] = nil
+			end
 		end
-		if owned then
+		local anchor = site.anchors[key]
+		if owned and anchor then
 			local level, xp, needed = Progression.level(data.xp[key] or 0, Config.Levels[key])
-			local anchor = site.anchors[key]
 			anchor:SetAttribute("Level", level)
 			anchor:SetAttribute("Progress", math.floor(xp / needed * 100) / 100)
 			anchor:AddTag("Niveau")
@@ -155,14 +163,14 @@ local function buy(player: Player, data: any, farm: PlotService.Farm, key: strin
 	end
 end
 
--- Prévient le joueur quand un de ses bâtiments monte de niveau
+-- Prévient le joueur quand lui ou un de ses bâtiments monte de niveau
 local function announce(player: Player, data: any)
 	local known = levels[player]
 	if not known then
 		known = {}
 		levels[player] = known
 	end
-	for _, key in Config.BuildingOrder do
+	for _, key in Config.TreeOrder do
 		if data.owned[key] then
 			local level = Progression.buildingLevel(Config, data, key)
 			if known[key] and level > known[key] then
