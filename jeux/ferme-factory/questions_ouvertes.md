@@ -2,6 +2,11 @@
 
 Ce fichier liste les questions à résoudre ou à trancher.
 
+## Résolues (17/12/2026)
+
+- **Le fermier rachète-t-il les graines tout seul ?** Non : c'est le livreur qui les rapporte (payées) quand la réserve baisse, en revenant de la vente. Avant le livreur, le joueur les achète lui-même.
+- **Prix et durées.** Réglés par la passe d'équilibrage : rythme visé (première amélioration vers 3 min, fermier vers 20 min, puis un employé toutes les 30 min environ, arbres finis en 10 à 12 h), modèle de revenu par minute et simulation. À revoir après les essais des joueurs.
+
 ## Résolues (10/12/2026)
 
 - **Transfert des items entre bâtiments.** Transporteurs PNJ pour les bâtiments de ferme, convoyeurs pré-tracés pour les bâtiments avancés, tuyaux pour l'eau. Répartition par pourcentages dans un menu de flux. Voir `specifications.md`, section 8.
@@ -10,7 +15,6 @@ Ce fichier liste les questions à résoudre ou à trancher.
 
 ## À trancher maintenant
 
-- **Le fermier rachète-t-il les graines tout seul ?** (avant l'étape 6) Sinon la ferme automatisée s'arrête quand la réserve est vide, et le joueur doit racheter des sacs de 25 au plus. Recommandé : oui, par une amélioration du champ.
 - **Créer le jeu sur Roblox.** Seule action qui demande un compte de l'équipe. Nécessaire pour tester la sauvegarde et jouer sur un vrai téléphone.
 
 ## À trancher plus tard
@@ -18,4 +22,3 @@ Ce fichier liste les questions à résoudre ou à trancher.
 - Public visé et note de contenu (avant publication).
 - Nom anglais du jeu sur Roblox (avant publication).
 - Liste exacte des passes et boosts, et leurs prix (phase monétisation).
-- Prix et durées précis : réglés par simulation, pas à la main.

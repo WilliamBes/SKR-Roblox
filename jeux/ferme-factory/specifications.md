@@ -48,10 +48,10 @@ Prend des items en entrée et produit un ou plusieurs items en sortie.
 
 Contient plusieurs items du même type et de la même rareté.
 
-- Capacité de base : 100 items. Le compacteur du bâtiment producteur l'augmente.
+- Capacité de base : 50 items. Le compacteur du bâtiment producteur l'augmente.
 - Visuel : caisse en carton par défaut, logo de l'item, liseré de la couleur de la rareté autour du logo.
 - Le matériau change avec le niveau du compacteur : carton, bois, métal, doré (départ).
-- Une caisse peut être prise **partiellement remplie** : le joueur n'attend pas 100 items pour sa première vente.
+- Une caisse peut être prise **partiellement remplie** : le joueur n'attend pas 50 items pour sa première vente.
 
 # 4. Raretés
 
@@ -117,17 +117,17 @@ Recettes de départ :
 
 | Bâtiment | Recette | Durée |
 | --- | --- | --- |
-| Champ | 1 graine + arrosage → 1 blé | 30 s arrosé, 60 s sans eau |
-| Poulailler | 2 blé + 1 eau → 1 œuf | 20 s |
-| Moulin | 3 blé → 1 farine | 10 s |
-| Boulangerie | 2 farine + 1 œuf + 1 eau → 1 brioche | 30 s |
+| Champ | 1 graine + arrosage → 1 blé | 75 s arrosé (25 s pour la toute première récolte), 10 fois plus sans eau |
+| Poulailler | 2 blé + 1 eau → 1 œuf | 10 s, une fournée par poule |
+| Moulin | 3 blé → 1 farine | 4 s |
+| Boulangerie | 2 farine + 1 œuf + 1 eau → 1 brioche | 20 s, une fournée par four |
 
-Prix de marché de départ (Commun) : blé 0,10 $, œuf 0,50 $, farine 0,45 $, brioche 2,50 $. Graine de blé : 0,03 $.
+Prix de marché de départ (Commun) : blé 0,10 $, œuf 0,40 $, farine 0,42 $, brioche 2,80 $. Graine de blé : 0,03 $. Rendement visé pour un blé : × 2 en œufs, × 1,5 en farine, × 4 en brioche.
 
 ## Réservoir d'eau
 
 - Au début : une tonne à eau. Remplir son seau coûte un peu d'argent.
-- Améliorations : capacité (tonne, citerne, château d'eau), **forage** (eau gratuite, débit améliorable), **tuyaux** vers les champs et le poulailler (arrosage et abreuvement automatiques).
+- Améliorations : capacité (tonne, citerne, château d'eau), **forage** (eau gratuite, débit améliorable), **tuyaux** qui arrosent seuls 2 parcelles par rang avec l'eau du réservoir, puis abreuvent aussi les bâtiments au 2e rang.
 - Le visuel évolue avec la branche : la tonne devient un château d'eau une fois tout amélioré.
 
 ## Champ
@@ -166,7 +166,7 @@ Prix de marché de départ (Commun) : blé 0,10 $, œuf 0,50 $, farine 0,45 $, b
 - Buffer de sortie (obligatoire pour tous)
 - Buffer d'entrée (obligatoire pour tous)
 - Vitesse de production
-- Compacteur : caisses plus grandes (100, 250, 500, 1000 items, départ)
+- Compacteur : caisses plus grandes (50, 75, 100, 150 items, départ)
 - Leviers propres à un bâtiment : parcelles et outils (champ), forage et tuyaux (réservoir), broyeur (poulailler), fours (boulangerie), etc.
 
 Chaque bâtiment a ses propres branches : les arbres sont asymétriques.
@@ -217,14 +217,14 @@ Débloqué avec le premier transporteur.
 
 - Le marchand est au village. Il vend les sacs de graines et achète les caisses.
 - Prix **communs à tout le serveur.**
-- Prix **mis à jour toutes les minutes,** sans variation brutale : au plus ±5 % par minute (départ). Ils restent entre 0,5 et 1,5 fois le prix de marché. Exemple : le blé commun varie entre 0,05 $ et 0,15 $.
+- Prix **mis à jour toutes les minutes** : au plus ±25 % par minute (départ), puis ramenés peu à peu vers le prix de marché. Ils restent entre 0,6 et 1,6 fois le prix de marché. Exemple : le blé commun varie entre 0,06 $ et 0,16 $. Vendre au bon moment rapporte.
 - Chaque produit varie indépendamment. Un tableau au village montre la courbe des 30 dernières minutes.
 - Le joueur peut stocker et attendre un meilleur prix.
 
 ## Vente
 
 1. Au début, le joueur apporte ses caisses au marchand (à pied, en gyropode, puis avec de plus gros véhicules).
-2. Plus tard, il embauche un **livreur PNJ.** Le livreur conduit un véhicule jusqu'au village et vend selon une règle choisie : « tout vendre » ou « vendre si le prix dépasse X fois le marché ».
+2. Plus tard, il embauche un **livreur PNJ.** Le livreur conduit un véhicule jusqu'au village et vend selon une règle choisie : « tout vendre » ou « vendre si le prix dépasse X fois le marché ». Quand le stockage est presque plein, il vend quand même. Au retour, il rapporte des graines quand la réserve baisse.
 
 ## Sacs de graines
 
@@ -239,7 +239,7 @@ Débloqué avec le premier transporteur.
 - Débloqués dans l’**arbre du personnage** (branche véhicule). Le magasin de véhicules du village les expose.
 - Conduits par le joueur (joystick sur téléphone). Les caisses transportées se voient à l'arrière.
 - Gyropode offert à tous dès le départ : une caisse, dans les bras. Puis, à débloquer dans l’arbre du personnage : vélo (2 caisses), triporteur (4), quad (6), tracteur et remorque (10), pick-up (16), camion (24), dirigeable (40, passe au-dessus des obstacles).
-- Le livreur PNJ conduit aussi un véhicule pour la vente automatique.
+- Le livreur PNJ conduit le véhicule d'avant celui du joueur (au moins le vélo) pour la vente automatique.
 
 # 11. Interface
 
@@ -256,7 +256,7 @@ Tout doit marcher sur téléphone (tactile, petit écran).
 - **Missions** : 3 missions permanentes en parallèle (une nouvelle remplace celle terminée) et 3 quêtes du jour mieux récompensées. Récompenses en $ indexées sur l'avancée de la ferme.
 - **Boutons d'achat au sol** (image d'inspiration) : catégorie, nom, description, prix. Les boutons apparaissent au fur et à mesure de la progression.
 - **Menu de répartition des flux** (section 8).
-- **Tutoriel** avec flèche et traînée au sol : jusqu'à la première vente de blé, puis jusqu'au premier œuf.
+- **Tutoriel** avec flèche et traînée au sol : jusqu'à la première vente de blé, le premier sac de graines et la première amélioration (la houe), puis jusqu'au premier œuf.
 
 # 12. Ambiance et direction artistique
 
@@ -268,7 +268,7 @@ Tout doit marcher sur téléphone (tactile, petit écran).
 
 # 13. Hors ligne
 
-Les bâtiments automatisés continuent de produire quand le joueur est déconnecté, jusqu'à ce que leurs buffers soient pleins. Plafond de 8 heures (départ). Au retour, une fenêtre résume ce qui a été produit.
+Les employés continuent de travailler quand le joueur est déconnecté, sur les réserves : graines, eau, blé du poulailler, place libre. Ils s'arrêtent quand l'une d'elles manque. Le livreur et le forage s'arrêtent. Plafond de 8 heures (départ) : une nuit vaut environ 30 minutes de jeu actif. Au retour, une fenêtre résume ce qui a été produit et ce qui a arrêté la ferme.
 
 # 14. Monétisation (Robux)
 
