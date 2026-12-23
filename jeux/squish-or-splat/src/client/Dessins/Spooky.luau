@@ -181,4 +181,56 @@ return {
 			o:ball(math.sin(a) * 2.3, 1.0 + (i % 3) * 0.8, math.cos(a) * 2.1, 0.35, 0.55, 0.35, "b04bff", 0, 0, 0, "N")
 		end
 	end,
+	function(o) -- Dracula Duck (secret)
+		-- Un canard de bain vampire dans sa baignoire de brume
+		o:ball(0, 1.7, 0.3, 4.0, 2.7, 4.0, "ffe14a")
+		o:ball(0, 1.95, 2.1, 1.6, 1.6, 1.5, "ffd21a", -35)
+		o:blob(3.1, 2.9, 2.9, "ffe95e", 2.55)
+		o:face("glow", "smile", { gap = 0.72, dy = 0.38, size = 1.0, color = "ff2b5e", cheeks = "ff9d5e", drop = 5 })
+		-- Bec, crocs
+		o:ball(0, 3.75, -1.6, 1.7, 0.55, 1.2, "ff8a1f")
+		o:ball(0, 3.5, -1.5, 1.4, 0.4, 0.95, "e06a0c")
+		o:pair(function(s)
+			o:cone(s * 0.42, 3.55, -1.95, 0.27, 0.5, "ffffff", 180, 0, 0, nil, 4)
+			-- Cape au grand col
+			o:ball(s * 1.55, 3.1, 0.85, 0.5, 2.5, 1.9, "1a1030", -12, s * 20, s * -24)
+			o:ball(s * 1.42, 3.1, 0.72, 0.4, 2.2, 1.6, "e0184a", -12, s * 20, s * -24)
+			-- Ailes de chauve-souris
+			for i = 0, 3 do
+				o:ball(s * (2.0 + i * 0.52), 2.55 + i * 0.32 - (if i == 3 then 0.3 else 0), 0.9, 0.85, 1.7 - i * 0.28, 0.32, if i % 2 == 0 then "3b1f63" else "52308a", 0, 0, s * (-20 - i * 8))
+				o:cone(s * (2.0 + i * 0.52), 1.85 + i * 0.42, 0.9, 0.34, 0.6, "3b1f63", 180, 0, 0, nil, 3)
+			end
+			-- Cheveux gominés, en pointe sur le front
+			o:ball(s * 0.65, 5.15, -0.1, 1.7, 0.95, 2.4, "1a1030", 0, 0, s * -20)
+			o:cone(s * 1.15, 5.15, 0.1, 0.65, 0.85, "1a1030", 0, 0, s * -24, nil, 4)
+		end)
+		o:ball(0, 4.98, -1.12, 0.7, 0.75, 0.5, "1a1030", 0, 0, 45)
+		for i = 0, 3 do
+			o:ball(0, 2.6 - i * 0.62, 1.75 + i * 0.22, 3.1 + i * 0.35, 1.0, 1.1, if i % 2 == 0 then "1a1030" else "271845")
+		end
+		-- Nœud papillon et rubis
+		o:pair(function(s)
+			o:ball(s * 0.55, 2.62, -1.62, 0.9, 0.7, 0.4, "e0184a", 0, 0, s * 18)
+		end)
+		o:ball(0, 2.62, -1.8, 0.45, 0.45, 0.32, "ff5f8a", 0, 0, 0, "N")
+		o:ring(0, 2.75, 0, 1.38, 0.26, "ffcf3d", 0, 0, 0, "F", 16)
+		-- Brume et eau du bain
+		o:cyl(0, 0.35, 0, 0.5, 5.0, "7b3bff", 0, 0, 0, "G")
+		for i = 1, 11 do
+			local a = i / 11 * 2 * math.pi
+			o:ball(math.sin(a) * 2.35, 0.5 + (i % 2) * 0.12, math.cos(a) * 2.35, 1.15, 0.85, 1.15, if i % 2 == 0 then "d9b8ff" else "f1e2ff")
+		end
+		-- Petite lune accrochée derrière
+		o:ball(-2.3, 5.3, 0.9, 1.25, 1.25, 0.4, "fff2a8", 0, 0, 0, "N")
+		o.minor = true
+		for i = 1, 3 do
+			local x, y = 1.6 + i * 0.5, 4.6 + i * 0.55
+			o:ball(x, y, 0.4, 0.34, 0.28, 0.24, "3b1f63")
+			o:pair(function(s)
+				o:ball(x + s * 0.28, y + 0.08, 0.4, 0.42, 0.18, 0.1, "3b1f63", 0, 0, s * 24)
+			end)
+		end
+		o:ball(-2.45, 5.45, 0.68, 0.3, 0.3, 0.1, "ffd95e")
+		o:ball(-2.1, 5.1, 0.68, 0.2, 0.2, 0.1, "ffd95e")
+	end,
 }

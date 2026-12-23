@@ -11,7 +11,7 @@ function Presse.families(config: any, data: any): number
 end
 
 -- Chances de chaque rareté à la 1re pression, pour un niveau de puissance et un bloc donnés.
--- Renvoie une liste aussi longue que Config.Rarities, dont le total fait 1.
+-- Renvoie une liste de Config.MaxRarity chances, dont le total fait 1 (le jouet secret se tire avant, à part).
 function Presse.baseChances(config: any, power: number, kind: string?): { number }
 	local row = config.Press.base[1]
 	for _, candidate in config.Press.base do
@@ -21,11 +21,11 @@ function Presse.baseChances(config: any, power: number, kind: string?): { number
 	end
 	local shift = if kind and config.Blocks[kind] then config.Blocks[kind].rarity or 0 else 0
 	local list = {}
-	for i = 1, #config.Rarities do
+	for i = 1, config.MaxRarity do
 		list[i] = 0
 	end
 	for i, chance in row.chances do
-		local at = math.min(#config.Rarities, i + shift)
+		local at = math.min(config.MaxRarity, i + shift)
 		list[at] += chance
 	end
 	return list
@@ -95,7 +95,7 @@ end
 -- lucky : le pass « chance améliorée » agit (jamais pour un joueur restreint)
 function Presse.odds(config: any, press: number, rarity: number, kind: string?, lucky: boolean?): number?
 	local base = config.Press.odds[press]
-	if not base or press > config.Press.maxPresses or rarity >= #config.Rarities then
+	if not base or press > config.Press.maxPresses or rarity >= config.MaxRarity then
 		return nil
 	end
 	if press == 1 then
@@ -111,6 +111,10 @@ function Presse.odds(config: any, press: number, rarity: number, kind: string?, 
 end
 
 function Presse.first(config: any, power: number, block: Block, rng: () -> number): Toy
+	local secret = config.Secret
+	if rng() < secret.chance then
+		return { f = block.family, r = secret.rarity, v = Presse.value(config, power, secret.rarity) * secret.value, k = block.kind }
+	end
 	local rarity = Presse.draw(Presse.baseChances(config, power, block.kind), rng())
 	return { f = block.family, r = rarity, v = Presse.value(config, power, rarity, block.kind), k = block.kind }
 end
@@ -122,7 +126,7 @@ end
 
 -- Une pression réussie peut rendre le jouet énorme, doré ou arc-en-ciel. Renvoie true si c'est arrivé.
 function Presse.variant(config: any, toy: Toy, rng: () -> number): boolean
-	if toy.s then
+	if toy.s or toy.r > config.MaxRarity then
 		return false
 	end
 	local left = rng()

@@ -44,6 +44,12 @@ function TutorialService.freePress(data: any): boolean
 	return data.tutorial == 5
 end
 
+-- Aucun bloc géant sur la place ni sur le point de tomber : la visite de la boutique ne le cache pas
+local function calm(): boolean
+	local left = (workspace:GetAttribute("GiantAt") or 0) - workspace:GetServerTimeNow()
+	return (workspace:GetAttribute("GiantHp") or 0) == 0 and left > Config.Trial.calm
+end
+
 function TutorialService.init()
 	Session.onJoin(function(player, data)
 		-- Reprise au milieu d'un jouet : ces étapes supposent un jouet sous la presse
@@ -69,7 +75,7 @@ function TutorialService.init()
 				go(player, data, if data.capsules.tickets > 0 then 9 else 10)
 			elseif step == 9 and ignored then
 				go(player, data, 10)
-			elseif step == 10 and data.playtime >= Config.Trial.after then
+			elseif step == 10 and data.playtime >= Config.Trial.after and calm() then
 				go(player, data, 7)
 			elseif (step == 7 or step == 8) and ignored then
 				go(player, data, 0)

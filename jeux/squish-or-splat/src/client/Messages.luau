@@ -3,6 +3,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Economie = require(ReplicatedStorage.Shared.Economie)
+local Jouets = require(ReplicatedStorage.Shared.Jouets)
 local UI = require(script.Parent.Composants)
 
 local Messages = {}
@@ -13,13 +15,14 @@ function Messages.start(ctx: any)
 	local holder = UI.make("Frame", { Name = "Messages", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(470, 160), BackgroundTransparency = 1, ZIndex = 40, Parent = ctx.gui }, {
 		UI.make("UIListLayout", { Padding = UDim.new(0, 7), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
-	-- Les messages passent sous la bulle du guide quand elle est là
+	-- Les messages passent sous la bulle du guide ou le tableau du duel quand ils sont là
 	task.spawn(function()
-		local guide = ctx.gui:WaitForChild("Guide")
+		local guide, duel = ctx.gui:WaitForChild("Guide"), ctx.gui:WaitForChild("Duel")
 		local function place()
-			holder.Position = UDim2.new(0.5, 0, 0, if guide.Visible then 70 else 6)
+			holder.Position = UDim2.new(0.5, 0, 0, if duel.Visible then 100 elseif guide.Visible then 70 else 6)
 		end
 		guide:GetPropertyChangedSignal("Visible"):Connect(place)
+		duel:GetPropertyChangedSignal("Visible"):Connect(place)
 		place()
 	end)
 	local order = 0
@@ -95,8 +98,19 @@ function Messages.start(ctx: any)
 	ctx.onEvent("announce", function(name: string, toy: string, rarity: number)
 		ctx.message(ctx.tr("msg_announce", { name, toy, ctx.tr("rarity_" .. Config.Rarities[rarity].key) }), "sel")
 	end)
+	local hinted = false
 	ctx.onEvent("stored", function(info: any)
-		if info.new then
+		-- Première paire de jumeaux d'un nouveau joueur : la règle de la fusion, une seule fois
+		if not hinted and info.slot and not info.fused and ctx.state and ctx.state.stats.fusions == 0 and #Economie.twins(Config, ctx.state, info.toy) >= 1 then
+			hinted = true
+			ctx.message(ctx.tr("fusion_hint"), "sel")
+		end
+		if info.fused then
+			ctx.sound("level", 1.15)
+			ctx.big(ctx.tr("fusion") .. "!", ctx.toyName(info.fused), UI.rgb(if info.fused.s then Config.Variants[info.fused.s].color else Config.Rarities[info.fused.r].color :: any))
+		elseif info.toy.r == Config.Secret.rarity then
+			return -- déjà fêté quand il est sorti du bloc (Stands)
+		elseif info.new then
 			ctx.big(ctx.tr(if info.toy.flat then "new_pancake" else "new_toy"), ctx.toyName(info.toy), UI.rgb(Config.Rarities[info.toy.r].color:: any))
 		elseif not info.slot and not (ctx.state and ctx.state.autoOn) then
 			ctx.message(ctx.tr("msg_recycled", { ctx.money(info.recycled) }))
@@ -110,6 +124,13 @@ function Messages.start(ctx: any)
 			ctx.big(ctx.tr("rebirth_done"), ctx.tr("rebirth_done_note", { math.floor(Config.Rebirth.bonus * count * 100 + 0.5) }), Color3.fromHex("ffe14a"))
 		else
 			ctx.message(ctx.tr("msg_rebirth", { name, count }), "sel")
+		end
+	end)
+	ctx.onEvent("secret", function(userId: number, name: string, family: number)
+		if userId ~= ctx.player.UserId then
+			ctx.sound("level", 0.8)
+			ctx.flash(UI.rgb(Config.Rarities[Config.Secret.rarity].color :: any))
+			ctx.big(ctx.tr("secret_title"), ctx.tr("secret_found", { name, Jouets.name(family, Config.Secret.rarity) }), UI.rgb(Config.Rarities[Config.Secret.rarity].color :: any))
 		end
 	end)
 	ctx.onEvent("trialEnd", function()

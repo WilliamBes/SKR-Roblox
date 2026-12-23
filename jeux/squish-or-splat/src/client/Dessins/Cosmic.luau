@@ -172,4 +172,47 @@ return {
 		end
 		o:ring(0, 4.0, 0, 3.1, 0.12, "ffffff", 12, 0, -8, "N", 24)
 	end,
+	function(o) -- Big Bang Bunny (secret)
+		-- Un lapin fait de nuit étoilée, qui jaillit d'une explosion
+		for i = 1, 10 do
+			local a = i / 10 * 2 * math.pi
+			local color = ({ "ff3d9a", "ff9a2b", "ffe45e", "38f2ff", "a04bff" })[i % 5 + 1]
+			o:cone(math.sin(a) * 1.2, 0.55, math.cos(a) * 1.2, 0.9, 2.1, color, math.deg(math.cos(a)) * 1.25, 0, -math.deg(math.sin(a)) * 1.25, "N", 5)
+		end
+		o:cyl(0, 0.3, 0, 0.5, 3.4, "ffffff", 0, 0, 0, "N")
+		o:ball(0, 1.75, 0.1, 2.9, 2.5, 2.7, "2a1a8f")
+		o:ball(0, 1.65, -0.5, 1.9, 1.8, 1.7, "ff8fe0")
+		o:blob(3.4, 2.9, 3.0, "3b27b8", 2.5)
+		o:face("big", "cat", { gap = 0.78, dy = 0.15, size = 1.15, color = "ff3d9a", cheeks = "ff5fc4" })
+		o:pair(function(s)
+			-- Oreilles en comètes
+			o:ball(s * 0.85, 6.0, 0.15, 1.05, 2.9, 0.75, "3b27b8", 0, 0, s * -13)
+			o:ball(s * 0.87, 6.0, -0.15, 0.6, 2.2, 0.4, "ff5fc4", 0, 0, s * -13, "N")
+			o:ball(s * 1.18, 7.4, 0.15, 0.7, 0.7, 0.7, "ffffff", 0, 0, 0, "N")
+			-- Joues de fourrure, pattes
+			o:ball(s * 1.45, 3.35, -0.25, 0.85, 0.7, 1.1, "4d38d6", 0, 0, s * 25)
+			o:ball(s * 0.9, 0.95, -1.2, 1.05, 0.75, 1.5, "4d38d6")
+			o:ball(s * 0.9, 0.98, -1.88, 0.55, 0.45, 0.25, "ff8fe0")
+			o:ball(s * 1.7, 2.2, -0.75, 0.75, 1.35, 0.75, "3b27b8", 0, 0, s * 48)
+			o:ball(s * 0.17, 3.05, -1.5, 0.27, 0.4, 0.14, "ffffff")
+		end)
+		-- Une étoile entre les pattes, deux anneaux qui se croisent
+		o:star(0, 2.15, -1.75, 1.35, "ffe45e", "N")
+		o:ring(0, 3.0, 0, 2.75, 0.2, "ffcf3d", -14, 0, 20, "F", 24)
+		o:ring(0, 3.2, 0, 3.05, 0.14, "38f2ff", -20, 0, -18, "N", 24)
+		-- Planètes sur les anneaux
+		o:ball(2.6, 4.0, -0.7, 0.75, 0.75, 0.75, "ff9a2b")
+		o:ring(2.6, 4.0, -0.7, 0.55, 0.12, "ffe9a8", 20, 0, 20, "N", 10)
+		o:ball(-2.8, 2.35, -0.8, 0.6, 0.6, 0.6, "38f2ff")
+		o:ball(-2.2, 4.7, 0.9, 0.45, 0.45, 0.45, "ff5fc4")
+		o:ball(0, 1.7, 1.65, 1.2, 1.2, 1.2, "ffffff", 0, 0, 0, "N")
+		o:crown(5.15, 0.55, "ffcf3d", "ffffff")
+		o.minor = true
+		for i = 1, 16 do
+			local a = i * 2.4
+			local y = 2.9 + (i % 6) * 0.38
+			local r = math.sqrt(math.max(0.05, 1 - ((y - 3.95) / 1.45) ^ 2))
+			o:ball(math.sin(a) * 1.7 * r, y, math.abs(math.cos(a)) * 1.5 * r, 0.17, 0.17, 0.17, "ffffff", 0, 0, 0, "N")
+		end
+	end,
 }

@@ -6,10 +6,10 @@ local Donnees = require("../src/shared/Donnees")
 local Quotidien = require("../src/shared/Quotidien")
 
 local data = Donnees.new(Config)
-assert(Collection.total(Config) == 80, "40 jouets en deux versions")
+assert(Collection.total(Config) == 85, "40 jouets en deux versions, et cinq secrets")
 assert(Collection.discover(data, 1, 1) and not Collection.discover(data, 1, 1), "découverte une seule fois")
 assert(Collection.count(Config, data) == 1, "un jouet trouvé")
-for r = 1, #Config.Rarities do
+for r = 1, Config.MaxRarity do
 	Collection.discover(data, 1, r)
 	Collection.discover(data, 1, r, true)
 end

@@ -1,6 +1,7 @@
 -- Dessine les six stands d'après ce que le serveur raconte : presse, blocs, jouet en cours, étagères, vote du public.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Format = require(ReplicatedStorage.Commun.Format)
 local Carte = require(ReplicatedStorage.Shared.Carte)
@@ -17,6 +18,7 @@ local Stands = {}
 local BLOCK_SCALE, TOY_SCALE, SHELF_SCALE = 1.0, 1.5, 0.82
 local SHELF_TALL, SHELF_WIDE = 2.75, 2.95 -- place d'un jouet entre deux planches
 local BLOCK_HEIGHT, TOY_HEIGHT = 4, 4.6 -- hauteurs, à l'échelle 1
+local BEAM_SECONDS = 14 -- rayon de lumière du jouet secret
 local HOP_EVERY = 0.45 -- un jouet de l'étagère saute, à tour de rôle
 
 local folder: Folder
@@ -92,7 +94,7 @@ local function showLabel(view: any, toy: any)
 	local rarity = UI.text({ Position = UDim2.fromScale(0, 0.52), Size = UDim2.fromScale(1, 0.42), Text = "", TextColor3 = rarityColor(toy.r), Parent = gui })
 	local line = rarity:FindFirstChildOfClass("UIStroke") :: UIStroke
 	line.Enabled = true
-	line.Color = if toy.r == #Config.Rarities then Color3.fromHex("ff8af0") else UI.Colors.outline
+	line.Color = if toy.r == Config.MaxRarity then Color3.fromHex("ff8af0") else UI.Colors.outline
 	local name = ctx.tr("rarity_" .. Config.Rarities[toy.r].key)
 	name = if toy.s then ctx.tr("var_" .. toy.s) .. " · " .. name else name
 	rarity.Text = if toy.flat then ctx.tr("toy_pancake") .. " · " .. name else name
@@ -136,7 +138,7 @@ local function priceTag(view: any, index: number, toy: any): any
 	host.CanTouch = false
 	host.CastShadow = false
 	host.Material = Enum.Material.SmoothPlastic
-	host.Color = if rarity == #Config.Rarities then Color3.fromHex("ff8af0") else rarityColor(rarity)
+	host.Color = if rarity == Config.MaxRarity then Color3.fromHex("ff8af0") else rarityColor(rarity)
 	host.Size = Vector3.new(3, 1.25, 0.16)
 	host.CFrame = Carte.shelf(view.slot, index) * CFrame.new(0, -0.5, -1.92)
 	local gui = UI.make("SurfaceGui", { Face = Enum.NormalId.Front, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 50, LightInfluence = 0, MaxDistance = 90, Parent = host })
@@ -430,6 +432,43 @@ local function celebrate(view: any, info: any)
 	end
 end
 
+-- Le jouet secret : la plus grande fête du jeu, avec un rayon de lumière que tout le serveur voit
+local function secretParty(view: any, toy: any)
+	local color = rarityColor(toy.r)
+	local bed = bedCFrame(view).Position
+	local beam = Instance.new("Part")
+	beam.Name = "RayonSecret"
+	beam.Shape = Enum.PartType.Cylinder
+	beam.Size = Vector3.new(400, 9, 9)
+	beam.CFrame = CFrame.new(bed + Vector3.new(0, 205, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	beam.Color = color
+	beam.Material = Enum.Material.Neon
+	beam.Transparency = 0.35
+	beam.Anchored = true
+	beam.CanCollide = false
+	beam.CanQuery = false
+	beam.CanTouch = false
+	beam.CastShadow = false
+	beam.Parent = folder
+	TweenService:Create(beam, TweenInfo.new(BEAM_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Transparency = 1, Size = Vector3.new(400, 1, 1) }):Play()
+	task.delay(BEAM_SECONDS, beam.Destroy, beam)
+	if view.mine then
+		task.spawn(ctx.big, ctx.tr("secret_title"), Jouets.name(toy.f, toy.r), color)
+	end
+	for i = 1, 6 do
+		local hue = Color3.fromHSV(i / 6, 0.7, 1)
+		Effets.confetti(bed + Vector3.new(0, 3 + i, 0), if view.mine then 3 else 1.2)
+		Effets.sparkle(bed + Vector3.new(0, 5, 0), hue, if view.mine then 3 else 1)
+		Effets.wave(bed + Vector3.new(0, 0.3, 0), hue, 24 + i * 14)
+		if view.mine then
+			ctx.flash(hue)
+			ctx.sound("level", 0.8 + i * 0.12)
+			Effets.shake(1.2)
+		end
+		task.wait(0.28)
+	end
+end
+
 function ANIM.pop(view: any, info: any)
 	if view.chosen then
 		view.chosen.pate:destroy()
@@ -448,6 +487,9 @@ function ANIM.pop(view: any, info: any)
 		end
 	end
 	celebrate(view, info)
+	if info.toy.r == Config.Secret.rarity then
+		task.spawn(secretParty, view, info.toy)
+	end
 	reveal(view, info.toy, info.toy.r)
 end
 
@@ -501,6 +543,15 @@ function ANIM.store(view: any, info: any)
 	local from = bedCFrame(view)
 	local to = if info.slot then Carte.shelf(view.slot, info.slot) else from * CFrame.new(0, -2, 0)
 	local small = if info.slot then shelfScale(toy.pate) else 0.05
+	-- Fusion : deux jumeaux quittent l'étagère et le rejoignent
+	local twins = {}
+	if info.fused then
+		for n = 1, Config.Fusion.count - 1 do
+			local pate = ModeleJouet.build(info.toy.f, info.toy.r, info.toy.flat, true, info.toy.s)
+			twins[n] = { pate = pate, from = to * CFrame.new(if n % 2 == 0 then 5 else -5, 3, -4) }
+			pate.model.Parent = folder
+		end
+	end
 	local started = os.clock()
 	while view.alive do
 		local t = (os.clock() - started) / 0.4
@@ -509,9 +560,24 @@ function ANIM.store(view: any, info: any)
 		end
 		local scale = TOY_SCALE + (small - TOY_SCALE) * t
 		ModeleJouet.pose(toy.pate, from:Lerp(to, t) + Vector3.new(0, math.sin(t * math.pi) * 6, 0), scale)
+		for _, twin in twins do
+			ModeleJouet.pose(twin.pate, twin.from:Lerp(to, t * t) * CFrame.Angles(0, t * 8, 0), SHELF_SCALE)
+		end
 		RunService.RenderStepped:Wait()
 	end
 	toy.pate:destroy()
+	for _, twin in twins do
+		twin.pate:destroy()
+	end
+	if info.fused and view.alive then
+		local color = if info.fused.s then UI.rgb(Config.Variants[info.fused.s].color) else rarityColor(info.fused.r)
+		local center = to.Position + Vector3.new(0, 1.5, 0)
+		Effets.sparkle(center, color, if view.mine then 2 else 0.7)
+		if view.mine then
+			Effets.confetti(center, 1)
+			ctx.flash(color)
+		end
+	end
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -562,7 +628,7 @@ end
 
 local function setName(view: any)
 	if view.nameLabel then
-		view.nameLabel.Text = (if view.vip then "VIP  " else "") .. (view.name or "")
+		view.nameLabel.Text = (if view.crown then "👑 " else "") .. (if view.vip then "VIP  " else "") .. (view.name or "")
 	end
 end
 
@@ -620,6 +686,10 @@ local function apply(slot: number, fields: any)
 		end
 		view.press = ModelePresse.build(view.rebirths, view.vip, Carte.press(slot))
 		view.press.model.Parent = folder
+		setName(view)
+	end
+	if fields.crown ~= nil then
+		view.crown = fields.crown
 		setName(view)
 	end
 	if fields.mult then

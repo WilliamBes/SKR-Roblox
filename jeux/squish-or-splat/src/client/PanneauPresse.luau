@@ -141,6 +141,8 @@ function PanneauPresse.start(ctx: any)
 		ctx.openOdds()
 	end)
 	UI.leading(UI.text({ Position = UDim2.new(0, 6, 0.12, 0), Size = UDim2.new(1, -12, 0.76, 0), Max = 20, Text = "+" .. percent(Config.Press.luckBonus), Tone = "mint", Parent = luckFace }), "clover", 32)
+	-- Garder ce jouet ferait une fusion, ou en rapproche
+	local fusion = UI.pill({ Name = "Fusion", Position = UDim2.fromOffset(176, -46), Size = UDim2.fromOffset(138, 36), Visible = false, Parent = decide }, "", "sel")
 	local votes = UI.pill({ Name = "Votes", Position = UDim2.fromOffset(0, -46), Size = UDim2.fromOffset(170, 36), Visible = false, Parent = decide }, "", "purple")
 
 	------------------------------------------------------------------------------------------------
@@ -275,6 +277,9 @@ function PanneauPresse.start(ctx: any)
 			win.Size = UDim2.fromScale(state.odds, 1)
 			winText.Text = percent(state.odds) .. " " .. up
 			loseText.Text = if state.odds < 1 then percent(1 - state.odds) .. " " .. ctx.tr("splat") else ""
+			local twins = #Economie.twins(Config, state, toy)
+			fusion.frame.Visible = twins > 0 and state.tutorial ~= 2 and state.tutorial ~= 5
+			fusion.set(ctx.tr("fusion") .. (if twins + 1 >= Config.Fusion.count then "!" else " " .. twins + 1 .. "/" .. Config.Fusion.count), if twins + 1 >= Config.Fusion.count then "go" else "sel")
 			keepNote.Text = "+" .. ctx.money(gain) .. "/s"
 			againNote.Text = "x2  " .. percent(state.odds)
 			-- La toute première fois, il n'y a qu'un bouton : garder

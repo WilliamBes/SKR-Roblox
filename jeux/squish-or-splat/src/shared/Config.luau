@@ -25,8 +25,14 @@ Config.Rarities = {
 	{ key = "legendary", color = { 255, 178, 36 } },
 	{ key = "mythic", color = { 255, 70, 120 } },
 	{ key = "cosmic", color = { 40, 230, 220 } },
-	{ key = "secret", color = { 40, 28, 60 } },
+	{ key = "divine", color = { 40, 28, 60 } },
+	{ key = "secret", color = { 235, 60, 255 } }, -- le jouet secret de la famille : voir Config.Secret
 }
+Config.MaxRarity = 8 -- la plus haute que l'on atteint en pressant ; au-dessus, il n'y a que le jouet secret
+
+-- Le jouet secret de chaque famille : il sort tout seul d'un bloc de sa famille, à la première pression.
+-- Rien de ce qui s'achète ne change cette chance, et il ne sort ni du bloc géant ni de la boutique.
+Config.Secret = { rarity = 9, chance = 0.001, value = 5 }
 
 ----------------------------------------------------------------------------------------------------
 -- La presse
@@ -67,6 +73,10 @@ Config.Variants = {
 }
 Config.VariantOrder = { "rainbow", "gold", "big" }
 
+-- Fusion : trois jouets identiques de l'étagère (même jouet, même version) en font un seul, de la version suivante.
+-- Trois crêpes identiques redeviennent un jouet normal. Il rapporte la somme des trois × bonus.
+Config.Fusion = { count = 3, bonus = 1.25, next = { none = "big", big = "gold", gold = "rainbow" } }
+
 -- Série : réussites risquées d'affilée. Chacune lâche seconds × longueur (max au plus) de gain du jouet.
 Config.Streak = { seconds = 3, max = 10, pitch = 0.07 }
 
@@ -84,15 +94,15 @@ Config.BlockOrder = { "bubble", "jelly", "rich" }
 Config.SpecialOrder = { "golden", "party", "jumbo" } -- le plus rare d'abord
 
 ----------------------------------------------------------------------------------------------------
--- Améliorations. cost × growth^niveau
+-- Améliorations. cost × growth^niveau. gate : niveau le plus haut avant le premier rebirth, puis niveaux ouverts par rebirth
 Config.Upgrades = {
-	power = { cost = 20, growth = 1.85, max = 60, factor = 1.32 }, -- gain des jouets × factor par niveau
-	speed = { cost = 60, growth = 2.6, max = 10, base = 1.9, min = 0.65 }, -- durée d'une pression, en secondes
-	shelf = { cost = 45, growth = 2.35, max = 14 }, -- une place de plus par niveau
+	power = { cost = 20, growth = 1.85, max = 60, factor = 1.32, gate = { 16, 5 } }, -- gain des jouets × factor par niveau
+	speed = { cost = 60, growth = 2.6, max = 10, base = 1.9, min = 0.65, gate = { 6, 1 } }, -- durée d'une pression, en secondes
+	shelf = { cost = 45, growth = 2.35, max = 24, gate = { 9, 3 } }, -- une place de plus par niveau
 }
 Config.UpgradeOrder = { "power", "speed", "shelf" }
 Config.ShelfStart = 6
-Config.ShelfMax = 30 -- places dessinées sur les étagères
+Config.ShelfMax = 40 -- places dessinées sur les étagères
 
 ----------------------------------------------------------------------------------------------------
 -- Rebirth : remet à zéro l'argent, la presse et l'étagère
@@ -108,7 +118,13 @@ Config.FamiliesStart = 2 -- familles ouvertes au départ
 
 ----------------------------------------------------------------------------------------------------
 -- Autour des gains
-Config.Collection = { perToy = 0.01, perFamily = 0.10 } -- gains en plus par découverte, et par famille complète (16)
+Config.Collection = {
+	perToy = 0.01, -- gains en plus par découverte
+	perSecret = 0.05, -- par jouet secret
+	perFamily = 0.10, -- par famille complète (16)
+	-- Récompenses d'une famille : ses 8 jouets, puis ses 8 crêpes en plus. Un jouet acheté ne compte pas.
+	sets = { { tickets = 5, block = "golden" }, { tickets = 10, block = "golden" } },
+}
 Config.Friends = { bonus = 0.10, tries = 3, retryDelay = 5 }
 Config.Offline = { rate = 0.5, max = 6 * 3600, min = 120 }
 
@@ -149,6 +165,20 @@ Config.Missions = {
 		{ key = "splat", goal = 3, max = 12 },
 		{ key = "variant", goal = 1, max = 4 },
 	},
+}
+
+----------------------------------------------------------------------------------------------------
+-- Duel de presses : deux joueurs pressent en même temps, le meilleur jouet gardé gagne. Personne ne perd rien.
+Config.Duel = {
+	countdown = 3,
+	seconds = 45,
+	askTimeout = 20,
+	cooldown = 60, -- entre deux duels d'un joueur
+	win = 60, -- secondes de gains pour le gagnant (les deux en cas d'égalité), et pour l'autre
+	lose = 20,
+	floor = 50, -- au moins cette somme
+	special = 0.5, -- une version rare départage deux jouets de même rareté
+	flat = 0.1, -- une crêpe ne vaut presque rien
 }
 
 ----------------------------------------------------------------------------------------------------
@@ -262,7 +292,7 @@ Config.ProductOrder = { "toy", "giant", "rebirth" } -- ceux de la boutique ; les
 Config.DailyToy = { rarity = 6, value = 2 } -- jouet du jour : rareté fixe, affiché avant l'achat
 -- Tutoriel : secondes de jeu avant de montrer les tirages gratuits, et durée avant d'abandonner une étape ignorée
 Config.Tutorial = { roll = 50, giveUp = 90 }
-Config.Trial = { seconds = 120, after = 170 } -- essai gratuit de la presse automatique, proposé après 170 s de jeu
+Config.Trial = { seconds = 120, after = 300, calm = 40 } -- essai gratuit de la presse automatique, proposé après 300 s de jeu, et jamais à moins de 40 s d'un bloc géant
 
 ----------------------------------------------------------------------------------------------------
 -- Sons. gap : délai minimal entre deux fois le même

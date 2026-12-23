@@ -15,7 +15,11 @@ Changelog.upcoming = {
 	features = {
 		"Squish surprise blocks under your giant press and see which toy pops out.",
 		"Keep your toy, or press again for a rarer one. Miss, and it goes SPLAT!",
-		"Collect 40 toys, each in a normal and a pancake version.",
+		"Collect 40 toys, each in a normal and a pancake version. Complete a family to claim a reward.",
+		"Each family hides a secret toy. Super rare: the whole server hears about it when you find one!",
+		"Fusion: three identical toys on your shelf merge into a Huge, then Gold, then Rainbow one.",
+		"Press duels: challenge a player, press at the same time, and the best toy wins a bonus. Nobody loses anything.",
+		"Grow your shelf up to 40 toys. Rebirths open new upgrade levels.",
 		"Huge, Gold and Rainbow toys: any winning press can turn your toy special and multiply its cash.",
 		"Rebirth to unlock new toy families and new presses.",
 		"Trade your spare pancakes with players nearby.",
