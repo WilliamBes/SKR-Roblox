@@ -431,24 +431,4 @@ function Transport.takeAll(config: any, data: any, wanted: any?): (number, strin
 	return taken, nil
 end
 
-----------------------------------------------------------------------------------------------------
--- Chemins
-
--- Trajet à pied d'un point à un autre de la ferme : tout droit s'ils sont à la même hauteur du même
--- côté de l'allée, sinon par l'allée (x = lane). Points { x, z } ; le départ n'est pas renvoyé, même
--- quand le trajet passe par lui (parti de l'allée, il ne doit pas y piétiner).
-function Transport.route(lane: number, from: { number }, to: { number }): { { number } }
-	if (from[1] < 0) == (to[1] < 0) and math.abs(from[2] - to[2]) <= 12 then
-		return { to }
-	end
-	local path, last = {}, from
-	for _, point in { { lane, from[2] }, { lane, to[2] }, to } do
-		if point[1] ~= last[1] or point[2] ~= last[2] then
-			table.insert(path, point)
-			last = point
-		end
-	end
-	return path
-end
-
 return Transport

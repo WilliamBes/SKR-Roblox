@@ -6,6 +6,9 @@
 -- est remplacée par une pièce simple de même taille, et fabriquée en arrière-plan pour la suivante.
 -- Même repli si l'appareil ou le réglage du jeu (« Mesh / Image APIs ») refuse la fabrication.
 local AssetService = game:GetService("AssetService")
+local RunService = game:GetService("RunService")
+
+local Moule = require(script.Parent.Moule)
 
 local Formes = {}
 
@@ -15,8 +18,8 @@ export type BoiteOptions = {
 	uni: boolean?, -- sans l'ombre peinte vers le bas (visages, vitres, lumières)
 }
 -- color : couleur propre à la face, sous l'ombre peinte ; smooth : direction de la lumière en un point, pour une
--- surface lisse au lieu d'une facette
-type Face = { points: { Vector3 }, out: Vector3?, color: Color3?, smooth: ((Vector3) -> Vector3)? }
+-- surface lisse au lieu d'une facette. colors, normals : les mêmes, déjà calculées pour chaque point (voir Moule)
+type Face = { points: { Vector3 }, out: Vector3?, color: Color3?, smooth: ((Vector3) -> Vector3)?, colors: { Color3 }?, normals: { Vector3 }? }
 type Tint = (center: Vector3, normal: Vector3, height: number) -> Color3
 
 local WHITE = Color3.new(1, 1, 1)
@@ -36,10 +39,10 @@ local running = 0 -- fabrications demandées et pas finies
 local active = 0 -- maillages modifiables en mémoire en ce moment
 -- La mémoire des maillages modifiables est comptée et petite sur l'appareil d'un joueur : on n'en
 -- ouvre que quelques-uns à la fois. Le serveur n'a pas cette limite.
-local LIMIT = if game:GetService("RunService"):IsServer() then 40 else 3
+local LIMIT = if RunService:IsServer() then 40 else 3
 
--- Copie de la forme demandée, ou nil s'il faut se contenter d'une pièce simple
-local function obtain(key: string, make: () -> ({ Face }, Tint?)): MeshPart?
+-- Copie de la forme demandée, ou nil s'il faut se contenter d'une pièce simple. collision : précision des chocs
+local function obtain(key: string, make: () -> ({ Face }, Tint?), collision: Enum.CollisionFidelity?): MeshPart?
 	local function build()
 		pending[key] = true
 		running += 1
@@ -49,7 +52,7 @@ local function obtain(key: string, make: () -> ({ Face }, Tint?)): MeshPart?
 		active += 1
 		local ok, result = pcall(function()
 			local faces, tint = make()
-			return Formes._assemble(faces, tint)
+			return Formes._assemble(faces, tint, collision)
 		end)
 		active -= 1
 		if ok and result then
@@ -65,6 +68,10 @@ local function obtain(key: string, make: () -> ({ Face }, Tint?)): MeshPart?
 		if open and not batch then
 			build()
 		else
+			if not open and RunService:IsStudio() then
+				-- À ajouter aux formes préparées au démarrage : la première apparition est en pièces simples
+				warn(`Forme fabriquée en cours de partie : {key}`)
+			end
 			task.spawn(build)
 		end
 	end
@@ -73,7 +80,7 @@ local function obtain(key: string, make: () -> ({ Face }, Tint?)): MeshPart?
 end
 
 -- Maillage à facettes plates. Une fois figé, il projette des ombres et se copie du serveur aux joueurs.
-function Formes._assemble(faces: { Face }, tint: Tint?): MeshPart
+function Formes._assemble(faces: { Face }, tint: Tint?, collision: Enum.CollisionFidelity?): MeshPart
 	local low, high = math.huge, -math.huge
 	for _, face in faces do
 		for _, point in face.points do
@@ -83,6 +90,26 @@ function Formes._assemble(faces: { Face }, tint: Tint?): MeshPart
 	end
 	local span = math.max(high - low, 1e-3)
 	local mesh = AssetService:CreateEditableMesh()
+	-- Couleurs et directions déjà données au maillage : la plupart servent à beaucoup de facettes
+	local colorIds: { [string]: number }, normalIds: { [string]: number } = {}, {}
+	local function colorId(color: Color3): number
+		local key = color:ToHex()
+		local id = colorIds[key]
+		if not id then
+			id = mesh:AddColor(color, 1)
+			colorIds[key] = id
+		end
+		return id
+	end
+	local function normalId(normal: Vector3): number
+		local key = string.format("%d,%d,%d", math.round(normal.X * 500), math.round(normal.Y * 500), math.round(normal.Z * 500))
+		local id = normalIds[key]
+		if not id then
+			id = mesh:AddNormal(normal)
+			normalIds[key] = id
+		end
+		return id
+	end
 	for _, face in faces do
 		local points = face.points
 		local normal: Vector3? = nil
@@ -99,14 +126,17 @@ function Formes._assemble(faces: { Face }, tint: Tint?): MeshPart
 		if normal then
 			local flip = normal:Dot(face.out or center) < 0
 			local out = if flip then -normal else normal
-			local normalId = mesh:AddNormal(out)
 			local vertices, colors, normals = {}, {}, {}
 			local own = face.color or WHITE
 			for i, point in points do
-				local shade = if tint then tint(center, out, (point.Y - low) / span) else WHITE
 				vertices[i] = mesh:AddVertex(point)
-				colors[i] = mesh:AddColor(Color3.new(shade.R * own.R, shade.G * own.G, shade.B * own.B), 1)
-				normals[i] = if face.smooth then mesh:AddNormal(face.smooth(point)) else normalId
+				if face.colors then
+					colors[i] = colorId(face.colors[i])
+				else
+					local shade = if tint then tint(center, out, (point.Y - low) / span) else WHITE
+					colors[i] = colorId(Color3.new(shade.R * own.R, shade.G * own.G, shade.B * own.B))
+				end
+				normals[i] = normalId(if face.normals then face.normals[i] elseif face.smooth then face.smooth(point) else out)
 			end
 			for i = 2, #points - 1 do
 				if (points[i] - points[1]):Cross(points[i + 1] - points[1]).Magnitude > 1e-7 then
@@ -122,7 +152,7 @@ function Formes._assemble(faces: { Face }, tint: Tint?): MeshPart
 		end
 	end
 	local _, content = AssetService:CreateDataModelContentAsync(Content.fromObject(mesh))
-	local part = AssetService:CreateMeshPartAsync(content, { CollisionFidelity = Enum.CollisionFidelity.Hull })
+	local part = AssetService:CreateMeshPartAsync(content, { CollisionFidelity = collision or Enum.CollisionFidelity.Hull })
 	mesh:Destroy()
 	part.Anchored = true
 	part.Material = Enum.Material.SmoothPlastic
@@ -300,6 +330,41 @@ function Formes.oeuf(): BasePart
 			return SHADE:Lerp(WHITE, 0.55 + 0.45 * math.clamp(height * 1.4, 0, 1))
 		end
 	end) or plain(Enum.PartType.Ball)
+end
+
+-- Objet moulé (voir Moule) : une pièce par matière, avec son centre dans le repère de l'objet. make remplit le moule ; il
+-- n'est appelé qu'une fois par key, qui doit donc dire tout ce qui change la forme ou les couleurs. Une matière refusée par
+-- l'appareil revient en pièces simples.
+type Morceau = { part: BasePart, centre: CFrame, matiere: string }
+local moules: { [string]: { Moule.Couche } } = {}
+local BOITE = Enum.CollisionFidelity.Box
+function Formes.moule(key: string, make: (Moule.Moule) -> (), collisions: { [string]: Enum.CollisionFidelity }?): { Morceau }
+	local couches = moules[key]
+	if not couches then
+		local moule = Moule.new()
+		make(moule)
+		couches = Moule.couches(moule)
+		moules[key] = couches
+	end
+	local result: { Morceau } = {}
+	for _, couche in couches do
+		local name = `moule:{key}:{couche.matiere}`
+		local part = obtain(name, function()
+			return couche.faces
+		end, collisions and collisions[couche.matiere] or BOITE)
+		if part then
+			couche.faces = {} -- fabriquée : sa géométrie ne sert plus
+			table.insert(result, { part = part, centre = CFrame.new(couche.centre), matiere = couche.matiere })
+		elseif not batch then
+			for _, simple in couche.simples do
+				local spare = plain((Enum.PartType :: any)[simple.forme])
+				spare.Size = simple.size
+				spare.Color = simple.color
+				table.insert(result, { part = spare, centre = simple.cf, matiere = couche.matiere })
+			end
+		end
+	end
+	return result
 end
 
 -- Prisme couché (axe X), de taille 1 : mêmes conventions qu'une pièce en cylindre

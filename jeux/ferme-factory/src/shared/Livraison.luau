@@ -7,7 +7,6 @@
 -- quitte en plein voyage (voir Transport.recover). Au retour, seeds y compte les graines de chaque rareté.
 local Achats = require("./Achats")
 local Boutique = require("./Boutique")
-local Chemin = require("./Chemin")
 local Marche = require("./Marche")
 local Progression = require("./Progression")
 local Rarete = require("./Rarete")
@@ -163,45 +162,6 @@ function Livraison.deliver(data: any): number
 		count += n
 	end
 	return count
-end
-
-----------------------------------------------------------------------------------------------------
--- Trajets
-
--- Points { x, z } à suivre, dans le repère de la ferme, d'un lieu à l'autre : "home" (le garage), "load" (devant
--- le stockage) ou "sell" (l'étal, en sell). Le départ n'est pas renvoyé. Il roule à droite de l'allée et de la rue.
-function Livraison.route(config: any, from: string, to: string, sell: { number }): { { number } }
-	local places = config.Farm.courier
-	local side = places.lane
-	if to == "sell" then
-		-- Jusqu'à l'entrée de la place, puis en contournant la fontaine
-		local square = { side, -config.Map.farmDistance + config.Map.plaza / 2 + 5 }
-		local points = { { side, places.load[2] } }
-		for _, point in Chemin.route(config, square, sell) do
-			table.insert(points, point)
-		end
-		return points
-	end
-	local points = {}
-	if from == "sell" then
-		-- Le même chemin à l'envers, de l'autre côté de la rue
-		local out = Livraison.route(config, "load", "sell", sell)
-		for i = #out - 1, 2, -1 do
-			table.insert(points, if out[i][1] == side then { -side, out[i][2] } else out[i])
-		end
-	else
-		table.insert(points, { places.home[1], places.road })
-		table.insert(points, { -side, places.road })
-	end
-	if to == "load" then
-		table.insert(points, { -side, places.load[2] })
-		table.insert(points, places.load)
-	else
-		table.insert(points, { -side, places.road })
-		table.insert(points, { places.home[1], places.road })
-		table.insert(points, places.home)
-	end
-	return points
 end
 
 return Livraison

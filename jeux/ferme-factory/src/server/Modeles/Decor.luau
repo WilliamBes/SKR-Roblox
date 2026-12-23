@@ -1,178 +1,232 @@
--- Petits décors d'une ferme : herbe, fleurs, bottes de paille, tonneaux, brouette, bordure de champ.
--- Tout se traverse et rien ne porte d'ombre, sauf les gros objets.
+-- Petits décors d'une ferme : fleurs, cailloux, bottes de paille, tonneaux, brouette, citrouilles, boîte aux lettres,
+-- souches, bordure de champ. Chacun est moulé en une pièce par matière ; les petits se traversent.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Bloc = require(script.Parent.Bloc)
+local Voirie = require(script.Parent.Voirie)
 
 local Decor = {}
 
 local C = Palette.couleurs
-local WOOD = Enum.Material.Wood
-local METAL = Enum.Material.Metal
+local V, CF = Vector3.new, CFrame.new
+local clair, sombre = Palette.clair, Palette.sombre
+local CUT_WOOD = clair(C.boisClair, 0.25)
 
-local PATCHES = { Palette.sombre(C.herbe, 0.04), Palette.clair(C.herbe, 0.09), Palette.clair(C.herbe, 0.04) }
-local PETALS = { C.creme, C.jaune, C.rose, C.violet }
-local PEBBLES = { C.pierre, Palette.clair(C.pierre, 0.2), Palette.clair(C.chemin, 0.15) }
-local CUT_WOOD = Palette.clair(C.boisClair, 0.25)
+-- Bouquets : couleur des pétales, puis du cœur
+local BOUQUETS = { { C.creme, C.jaune }, { C.jaune, C.orange }, { C.rose, C.jaune }, { C.violet, C.creme }, { C.rouge, C.jaune }, { C.bleuClair, C.creme } }
 
--- Pièce sans collision ni ombre
-local function thin(parent: Instance, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?): Part
-	return Bloc.ghost(Bloc.part(parent, size, cf, color, material))
+-- Une fleur à cinq pétales francs sur sa tige. at : son pied
+local function flower(m: any, at: Vector3, height: number, petal: Color3, heart: Color3, seed: number)
+	local lean = V(math.cos(seed * 2.1) * 0.16, 0, math.sin(seed * 2.1) * 0.16)
+	local top = at + V(0, height, 0) + lean
+	m.lisse:tube({ at, top }, 0.09, C.feuille, { pans = 3, uni = true, ouvert = true })
+	local cf = CF(top) * CFrame.Angles(lean.Z * 1.6, seed, -lean.X * 1.6)
+	m.lisse:tour({ { 0.06, -0.06 }, { 0.36, 0.08 }, { 0.12, 0.12 } }, cf, petal, { pans = 5, uni = true, ouvert = true })
+	m.lisse:tour({ { 0.15, 0.1 }, { 0, 0.26 } }, cf, heart, { pans = 5, uni = true, ouvert = true })
+	-- Une feuille à mi-hauteur
+	local side = V(-lean.Z, 0, lean.X).Unit
+	local low = at + V(0, height * 0.35, 0)
+	m.lisse:face({ low, low + side * 0.28 + V(0, 0.18, 0), low + side * 0.42 + V(0, 0.05, 0) }, V(0, 1, 0), sombre(C.feuille, 0.05))
 end
 
--- Brin pointu à plat : pointe à quatre pans aplatie (une forme pour toutes les tailles). cf : au centre.
-function Decor.blade(parent: Instance, width: number, height: number, thickness: number, cf: CFrame, color: Color3): BasePart
-	local part = Bloc.ghost(Bloc.taper(parent, height, width, 0, cf, color, nil, 4))
-	-- Les quatre pans n'occupent que 0,71 fois la taille
-	part.Size = Vector3.new(width * 1.41, height, thickness * 1.41)
-	return part
+-- Bouquet de cinq fleurs serrées et son herbe. position : au sol ; kind : couleur imposée (1 à 6)
+function Decor.flowers(parent: Instance, position: Vector3, random: Random, kind: number?)
+	local look = kind or random:NextInteger(1, #BOUQUETS)
+	local cf = CF(position) * CFrame.Angles(0, random:NextNumber(0, 6.28), 0)
+	Bloc.moule(parent, `fleurs:{look}`, cf, function(m)
+		for i = 0, 4 do
+			local angle, reach = i * 2.4 + look, 0.25 + i * 0.2
+			flower(m, V(math.cos(angle) * reach, 0, math.sin(angle) * reach), 0.62 + (i * 3 % 4) * 0.13, BOUQUETS[look][1], BOUQUETS[look][2], i + look)
+		end
+		Voirie.touffe(m.lisse, V(0.5, 0, -0.5), 0.75, look)
+		Voirie.touffe(m.lisse, V(-0.55, 0, 0.35), 0.65, look + 1)
+	end, { ombre = false, echelle = random:NextNumber(0.85, 1.2) })
 end
+Decor.BOUQUETS = #BOUQUETS
 
--- Quelques fleurs cubiques serrées de la même couleur
-function Decor.flowers(parent: Instance, position: Vector3, random: Random)
-	local color = PETALS[random:NextInteger(1, #PETALS)]
-	local heart = if color == C.jaune then C.orange else C.jaune
-	for _ = 1, random:NextInteger(3, 5) do
-		local height = random:NextNumber(0.45, 0.85)
-		local at = CFrame.new(position + Vector3.new(random:NextNumber(-1.2, 1.2), 0, random:NextNumber(-1.2, 1.2)))
-		thin(parent, Vector3.new(0.1, height, 0.1), at * CFrame.new(0, height / 2, 0), C.feuille)
-		local tilt = CFrame.Angles(random:NextNumber(-0.25, 0.25), random:NextNumber(0, 1.5), random:NextNumber(-0.25, 0.25))
-		local head = at * CFrame.new(0, height, 0) * tilt
-		Bloc.ghost(Bloc.box(parent, Vector3.new(0.46, 0.18, 0.46), head, color))
-		Bloc.ghost(Bloc.box(parent, Vector3.new(0.2, 0.16, 0.2), head * CFrame.new(0, 0.13, 0), heart))
-	end
-end
-
+-- Trois cailloux
 function Decor.pebble(parent: Instance, position: Vector3, random: Random)
-	local size = random:NextNumber(0.35, 0.85)
-	local cf = CFrame.new(position) * CFrame.Angles(0, random:NextNumber(0, 6), 0) * CFrame.new(0, size * 0.12, 0)
-	local color = PEBBLES[random:NextInteger(1, #PEBBLES)]
-	local shape = Vector3.new(size, size * 0.55, size * 0.75)
-	Bloc.ghost(Bloc.facets(parent, "caillou", shape, cf, color, random:NextInteger(0, 4), Enum.Material.Slate))
-end
-
--- Tache plus claire ou plus sombre dans l'herbe, à 9 ou 11 côtés ; lift évite que deux taches scintillent
-function Decor.lawnPatch(parent: Instance, position: Vector3, diameter: number, lift: number, random: Random)
-	local color = PATCHES[random:NextInteger(1, #PATCHES)]
-	local cf = CFrame.new(position + Vector3.new(0, lift, 0)) * CFrame.Angles(0, random:NextNumber(0, 6), 0)
-	Bloc.ghost(Bloc.taper(parent, 0.02, diameter, 1, cf, color, nil, if random:NextNumber() < 0.5 then 9 else 11))
+	local kind = random:NextInteger(1, 2)
+	Bloc.moule(parent, `cailloux:{kind}`, CF(position) * CFrame.Angles(0, random:NextNumber(0, 6.28), 0), function(m)
+		for i = 0, 1 + kind do
+			local size = 0.85 - i * 0.2
+			local angle = i * 2.2 + kind
+			m.pierre:boule(V(size, size * 0.6, size * 0.8), CF(math.cos(angle) * i * 0.45, size * 0.14, math.sin(angle) * i * 0.45), if i == 1 then clair(C.pierre, 0.2) else C.pierre, "rocher", { graine = kind * 4 + i, finesse = 0 })
+		end
+	end, { ombre = false, echelle = random:NextNumber(0.6, 1) })
 end
 
 -- Botte de paille ficelée. cf : au sol, au centre
 function Decor.hayBale(parent: Instance, cf: CFrame)
-	Bloc.box(parent, Vector3.new(3.4, 1.9, 2.1), cf * CFrame.new(0, 0.95, 0), C.paille, nil, { arete = 0.25 })
-	for _, x in { -0.9, 0.9 } do
-		thin(parent, Vector3.new(0.18, 1.96, 2.16), cf * CFrame.new(x, 0.95, 0), C.boisSombre)
-	end
-	-- Brins qui dépassent aux deux bouts, et pailles claires sur le dessus
-	for _, side in { -1, 1 } do
-		for _, i in { -1, 1 } do
-			local at = cf * CFrame.new(side * 1.85, 0.95 + i * 0.35, i * 0.45)
-			Decor.blade(parent, 0.2, 0.7, 0.14, at * CFrame.Angles(i * 0.3, 0, -side * math.rad(90)), C.jaune)
+	Bloc.moule(parent, "botte", cf, function(m)
+		m.lisse:pave(V(3.4, 1.9, 2.1), CF(0, 0.95, 0), C.paille, { arete = 0.22 })
+		for _, x in { -0.9, 0.9 } do
+			m.lisse:pave(V(0.16, 1.98, 2.18), CF(x, 0.95, 0), C.boisSombre, { uni = true })
 		end
-	end
-	for i = -1, 1 do
-		local straw = cf * CFrame.new(i * 0.2, 1.91, i * 0.55) * CFrame.Angles(0, i * 0.08, 0)
-		thin(parent, Vector3.new(2.8 - math.abs(i) * 0.5, 0.06, 0.12), straw, C.jaune)
-	end
+		-- Couches de paille pressée sur les flancs, brins qui dépassent
+		for row = 0, 2 do
+			for i = 0, 2 do
+				local z = 1.06
+				for _, s in { -1, 1 } do
+					local at = CF((i - 1) * 1.05 + (row % 2) * 0.22, 0.45 + row * 0.5, s * z) * CFrame.Angles(0, 0, (i * row % 3 - 1) * 0.06)
+					m.lisse:pave(V(0.85, 0.09, 0.06), at, if (i + row) % 2 == 0 then C.jaune else sombre(C.paille, 0.14), { uni = true })
+				end
+			end
+		end
+		for i = 0, 9 do
+			local s = if i % 2 == 0 then 1 else -1
+			local at = V(s * 1.68, 0.4 + (i * 7 % 5) * 0.3, (i % 5 - 2) * 0.36)
+			local tip = at + V(s * 0.42, 0.12 - (i % 3) * 0.1, (i % 3 - 1) * 0.12)
+			for _, face in { 1, -1 } do
+				m.lisse:face({ at - V(0, 0.07, 0), at + V(0, 0.07, 0), tip }, V(0, 0, face), C.jaune)
+			end
+		end
+	end, { solide = { "lisse" } })
 end
 
--- Tonneau bombé à dix pans, cerclé de fer
+-- Tonneau bombé, douelles apparentes, cerclé de fer. cf : au sol
 function Decor.barrel(parent: Instance, cf: CFrame)
-	Bloc.taper(parent, 1.2, 1.95, 1.15, cf * CFrame.new(0, 0.6, 0), C.bois, WOOD, 10)
-	Bloc.taper(parent, 1.2, 1.95, 0.85, cf * CFrame.new(0, 1.8, 0), C.bois:Lerp(C.boisClair, 0.5), WOOD, 10)
-	for _, band in { { 0.35, 1.88 }, { 1.2, 2.04 }, { 2.05, 1.88 } } do
-		Bloc.ghost(Bloc.taper(parent, 0.18, band[2], 1, cf * CFrame.new(0, band[1], 0), C.fer, METAL, 10)).Reflectance = 0.08
-	end
-	Bloc.ghost(Bloc.taper(parent, 0.08, 1.45, 1, cf * CFrame.new(0, 2.43, 0), C.boisSombre, WOOD, 10))
+	Bloc.moule(parent, "tonneau", cf, function(m)
+		for i = 0, 9 do
+			local tint = clair(C.bois, (i * 7 % 4) * 0.05)
+			m.bois:tour({ { 0.8, 0 }, { 0.98, 0.8 }, { 1.02, 1.25 }, { 0.98, 1.7 }, { 0.82, 2.45 } }, CFrame.identity, tint, { pans = 1, de = i * 36 + 0.8, a = i * 36 + 35.2, force = 0.5 })
+		end
+		for _, band in { { 0.3, 0.9 }, { 0.95, 1.04 }, { 1.6, 1.03 }, { 2.18, 0.9 } } do
+			m.metal:tour({ { band[2], band[1] - 0.09 }, { band[2] + 0.02, band[1] + 0.09 } }, CFrame.identity, C.fer, { pans = 10, uni = true })
+		end
+		m.bois:tour({ { 0.74, 2.3 }, { 0.74, 2.38 } }, CFrame.identity, C.boisSombre, { pans = 10, uni = true })
+		m.bois:pave(V(1.4, 0.1, 0.26), CF(0, 2.4, 0), C.bois, { uni = true })
+	end, { solide = { "bois" } })
 end
 
--- Brouette pleine de paille, roue vers -Z
+-- Brouette pleine de paille et sa fourche, roue vers -Z. cf : au sol
 function Decor.wheelbarrow(parent: Instance, cf: CFrame)
-	Bloc.part(parent, Vector3.new(2.2, 0.2, 2.8), cf * CFrame.new(0, 1.15, 0), C.rouge)
-	for _, side in { -1, 1 } do
-		thin(parent, Vector3.new(0.18, 0.9, 2.9), cf * CFrame.new(side * 1.15, 1.6, 0) * CFrame.Angles(0, 0, -side * 0.22), C.rouge)
-		thin(parent, Vector3.new(2.3, 0.9, 0.18), cf * CFrame.new(0, 1.6, side * 1.45) * CFrame.Angles(side * 0.22, 0, 0), C.rougeSombre)
-		thin(parent, Vector3.new(0.18, 0.18, 2.6), cf * CFrame.new(side * 0.8, 1.25, 2.4) * CFrame.Angles(0.1, 0, 0), C.bois, WOOD)
-		thin(parent, Vector3.new(0.26, 0.26, 0.6), cf * CFrame.new(side * 0.8, 1.14, 3.5) * CFrame.Angles(0.1, 0, 0), C.fer)
-		thin(parent, Vector3.new(0.2, 1.1, 0.2), cf * CFrame.new(side * 0.8, 0.55, 1.1), C.fer, METAL)
-		thin(parent, Vector3.new(0.16, 0.16, 1.4), cf * CFrame.new(side * 0.34, 0.9, -1.6) * CFrame.Angles(-0.3, 0, 0), C.fer, METAL)
-	end
-	local wheel = cf * CFrame.new(0, 0.65, -2.1) * CFrame.Angles(0, 0, math.rad(90))
-	Bloc.ghost(Bloc.cylinder(parent, 0.45, 1.3, wheel, C.fer))
-	Bloc.ghost(Bloc.cylinder(parent, 0.55, 0.55, wheel, C.jaune, METAL))
-	for i = 1, 3 do
-		local at = cf * CFrame.new((i - 2) * 0.45, 1.65 + (i % 2) * 0.25, (i - 2) * 0.6) * CFrame.Angles(0, i, 0)
-		Bloc.ghost(Bloc.facets(parent, "caillou", Vector3.new(1.6, 1, 1.4), at, C.paille, i))
-	end
+	Bloc.moule(parent, "brouette", cf, function(m)
+		m.lisse:pave(V(1.9, 0.16, 2.3), CF(0, 1.12, 0), C.rougeSombre, { uni = true })
+		for _, s in { -1, 1 } do
+			m.lisse:pave(V(0.16, 1, 2.75), CF(s * 1.13, 1.6, 0) * CFrame.Angles(0, 0, -s * 0.24), C.rouge, { arete = 0.05, force = 0.6 })
+			m.lisse:pave(V(2.2, 1, 0.16), CF(0, 1.6, s * 1.38) * CFrame.Angles(s * 0.24, 0, 0), C.rouge, { arete = 0.05, force = 0.6 })
+			-- Brancards d'un seul tenant, de la roue aux poignées
+			m.bois:tube({ V(s * 0.3, 0.62, -2.1), V(s * 0.82, 1.02, -0.6), V(s * 0.86, 1.16, 1.4), V(s * 0.9, 1.5, 3.3) }, 0.2, C.bois, { pans = 5, uni = true, rayon = 0.4, segments = 2 })
+			m.lisse:tube({ V(s * 0.89, 1.4, 2.75), V(s * 0.9, 1.52, 3.45) }, 0.3, C.fer, { pans = 6, uni = true })
+			m.metal:tube({ V(s * 0.82, 1.1, 0.7), V(s * 0.86, 0, 1.3), V(s * 0.86, 0, 1.75) }, 0.14, C.fer, { pans = 5, uni = true })
+		end
+		m.metal:tube({ V(-0.85, 0.5, 1.12), V(0.85, 0.5, 1.12) }, 0.1, C.fer, { pans = 5, uni = true })
+		-- Roue pleine à moyeu jaune
+		local wheel = CF(0, 0.66, -2.1) * CFrame.Angles(0, 0, math.rad(90))
+		m.lisse:tour({ { 0.44, -0.2 }, { 0.62, -0.17 }, { 0.68, 0 }, { 0.62, 0.17 }, { 0.44, 0.2 } }, wheel, C.fer, { pans = 12, uni = true })
+		m.metal:cylindre(0.5, 0.42, wheel, C.jaune, 8, { uni = true })
+		for i = 0, 3 do
+			m.lisse:boule(V(1.35, 0.8, 1.2), CF((i % 2 - 0.5) * 0.85, 1.85 + (i % 3) * 0.12, (i // 2 - 0.5) * 1.2), if i % 2 == 0 then C.paille else clair(C.paille, 0.12), "caillou", { graine = i, finesse = 0 })
+		end
+		-- Fourche plantée dans la paille
+		m.bois:tube({ V(0.35, 1.6, -0.3), V(0.95, 4.1, 0.9) }, 0.13, C.boisClair, { pans = 5, uni = true })
+	end)
+	Bloc.mur(parent, V(2.6, 2.1, 4.6), cf * CF(0, 1.05, -0.3), Enum.Material.Metal)
 end
 
--- Citrouille à pans avec sa queue
+-- Citrouille à côtes, sa queue et sa feuille. cf : au sol
 function Decor.pumpkin(parent: Instance, cf: CFrame, size: number)
-	Bloc.ghost(Bloc.taper(parent, size * 0.36, size, 1.3, cf * CFrame.new(0, size * 0.18, 0), C.orange, nil, 8))
-	Bloc.ghost(Bloc.taper(parent, size * 0.38, size, 0.65, cf * CFrame.new(0, size * 0.55, 0), Palette.clair(C.orange, 0.12), nil, 8))
-	local stem = cf * CFrame.new(0, size * 0.86, 0) * CFrame.Angles(0, 0, 0.3)
-	Bloc.ghost(Bloc.taper(parent, size * 0.3, size * 0.2, 0.6, stem, C.boisSombre, WOOD, 6))
-	local leaf = cf * CFrame.new(size * 0.24, size * 0.76, 0) * CFrame.Angles(0, 0.4, -0.2)
-	thin(parent, Vector3.new(size * 0.4, size * 0.07, size * 0.28), leaf, C.feuille)
+	Bloc.moule(parent, "citrouille", cf, function(m)
+		for i = 0, 7 do
+			local turn = CFrame.Angles(0, i * math.pi / 4, 0)
+			m.lisse:boule(V(0.5, 0.74, 0.62), turn * CF(0, 0.37, -0.25), if i % 2 == 0 then C.orange else clair(C.orange, 0.1), "boule", { finesse = 0, force = 0.7 })
+		end
+		m.bois:tube({ V(0, 0.66, 0), V(0.02, 0.84, 0.02), V(0.12, 0.96, 0.05) }, 0.14, C.boisSombre, { pans = 5, uni = true, bout = 0.09 })
+		m.lisse:face({ V(0.05, 0.75, 0), V(0.32, 0.8, 0.12), V(0.46, 0.7, 0), V(0.3, 0.76, -0.14) }, V(0, 1, 0), C.feuille)
+	end, { echelle = size })
 end
 
--- Boîte aux lettres sur son poteau, ouverture vers -Z
+-- Boîte aux lettres en maison, sur son poteau fleuri, ouverture vers -Z
 function Decor.mailbox(parent: Instance, cf: CFrame)
-	Bloc.box(parent, Vector3.new(0.45, 2.8, 0.45), cf * CFrame.new(0, 1.4, 0), C.boisSombre, WOOD)
-	Bloc.part(parent, Vector3.new(1.2, 0.8, 1.9), cf * CFrame.new(0, 3.2, 0), C.rouge)
-	Bloc.ghost(Bloc.cylinder(parent, 1.9, 1.2, cf * CFrame.new(0, 3.6, 0) * CFrame.Angles(math.rad(90), 0, 0), C.rouge))
-	thin(parent, Vector3.new(0.95, 0.95, 0.08), cf * CFrame.new(0, 3.35, -0.98), C.creme)
-	thin(parent, Vector3.new(0.2, 0.2, 0.14), cf * CFrame.new(0, 3.5, -1.05), C.jaune, METAL)
-	thin(parent, Vector3.new(0.12, 1.1, 0.14), cf * CFrame.new(0.68, 3.8, 0.3), C.fer, METAL)
-	thin(parent, Vector3.new(0.12, 0.45, 0.6), cf * CFrame.new(0.68, 4.2, 0.6), C.jaune)
+	Bloc.moule(parent, "boite", cf, function(m)
+		m.bois:pave(V(0.46, 2.9, 0.46), CF(0, 1.45, 0), C.boisSombre, { arete = 0.06 })
+		m.bois:pave(V(0.3, 1.1, 0.3), CF(0, 2.35, 0.55) * CFrame.Angles(math.rad(45), 0, 0), C.boisSombre, { uni = true })
+		m.bois:pave(V(1.5, 0.16, 2.2), CF(0, 2.95, 0), C.bois, { uni = true })
+		-- Corps au toit rond, à pans
+		local arch = { Vector2.new(-0.62, 0), Vector2.new(0.62, 0) }
+		for i = 0, 6 do
+			local angle = math.rad(i * 30)
+			table.insert(arch, Vector2.new(math.cos(angle) * 0.62, 0.62 + math.sin(angle) * 0.62))
+		end
+		m.lisse:contour(arch, 1.95, CF(0, 3.03, 0), C.rouge, { arete = 0.06, force = 0.6 })
+		local door = {}
+		for i, p in arch do
+			door[i] = Vector2.new(p.X * 0.84, 0.1 + p.Y * 0.84)
+		end
+		m.lisse:contour(door, 0.08, CF(0, 3.03, -1), C.creme, { uni = true })
+		m.metal:pave(V(0.34, 0.12, 0.14), CF(0, 3.98, -1.08), C.jaune, { uni = true })
+		-- Drapeau levé, et une lettre qui dépasse
+		m.metal:pave(V(0.1, 1.15, 0.12), CF(0.72, 3.85, 0.3), C.fer, { uni = true })
+		m.lisse:pave(V(0.1, 0.42, 0.62), CF(0.72, 4.24, 0.05), C.jaune, { uni = true })
+		for i = 0, 2 do
+			flower(m, V(-0.5 + i * 0.5, 0, -0.45 + (i % 2) * 0.2), 0.7 + i * 0.12, if i == 1 then C.jaune else C.rose, C.creme, i)
+		end
+		Voirie.touffe(m.lisse, V(0.4, 0, 0.5), 1.1, 3)
+		Voirie.touffe(m.lisse, V(-0.5, 0, 0.35), 0.9, 5)
+	end)
+	Bloc.mur(parent, V(1.3, 4.3, 1.6), cf * CF(0, 2.15, 0), Enum.Material.Wood)
 end
 
--- Cadre de planches autour d'une parcelle, piquets d'angle pointus. cf : au sol, au centre.
+-- Cadre de planches autour d'une parcelle : piquets d'angle à pointe, lisse claire, ferrures. cf : au sol, au centre
 function Decor.fieldBorder(parent: Instance, cf: CFrame, width: number)
 	local half = width / 2 + 0.3
 	for turn = 0, 3 do
-		local side = cf * CFrame.Angles(0, turn * math.pi / 2, 0)
-		thin(parent, Vector3.new(half * 2, 0.55, 0.45), side * CFrame.new(0, 0.3, half), C.bois, WOOD)
-		thin(parent, Vector3.new(half * 2, 0.14, 0.56), side * CFrame.new(0, 0.62, half), C.boisClair, WOOD)
-		-- Poteau d'angle à pointe, piquet au milieu de chaque côté
-		Bloc.ghost(Bloc.box(parent, Vector3.new(0.75, 1.6, 0.75), side * CFrame.new(half, 0.8, half), C.boisClair, WOOD, { arete = 0.1 }))
-		Bloc.ghost(Bloc.taper(parent, 0.45, 1.06, 0, side * CFrame.new(half, 1.82, half), C.bois, WOOD, 4))
-		Bloc.ghost(Bloc.box(parent, Vector3.new(0.4, 1.2, 0.6), side * CFrame.new(0, 0.6, half), C.boisClair, WOOD))
-		for _, i in { -1, 1 } do
-			thin(parent, Vector3.new(0.18, 0.18, 0.08), side * CFrame.new(i * half / 2, 0.3, half + 0.24), C.fer, METAL)
-		end
+		Bloc.moule(parent, `bordure-champ:{width}`, cf * CFrame.Angles(0, turn * math.pi / 2, 0) * CF(0, 0, half), function(m)
+			-- Planches bout à bout, de teintes voisines, coiffées d'une lisse claire
+			local n = math.max(2, math.round(width / 6))
+			for i = 1, n do
+				local x = -half + (i - 0.5) * half * 2 / n
+				m.bois:pave(V(half * 2 / n - 0.05, 0.56, 0.42), CF(x, 0.3, 0), C.bois:Lerp(C.boisClair, (i * 3 % 4) / 6), { force = 0.6 })
+				m.bois:pave(V(half * 2 / n - 0.03, 0.13, 0.58), CF(x, 0.64, 0), clair(C.boisClair, (i % 2) * 0.07), { uni = true })
+				if i > 1 then
+					local joint = -half + (i - 1) * half * 2 / n
+					m.bois:pave(V(0.42, 1.05, 0.66), CF(joint, 0.5, 0), C.boisClair, { arete = 0.09, axe = 2 })
+					m.metal:pave(V(0.62, 0.14, 0.05), CF(joint, 0.36, 0.35), C.fer, { uni = true })
+				end
+			end
+			m.bois:pave(V(0.78, 1.5, 0.78), CF(half, 0.75, 0), C.boisClair, { arete = 0.11, axe = 2, bouts = false })
+			m.bois:tour({ { 0.62, 1.5 }, { 0.62, 1.58 }, { 0, 1.98 } }, CF(half, 0, 0), C.bois, { pans = 4, uni = true, ouvert = true })
+			for i = -1, 1, 2 do
+				Voirie.touffe(m.lisse, V(i * half * 0.55, 0, 0.5), 0.8, i + 3)
+			end
+		end, { ombre = false })
 	end
 end
 
--- Souche avec ses cernes et ses racines. position : au sol
+-- Souche : cernes, racines, champignons et mousse. position : au sol
 function Decor.stump(parent: Instance, position: Vector3, random: Random)
-	local base = CFrame.new(position) * CFrame.Angles(0, random:NextNumber(0, 6), 0)
-	Bloc.ghost(Bloc.cylinder(parent, 1.3, 2.2, base * CFrame.new(0, 0.65, 0), C.tronc, WOOD))
-	for i, diameter in { 1.8, 0.9 } do
-		local ring = base * CFrame.new(0, 1.3 + i * 0.015, 0)
-		Bloc.ghost(Bloc.cylinder(parent, 0.04, diameter, ring, if i == 1 then CUT_WOOD else C.boisClair, WOOD))
-	end
-	for i = 0, 3 do
-		local root = base * CFrame.Angles(0, i * 1.6, 0) * CFrame.new(0, 0.22, -1.4) * CFrame.Angles(math.rad(-96), 0, 0)
-		Decor.blade(parent, 0.65, 1.3, 0.45, root, C.tronc)
-	end
+	Bloc.moule(parent, "souche", CF(position) * CFrame.Angles(0, random:NextNumber(0, 6.28), 0), function(m)
+		m.bois:tour({ { 1.45, 0 }, { 1.15, 0.35 }, { 1.05, 1.3, CUT_WOOD }, { 0.72, 1.32, C.boisClair }, { 0.66, 1.33, CUT_WOOD }, { 0.34, 1.34, C.boisClair }, { 0, 1.35 } }, CFrame.identity, C.tronc, { pans = 9, force = 0.5 })
+		for i = 0, 4 do
+			local turn = CFrame.Angles(0, i * 1.3, 0)
+			m.bois:tronc(1.7, 0.62, 0.2, turn * CF(0, 0.2, -1.6) * CFrame.Angles(math.rad(-78), 0, 0), sombre(C.tronc, 0.06), 5, { uni = true })
+		end
+		for i = 0, 2 do
+			local at = CF(1.05 + (i % 2) * 0.22, 0.2 + i * 0.05, -0.5 + i * 0.42)
+			m.lisse:tour({ { 0.08, 0 }, { 0.07, 0.3 + i * 0.08 } }, at, C.creme, { pans = 5, uni = true })
+			m.lisse:tour({ { 0.27, 0.28 + i * 0.08 }, { 0.2, 0.42 + i * 0.08 }, { 0, 0.5 + i * 0.08 } }, at, C.rouge, { pans = 6, uni = true })
+		end
+		m.lisse:boule(V(0.9, 0.35, 0.8), CF(-0.7, 1.28, 0.3), C.feuille, "feuillage", { graine = 2, finesse = 0 })
+	end, { echelle = random:NextNumber(0.85, 1.1) })
 end
 
--- Tronc couché, moussu
+-- Tronc couché, moussu, une branche cassée et des champignons
 function Decor.log(parent: Instance, position: Vector3, random: Random)
-	local cf = CFrame.new(position + Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, random:NextNumber(0, 6), 0)
-	Bloc.ghost(Bloc.cylinder(parent, 5, 1.3, cf * CFrame.Angles(0, 0, math.rad(90)), C.tronc, WOOD))
-	for _, side in { -1, 1 } do
-		local cut = cf * CFrame.new(side * 2.52, 0, 0) * CFrame.Angles(0, 0, math.rad(90))
-		Bloc.ghost(Bloc.cylinder(parent, 0.04, 1.1, cut, CUT_WOOD, WOOD))
-	end
-	thin(parent, Vector3.new(0.35, 1.2, 0.35), cf * CFrame.new(1, 0.8, 0) * CFrame.Angles(0, 0, -0.5), C.tronc, WOOD)
-	for i = -1, 1 do
-		local moss = cf * CFrame.new(i * 1.5 - 0.4, 0.58, i * 0.15)
-		Bloc.ghost(Bloc.facets(parent, "caillou", Vector3.new(1.4, 0.4, 0.9), moss, C.feuille, i + 1))
-	end
+	Bloc.moule(parent, "tronc-couche", CF(position) * CFrame.Angles(0, random:NextNumber(0, 6.28), 0), function(m)
+		local flat = CF(0, 0.66, 0) * CFrame.Angles(0, 0, math.rad(90))
+		m.bois:tour({ { 0.62, -2.6, CUT_WOOD }, { 0.7, -2.55 }, { 0.72, 0 }, { 0.6, 2.55, CUT_WOOD }, { 0.52, 2.6 } }, flat, C.tronc, { pans = 9, force = 0.5 })
+		m.bois:tube({ V(1, 1.1, 0), V(1.4, 1.7, 0.2) }, 0.36, C.tronc, { pans = 5, uni = true, bout = 0.26 })
+		for i = -1, 1 do
+			m.lisse:boule(V(1.5, 0.45, 1), CF(i * 1.5 - 0.4, 1.28, i * 0.15), C.feuille, "feuillage", { graine = i + 2, finesse = 0 })
+		end
+		for i = 0, 2 do
+			m.lisse:tour({ { 0.1, 0 }, { 0.3, 0.08 }, { 0, 0.2 } }, CF(-0.6 + i * 0.42, 0.72 + (i % 2) * 0.16, -0.72), if i == 1 then clair(C.orange, 0.2) else C.orange, { pans = 6, uni = true })
+		end
+		Voirie.touffe(m.lisse, V(1.9, 0, 0.8), 1.2, 1)
+		Voirie.touffe(m.lisse, V(-1.8, 0, -0.8), 1.1, 2)
+	end)
 end
 
 return Decor

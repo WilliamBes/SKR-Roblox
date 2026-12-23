@@ -1,8 +1,9 @@
--- Où l'herbe d'une ferme est libre : ni route, ni allée, ni parcelle, ni bâtiment, ni zone au sol.
+-- Où l'herbe d'une ferme est libre : ni route, ni trottoir, ni chemin, ni parcelle, ni bâtiment, ni zone au sol, ni
+-- convoyeur.
 -- Module pur : le décor du serveur et la prairie de chaque appareil s'en servent.
-local Prairie = {}
+local Plan = require("./Plan")
 
-local VERGE = 2.5 -- bas-côté de gravier de l'allée goudronnée
+local Prairie = {}
 
 -- Vrai si un disque de rayon radius autour de (x, z), depuis le centre de la ferme, est sur l'herbe libre
 function Prairie.free(config: any, x: number, z: number, radius: number): boolean
@@ -14,18 +15,12 @@ function Prairie.free(config: any, x: number, z: number, radius: number): boolea
 	if math.abs(x) > halfWidth - 2 - radius or math.abs(z) > halfDepth - 2 - radius then
 		return false
 	end
-	local lane = farm.laneWidth / 2 + VERGE
-	local garage = farm.garage
-	if box(0, (farm.laneEnd - halfDepth) / 2, lane, (farm.laneEnd + halfDepth) / 2) or box(garage[1], garage[2], 19, 17) or box((garage[1] + 16 - lane) / 2, garage[2] - 21, (-lane - garage[1] - 16) / 2, 6) then
+	-- Un peu de marge : les chemins et les cours ont des bords irréguliers
+	if not Plan.libreFerme(config, x, z, radius + 0.6) then
 		return false
 	end
-	if box(farm.vehicleSpot[1], farm.vehicleSpot[2], 6, 4) or box(farm.character[1], farm.character[2], 6, 6) then
+	if box(farm.garage[1], farm.garage[2], 19, 17) or box(farm.character[1], farm.character[2], 6, 6) then
 		return false
-	end
-	for _, path in farm.paths do
-		if math.abs(z - path) < farm.pathWidth / 2 + 1 + radius then
-			return false
-		end
 	end
 	local parcel = config.Field.size * farm.tile / 2 + 2
 	for _, spot in farm.parcels do
@@ -47,6 +42,15 @@ function Prairie.free(config: any, x: number, z: number, radius: number): boolea
 	for _, spot in farm.buttons do
 		if box(spot[1], spot[2], 6, 6) then
 			return false
+		end
+	end
+	local belt = config.BeltLook.width / 2 + 0.6
+	for _, line in config.Belts do
+		for i = 2, #line.path do
+			local a, b = line.path[i - 1], line.path[i]
+			if box((a[1] + b[1]) / 2, (a[2] + b[2]) / 2, math.abs(a[1] - b[1]) / 2 + belt, math.abs(a[2] - b[2]) / 2 + belt) then
+				return false
+			end
 		end
 	end
 	return true

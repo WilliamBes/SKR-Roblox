@@ -108,12 +108,4 @@ data.carried = {}
 data.barn = {}
 assert(select(2, Transport.take(Config, data)) == "empty", "stockage vide")
 
--- Chemins
-assert(#Transport.route(-5, { -50, -70 }, { -80, -62 }) == 1, "tout droit")
-local route = Transport.route(-5, { 20, -85 }, { -80, -62 })
-assert(#route == 3 and route[1][1] == -5 and route[2][2] == -62, "par l'allée")
--- Déjà sur l'allée : il la descend au lieu de rester sur place
-route = Transport.route(-5, { -5, 17 }, { -56, -70 })
-assert(#route == 2 and route[1][1] == -5 and route[1][2] == -70, "repart de l'allée")
-
 print("Transport OK")

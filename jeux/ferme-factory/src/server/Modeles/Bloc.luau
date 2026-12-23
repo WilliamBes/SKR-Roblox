@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Dessins = require(ReplicatedStorage.Shared.Dessins)
 local Formes = require(ReplicatedStorage.Shared.Formes)
 local Icone = require(ReplicatedStorage.Shared.Icone)
+local Moule = require(ReplicatedStorage.Shared.Moule)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 
 local Bloc = {}
@@ -102,6 +103,77 @@ end
 function Bloc.facets(parent: Instance, kind: string, size: Vector3, cf: CFrame, color: Color3, seed: number, material: Enum.Material?): BasePart
 	local part = Formes.facettes(kind, seed)
 	setup(part, size, cf, color, material, parent)
+	return part
+end
+
+-- Matière Roblox de chaque couche d'un moule
+local MATIERES = {
+	lisse = SMOOTH,
+	bois = WOOD,
+	pierre = Enum.Material.Slate,
+	metal = Enum.Material.Metal,
+	terre = Enum.Material.Ground,
+	verre = Enum.Material.Glass,
+	lumiere = Enum.Material.Neon,
+}
+type MouleOptions = {
+	solide: { string }?, -- matières qui arrêtent le joueur (enveloppe convexe) ; les autres se traversent
+	ombre: boolean?, -- faux : aucune ombre portée
+	echelle: number?,
+	etire: Vector3?, -- étirement selon chaque axe de l'objet, à la place d'echelle
+	teinte: { [string]: Color3 }?, -- couleur donnée à une matière moulée en blanc : la même forme sert à toutes les nuances
+}
+
+-- Objet détaillé fondu en une pièce par matière : make(m) le décrit volume par volume (voir shared/Moule), une seule fois
+-- par key. cf : son origine. C'est la façon normale de faire un modèle riche : cent volumes coûtent une ou deux pièces.
+function Bloc.moule(parent: Instance, key: string, cf: CFrame, make: (Moule.Moule) -> (), options: MouleOptions?): { [string]: BasePart }
+	local o: MouleOptions = options or {}
+	local scale = o.etire or Vector3.one * (o.echelle or 1)
+	local resized = scale ~= Vector3.one
+	local collisions: { [string]: Enum.CollisionFidelity } = {}
+	local solides: { string } = o.solide or {}
+	for _, matiere in solides do
+		collisions[matiere] = Enum.CollisionFidelity.Hull
+	end
+	local parts: { [string]: BasePart } = {}
+	for _, morceau in Formes.moule(key, make, collisions) do
+		local part, matiere = morceau.part, morceau.matiere
+		local centre = if resized then CFrame.new(morceau.centre.Position * scale) * morceau.centre.Rotation else morceau.centre
+		part.Name = matiere
+		part.Anchored = true
+		if o.teinte and o.teinte[matiere] then
+			part.Color = o.teinte[matiere]
+		elseif part:IsA("MeshPart") then
+			part.Color = Color3.new(1, 1, 1) -- les couleurs sont dans la forme
+		end
+		part.Material = MATIERES[matiere]
+		if resized then
+			part.Size *= scale
+		end
+		part.CFrame = cf * centre
+		part.PivotOffset = centre:Inverse()
+		local solid = collisions[matiere] ~= nil
+		part.CanCollide = solid
+		part.CanTouch = false
+		part.CanQuery = solid
+		part.CastShadow = o.ombre ~= false and matiere ~= "lumiere" and matiere ~= "verre"
+		if matiere == "verre" then
+			part.Transparency, part.Reflectance = 0.15, 0.15
+		end
+		part.Parent = parent
+		parts[matiere] = parts[matiere] or part
+	end
+	return parts
+end
+
+-- Obstacle ou sol invisible : arrête le joueur, les véhicules et les rayons, à la place d'un modèle moulé qu'on traverse.
+-- material : ce qu'on entend en marchant dessus
+function Bloc.mur(parent: Instance, size: Vector3, cf: CFrame, material: Enum.Material?): Part
+	local part = Bloc.part(parent, size, cf, C.pierre, material)
+	part.Name = "Mur"
+	part.Transparency = 1
+	part.CastShadow = false
+	part.CanTouch = false
 	return part
 end
 

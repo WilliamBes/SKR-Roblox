@@ -9,6 +9,7 @@ local Bloc = require(Modeles.Bloc)
 local Nature = require(Modeles.Nature)
 local Routes = require(Modeles.Routes)
 local Village = require(Modeles.Village)
+local Voirie = require(Modeles.Voirie)
 
 local WorldService = {}
 
@@ -38,10 +39,11 @@ local function forest(parent: Instance)
 	local limit = Config.Map.limit
 	local planted = 0
 	local tries = 0
-	while planted < Config.Map.trees and tries < Config.Map.trees * 6 do
+	while planted < Config.Map.trees.forest and tries < Config.Map.trees.forest * 6 do
 		tries += 1
 		local position = Vector3.new(random:NextNumber(-limit + 8, limit - 8), 0, random:NextNumber(-limit + 8, limit - 8))
-		local edge = Config.Map.ring + Config.Map.roadWidth / 2 + Config.Map.sidewalk + 6
+		-- Aucune branche au-dessus des trottoirs ni des clôtures
+		local edge = Config.Map.ring + Config.Map.roadWidth / 2 + Config.Map.sidewalk + 7
 		local inVillage = math.max(math.abs(position.X), math.abs(position.Z)) < edge
 		if not inVillage and not nearFarm(position, 10) then
 			planted += 1
@@ -53,6 +55,28 @@ local function forest(parent: Instance)
 				Nature.rock(parent, position + Vector3.new(random:NextNumber(-8, 8), 0, random:NextNumber(-8, 8)), random)
 			end
 		end
+	end
+end
+
+-- Le tapis d'herbe : le village et la forêt, chacun son vert, en morceaux qui se suivent sans couture (les fermes ont le
+-- leur, voir Jardin)
+local function lawns(parent: Instance)
+	local map = Config.Map
+	local village = map.ring + map.roadWidth / 2 + map.sidewalk
+	local half, far = map.farmWidth / 2, map.farmDistance + map.farmDepth / 2
+	local edge = map.limit + 60
+	Voirie.pelouse(parent, CFrame.identity, village * 2, village * 2, Palette.clair(GRASS, 0.07))
+	local woods = Palette.clair(GRASS, 0.01)
+	for i = 0, 3 do
+		-- Derrière la ferme, puis le coin entre deux fermes, en trois morceaux
+		local turn = CFrame.Angles(0, i * math.pi / 2, 0)
+		local function patch(x0: number, x1: number, z0: number, z1: number)
+			Voirie.pelouse(parent, turn * CFrame.new((x0 + x1) / 2, 0, (z0 + z1) / 2), x1 - x0, z1 - z0, woods)
+		end
+		patch(-half, half, far, edge)
+		patch(half, village, village, edge)
+		patch(village, edge, half, (half + edge) / 2)
+		patch(village, edge, (half + edge) / 2, edge)
 	end
 end
 
@@ -129,6 +153,14 @@ local function light()
 	clouds.Parent = workspace.Terrain
 end
 
+-- Ce qu'on voit hors des fermes : pelouses, routes, village et forêt
+function WorldService.paysage(world: Instance)
+	lawns(world)
+	Routes.build(world)
+	Village.build(world)
+	forest(Bloc.folder(world, "Foret"))
+end
+
 function WorldService.init()
 	-- Restes d'une place neuve : la dalle grise se superpose à notre sol
 	for _, name in { "Baseplate", "SpawnLocation" } do
@@ -139,12 +171,11 @@ function WorldService.init()
 	end
 	local world = Bloc.folder(workspace, "Monde")
 	local limit = Config.Map.limit
-	local ground = Bloc.part(world, Vector3.new(limit * 2 + 120, 4, limit * 2 + 120), CFrame.new(0, -2, 0), GRASS)
+	-- Le sol qui porte ; l'herbe qu'on voit est posée dessus
+	local ground = Bloc.mur(world, Vector3.new(limit * 2 + 120, 4, limit * 2 + 120), CFrame.new(0, -2, 0))
 	ground.Name = "Sol"
 	ground:AddTag("Herbe") -- la prairie y pousse (voir client/Herbe)
-	Routes.build(world)
-	Village.build(world)
-	forest(Bloc.folder(world, "Foret"))
+	WorldService.paysage(world)
 	borders(Bloc.folder(world, "Bords"))
 
 	local spawn = Instance.new("SpawnLocation")

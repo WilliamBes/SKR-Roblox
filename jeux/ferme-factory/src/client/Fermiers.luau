@@ -1,11 +1,13 @@
--- Les employés à l'écran (fermier, éleveur, artisan, boulanger, transporteurs, livreur) : chacun va jusqu'au but posé par le serveur (tag
--- « Fermier ») et fait le geste en cours, outil en main. Le livreur, lui, roule. Une bulle dit ce qui les arrête.
+-- Les employés à l'écran (fermier, éleveur, artisan, boulanger, transporteurs, livreur) : chacun suit, à l'heure du
+-- serveur, le trajet écrit sur son repère (tag « Fermier », voir shared/Trajets), puis fait le geste en cours, outil en
+-- main. Le livreur, lui, roule. Une bulle dit ce qui les arrête.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Cagette = require(ReplicatedStorage.Shared.Cagette)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Trajets = require(ReplicatedStorage.Shared.Trajets)
 local ModeleFermier = require(script.Parent.ModeleFermier)
 local Vehicule = require(script.Parent.Vehicule)
 local UI = require(script.Parent.Composants)
@@ -45,6 +47,9 @@ type Rig = {
 	vehicle: Model?, -- le véhicule du livreur
 	vehicleKind: string?, -- sa sorte (Config.VehicleOrder)
 	spins: { any }, -- ses roues et son pédalier
+	route: Trajets.Suivi?, -- le trajet en cours, et le texte d'où il vient
+	routeKey: string,
+	bend: number, -- virage en cours, en radians par stud (positif vers la gauche)
 }
 
 ----------------------------------------------------------------------------------------------------
@@ -226,7 +231,7 @@ local function makeRig(parent: Instance, kind: string): Rig
 	}, { UI.corner(20), UI.stroke(UI.Colors.red, 4) })
 	local bubbleIcon = UI.emoji(face, "🌱", UDim2.fromScale(0.5, 0.5), 50)
 	bubble.Adornee = top
-	return { kind = kind, model = model, pieces = pieces, tools = tools, bits = bits, bubble = bubble, bubbleIcon = bubbleIcon, position = Vector3.zero, yaw = 0, clock = 0, stride = 0, status = "", crates = {}, loadKey = "", spins = {} }
+	return { kind = kind, model = model, pieces = pieces, tools = tools, bits = bits, bubble = bubble, bubbleIcon = bubbleIcon, position = Vector3.zero, yaw = 0, clock = 0, stride = 0, status = "", crates = {}, loadKey = "", spins = {}, route = nil, routeKey = "", bend = 0 }
 end
 
 -- Ce qui vole pendant le geste : eau du seau, graines semées, brins coupés
@@ -335,7 +340,7 @@ local function haul(rig: any, base: CFrame, parts: { BasePart }, frames: { CFram
 end
 
 -- Le livreur sur son véhicule (attribut Vehicle du repère) : sa pose au guidon, les roues et les caisses. step :
--- distance faite. Renvoie le repère où il est assis.
+-- distance faite, négative en marche arrière. Renvoie le repère où il est assis.
 local function drive(rig: any, anchor: BasePart, base: CFrame, p: any, step: number, parts: { BasePart }, frames: { CFrame }): CFrame
 	local kind = (anchor:GetAttribute("Vehicle") :: string?) or "trike"
 	if rig.vehicle and rig.vehicleKind ~= kind then
@@ -354,7 +359,7 @@ local function drive(rig: any, anchor: BasePart, base: CFrame, p: any, step: num
 	table.insert(parts, rig.vehicle.PrimaryPart)
 	table.insert(frames, base * seat)
 	for _, spin in rig.spins do
-		if step > 0 then
+		if step ~= 0 then
 			spin.angle = (spin.angle + step * spin.rate) % (2 * math.pi)
 			spin.weld.C0 = spin.rest * CFrame.Angles(spin.angle, 0, 0)
 		end
@@ -383,6 +388,37 @@ local function drive(rig: any, anchor: BasePart, base: CFrame, p: any, step: num
 	p.rollL, p.rollR = -4, 4
 	p.headPitch = -8
 	return base * CFrame.new(0, 0, seat.Z)
+end
+
+-- Avance un employé d'une image : sur son trajet tant qu'il dure, puis jusqu'à son but. Renvoie la distance faite (négative
+-- en marche arrière), vrai s'il est en chemin, et le cap voulu.
+local function move(rig: Rig, anchor: BasePart, now: number, dt: number): (number, boolean, number)
+	local text = (anchor:GetAttribute("Trajet") or "") :: string
+	if text ~= rig.routeKey then
+		rig.routeKey = text
+		rig.route = if text == "" then nil else Trajets.lire(text, Config.Paths.reverse)
+	end
+	if rig.route then
+		local x, y, z, yaw, bend, back, moving = Trajets.place(rig.route, now, Config.Paths.reverse)
+		if moving then
+			local position = Vector3.new(x, y, z)
+			local step = (position - rig.position).Magnitude
+			rig.position, rig.bend = position, bend
+			return if back then -step else step, true, yaw
+		end
+	end
+	rig.bend = 0
+	local goal = anchor:GetAttribute("Goal") :: CFrame
+	local offset = goal.Position - rig.position
+	local distance = offset.Magnitude
+	-- D'une case à sa voisine, il glisse sans interrompre son geste, et se hâte quand on le devance
+	local step = math.min(distance, math.max(Config.Workers.farmer.walkSpeed, distance / 0.15) * dt)
+	local walking = distance > Config.Farm.tile * 1.3
+	local look = if walking then offset else goal.LookVector
+	if distance > 0.02 then
+		rig.position += offset.Unit * step
+	end
+	return step, walking, math.atan2(-look.X, -look.Z)
 end
 
 function Fermiers.start(ctx: any)
@@ -429,34 +465,20 @@ function Fermiers.start(ctx: any)
 		table.clear(parts)
 		table.clear(frames)
 		local eye = camera.CFrame.Position
+		local now = workspace:GetServerTimeNow()
 		for anchor, rig in rigs do
-			local goal = anchor:GetAttribute("Goal") :: CFrame
-			local offset = goal.Position - rig.position
-			local distance = offset.Magnitude
 			local driving = rig.kind == "courier"
-			local far = (rig.position - eye).Magnitude > (if driving then Config.Workers.courier.drawDistance else Config.Workers.farmer.drawDistance)
-			if far then
-				rig.position = goal.Position
+			local step, walking, yaw = move(rig, anchor, now, dt)
+			if (rig.position - eye).Magnitude > (if driving then Config.Workers.courier.drawDistance else Config.Workers.farmer.drawDistance) then
 				continue
 			end
 			rig.clock += dt
-			-- L'allure vient du serveur pour les longs trajets ; sinon il se hâte quand on le devance
-			local speed = (anchor:GetAttribute("Speed") :: number?) or math.max(Config.Workers.farmer.walkSpeed, distance / 0.15)
-			local step = math.min(distance, speed * dt)
 			local action = (anchor:GetAttribute("Action") or "idle") :: string
-			-- D'une case à sa voisine, il glisse sans interrompre son geste
-			local walking = distance > (if driving then 0.3 else Config.Farm.tile * 1.3)
-			local look = goal.LookVector
-			if distance > 0.02 then
-				rig.position += offset.Unit * step
-			end
 			if walking then
-				look = offset.Unit
 				rig.stride += if driving then step else step / 5.5
 			end
-			local yaw = math.atan2(-look.X, -look.Z)
 			local turn = (yaw - rig.yaw + math.pi) % (2 * math.pi) - math.pi
-			rig.yaw += turn * math.min(1, dt * (if driving then 5 else 14))
+			rig.yaw += turn * math.min(1, dt * 14)
 
 			local shown = if driving then "idle" elseif walking then "walk" else action
 			local phase = if walking then rig.stride % 1 else (rig.clock / GESTURE) % 1

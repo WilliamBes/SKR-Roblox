@@ -320,6 +320,16 @@ Config.Pads = {
 ----------------------------------------------------------------------------------------------------
 -- Employés, transport et véhicules
 
+-- Trajets à pied et en véhicule (voir shared/Trajets). aside : écart à droite de l'axe, selon le sol, pour laisser passer
+-- ceux d'en face ; turn : rayon des virages ; ease : secondes pour prendre de l'élan ou s'arrêter ; reverse : une marche
+-- arrière prend autant de fois plus de temps
+Config.Paths = {
+	aside = { trottoir = 0.5, chemin = 1.9, passage = 1, dalles = 0.4, sentier = 0.4, acces = 0 },
+	turn = 1.6,
+	ease = { walk = 0.25, drive = 1.2 },
+	reverse = 2.2,
+}
+
 Config.Workers = {
 	-- actionSeconds : durée d’un geste (il ne profite pas de la houe du joueur) ; runSpeed : studs par seconde
 	-- quand il change de parcelle ; retry : secondes avant de regarder de nouveau s'il n'a rien à faire ;
@@ -367,9 +377,9 @@ Config.CourierRules = { 0, 1.1, 1.2, 1.3 }
 -- Convoyeurs : de quel bâtiment à quel bâtiment, et débit en objets par seconde. path : son tracé au sol sur la
 -- ferme, de la sortie de l'un à l'entrée de l'autre (tests/Zones vérifie qu'il évite les panneaux et les parcelles)
 Config.Belts = {
-	beltMill = { from = "field", to = "mill", item = "wheat", perSecond = 2, path = { { 11, -79 }, { 11, -7 }, { -102, -7 }, { -102, 10.5 } } },
-	beltFlour = { from = "mill", to = "bakery", item = "flour", perSecond = 1, path = { { -64.5, 14 }, { -59, 14 }, { -59, 82.5 } } },
-	beltEgg = { from = "coop", to = "bakery", item = "egg", perSecond = 1, path = { { -11.5, 10 }, { -10, 10 }, { -10, 77 }, { -56, 77 }, { -56, 82.5 } } },
+	beltMill = { from = "field", to = "mill", item = "wheat", perSecond = 2, path = { { 11, -79.4 }, { -14.6, -79.4 }, { -14.6, -7 }, { -102, -7 }, { -102, 10.5 } } },
+	beltFlour = { from = "mill", to = "bakery", item = "flour", perSecond = 1, path = { { -64.5, 14 }, { -61.8, 14 }, { -61.8, 79.6 }, { -59.5, 79.6 }, { -59.5, 82.5 } } },
+	beltEgg = { from = "coop", to = "bakery", item = "egg", perSecond = 1, path = { { -14.6, 15.5 }, { -14.6, 77.6 }, { -55.5, 77.6 }, { -55.5, 82.5 } } },
 }
 Config.BeltOrder = { "beltMill", "beltFlour", "beltEgg" }
 -- Dessin d'un convoyeur : largeur, hauteur du tapis, écart entre deux objets, allure du tapis (studs par seconde),
@@ -536,22 +546,67 @@ Config.Map = {
 	ring = 150, -- du centre du village au milieu de la route en boucle
 	roadWidth = 24,
 	streetWidth = 18, -- rues qui vont de la boucle à la place
-	sidewalk = 6,
+	sidewalk = 6, -- trottoirs de la boucle et des rues, bordure comprise
+	corner = 10, -- rayon des virages de la boucle, côté village
+	circle = { 18.5, 27 }, -- chaussée pavée à sens unique autour de la fontaine : rayons intérieur et extérieur
+	shopRoad = { width = 18, sidewalk = 6 }, -- de la place au magasin de véhicules : la même route que les rues
+	alley = 6, -- largeur des allées piétonnes
 	farmDistance = 328, -- du centre du village au centre d'une ferme
 	farmWidth = 240,
 	farmDepth = 320,
 	limit = 540, -- bord du monde
-	trees = 480,
+	trees = { forest = 480, village = 60 },
+	bushes = 70, -- du village
+	flowers = 90,
 	plaza = 110, -- diamètre de la place centrale
 	-- Lieux du village, { x, z } depuis son centre
 	merchant = { 32, 19 }, -- étal où l'on vend ses caisses
 	seedMerchant = { 19, 32 }, -- étal des sacs de graines
-	courier = { 33, 5 }, -- où les livreurs s'arrêtent pour vendre, à côté de l'étal du marchand
+	-- Le livreur au village : il tourne dans le sens du rond-point à radius du centre, entre et sort aux angles join de
+	-- sa rue, et s'écarte de aside pour s'arrêter devant les étals. stops : l'arrêt de chaque ferme, en degrés depuis l'axe X
+	courier = { radius = 22.5, join = 32, aside = 2.7, stops = { 69, 54, 39, 24 } },
 	board = { -32, -24 }, -- tableau des prix
 	market = { 80, 80 }, -- étals autour du marchand
 	vehicleShop = { -86, 86 },
 	rankings = { 82, -82 }, -- classements des joueurs
+	-- Dalle de chacun de ces trois lieux, depuis son centre : de from (vers la place) à to, width de large. road : une
+	-- route y mène, sinon une allée piétonne
+	places = {
+		{ at = "market", from = -17, to = 17, width = 48 },
+		{ at = "vehicleShop", from = -25, to = 21, width = 52, road = true },
+		{ at = "rankings", from = -15, to = 15, width = 44 },
+	},
+	-- Maisons : { x, z, façade vers x, façade vers z }. houseRadius : place qu'elles prennent
+	houses = {
+		{ -52, -120, 0, 1 },
+		{ -120, -52, 1, 0 },
+		{ -28, -120, 0, 1 },
+		{ -120, -28, 1, 0 },
+		{ 28, -120, 0, 1 },
+		{ -120, 28, 1, 0 },
+		{ 52, -120, 0, 1 },
+		{ -120, 52, 1, 0 },
+		{ -52, 120, 0, -1 },
+		{ 120, -52, -1, 0 },
+		{ -28, 120, 0, -1 },
+		{ 120, -28, -1, 0 },
+		{ 28, 120, 0, -1 },
+		{ 120, 28, -1, 0 },
+		{ 52, 120, 0, -1 },
+		{ 120, 52, -1, 0 },
+		{ -90, -64, 1, 0 },
+		{ -64, -90, 0, 1 },
+		{ -96, -96, 1, 1 },
+	},
+	houseRadius = 9,
+	-- Sur la place : bancs { direction, distance au centre }, tournés vers la fontaine, et direction des lampadaires. En
+	-- degrés : 0 vers le nord (-Z), 90 vers l'est (+X)
+	benches = { { 29, 43 }, { 61, 43 }, { 122, 50 }, { 148, 50 }, { 202, 43 }, { 248, 43 }, { 285, 43 }, { 330, 43 } },
+	lamps = { 36, 54, 126, 144, 207, 243, 300, 325 },
 }
+
+-- Hauteur du dessus de chaque sol, en studs (voir shared/Plan). paint : épaisseur d'une marque au sol
+Config.Ground = { lawn = 0.07, yard = 0.11, path = 0.15, road = 0.2, paint = 0.03, walk = 0.5, curb = 0.56, plaza = 0.5 }
 
 -- Éclairage réaliste, soleil chaud d'après-midi (voir direction-artistique.md)
 Config.Light = {
@@ -578,10 +633,33 @@ Config.Farm = {
 	tile = 4.5, -- côté d'une case du champ
 	laneWidth = 16, -- allée goudronnée centrale
 	laneEnd = 108, -- fin de l'allée, vers le fond
+	sidewalk = 3.9, -- trottoirs des deux côtés de l'allée, bordure comprise
+	gate = 13.4, -- du milieu de l'allée à chaque poteau du portail : les trottoirs passent dessous
 	-- L'allée est en terre au départ, goudronnée une fois l'employé engagé et l'amélioration de véhicule achetée
 	paveLane = { employee = "porter", building = "barn", upgrade = "cart", rank = 1 },
 	paths = { -75, -1, 73 }, -- allées de terre entre deux rangées
 	pathWidth = 7,
+	pathEnd = 114, -- de l'allée au bout de chaque allée de terre
+	-- Petits chemins, { x, z } des deux bouts. trails : en terre, width de large, pour les véhicules (truck) ou à pied.
+	-- slabs : en dalles
+	trails = {
+		{ from = { -28, -55 }, to = { -28, -75 }, width = 7, truck = true }, -- boucle où le livreur charge
+		{ from = { -8, -55 }, to = { -28, -55 }, width = 7, truck = true },
+		{ from = { -58.3, -1 }, to = { -58.3, 73 }, width = 3.2 }, -- entre le poulailler et le moulin
+	},
+	slabs = {
+		{ from = { -8.4, -122.3 }, to = { -30, -122.3 }, width = 3 }, -- de l'allée au réservoir
+	},
+	-- Cours en terre battue devant les bâtiments : { x, z, largeur, profondeur }
+	yards = {
+		coop = { -34.5, 14.5, 46, 25 },
+		mill = { -85.5, 15.5, 46, 27 },
+		bakery = { -41, 88.5, 50, 25 },
+		barn = { -61, -58, 54, 28 },
+		tank = { -30, -126.5, 30, 12 },
+	},
+	-- Terre battue sous le véhicule garé à l'entrée, puis sous les bottes et les tonneaux
+	pads = { { -22.5, -150.2, 15, 10 }, { 24.5, -153, 23, 10.5 } },
 	zone = { 9, 6 }, -- zone où l'on dépose : largeur, profondeur (celles où l'on prend : Config.Storage)
 	-- Centre de chaque parcelle, dans l'ordre d'achat
 	parcels = { { 34, -112 }, { 80, -112 }, { 34, -38 }, { 80, -38 }, { 34, 36 }, { 80, 36 } },
@@ -598,68 +676,53 @@ Config.Farm = {
 		bakery = { at = { -42, 112 }, turn = 0, scale = 1.7, input = { -58, 86 }, output = { -26, 86 }, panel = { -42, 86 }, label = { -42, 112, 28 } },
 	},
 	-- Panneau d'améliorations du personnage : face au réservoir, entre la route du garage et la clôture
-	character = { -36, -151 },
-	-- L'employé de chaque bâtiment qui transforme : sa place devant (home), où il dépose (feed) et ramasse
-	-- (collect), et le chemin vers chaque chose à rapporter
+	character = { -36, -151.2 },
+	-- L'employé de chaque bâtiment qui transforme : sa place devant (home), où il dépose (feed) et ramasse (collect), et
+	-- d'où vient chaque chose à rapporter. Il y va par les chemins et les trottoirs (voir shared/Trajets)
 	staff = {
-		coop = {
-			home = { -36, 21 },
-			feed = { -50, 17 },
-			collect = { -21, 17 },
-			routes = {
-				wheat = { { -10, 17 }, { -8, -40 }, { 14, -78 } },
-				water = { { -31, 17 }, { -31, 2 }, { -28, -56 }, { -36, -125 } },
-			},
-		},
-		mill = {
-			home = { -88, 22 },
-			feed = { -102, 20 },
-			collect = { -74, 21 },
-			routes = { wheat = { { -10, 24 }, { -8, -40 }, { 14, -78 } } },
-		},
+		coop = { home = { -42.7, 20.5 }, feed = { -51.5, 9.4 }, collect = { -22.5, 3.4 }, from = { wheat = { 18, -78 }, water = { -29.4, -122.3 } } },
+		mill = { home = { -94.6, 22.5 }, feed = { -103.5, 9.4 }, collect = { -75.5, 7.4 }, from = { wheat = { 18, -78 } } },
 		bakery = {
-			home = { -42, 94 },
-			feed = { -58, 92 },
-			collect = { -26, 93 },
-			routes = {
-				flour = { { -49, 78 }, { -65, 73 }, { -65, 24 }, { -72, 21 } },
-				egg = { { -35, 78 }, { -12, 70 }, { -12, 20 }, { -19, 17 } },
-				water = { { -35, 78 }, { -12, 70 }, { -8, -40 }, { -28, -56 }, { -36, -125 } },
-			},
+			home = { -49.7, 93.5 },
+			feed = { -56.5, 81.4 },
+			collect = { -27.5, 79.4 },
+			from = { flour = { -75.5, 7.4 }, egg = { -22.5, 3.4 }, water = { -29.4, -122.3 } },
 		},
 	},
 	-- Emplacement de chaque bouton d'achat : assez loin du bâtiment pour que sa clôture ou ses murs ne se
 	-- referment pas sur le joueur, même à vélo (voir tests/Zones)
 	buttons = {
-		coop = { -36, 5.5 },
-		barn = { -62, -71 },
+		coop = { -36, 5.9 },
+		barn = { -62, -69.4 },
 		mill = { -88, 23 },
 		bakery = { -42, 94 },
 		farmer = { 34, -143 }, -- devant la première parcelle, hors de l'allée goudronnée
-		keeper = { -16, 26 },
-		porter = { -26, -62 },
-		artisan = { -70, 12 },
+		keeper = { -20.5, 21.5 },
+		porter = { -19, -65 },
+		artisan = { -88, 5.9 },
 		courier = { -98, -62 },
-		baker = { -20, 84 },
-		beltMill = { 16, -1 },
-		beltFlour = { -70, 73 },
-		beltEgg = { -24, 73 },
+		baker = { -69, 89.5 },
+		beltMill = { 17, -9 },
+		beltFlour = { -69, 80.6 },
+		beltEgg = { -24, 65.5 },
 	},
 	garage = { -88, -116 }, -- abri à véhicules
-	vehicleSpot = { -16, -148 }, -- où le véhicule attend au départ, près de l'entrée (à droite en arrivant de la route)
-	-- Les transporteurs : l'allée qu'ils empruntent (x), leurs places d'attente devant le stockage, et où
-	-- ils se tiennent pour prendre ou déposer à chaque lieu
+	-- Route qui y mène depuis l'allée : z de son axe, largeur (bordures en plus), et la cour devant l'abri, { x, z,
+	-- largeur, profondeur }, où même le camion peut manœuvrer. gap : où sa bordure s'ouvre, en x, vers le véhicule garé
+	garageRoad = { z = -140.2, width = 11, court = { -88, -142, 44, 20 }, gap = { -29, -16 } },
+	vehicleSpot = { -22.5, -150.6 }, -- où le véhicule attend au départ, près de l'entrée (à droite en arrivant de la route)
+	-- Les transporteurs : leurs places d'attente devant le stockage, et où ils se tiennent pour prendre ou déposer à
+	-- chaque lieu, devant les zones, du côté du chemin
 	porter = {
-		lane = -5,
-		homes = { { -56, -74 }, { -50, -74 }, { -44, -74 } },
-		take = { field = { 20, -78 }, coop = { -21, 17 }, mill = { -74, 21 }, bakery = { -26, 93 }, barn = { -44, -69 } },
-		drop = { coop = { -50, 17 }, mill = { -102, 20 }, bakery = { -58, 92 }, barn = { -80, -65 } },
+		homes = { { -57, -69.4 }, { -60.5, -69.4 }, { -64, -69.4 } },
+		take = { field = { 21.5, -78 }, coop = { -19.5, 3.4 }, mill = { -72.5, 7.4 }, bakery = { -24.5, 79.4 }, barn = { -44, -69 } },
+		drop = { coop = { -48.5, 9.4 }, mill = { -100.5, 9.4 }, bakery = { -59.5, 81.4 }, barn = { -80, -66.6 } },
 	},
-	-- Le livreur : sa place sous l'abri à véhicules (home), la route qui en part (road, en z), où il charge devant le
-	-- stockage, et de combien il roule à droite de l'axe de l'allée (lane)
-	courier = { home = { -78, -119 }, road = -137, load = { -28, -75 }, lane = 4 },
+	-- Le livreur : sa place sous l'abri à véhicules (home), où il charge près du stockage, tourné vers la route (load), et
+	-- de combien il roule à droite de l'axe : de l'allée et des rues (lane), de la route du garage (side)
+	courier = { home = { -78, -119 }, load = { -28, -66 }, lane = 4, side = 2.6 },
 	-- Petits détails semés au sol sur chaque ferme (à réduire si un téléphone peine)
-	decor = { flowerPatches = 34, pebbles = 70, lawnPatches = 55 },
+	decor = { flowerPatches = 40, pebbles = 26, hedges = 44, wild = 46 },
 }
 
 -- Prairie touffue, dessinée par chaque appareil autour de la caméra (voir client/Herbe). Par carré de
