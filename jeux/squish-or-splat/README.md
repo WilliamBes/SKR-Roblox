@@ -14,6 +14,7 @@ Réglages de la place, une fois : 6 joueurs par serveur, « Studio Access to API
 
 - La boucle : trois blocs au choix (Gelée, Riche, Bulle, et un bloc spécial le week-end), jusqu'à quatre pressions (100, 75, 60 puis 45 %). Une réussite monte d'une rareté et double le gain. Un échec donne une crêpe, qui rapporte quatre fois moins.
 - 40 jouets modelés (5 familles, 8 raretés), chacun en version normale et en crêpe. La collection donne un bonus d'argent.
+- Étagères : chaque jouet porte une étiquette avec ce qu'il rapporte par seconde, bonus compris. Les grands jouets sont réduits pour tenir entre deux planches.
 - Trois améliorations (puissance, vitesse, étagère) et cinq rebirths, chacun avec une nouvelle presse et une nouvelle famille. Simulation d'un joueur parfait : premier rebirth vers 9 minutes, sept rebirths en 3 h environ sans aucun achat.
 - Machine à capsules sur la place centrale : 11 familiers et 8 auras, qui augmentent l'argent gagné. Un ticket gratuit toutes les 25 pressions. Un tirage sur « Luck » relance avec deux fois plus de chance, jusqu'à cinq fois de suite. Un doublon fait monter de niveau, puis donne de l'argent.
 - Trois classements de tous les serveurs sur la place : rebirths, collection, crêpes.
@@ -26,13 +27,12 @@ Réglages de la place, une fois : 6 joueurs par serveur, « Studio Access to API
 
 ## Images
 
-- `node outils/icones.js` : les icônes de l'interface, sur une seule planche (`assets/icones.png`).
+- `node outils/icones.js` : les icônes de l'interface, sur une seule planche (`assets/icones.png`). Après un changement, renvoyer la planche sur Roblox et reporter son numéro dans `Config.IconSheet`.
 - `node outils/images.js` : icône du jeu, miniatures, images des passes et des achats (`assets/roblox/`).
 
 ## Reste à faire avant la mise en ligne
 
 - Créer la place et les articles Robux, puis reporter leurs identifiants dans `Config` (à 0 pour l'instant, donc pas en vente).
-- Envoyer `assets/icones.png` sur Roblox et reporter son numéro dans `Config.IconSheet` (les icônes de l'interface sont vides avant).
 - Envoyer l'icône et les miniatures (`assets/roblox/`), puis remplir le questionnaire de contenu (déclarer les tirages aléatoires payants).
 
 Suivi complet : [CHECKLIST.md](CHECKLIST.md).

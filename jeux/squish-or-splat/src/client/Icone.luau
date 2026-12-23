@@ -1,5 +1,6 @@
 -- Une icône de l'interface : une case de la planche dessinée par outils/icones.js, ou un vrai jouet dans une petite vitrine.
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+local Cadrage = require(script.Parent.Cadrage)
 local ModeleJouet = require(script.Parent.ModeleJouet)
 local Familiers = require(script.Parent.Dessins.Familiers)
 local Pate = require(script.Parent.Pate)
@@ -44,11 +45,8 @@ local function show(holder: GuiObject, model: Model): ViewportFrame
 	view.LightDirection = Vector3.new(-0.5, -1, 0.9)
 	view.ZIndex = holder.ZIndex
 	model.Parent = view
-	local box, size = model:GetBoundingBox()
 	local camera = Instance.new("Camera")
-	camera.FieldOfView = FOV
-	local distance = math.max(size.X, size.Y) * 1.1 / 2 / math.tan(math.rad(FOV / 2)) + size.Z / 2
-	camera.CFrame = CFrame.lookAt(box.Position + ANGLE * distance, box.Position)
+	Cadrage.fit(camera, model, ANGLE, FOV, MARGIN)
 	camera.Parent = view
 	view.CurrentCamera = camera
 	view.Parent = holder

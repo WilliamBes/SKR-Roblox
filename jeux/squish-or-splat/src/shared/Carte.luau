@@ -31,6 +31,7 @@ end
 
 -- Place n (1 à 30) sur les deux étagères, de chaque côté de la presse : 3 rangées de 5 par étagère.
 -- Les premières places sont les plus proches de la presse, à hauteur des yeux.
+Carte.SHELF_STEP = 4 -- hauteur entre deux planches
 local ROWS = { 2, 1, 3 }
 function Carte.shelf(slot: number, index: number): CFrame
 	local i = index - 1
@@ -38,12 +39,12 @@ function Carte.shelf(slot: number, index: number): CFrame
 	local pair = i // 2
 	local column = pair % 5
 	local row = ROWS[pair // 5 + 1]
-	return Carte.wing(slot, side) * CFrame.new((column - 2) * 3.1 * side, 0.55 + (row - 1) * 3.6, (row - 1) * 1.1)
+	return Carte.wing(slot, side) * CFrame.new((column - 2) * 3.1 * side, 0.55 + (row - 1) * Carte.SHELF_STEP, (row - 1) * 1.1)
 end
 
--- Milieu d'une étagère, tournée vers le joueur
+-- Milieu d'une étagère, tournée vers le joueur et posée sur son socle
 function Carte.wing(slot: number, side: number): CFrame
-	return Carte.stand(slot) * CFrame.new(side * 17, 0, 6) * CFrame.Angles(0, math.rad(side * 24), 0)
+	return Carte.stand(slot) * CFrame.new(side * 17, 0.7, 6) * CFrame.Angles(0, math.rad(side * 24), 0)
 end
 
 function Carte.crush(): CFrame

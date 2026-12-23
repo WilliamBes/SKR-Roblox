@@ -23,6 +23,7 @@ Changelog.upcoming = {
 		"Smash the giant block with the whole server: everyone gets a toy.",
 		"Lucky Capsules: roll for 11 pets and 8 auras that boost your cash. Land on Luck and it rolls again with better odds.",
 		"Three big leaderboards in the plaza: top rebirths, collectors and splats.",
+		"Every toy on your shelf shows how much cash it earns.",
 		"Glowing pads around the map: stand on one to see what it offers.",
 	},
 	visuals = {

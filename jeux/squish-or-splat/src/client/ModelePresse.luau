@@ -7,6 +7,7 @@ local Presses = require(ReplicatedStorage.Shared.Presses)
 local ModelePresse = {}
 
 ModelePresse.BED = 1.6 -- hauteur du dessus du plateau
+ModelePresse.SIGN = Vector3.new(14, 2.9) -- largeur et hauteur du panneau du nom
 ModelePresse.OPEN = 12.5 -- hauteur du dessous de la plaque, presse ouverte
 
 local WHITE = Color3.new(1, 1, 1)
@@ -82,7 +83,19 @@ function ModelePresse.build(rebirths: number, vip: boolean, origin: CFrame): any
 	add("box", v(17, 4, 6), at(0, 18.6, 1.2), frame, shiny)
 	add("cyl", v(4, 6, 0), at(-8.5, 18.6, 1.2) * CFrame.Angles(math.pi / 2, 0, 0), frame, shiny)
 	add("cyl", v(4, 6, 0), at(8.5, 18.6, 1.2) * CFrame.Angles(math.pi / 2, 0, 0), frame, shiny)
-	add("box", v(15, 2.4, 0.4), at(0, 18.6, -1.9), DARK)
+	-- Enseigne : cadre épais, fond sombre en retrait où s'écrit le nom, ampoules tout autour
+	local w, h = ModelePresse.SIGN.X, ModelePresse.SIGN.Y
+	add("box", v(w + 0.4, h + 0.4, 0.5), at(0, 18.7, -2.3), DARK)
+	for _, s in { -1, 1 } do
+		add("box", v(w + 1, 0.8, 1), at(0, 18.7 + s * (h / 2 + 0.4), -2.4), trim, shiny)
+		add("cyl", v(0.8, h + 0.8, 0), at(s * (w / 2 + 0.5), 18.7, -2.5), trim, shiny)
+		for _, t in { -1, 1 } do
+			add("ball", v(1.5, 1.5, 1.3), at(s * (w / 2 + 0.5), 18.7 + t * (h / 2 + 0.4), -2.5), plate, shiny)
+		end
+		for i = -4, 4 do
+			add("ball", v(0.55, 0.55, 0.45), at(i * 1.55, 18.7 + s * (h / 2 + 0.4), -2.95), if i % 2 == 0 then WHITE else plate, NEON)
+		end
+	end
 	-- Piston et plaque
 	add("cyl", v(2.6, 12, 0), at(0, 8.4, 0), Color3.fromRGB(214, 222, 238), Enum.Material.Metal, true)
 	add("cyl", v(3.6, 1.2, 0), at(0, 2.4, 0), trim, nil, true)
@@ -95,10 +108,6 @@ function ModelePresse.build(rebirths: number, vip: boolean, origin: CFrame): any
 		add("ball", v(0.8, 1.0, 0.5), at(s * 1.6, 1.6, -4.75), DARK, nil, true)
 		add("ball", v(0.3, 0.35, 0.2), at(s * 1.6 - 0.15, 1.9, -4.98), WHITE, nil, true)
 		add("box", v(1.7, 0.35, 0.5), at(s * 1.7, 2.65, -4.5) * CFrame.Angles(0, 0, math.rad(s * 16)), DARK, nil, true)
-	end
-	-- Hublots du chapeau
-	for i = -2, 2 do
-		add("ball", v(1, 1, 0.5), at(i * 2.7, 18.6, -2.1), if i % 2 == 0 then trim else plate, NEON)
 	end
 
 	local style = look.style

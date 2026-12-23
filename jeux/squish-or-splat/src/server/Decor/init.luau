@@ -233,15 +233,44 @@ local function stand(root: Instance, slot: number)
 	for _, side in { -1, 1 } do
 		local wing = Carte.wing(slot, side)
 		for row = 0, 2 do
-			local y, z = 0.55 + row * 3.6, row * 1.1
+			local y, z = 0.55 + row * Carte.SHELF_STEP, row * 1.1
 			box(model, Vector3.new(16.4, 0.5, 3.2), wing * CFrame.new(0, y - 0.25, z), WHITE)
 			box(model, Vector3.new(16.6, 0.7, 0.3), wing * CFrame.new(0, y - 0.25, z - 1.65), color)
+			-- Glaçage qui coule du bord, entre les étiquettes, et socle rond sous chaque jouet
+			for i = -3, 2 do
+				local drop = 0.75 + (i * i + row) % 3 * 0.3
+				ball(model, Vector3.new(0.75, drop * 1.5, 0.4), wing * CFrame.new((i + 0.5) * 3.1, y - 0.5, z - 1.7), WHITE)
+			end
+			for i = -2, 2 do
+				cyl(model, 0.12, 2.5, wing * CFrame.new(i * 3.1, y + 0.02, z), color:Lerp(WHITE, 0.3))
+				cyl(model, 0.12, 2, wing * CFrame.new(i * 3.1, y + 0.05, z), color:Lerp(WHITE, 0.75))
+			end
+			-- Ruban lumineux au fond, sous la planche du dessus
+			box(model, Vector3.new(15.6, 0.18, 0.2), wing * CFrame.new(0, y + 3.3, 3.75), hex("fff2a8"), Enum.Material.Neon)
 		end
-		box(model, Vector3.new(16.4, 12.4, 0.5), wing * CFrame.new(0, 6, 4.1), pale)
+		box(model, Vector3.new(17.4, 0.9, 6.2), wing * CFrame.new(0, -0.35, 1.55), dark)
+		-- Fond rayé, comme un papier peint de boutique
+		box(model, Vector3.new(16.4, 13.4, 0.5), wing * CFrame.new(0, 6.5, 4.1), pale)
+		for i = -3, 3 do
+			box(model, Vector3.new(1.1, 13, 0.12), wing * CFrame.new(i * 2.3, 6.5, 3.82), color:Lerp(WHITE, 0.45))
+		end
 		for _, edge in { -1, 1 } do
-			box(model, Vector3.new(0.7, 12.6, 6.4), wing * CFrame.new(edge * 8.4, 6, 1.4), dark)
-			ball(model, Vector3.new(2.2, 2.2, 2.2), wing * CFrame.new(edge * 8.4, 13, 1.4), hex("fff2a8"), Enum.Material.Neon)
+			box(model, Vector3.new(0.7, 13.6, 6.4), wing * CFrame.new(edge * 8.4, 6.5, 1.4), dark)
+			-- Colonne en sucre d'orge devant chaque joue
+			for i = 0, 6 do
+				cyl(model, 1.95, 1, wing * CFrame.new(edge * 8.4, 0.95 + i * 1.9, -1.9), if i % 2 == 0 then WHITE else color)
+			end
+			ball(model, Vector3.new(1.9, 1.9, 1.9), wing * CFrame.new(edge * 8.4, 14, -1.9), hex("fff2a8"), Enum.Material.Neon)
 		end
+		-- Auvent festonné, avec un cœur de guirlande au milieu
+		box(model, Vector3.new(17.6, 0.8, 4.6), wing * CFrame.new(0, 13.6, 2), dark)
+		for i = -4, 4 do
+			local tone = if i % 2 == 0 then color else WHITE
+			box(model, Vector3.new(1.95, 0.5, 3), wing * CFrame.new(i * 1.95, 13.7, 0.3) * CFrame.Angles(math.rad(-20), 0, 0), tone)
+			ball(model, Vector3.new(1.95, 1.7, 0.6), wing * CFrame.new(i * 1.95, 13.1, -1.1), tone)
+		end
+		ball(model, Vector3.new(3, 3, 1.4), wing * CFrame.new(0, 15, 1.2), hex("ffd43b"))
+		ball(model, Vector3.new(2.2, 2.2, 1.6), wing * CFrame.new(0, 15, 1), hex("fff2a8"), Enum.Material.Neon)
 	end
 	-- Fanions colorés à l'entrée
 	for _, side in { -1, 1 } do

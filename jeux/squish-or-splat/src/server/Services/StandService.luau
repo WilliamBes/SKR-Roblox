@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Carte = require(ReplicatedStorage.Shared.Carte)
+local Economie = require(ReplicatedStorage.Shared.Economie)
 local BonusService = require(script.Parent.BonusService)
 local Session = require(script.Parent.Session)
 
@@ -109,6 +110,12 @@ function StandService.init()
 			local vip = BonusService.has(player, "vip")
 			if views[slot].vip ~= vip then
 				StandService.publish(player, { vip = vip })
+			end
+			-- Pour l'étiquette de gain sous chaque jouet
+			local data = Session.data(player)
+			local mult = if data then Economie.multiplier(Config, data, BonusService.get(player)) else 1
+			if views[slot].mult ~= mult then
+				StandService.publish(player, { mult = mult })
 			end
 		end
 	end)
