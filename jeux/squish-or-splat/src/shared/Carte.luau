@@ -29,10 +29,11 @@ function Carte.spawn(slot: number): CFrame
 	return CFrame.lookAt(at, Vector3.new(press.X, at.Y, press.Z))
 end
 
--- Place n (1 à 30) sur les deux étagères, de chaque côté de la presse : 3 rangées de 5 par étagère.
+-- Place n (1 à 40) sur les deux étagères, de chaque côté de la presse : 4 rangées de 5 par étagère.
 -- Les premières places sont les plus proches de la presse, à hauteur des yeux.
 Carte.SHELF_STEP = 4 -- hauteur entre deux planches
-local ROWS = { 2, 1, 3 }
+local ROWS = { 2, 1, 3, 4 }
+Carte.SHELF_ROWS = #ROWS
 function Carte.shelf(slot: number, index: number): CFrame
 	local i = index - 1
 	local side = if i % 2 == 0 then 1 else -1

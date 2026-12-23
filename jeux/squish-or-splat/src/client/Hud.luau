@@ -57,12 +57,18 @@ function Hud.start(ctx: any)
 	local rows = {}
 	for i, key in Config.UpgradeOrder do
 		local button, front = UI.bubbleButton({ Name = key, Position = UDim2.fromOffset(0, 74 * i), Size = UDim2.fromOffset(208, 64), Parent = column }, TONES[key], 16, function()
+			if ctx.state and Economie.lock(Config, ctx.state, key) then
+				ctx.openRebirth() -- niveau suivant fermé : le rebirth l'ouvre
+				return
+			end
 			ctx.send("upgrade", key)
 		end)
 		UI.icon(front, ICONS[key], UDim2.fromOffset(32, 32), 42)
 		local title = UI.text({ Position = UDim2.fromOffset(58, 5), Size = UDim2.new(1, -66, 0, 25), Max = 21, TextXAlignment = Enum.TextXAlignment.Left, Tone = TONES[key], Parent = front })
 		local price = UI.text({ Position = UDim2.fromOffset(58, 31), Size = UDim2.new(1, -66, 0, 27), Max = 24, TextXAlignment = Enum.TextXAlignment.Left, Parent = front })
-		rows[key] = { button = button, title = title, price = price }
+		local lock = UI.icon(front, "lock", UDim2.fromOffset(46, 46), 28, 6)
+		lock.Visible = false
+		rows[key] = { button = button, title = title, price = price, lock = lock }
 		ctx.upgradeButtons[key] = button
 	end
 	Hud.offer(ctx, rows.speed.button, "fast", UDim2.fromOffset(-66, 13), UDim2.fromOffset(62, 38), "x2")
@@ -115,7 +121,9 @@ function Hud.start(ctx: any)
 		for key, row in rows do
 			local cost = Economie.cost(Config, state, key)
 			row.title.Text = ctx.tr("up_" .. key) .. " " .. (state.upgrades[key] + 1)
-			row.price.Text = if cost then "$" .. Format.number(cost) else ctx.tr("ui_max")
+			local lock = Economie.lock(Config, state, key)
+			row.price.Text = if cost then "$" .. Format.number(cost) elseif lock then ctx.tr("lock_rebirth", { lock }) else ctx.tr("ui_max")
+			row.lock.Visible = lock ~= nil
 			local rich = cost ~= nil and state.money >= cost
 			UI.recolor(row.button, if rich then TONES[key] else "future")
 			UI.paint(row.price, if rich then UI.Colors.cash else Color3.fromHex("ffc4cc"))

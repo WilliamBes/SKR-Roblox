@@ -17,15 +17,19 @@ Réglages de la place, une fois : 6 joueurs par serveur, « Studio Access to API
 - Séries : garder des jouets d'affilée sans rater donne un bonus d'argent et un son qui monte.
 - Toujours un petit but à l'écran : trois missions courtes, payées en tirages gratuits.
 - Jauge, séries et missions se gagnent seulement en jouant, jamais avec des Robux.
-- 40 jouets modelés (5 familles, 8 raretés), chacun en version normale et en crêpe. La collection donne un bonus d'argent.
+- Fusion : trois jouets identiques sur l'étagère deviennent la version supérieure (géante, dorée, puis arc-en-ciel). Trois crêpes identiques redeviennent un jouet.
+- 40 jouets modelés (5 familles, 8 raretés), chacun en version normale et en crêpe. La collection donne un bonus d'argent, et chaque famille complétée une récompense (les jouets achetés n'y comptent pas).
+- Un jouet secret par famille, 0,1 % à la première pression, annoncé à tout le serveur. Il ne s'achète pas et sa chance ne change jamais.
 - Étagères : chaque jouet porte une étiquette avec ce qu'il rapporte par seconde, bonus compris. Les grands jouets sont réduits pour tenir entre deux planches.
-- Trois améliorations (puissance, vitesse, étagère) et cinq rebirths, chacun avec une nouvelle presse et une nouvelle famille. Deux familles sont ouvertes dès le départ, et la fenêtre du rebirth montre les jouets de la prochaine. Simulation d'un joueur parfait : premier rebirth vers 6 minutes, sept rebirths en 2 h 25 environ sans aucun achat.
+- Trois améliorations (puissance, vitesse, étagère de 40 places au plus). À partir d'un certain niveau, la suite s'ouvre avec les rebirths.
+- Cinq rebirths, chacun avec une nouvelle presse et une nouvelle famille. Deux familles sont ouvertes dès le départ, et la fenêtre du rebirth montre les jouets de la prochaine. Simulation d'un joueur parfait : premier rebirth vers 5 minutes, sept rebirths en 2 h 15 environ sans aucun achat.
 - Machine à capsules sur la place centrale : 11 familiers et 8 auras, qui augmentent l'argent gagné. Un ticket gratuit toutes les 25 pressions. Un tirage sur « Luck » relance avec deux fois plus de chance, jusqu'à cinq fois de suite. Un doublon fait monter de niveau, puis donne de l'argent.
 - Trois classements de tous les serveurs sur la place : rebirths, collection, crêpes.
+- Duel de presses : deux joueurs pressent en même temps pendant 45 secondes, le meilleur jouet gardé gagne un bonus et une couronne. Personne ne perd rien.
 - À plusieurs : bloc géant toutes les 10 minutes pour tout le serveur (compte à rebours, puis bouton pour y aller), presse à joueurs qui aplatit 10 secondes, vote KEEP ou PRESS devant la presse des autres (sans effet sur les chances), échange de crêpes, bonus de 10 % par ami.
 - Retour : récompense quotidienne sur 7 jours, cinq cadeaux de temps de jeu par jour, un jouet du jour à trouver, gains hors ligne, invitation d'amis.
 - Boutique : 7 passes et 7 achats, offres dans l'interface, plaques au sol sur la place, devant la machine et sur chaque stand, offre pour récupérer un jouet perdu, essai gratuit de 2 minutes de la presse automatique. Chances affichées avant tout achat qui touche au hasard.
-- Tutoriel guidé d'une minute environ, avec un premier tirage gratuit, puis visite de la boutique vers 3 minutes.
+- Tutoriel guidé d'une minute environ, avec un premier tirage gratuit, puis visite de la boutique vers 5 minutes, jamais pendant le bloc géant.
 - Interface pour ordinateur et téléphone, 15 langues, réglages (musique, sons, secousses, langue), nouveautés.
 - Statistiques : entonnoir du tutoriel, économie, événements.
 
@@ -36,6 +40,7 @@ Réglages de la place, une fois : 6 joueurs par serveur, « Studio Access to API
 
 ## Reste à faire avant la mise en ligne
 
+- Jouet de la semaine : un jouet disponible une seule semaine, qui change tout seul, pour donner une raison de revenir. Demandé par William avant la sortie.
 - Tester un achat avec un autre compte que celui du créateur.
 - Remplir le questionnaire de contenu en déclarant les tirages aléatoires payants, puis rendre le jeu public.
 

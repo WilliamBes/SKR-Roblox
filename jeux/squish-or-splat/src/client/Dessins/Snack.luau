@@ -163,4 +163,50 @@ return {
 			o:ball(math.sin(a) * 1.68, 2.55 + (i % 3 - 1) * 0.3, math.cos(a) * 1.68, 0.26, 0.26, 0.26, ({ "ff3d7f", "3aa0ff", "9dff6b" })[i % 3 + 1])
 		end
 	end,
+	function(o) -- Sushi Samurai (secret)
+		-- Socle de riz : des grains tout autour d'un corps moelleux
+		o:blob(3.7, 3.1, 3.3, "ffffff", 0.35)
+		for i = 1, 12 do
+			local a = i / 12 * 2 * math.pi
+			o:ball(math.sin(a) * 1.72, 1.35 + (i % 3) * 0.32, math.cos(a) * 1.5, 0.62, 0.5, 0.62, if i % 2 == 0 then "fff7ea" else "ffffff", 0, i * 40, 20)
+		end
+		o:face("angry", "grin", { gap = 0.72, dy = 0.42, size = 0.95, color = "ff3d2b", cheeks = "ff9d8a" })
+		-- Ceinture d'algue et son nœud doré
+		o:cyl(0, 1.0, 0, 0.62, 3.62, "17402f")
+		o:cyl(0, 1.0, 0, 0.2, 3.72, "ffcf3d", 0, 0, 0, "F")
+		o:ball(0, 1.0, -1.85, 0.75, 0.75, 0.35, "ffcf3d", 0, 0, 0, "F")
+		o:ball(0, 1.0, -2.0, 0.36, 0.36, 0.2, "ff3d2b", 0, 0, 0, "N")
+		-- Le saumon posé dessus fait le casque
+		o:ball(0, 3.62, 0.1, 4.3, 1.35, 3.9, "ff6a4d")
+		for i = -2, 2 do
+			o:ball(i * 0.8, 3.72 - i * i * 0.05, 0.1, 0.26, 1.3 - i * i * 0.1, 3.75 - i * i * 0.28, "ffd9c2", 0, 0, i * -9)
+		end
+		o:cyl(0, 3.2, 0, 0.3, 3.8, "ffcf3d", 0, 0, 0, "F")
+		o:pair(function(s)
+			-- Cornes du casque en croissant
+			for i = 0, 6 do
+				o:ball(s * (0.35 + i * 0.26), 4.1 + i * i * 0.055, -1.75 + i * 0.04, 0.85 - i * 0.06, 0.62 - i * 0.05, 0.36, "ffcf3d", 0, 0, s * i * 11, "F")
+			end
+			-- Protège-nuque et épaulières en lamelles
+			for i = 0, 2 do
+				o:box(s * (1.95 + i * 0.2), 2.45 - i * 0.42, 0.1, 0.95, 0.34, 1.9, if i % 2 == 0 then "d92638" else "ffcf3d", 0, 0, s * -24)
+			end
+			o:ball(s * 2.25, 1.35, -0.75, 0.75, 0.75, 0.75, "ffffff")
+			-- Deux baguettes croisées dans le dos
+			o:cyl(s * 0.9, 3.4, 1.85, 6.4, 0.26, "a8542b", 0, 0, s * -34)
+			o:cyl(s * 2.45, 5.65, 1.85, 0.5, 0.34, "ffcf3d", 0, 0, s * -34, "F")
+		end)
+		o:feet("17402f", 0.85, 1.05)
+		o:ball(0, 4.28, -1.72, 0.62, 0.62, 0.34, "ff3d2b", 0, 0, 0, "N")
+		-- Sabre lumineux
+		o:cyl(2.5, 1.5, -1.0, 0.95, 0.3, "2b1650", 0, 0, -14)
+		o:cyl(2.62, 2.05, -1.0, 0.16, 0.9, "ffcf3d", 0, 0, -14, "F")
+		o:rbox(3.0, 3.55, -1.0, 0.42, 2.9, 0.14, 0.18, "7cf6ff", "N")
+		o.minor = true
+		for i = 1, 10 do
+			local a = i / 10 * 2 * math.pi
+			o:ball(math.sin(a) * 1.5, 4.0 + math.cos(i * 2) * 0.12, math.cos(a) * 1.35, 0.26, 0.26, 0.26, if i % 2 == 0 then "ff3d2b" else "ffb52b", 0, 0, 0, "N")
+		end
+		o:cyl(-2.35, 1.75, -0.9, 0.12, 1.3, "6fd64a", 60, 0, 20)
+	end,
 }

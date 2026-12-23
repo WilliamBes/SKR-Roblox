@@ -45,11 +45,11 @@ function Objectifs.start(ctx: any)
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(place)
 	place()
 
-	-- Pas pendant les tout premiers gestes. Sur téléphone, la bulle du guide prend leur place.
+	-- Pas pendant les tout premiers gestes. Sur téléphone, la bulle du guide ou le duel prend leur place.
 	local function show()
 		local state = ctx.state
-		local guide = ctx.gui:FindFirstChild("Guide")
-		holder.Visible = state ~= nil and state.missions ~= nil and (state.tutorial == 0 or state.tutorial > 5) and (under or not (guide and guide.Visible))
+		local guide, duel = ctx.gui:FindFirstChild("Guide"), ctx.gui:FindFirstChild("Duel")
+		holder.Visible = state ~= nil and state.missions ~= nil and (state.tutorial == 0 or state.tutorial > 5) and (under or not ((guide and guide.Visible) or (duel and duel.Visible)))
 	end
 
 	ctx.onState(function(state)

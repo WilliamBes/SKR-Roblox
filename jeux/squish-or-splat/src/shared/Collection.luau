@@ -1,5 +1,7 @@
--- La collection : 40 jouets en version normale et en version crêpe. Module pur.
+-- La collection : 40 jouets en version normale et en version crêpe, plus un jouet secret par famille. Module pur.
 -- data.seen[clé] = true à la première découverte ; data.pancakes[clé] = nombre de crêpes en réserve (échangeables).
+-- data.bought[clé] = true : découvert par un achat, il ne compte pas pour les récompenses de famille tant que la presse ne l'a pas donné.
+-- data.sets.f1 = nombre de récompenses déjà prises pour la famille 1.
 local Collection = {}
 
 -- Clé d'un jouet : « f2r5 » ; « f2r5p » pour sa crêpe
@@ -14,15 +16,20 @@ function Collection.parse(config: any, key: any): (number?, number?)
 	end
 	local f, r = string.match(key, "^f(%d)r(%d)$")
 	local family, rarity = tonumber(f), tonumber(r)
-	if family and rarity and family >= 1 and family <= config.Families and rarity >= 1 and rarity <= #config.Rarities then
+	if family and rarity and family >= 1 and family <= config.Families and rarity >= 1 and rarity <= config.MaxRarity then
 		return family, rarity
 	end
 	return nil, nil
 end
 
--- Note une découverte. Renvoie true si elle est nouvelle.
-function Collection.discover(data: any, family: number, rarity: number, flat: boolean?): boolean
+-- Note une découverte. bought : le jouet vient d'un achat. Renvoie true si elle est nouvelle.
+function Collection.discover(data: any, family: number, rarity: number, flat: boolean?, bought: boolean?): boolean
 	local key = Collection.key(family, rarity, flat)
+	if not bought then
+		data.bought[key] = nil
+	elseif not data.seen[key] then
+		data.bought[key] = true
+	end
 	if data.seen[key] then
 		return false
 	end
@@ -38,7 +45,7 @@ end
 
 function Collection.familyCount(config: any, data: any, family: number): number
 	local count = 0
-	for rarity = 1, #config.Rarities do
+	for rarity = 1, config.MaxRarity do
 		if data.seen[Collection.key(family, rarity)] then
 			count += 1
 		end
@@ -49,16 +56,61 @@ function Collection.familyCount(config: any, data: any, family: number): number
 	return count
 end
 
+function Collection.hasSecret(config: any, data: any, family: number): boolean
+	return data.seen[Collection.key(family, config.Secret.rarity)] == true
+end
+
+-- Jouets d'une famille gagnés en jouant, en version normale ou en crêpe
+function Collection.earned(config: any, data: any, family: number, flat: boolean?): number
+	local count = 0
+	for rarity = 1, config.MaxRarity do
+		local key = Collection.key(family, rarity, flat)
+		if data.seen[key] and not data.bought[key] then
+			count += 1
+		end
+	end
+	return count
+end
+
+-- Prochaine récompense d'une famille : son numéro, ce qui est trouvé et ce qu'il faut. nil : toutes prises.
+function Collection.nextSet(config: any, data: any, family: number): (number?, number, number)
+	local step = (data.sets["f" .. family] or 0) + 1
+	if not config.Collection.sets[step] then
+		return nil, 0, 0
+	end
+	local found = Collection.earned(config, data, family)
+	if step > 1 then
+		found += Collection.earned(config, data, family, true)
+	end
+	return step, found, config.MaxRarity * (if step > 1 then 2 else 1)
+end
+
+-- Prend la récompense d'une famille. Renvoie ce qu'elle donne, nil si elle n'est pas prête.
+function Collection.claim(config: any, data: any, family: any): any
+	if type(family) ~= "number" or family ~= math.floor(family) or family < 1 or family > config.Families then
+		return nil
+	end
+	local step, found, goal = Collection.nextSet(config, data, family)
+	if not step or found < goal then
+		return nil
+	end
+	local reward = config.Collection.sets[step]
+	data.sets["f" .. family] = step
+	data.capsules.tickets += reward.tickets
+	table.insert(data.gifts, reward.block)
+	return reward
+end
+
 function Collection.count(config: any, data: any): number
 	local count = 0
 	for family = 1, config.Families do
-		count += Collection.familyCount(config, data, family)
+		count += Collection.familyCount(config, data, family) + (if Collection.hasSecret(config, data, family) then 1 else 0)
 	end
 	return count
 end
 
 function Collection.total(config: any): number
-	return config.Families * #config.Rarities * 2
+	return config.Families * (config.MaxRarity * 2 + 1)
 end
 
 -- Gains en plus grâce à la collection (0.12 = +12 %)
@@ -67,8 +119,11 @@ function Collection.bonus(config: any, data: any): number
 	for family = 1, config.Families do
 		local count = Collection.familyCount(config, data, family)
 		bonus += count * config.Collection.perToy
-		if count == #config.Rarities * 2 then
+		if count == config.MaxRarity * 2 then
 			bonus += config.Collection.perFamily
+		end
+		if Collection.hasSecret(config, data, family) then
+			bonus += config.Collection.perSecret
 		end
 	end
 	return bonus

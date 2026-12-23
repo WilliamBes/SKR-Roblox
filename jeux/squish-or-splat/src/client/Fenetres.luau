@@ -120,7 +120,18 @@ function Fenetres.new(gui: ScreenGui)
 			end
 		end
 	end
-	shade.Activated:Connect(close)
+	-- Active ne suffit pas à retenir un clic dans un vide de la fenêtre : il traverse jusqu'au voile
+	shade.Activated:Connect(function(input: InputObject)
+		local frame = current and current.frame
+		if frame then
+			local spot = Vector2.new(input.Position.X, input.Position.Y) - frame.AbsolutePosition
+			local size = frame.AbsoluteSize
+			if spot.X >= 0 and spot.Y >= 0 and spot.X <= size.X and spot.Y <= size.Y then
+				return
+			end
+		end
+		close()
+	end)
 
 	-- icon : dessin du bandeau. side : fenêtre collée à droite, sans voile
 	local function create(name: string, title: string, icon: string, width: number, height: number, tone: string, side: boolean?): Window
@@ -131,7 +142,7 @@ function Fenetres.new(gui: ScreenGui)
 			Position = if side then UDim2.new(1, -18, 0.5, 0) else UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromOffset(width, height),
 			BackgroundTransparency = 1,
-			Active = true, -- un clic sur la fenêtre ne ferme pas par le voile
+			Active = true,
 			Visible = false,
 			ZIndex = 21,
 			Parent = gui,
