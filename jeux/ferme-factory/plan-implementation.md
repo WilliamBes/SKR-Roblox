@@ -140,12 +140,12 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 - Musique, sons d'ambiance, sons d'actions.
 - Pluie qui arrose les champs du serveur.
 
-### 14. Monétisation (`feat/ferme-robux`) — code fait
+### 14. Monétisation (`feat/ferme-robux`) — fait
 
 - Passes permanents et boosts répétables. ID dans `Config`.
 - `ProcessReceipt` : donner et sauvegarder avant de confirmer, jamais deux fois.
 - Vérifier qu'aucun achat ne donne d'argent ni ne change les chances.
-- Reste à faire : valider les prix, puis mettre les articles en vente sur Roblox (ils sont créés, hors vente, donc cachés en jeu). Créer les badges legendary, harvest et streak : Roblox en offre 5 par jour.
+- Articles en vente depuis le 23 décembre 2026, aux prix de `Config.Passes` et `Config.Products`. Reste à créer les badges legendary, harvest et streak : Roblox en offre 5 par jour.
 
 ### 15. Publication (`chore/ferme-publication`)
 
