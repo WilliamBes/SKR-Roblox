@@ -13,12 +13,11 @@ local AXES = { V(1, 0, 0), V(0, 0, 1), V(-1, 0, 0), V(0, 0, -1) }
 
 -- Rue ou route qui part de la place le long de axis : chaussée, trottoirs, passage piéton. from, to : distances au centre ;
 -- la chaussée part un peu après les trottoirs, au bas de la pente de la place. crossing : où est le passage piéton
-local SLOPE = 2.4
 function Routes.rue(parent: Instance, axis: Vector3, from: number, to: number, width: number, walk: number, crossing: number?)
 	local side = V(-axis.Z, 0, axis.X)
 	local gutter = Voirie.CANIVEAU
 	local inner = width - gutter * 2
-	local start = from + SLOPE
+	local start = from + Voirie.PENTE
 	if crossing then
 		Voirie.route(parent, axis * start, axis * (crossing - 3), inner, gutter)
 		Voirie.passage(parent, axis * (crossing - 3), axis * (crossing + 3), inner, gutter)

@@ -92,7 +92,9 @@ function Formes._assemble(faces: { Face }, tint: Tint?, collision: Enum.Collisio
 	local mesh = AssetService:CreateEditableMesh()
 	-- Couleurs et directions déjà données au maillage : la plupart servent à beaucoup de facettes
 	local colorIds: { [string]: number }, normalIds: { [string]: number } = {}, {}
-	local function colorId(color: Color3): number
+	local function colorId(tone: Color3): number
+		-- Une nuance éclaircie peut dépasser le blanc
+		local color = Color3.new(math.min(tone.R, 1), math.min(tone.G, 1), math.min(tone.B, 1))
 		local key = color:ToHex()
 		local id = colorIds[key]
 		if not id then

@@ -109,7 +109,8 @@ local function voie(m: any)
 		end
 	end
 	-- Pente : la rue est plus basse que la place
-	local drop = 2.4
+	local drop = Voirie.PENTE
+	m.pierre:face({ V(-LANE, TOP - 0.03, -to), V(LANE, TOP - 0.03, -to), V(LANE, TOP - 0.03, -to - 0.2), V(-LANE, TOP - 0.03, -to - 0.2) }, UP, JOINT)
 	m.pierre:face({ V(-LANE - 0.4, TOP, -to), V(LANE + 0.4, TOP, -to), V(LANE + 0.4, SOL.road, -to - drop), V(-LANE - 0.4, SOL.road, -to - drop) }, V(0, 1, -0.12), SETT[1])
 	for i = 0, 8 do
 		local x = -VOIE + i * wide
@@ -174,6 +175,7 @@ local function quartier(span: number): (any) -> ()
 			end
 			local inner = RADIUS - 0.7
 			local z0, z1 = math.sqrt(inner * inner - LANE * LANE), math.sqrt(inner * inner - STREET * STREET)
+			m.pierre:face({ at(LANE, z0 - 0.8, TOP - 0.03), at(LANE, RADIUS, TOP - 0.03), at(STREET, RADIUS, TOP - 0.03), at(STREET, z1 - 0.8, TOP - 0.03) }, UP, JOINT)
 			m.pierre:face({ at(LANE, z0, TOP), at(LANE, RADIUS, TOP), at(STREET, RADIUS, TOP), at(STREET, z1, TOP) }, UP, SLAB[2])
 			m.pierre:face({ at(STREET, z1, 0), at(STREET, z1, TOP), at(STREET, RADIUS, TOP), at(STREET, RADIUS, 0) }, at(1, 0, 0), sombre(KERB[1], 0.15))
 		end
@@ -243,15 +245,23 @@ function Place.build(parent: Instance)
 	local function turned(t: number): CFrame
 		return CFrame.Angles(0, math.rad(-t), 0)
 	end
+	-- Vers chaque rue : le disque s'arrête avant les trottoirs, et la chaussée est plus basse que la place
+	local function raccord(t: number)
+		local from, to = turned(t) * V(0, TOP, -RADIUS), turned(t) * V(0, SOL.road, -RADIUS - Voirie.PENTE)
+		Bloc.mur(model, V(STREET * 2, 1, 4), turned(t) * CF(0, TOP - 0.5, 2 - RADIUS), Enum.Material.Slate)
+		Bloc.mur(model, V(LANE * 2 + 0.8, 1, (to - from).Magnitude + 0.1), CFrame.lookAt((from + to) / 2, to) * CF(0, -0.5, 0), Enum.Material.Slate)
+	end
 	for i = 0, 7 do
 		Bloc.moule(model, "place:coeur", turned(i * 45), coeur, { ombre = false })
 	end
 	local shop = Place.direction(MAP.vehicleShop)
 	for i = 0, 3 do
 		Bloc.moule(model, "place:voie", turned(i * 90), voie, { ombre = false })
+		raccord(i * 90)
 		if shop > i * 90 and shop < i * 90 + 90 then
 			-- La route du magasin coupe ce quartier en deux
 			Bloc.moule(model, "place:voie", turned(shop), voie, { ombre = false })
+			raccord(shop)
 			Bloc.moule(model, "place:quartier:45", turned(i * 90), quartier(45), { ombre = false })
 			Bloc.moule(model, "place:quartier:45", turned(shop), quartier(45), { ombre = false })
 		else

@@ -187,6 +187,8 @@ end
 
 local CURB, GUTTER, EDGE = 0.75, 1, 0.42
 Voirie.CANIVEAU = GUTTER
+-- Longueur de la pente entre la place et la chaussée d'une rue, plus basse
+Voirie.PENTE = 2.4
 
 -- Moule d'un trottoir le long de Z : caniveau pour x < 0, bordure de pierre, dalles, liseré du côté de l'herbe
 local function trottoir(width: number, gutter: boolean): (any) -> ()

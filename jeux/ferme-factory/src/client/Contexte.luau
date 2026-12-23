@@ -12,7 +12,8 @@ local Contexte = {}
 function Contexte.new()
 	local player = Players.LocalPlayer
 	local camera = workspace.CurrentCamera
-	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	-- Le serveur fabrique d'abord le décor : un long délai évite un avertissement inutile
+	local remotes = ReplicatedStorage:WaitForChild("Remotes", 600)
 
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Interface"
