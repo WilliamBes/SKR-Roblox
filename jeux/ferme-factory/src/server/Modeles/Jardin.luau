@@ -1,5 +1,5 @@
--- Habille le terrain d'une ferme : pelouse nuancée, touffes, fleurs, cailloux, objets près de l'entrée
--- et portail. Les semis évitent les routes, les parcelles, les bâtiments et les zones au sol.
+-- Habille le terrain d'une ferme : pelouse nuancée, clôture et haies, fleurs, cailloux, objets près de l'entrée et portail.
+-- Les semis évitent les routes, les parcelles, les bâtiments et les zones au sol.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -7,18 +7,21 @@ local Palette = require(ReplicatedStorage.Shared.Palette)
 local Prairie = require(ReplicatedStorage.Shared.Prairie)
 local Bloc = require(script.Parent.Bloc)
 local Decor = require(script.Parent.Decor)
+local Nature = require(script.Parent.Nature)
 local Vehicules = require(script.Parent.Vehicules)
+local Voirie = require(script.Parent.Voirie)
 
 local Jardin = {}
 
 local C = Palette.couleurs
+local V, CF = Vector3.new, CFrame.new
+local clair, sombre = Palette.clair, Palette.sombre
 local WOOD = Enum.Material.Wood
-local METAL = Enum.Material.Metal
 
 local function sow(cf: CFrame, random: Random, count: number, radius: number, place: (Vector3, number) -> ())
 	local halfWidth, halfDepth = Config.Map.farmWidth / 2, Config.Map.farmDepth / 2
 	local placed = 0
-	for _ = 1, count * 4 do
+	for _ = 1, count * 5 do
 		if placed >= count then
 			return
 		end
@@ -26,81 +29,159 @@ local function sow(cf: CFrame, random: Random, count: number, radius: number, pl
 		local z = random:NextNumber(-halfDepth, halfDepth)
 		if Prairie.free(Config, x, z, radius) then
 			placed += 1
-			place((cf * CFrame.new(x, 0.07, z)).Position, placed)
+			place((cf * CF(x, Config.Ground.lawn, z)).Position, placed)
 		end
 	end
 end
 
--- Portail : deux poteaux sur socle de pierre, petit toit, lanternes et contrefiches.
--- Renvoie la planche qui porte le nom du propriétaire.
-local function gate(parent: Instance, cf: CFrame, halfGate: number): Part
-	for _, side in { -1, 1 } do
-		local x = side * halfGate
-		Bloc.box(parent, Vector3.new(2.4, 1.4, 2.4), cf * CFrame.new(x, 0.7, 0), C.pierre, Enum.Material.Slate, { arete = 0.25 })
-		Bloc.ghost(Bloc.box(parent, Vector3.new(2.7, 0.35, 2.7), cf * CFrame.new(x, 1.5, 0), Palette.clair(C.pierre, 0.25), Enum.Material.Slate))
-		Bloc.box(parent, Vector3.new(1.6, 14, 1.6), cf * CFrame.new(x, 7, 0), C.bois, WOOD, { arete = 0.2 })
-		for _, y in { 2.3, 10.4 } do
-			Bloc.ghost(Bloc.part(parent, Vector3.new(1.8, 0.35, 1.8), cf * CFrame.new(x, y, 0), C.fer, METAL)).Reflectance = 0.08
+-- Pièces de bois d'un pilier du portail : socle maçonné, poteau, ferrures, contrefiche et lanterne. s : côté
+local function pillar(m: any, x: number, s: number)
+	-- Socle de pierres appareillées
+	for row = 0, 1 do
+		for i = 0, 3 do
+			local turn = CFrame.Angles(0, i * math.pi / 2, 0)
+			local tint = if (i + row) % 2 == 0 then clair(C.pierre, 0.08) else sombre(C.pierre, 0.06)
+			m.pierre:pave(V(1.55, 0.78, 1.3), CF(x, 0.4 + row * 0.8, 0) * turn * CF((row * 2 - 1) * 0.42, 0, -0.62), tint, { arete = 0.1, force = 0.6 })
 		end
-		local brace = cf * CFrame.new(x - side * 1.6, 9.6, 0) * CFrame.Angles(0, 0, side * math.rad(45))
-		Bloc.ghost(Bloc.part(parent, Vector3.new(0.6, 4, 0.6), brace, C.boisSombre, WOOD))
-		-- Lanterne sur le devant
-		local lamp = cf * CFrame.new(x, 7.2, -1.5)
-		Bloc.ghost(Bloc.part(parent, Vector3.new(0.18, 0.18, 1), lamp * CFrame.new(0, 1, 0.5), C.fer, METAL))
-		Bloc.ghost(Bloc.box(parent, Vector3.new(0.7, 0.9, 0.7), lamp, C.lampe, Enum.Material.Neon, { uni = true }))
-		-- Toit pointu et fond de la lanterne
-		Bloc.ghost(Bloc.taper(parent, 0.45, 1.45, 0, lamp * CFrame.new(0, 0.68, 0), C.fer, METAL, 4))
-		Bloc.ghost(Bloc.part(parent, Vector3.new(0.9, 0.2, 0.9), lamp * CFrame.new(0, -0.55, 0), C.fer, METAL))
 	end
-	Bloc.roof(parent, halfGate * 2 + 4, 1.8, 3.4, cf * CFrame.new(0, 14.3, 0), C.rouge)
-	local board = Bloc.part(parent, Vector3.new(halfGate * 2 + 1.6, 3.2, 0.9), cf * CFrame.new(0, 12.6, 0), Palette.clair(C.boisClair, 0.45), WOOD)
-	for _, y in { -1.75, 1.75 } do
-		Bloc.ghost(Bloc.part(parent, Vector3.new(halfGate * 2 + 1.8, 0.35, 1.1), cf * CFrame.new(0, 12.6 + y, 0), C.boisSombre, WOOD))
+	m.pierre:pave(V(2.9, 0.34, 2.9), CF(x, 1.76, 0), clair(C.pierre, 0.25), { arete = 0.08 })
+	m.bois:pave(V(1.55, 12.6, 1.55), CF(x, 8.1, 0), C.bois, { arete = 0.16, force = 0.5 })
+	for _, y in { 2.35, 10.2 } do
+		m.metal:pave(V(1.75, 0.34, 1.75), CF(x, y, 0), C.fer, { uni = true })
 	end
+	-- Contrefiches vers l'intérieur, sous la poutre
+	m.bois:pave(V(0.62, 4.4, 0.62), CF(x - s * 1.55, 11.9, 0) * CFrame.Angles(0, 0, s * math.rad(45)), C.boisSombre, { uni = true })
+	for _, z in { -1.45, 1.45 } do
+		m.metal:tube({ V(x, 8.6, z * 0.5), V(x, 8.75, z), V(x, 8.2, z * 1.05) }, 0.13, C.fer, { pans = 5, uni = true, rayon = 0.2, segments = 2 })
+		local lamp = CF(x, 7.4, z * 1.05)
+		m.metal:tour({ { 0.62, 0.45 }, { 0.56, 0.58 }, { 0.12, 0.85 }, { 0, 0.88 } }, lamp, C.fer, { pans = 6, uni = true })
+		m.metal:tour({ { 0.3, -0.62 }, { 0.42, -0.45 } }, lamp, C.fer, { pans = 6, uni = true })
+		m.lumiere:tour({ { 0.36, -0.45 }, { 0.44, 0.45 } }, lamp, C.lampe, { pans = 6, uni = true })
+	end
+end
+
+-- Portail : deux piliers, double poutre, petit toit de bardeaux, gerbes de blé, planche suspendue à des chaînes.
+-- Renvoie la planche qui porte le nom du propriétaire. half : du milieu à chaque pilier
+local function gate(parent: Instance, cf: CFrame, half: number): Part
+	local parts = Bloc.moule(parent, "portail", cf, function(m)
+		for _, s in { -1, 1 } do
+			pillar(m, s * half, s)
+			-- Gerbe de blé de part et d'autre de la planche
+			for i = -2, 2 do
+				local foot = V(s * (half - 2.5), 11, -0.85)
+				local tip = foot + V(i * 0.34, 1.9 - math.abs(i) * 0.18, -0.05)
+				m.lisse:tube({ foot, tip }, 0.09, C.paille, { pans = 3, uni = true })
+				m.lisse:tronc(0.72, 0.3, 0.35, CFrame.lookAt(tip, tip + (tip - foot)) * CFrame.Angles(math.rad(-90), 0, 0), C.ble, 5, { uni = true })
+			end
+			m.lisse:pave(V(0.62, 0.26, 0.3), CF(s * (half - 2.5), 11.35, -0.87), C.rouge, { uni = true })
+		end
+		-- Double poutre et chevrons
+		local width = half * 2 + 3.4
+		m.bois:pave(V(width, 0.95, 1.15), CF(0, 14.2, 0), C.bois, { arete = 0.12, force = 0.5 })
+		m.bois:pave(V(width - 5, 0.6, 0.8), CF(0, 13.3, 0), C.boisSombre, { uni = true })
+		for i = -5, 5 do
+			m.bois:pave(V(0.42, 0.42, 4.4), CF(i * width / 11, 14.85, 0), C.boisSombre, { uni = true })
+		end
+		-- Toit : trois rangs de bardeaux par pente, faîtage
+		for _, s in { -1, 1 } do
+			local slope = CF(0, 16.35, 0) * CFrame.Angles(0, if s > 0 then 0 else math.pi, 0) * CFrame.Angles(math.rad(33), 0, 0)
+			for row = 0, 2 do
+				local n = 15
+				for i = 0, n - 1 do
+					local x = -width / 2 + (i + 0.5) * width / n + (row % 2 - 0.5) * 0.5
+					local tint = if (i * 3 + row) % 4 == 0 then clair(C.rouge, 0.08) elseif (i + row) % 3 == 0 then sombre(C.rouge, 0.08) else C.rouge
+					m.bois:pave(V(width / n - 0.06, 0.2, 1.15), slope * CF(x, 0.1 - row * 0.05, 0.5 + row * 0.92) * CFrame.Angles(math.rad(-6), 0, 0), tint, { uni = true })
+				end
+			end
+		end
+		m.bois:pave(V(width + 0.7, 0.36, 0.5), CF(0, 16.45, 0), C.creme, { arete = 0.08, uni = true })
+		-- Chaînes de la planche
+		for _, x in { -6.6, 6.6 } do
+			for i = 0, 3 do
+				m.metal:anneau(0.17, 0.09, CF(x, 13.15 - i * 0.24, 0) * CFrame.Angles(math.rad(90), 0, (i % 2) * math.rad(90)), C.fer, 6, 3, { uni = true })
+			end
+		end
+	end)
+	if parts.lumiere then
+		parts.lumiere:AddTag("Lampe")
+	end
+	for _, s in { -1, 1 } do
+		Bloc.mur(parent, V(2.6, 14, 2.6), cf * CF(s * half, 7, 0), WOOD)
+	end
+	-- La planche : encadrée, assez haute pour laisser passer le plus grand camion chargé
+	local board = Bloc.part(parent, V(16.4, 2.5, 0.5), cf * CF(0, 11.15, 0), clair(C.boisClair, 0.45), WOOD)
+	Bloc.moule(parent, "portail:cadre", cf * CF(0, 11.15, 0), function(m)
+		for _, y in { -1.32, 1.32 } do
+			m.bois:pave(V(17.2, 0.34, 0.8), CF(0, y, 0), C.boisSombre, { arete = 0.05, uni = true })
+		end
+		for _, x in { -8.35, 8.35 } do
+			m.bois:pave(V(0.42, 2.9, 0.8), CF(x, 0, 0), C.boisSombre, { arete = 0.05, uni = true })
+			for _, y in { -0.95, 0.95 } do
+				m.metal:pave(V(0.2, 0.2, 0.9), CF(x, y, 0), C.jaune, { uni = true })
+			end
+		end
+	end, { ombre = false })
 	return board
 end
 
 -- cf : centre de la ferme au sol
 function Jardin.build(parent: Instance, cf: CFrame, seed: number, halfGate: number): Part
-	local settings = Config.Farm.decor
+	local settings, map = Config.Farm.decor, Config.Map
+	local halfWidth, halfDepth = map.farmWidth / 2, map.farmDepth / 2
 	local random = Random.new(seed * 131)
 	local garden = Bloc.folder(parent, "Jardin")
-	sow(cf, random, settings.lawnPatches, 7, function(position, i)
-		Decor.lawnPatch(garden, position, random:NextNumber(7, 14), i * 0.0012, random)
-	end)
-	sow(cf, random, settings.flowerPatches, 2, function(position)
+	local function at(x: number, z: number, turn: number?): CFrame
+		return cf * CF(x, Config.Ground.lawn, z) * CFrame.Angles(0, math.rad(turn or 0), 0)
+	end
+	Voirie.pelouse(garden, at(0, 0), map.farmWidth, map.farmDepth, clair(C.herbe, 0.07))
+
+	-- Clôture, ouverte à l'entrée, et haies vives tout du long
+	local function corner(x: number, z: number): Vector3
+		return (cf * CF(x, 0, z)).Position
+	end
+	Nature.fence(garden, corner(-halfWidth, -halfDepth), corner(-halfGate, -halfDepth))
+	Nature.fence(garden, corner(halfGate, -halfDepth), corner(halfWidth, -halfDepth))
+	Nature.fence(garden, corner(-halfWidth, -halfDepth), corner(-halfWidth, halfDepth))
+	Nature.fence(garden, corner(halfWidth, -halfDepth), corner(halfWidth, halfDepth))
+	Nature.fence(garden, corner(-halfWidth, halfDepth), corner(halfWidth, halfDepth))
+	for i = 1, settings.hedges do
+		local side = if i % 2 == 0 then -1 else 1
+		local z = -halfDepth + 5 + (i - 0.5 + random:NextNumber(-0.7, 0.7)) * (map.farmDepth - 10) / settings.hedges
+		Nature.bush(garden, corner(side * (halfWidth - 2.7), z), random)
+	end
+	-- Le fond, encore sauvage
+	for i = 1, settings.wild do
+		local spot = corner(random:NextNumber(-halfWidth + 6, halfWidth - 6), random:NextNumber(halfDepth - 24, halfDepth - 4))
+		if i % 2 == 0 then
+			Nature.weeds(garden, spot, random)
+		else
+			Decor.flowers(garden, spot, random)
+		end
+	end
+	sow(cf, random, settings.flowerPatches, 1.6, function(position)
 		Decor.flowers(garden, position, random)
 	end)
-	sow(cf, random, settings.pebbles, 0.5, function(position)
+	sow(cf, random, settings.pebbles, 1, function(position)
 		Decor.pebble(garden, position, random)
 	end)
 
 	-- Coin de travail de part et d'autre de l'entrée
-	local edge = -Config.Map.farmDepth / 2
-	local function at(x: number, z: number, turn: number): CFrame
-		return cf * CFrame.new(x, 0.07, edge + z) * CFrame.Angles(0, math.rad(turn), 0)
+	for _, pad in Config.Farm.pads do
+		Voirie.cour(garden, cf * CF(pad[1], 0, pad[2]), pad[3], pad[4])
 	end
-	-- Terre battue sous les objets : deux taches à 11 côtés, très plates
-	for _, yard in { { 19, 8.5, 18, 13 }, { -15.5, 6.5, 9, 10 } } do
-		local place = at(yard[1], yard[2], 8) * CFrame.new(0, 0.03, 0)
-		local patch = Bloc.ghost(Bloc.taper(garden, 0.04, yard[3], 1, place, C.chemin, nil, 11))
-		patch.Size = Vector3.new(yard[3], 0.04, yard[4])
-		patch.CanQuery = true -- pas d'herbe touffue sur la terre battue
-	end
-	Decor.mailbox(garden, at(-13.5, 4, 0))
-	Decor.hayBale(garden, at(15, 6, 8))
-	Decor.hayBale(garden, at(18.8, 6.4, -6))
-	Decor.hayBale(garden, at(16.8, 6.2, 3) * CFrame.new(0, 1.9, 0))
-	Decor.barrel(garden, at(23, 5.5, 0))
-	Decor.barrel(garden, at(25, 7, 0))
-	Decor.wheelbarrow(garden, at(14, 13, 115))
-	for i, spot in { { -20.5, 5, 1.8 }, { -22.7, 6.4, 2.4 }, { -21.5, 8.4, 1.4 } } do
+	Decor.mailbox(garden, at(-16.4, -156.3))
+	Decor.hayBale(garden, at(17, -154.4, 8))
+	Decor.hayBale(garden, at(20.8, -154, -6))
+	Decor.hayBale(garden, at(18.8, -154.2, 3) * CF(0, 1.9, 0))
+	Decor.barrel(garden, at(24.4, -155))
+	Decor.barrel(garden, at(26.7, -153.6, 20))
+	Decor.wheelbarrow(garden, at(24.6, -150.4, 115))
+	for i, spot in { { 29.6, -155.4, 1.8 }, { 32, -153.9, 2.4 }, { 29.7, -152.6, 1.4 } } do
 		Decor.pumpkin(garden, at(spot[1], spot[2], i * 50), spot[3])
 	end
+	Vehicules.parking(garden, cf * CF(Config.Farm.vehicleSpot[1], 0, Config.Farm.vehicleSpot[2]))
 
-	Vehicules.parking(garden, cf * CFrame.new(Config.Farm.vehicleSpot[1], 0, Config.Farm.vehicleSpot[2]))
-
-	return gate(parent, cf * CFrame.new(0, 0, edge), halfGate)
+	return gate(parent, cf * CF(0, 0, -halfDepth), halfGate)
 end
 
 return Jardin

@@ -1,107 +1,75 @@
--- Routes goudronnées : la boucle autour du village, les rues vers la place, les entrées de ferme,
--- les trottoirs et les lampadaires.
+-- Routes du village : la boucle et ses virages, les rues vers la place, les entrées de ferme, avec leurs trottoirs, leurs
+-- angles arrondis, leurs passages piétons et leurs lampadaires. Mesures : Config.Map ; morceaux : Voirie.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Palette = require(ReplicatedStorage.Shared.Palette)
 local Bloc = require(script.Parent.Bloc)
+local Voirie = require(script.Parent.Voirie)
 
 local Routes = {}
 
-local C = Palette.couleurs
-local ASPHALT = C.goudron
-local YELLOW = C.jaune
-local WHITE = C.creme
-local SIDEWALK = C.pierre
+local V = Vector3.new
+local AXES = { V(1, 0, 0), V(0, 0, 1), V(-1, 0, 0), V(0, 0, -1) }
 
--- Hauteur du dessus de chaque couche : les routes passent par-dessus les trottoirs
-local SIDEWALK_TOP = 0.3
-Routes.TOP = 0.4
-local LINE_TOP = 0.43
-
-local AXES = { Vector3.new(1, 0, 0), Vector3.new(0, 0, 1), Vector3.new(-1, 0, 0), Vector3.new(0, 0, -1) }
-
--- Dalle à plat entre deux points ; top : hauteur de sa surface
-local function strip(parent: Instance, from: Vector3, to: Vector3, width: number, top: number, color: Color3, material: Enum.Material?)
-	local middle = (from + to) / 2 + Vector3.new(0, top - 0.25, 0)
-	local part = Bloc.part(parent, Vector3.new(width, 0.5, (to - from).Magnitude), CFrame.lookAt(middle, middle + (to - from)), color, material)
-	part.CastShadow = false
-end
-
-local function dashes(parent: Instance, from: Vector3, to: Vector3)
-	local direction = (to - from).Unit
-	local length = (to - from).Magnitude
-	for start = 3, length - 7, 12 do
-		strip(parent, from + direction * start, from + direction * (start + 6), 0.7, LINE_TOP, YELLOW)
+-- Rue ou route qui part de la place le long de axis : chaussée, trottoirs, passage piéton. from, to : distances au centre ;
+-- la chaussée part un peu après les trottoirs, au bas de la pente de la place. crossing : où est le passage piéton
+function Routes.rue(parent: Instance, axis: Vector3, from: number, to: number, width: number, walk: number, crossing: number?)
+	local side = V(-axis.Z, 0, axis.X)
+	local gutter = Voirie.CANIVEAU
+	local inner = width - gutter * 2
+	local start = from + Voirie.PENTE
+	if crossing then
+		Voirie.route(parent, axis * start, axis * (crossing - 3), inner, gutter)
+		Voirie.passage(parent, axis * (crossing - 3), axis * (crossing + 3), inner, gutter)
+		Voirie.route(parent, axis * (crossing + 3), axis * to, inner, gutter)
+	else
+		Voirie.route(parent, axis * start, axis * to, inner, gutter)
 	end
-end
-
--- Goudron entre deux points, avec ses bandes blanches sur les bords si edges
-function Routes.road(parent: Instance, from: Vector3, to: Vector3, width: number, edges: boolean?)
-	strip(parent, from, to, width, Routes.TOP, ASPHALT)
-	if edges then
-		local direction = (to - from).Unit
-		local side = Vector3.new(-direction.Z, 0, direction.X) * (width / 2 - 1)
-		strip(parent, from + side, to + side, 0.4, LINE_TOP, WHITE)
-		strip(parent, from - side, to - side, 0.4, LINE_TOP, WHITE)
+	for _, s in { -1, 1 } do
+		local edge = side * (s * width / 2)
+		Voirie.trottoir(parent, axis * from + edge, axis * to + edge, side * s, walk, true)
 	end
-end
-
--- Carré de côté 2 × radius autour du village, en bandes de largeur width.
--- Deux côtés couvrent les coins, les deux autres s'arrêtent contre eux (pas de surfaces superposées).
-local function square(parent: Instance, radius: number, width: number, top: number, color: Color3, material: Enum.Material?)
-	local long = radius + width / 2
-	local short = radius - width / 2
-	for _, side in { -1, 1 } do
-		strip(parent, Vector3.new(-long, 0, side * radius), Vector3.new(long, 0, side * radius), width, top, color, material)
-		strip(parent, Vector3.new(side * radius, 0, -short), Vector3.new(side * radius, 0, short), width, top, color, material)
-	end
-end
-
-function Routes.lamp(parent: Instance, position: Vector3)
-	local metal = C.fer
-	Bloc.taper(parent, 0.8, 1.5, 0.65, CFrame.new(position + Vector3.new(0, 0.4, 0)), metal, Enum.Material.Metal, 8)
-	Bloc.cylinder(parent, 9, 0.45, CFrame.new(position + Vector3.new(0, 4.5, 0)), metal, Enum.Material.Metal)
-	-- Lanterne à six pans, évasée vers le haut, sous un chapeau pointu
-	local bulb = Bloc.taper(parent, 1.2, 1.4, 1.3, CFrame.new(position + Vector3.new(0, 9.5, 0)), C.lampe, Enum.Material.Neon, 6)
-	bulb.CastShadow = false
-	bulb:AddTag("Lampe")
-	Bloc.taper(parent, 0.55, 2, 0.2, CFrame.new(position + Vector3.new(0, 10.35, 0)), metal, Enum.Material.Metal, 6)
 end
 
 function Routes.build(parent: Instance)
 	local folder = Bloc.folder(parent, "Routes")
 	local map = Config.Map
-	local ring, width, walk = map.ring, map.roadWidth, map.sidewalk
-	local outer = ring + width / 2
-	local inner = ring - width / 2
+	local ring, half, walk = map.ring, map.roadWidth / 2, map.sidewalk
+	local gutter = Voirie.CANIVEAU
+	local outer, inner = ring + half, ring - half
+	local core = inner - map.corner -- où commencent les virages
+	local street, lane = map.streetWidth / 2, Config.Farm.laneWidth / 2
 
-	square(folder, ring, width, Routes.TOP, ASPHALT)
-	square(folder, outer + walk / 2, walk, SIDEWALK_TOP, SIDEWALK, Enum.Material.Slate)
-	square(folder, inner - walk / 2, walk, SIDEWALK_TOP, SIDEWALK, Enum.Material.Slate)
-	square(folder, outer - 1, 0.4, LINE_TOP, WHITE)
-	square(folder, inner + 1, 0.4, LINE_TOP, WHITE)
-
-	for _, axis in AXES do
-		local side = Vector3.new(-axis.Z, 0, axis.X)
-		-- Pointillés de la boucle
-		dashes(folder, axis * ring - side * ring, axis * ring + side * ring)
-		-- Rue de la place à la boucle
-		local from = axis * (map.plaza / 2 - 4)
-		Routes.road(folder, from, axis * inner, map.streetWidth, true)
-		dashes(folder, from + axis * 4, axis * inner)
-		-- Entrée de la ferme
-		local gate = axis * (map.farmDistance - map.farmDepth / 2)
-		Routes.road(folder, axis * outer, gate, Config.Farm.laneWidth, true)
-		dashes(folder, axis * outer, gate)
-		-- Lampadaires : le long de la boucle et de la rue
-		for _, along in { -110, -55, -18, 18, 55, 110 } do
-			Routes.lamp(folder, axis * (outer + walk / 2) + side * along)
+	for i, axis in AXES do
+		local side = V(-axis.Z, 0, axis.X)
+		-- Un côté de la boucle, puis le virage qui le suit
+		Voirie.route(folder, axis * ring - side * core, axis * ring + side * core, map.roadWidth - gutter * 2, gutter)
+		Voirie.virage(folder, (axis + side) * core, axis, side, map.corner, map.corner + map.roadWidth, walk)
+		for _, s in { -1, 1 } do
+			local function edge(distance: number, from: number, out: Vector3)
+				Voirie.trottoir(folder, axis * distance + side * (s * from), axis * distance + side * (s * core), out, walk, true)
+			end
+			edge(outer, lane + walk, axis)
+			edge(inner, street + walk, -axis)
+			-- Angles arrondis de l'entrée de ferme, puis de la rue
+			Voirie.coin(folder, axis * (outer + walk) + side * (s * (lane + walk)), side * -s, -axis, walk)
+			Voirie.coin(folder, axis * (inner - walk) + side * (s * (street + walk)), side * -s, axis, walk)
+			-- Lampadaires : trottoir extérieur de la boucle, puis la rue
+			for _, along in { 20, 58, 110 } do
+				Voirie.lampadaire(folder, axis * (outer + walk - 1.3) + side * (s * along) + V(0, Config.Ground.walk, 0), -axis)
+			end
+			for _, distance in { 74, 112 } do
+				Voirie.lampadaire(folder, axis * distance + side * (s * (street + walk - 1.3)) + V(0, Config.Ground.walk, 0), side * -s)
+			end
+			for _, along in { 40, 92 } do
+				local frame = CFrame.fromMatrix(axis * outer + side * (s * along), axis, Vector3.yAxis)
+				Voirie.grille(folder, frame)
+			end
 		end
-		for _, distance in { 75, 112 } do
-			Routes.lamp(folder, axis * distance + side * (map.streetWidth / 2 + 2))
-			Routes.lamp(folder, axis * distance - side * (map.streetWidth / 2 + 2))
-		end
+		Voirie.carrefour(folder, axis * (outer - gutter), axis * (outer + walk), (lane + walk) * 2)
+		Voirie.carrefour(folder, axis * (inner - walk), axis * (inner + gutter), (street + walk) * 2)
+		Routes.rue(folder, axis, map.plaza / 2, inner - walk, map.streetWidth, walk, inner - walk - 7)
+		Voirie.plaque(folder, axis * (ring + 4) + side * (i * 23 - 50))
 	end
 end
 

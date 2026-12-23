@@ -160,7 +160,7 @@ end
 local function testMode(): boolean
 	local test = Config.Studio
 	return RunService:IsStudio()
-		and (test.money > 0 or test.sales > 0 or test.xp > 0 or test.friends > 0 or test.away > 0 or #test.owned > 0 or #test.passes > 0 or next(test.upgrades) ~= nil)
+		and (test.full or test.money > 0 or test.sales > 0 or test.xp > 0 or test.friends > 0 or test.away > 0 or #test.owned > 0 or #test.passes > 0 or next(test.upgrades) ~= nil)
 end
 
 -- Allume ou éteint l'argent illimité et la levée des niveaux d'XP. Dès le premier allumage, plus rien n'est sauvegardé pour ce
@@ -188,6 +188,9 @@ end
 -- Donne au joueur ce que le mode test prévoit
 local function applyTest(data: any)
 	local test = Config.Studio
+	if test.full then
+		Donnees.complete(Config, data)
+	end
 	data.money = math.max(data.money, test.money)
 	data.sales = math.max(data.sales, test.sales)
 	for building, xp in data.xp do

@@ -296,7 +296,6 @@ function builders.tank(model, at, ranks, _owned, scale)
 	local pipes = rank(ranks, "pipes")
 	local u = 1 / scale -- les tuyaux gardent leur longueur quand le modèle grandit
 	local alongX = CFrame.Angles(0, 0, math.rad(90))
-	local alongZ = CFrame.Angles(math.rad(90), 0, 0)
 	local function pipe(length: number, cf: CFrame)
 		shine(Bloc.ghost(Bloc.cylinder(model, length, 0.65, cf, C.eau, METAL)))
 	end
@@ -309,76 +308,39 @@ function builders.tank(model, at, ranks, _owned, scale)
 		local collar = cf * CFrame.new(-0.62 * u, 0.5, 0) * alongX
 		shine(Bloc.ghost(Bloc.cylinder(model, 0.25 * u, 1, collar, C.acier, METAL)))
 	end
-	-- Conduite droite, en studs depuis le réservoir, le long de X (z = side) ou de Z (x = side). Sous
-	-- chaque passage { milieu, demi-largeur } (dans l'ordre), elle disparaît sous terre et ressort en face.
-	local function run(from: number, to: number, side: number, onX: boolean, crossings: { { number } })
-		local function segment(a: number, b: number)
-			local mid = (a + b) / 2
-			local cf = if onX then at(mid * u, 0.5, side * u) * alongX else at(side * u, 0.5, mid * u) * alongZ
-			pipe((b - a) * u, cf)
-		end
-		for _, crossing in crossings do
-			local enter, leave = crossing[1] - crossing[2], crossing[1] + crossing[2]
-			segment(from, enter)
-			if onX then
-				mouth(enter, side, 0)
-				mouth(leave, side, 180)
-			else
-				mouth(side, enter, -90)
-				mouth(side, leave, 90)
-			end
-			from = leave
-		end
-		segment(from, to)
+	-- Prise d'eau qui sort de terre : colonne, bride, vanne et bec. x, z : en studs depuis le réservoir ; turn : en degrés,
+	-- pour tourner le bec de +X vers ce qu'elle sert
+	local function standpipe(x: number, z: number, turn: number)
+		local cf = at(x * u, 0, z * u) * CFrame.Angles(0, math.rad(turn), 0)
+		Bloc.ghost(Bloc.box(model, Vector3.new(1.3, 0.35, 1.3) * u, cf * CFrame.new(0, 0.17 * u, 0), C.pierre, SLATE))
+		shine(Bloc.ghost(Bloc.cylinder(model, 1.5 * u, 0.65, cf * CFrame.new(0, 0.95 * u, 0), C.eau, METAL)))
+		shine(Bloc.ghost(Bloc.cylinder(model, 1.1 * u, 0.65, cf * CFrame.new(0.5 * u, 1.35 * u, 0) * alongX, C.eau, METAL)))
+		trinket(model, Vector3.new(0.9, 0.9, 0.9), cf * CFrame.new(0, 1.35 * u, 0), C.acier, METAL)
+		trinket(model, Vector3.new(0.85, 0.18, 0.85), cf * CFrame.new(0, 1.95 * u, 0), C.rouge, METAL)
 	end
 	if pipes > 0 then
+		-- La conduite part du réservoir et plonge avant le trottoir. Chaque rang mène l'eau, sous la route, à la rangée de
+		-- parcelles d'après ; le second, au poulailler aussi
 		local farm = Config.Farm
-		-- L'allée centrale est au milieu de la ferme : x = 0
-		run(4, 50, 8, true, { { -farm.buildings.tank.at[1], farm.laneWidth / 2 + 2 } })
-		trinket(model, Vector3.new(0.9, 0.9, 0.9), at(24 * u, 0.5, 8 * u), C.acier, METAL)
-		-- Chaque rang suivant mène l'eau à la rangée de parcelles d'après : une conduite longe le champ, entre
-		-- l'allée et les parcelles, et passe sous les allées de terre
 		local tank = farm.buildings.tank.at
-		local riser = farm.laneWidth / 2 + 2.5 - tank[1]
+		local side = farm.laneWidth / 2 + farm.sidewalk
+		local enter = -side - 1 - tank[1]
+		pipe((enter - 4) * u, at((enter + 4) / 2 * u, 0.5, 8 * u) * alongX)
+		mouth(enter, 8, 0)
 		local rows = {}
 		for _, parcel in farm.parcels do
 			local z = parcel[2] - tank[2] + 8
-			if z > 8 and not table.find(rows, z) then
+			if not table.find(rows, z) then
 				table.insert(rows, z)
 			end
 		end
 		table.sort(rows)
-		local reach = rows[math.min(pipes - 1, #rows)]
-		if pipes > 1 and reach then
-			local crossings = {}
-			for _, path in farm.paths do
-				local z = path - tank[2]
-				if z > 8 and z < reach then
-					table.insert(crossings, { z, farm.pathWidth / 2 + 1 })
-				end
-			end
-			run(8, reach, riser, false, crossings)
-			for i = 1, pipes - 1 do
-				local z = rows[i]
-				if z then
-					pipe((50 - riser) * u, at((riser + 50) / 2 * u, 0.5, z * u) * alongX)
-					trinket(model, Vector3.new(0.9, 0.9, 0.9), at((riser + 1.5) * u, 0.5, z * u), C.acier, METAL)
-				end
-			end
+		for i = 1, math.min(pipes, #rows) do
+			standpipe(side + 1.6 - tank[1], rows[i], 0)
 		end
-	end
-	if pipes > 1 then
-		local farm = Config.Farm
-		local crossings = {}
-		for _, path in farm.paths do
-			local z = path - farm.buildings.tank.at[2]
-			if z > 8 and z < 124 then
-				table.insert(crossings, { z, farm.pathWidth / 2 + 1 })
-			end
+		if pipes > 1 then
+			standpipe(-side - 1.8 - tank[1], farm.buildings.coop.at[2] - tank[2] - 12, 180)
 		end
-		run(8, 124, 24, false, crossings)
-		pipe(10 * u, at(19 * u, 0.5, 124 * u) * alongX)
-		trinket(model, Vector3.new(0.9, 0.9, 0.9), at(24 * u, 0.5, 124 * u), C.acier, METAL)
 	end
 end
 
@@ -744,7 +706,8 @@ function Batiments.chauffer()
 			for _, branch in Config.Trees[key] do
 				ranks[branch.key] = math.min(level, #branch.costs)
 			end
-			Batiments.build(bin, key, CFrame.identity, ranks, { farmer = true }, 1)
+			local spot = Config.Farm.buildings[key]
+			Batiments.build(bin, key, CFrame.identity, ranks, { farmer = true }, if spot then spot.scale else 1)
 		end
 	end
 	bin:Destroy()

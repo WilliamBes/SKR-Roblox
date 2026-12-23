@@ -1,0 +1,680 @@
+-- Moule : fond plusieurs volumes en une seule pièce par matière. Un objet très détaillé ne coûte alors qu'une ou deux
+-- pièces au téléphone, au lieu de cinquante. Géométrie pure : les pièces sont fabriquées par Formes, posées par Bloc.moule.
+--
+-- m = Moule.new() ; m.bois, m.pierre, m.metal, m.lisse, m.verre, m.lumiere, m.terre : chaque volume ajouté à l'une de ces
+-- couches prend sa matière. Repère de l'objet : Y vers le haut, avant vers -Z. Un volume est plus sombre à son pied, comme
+-- toutes les formes du jeu ; uni = true l'en dispense.
+local Moule = {}
+
+type Face = { points: { Vector3 }, out: Vector3, color: Color3?, colors: { Color3 }?, normals: { Vector3 }? }
+type Simple = { forme: string, size: Vector3, cf: CFrame, color: Color3 }
+export type Couche = {
+	matiere: string,
+	faces: { Face },
+	simples: { Simple }, -- pièces simples qui remplacent la couche si l'appareil refuse les maillages
+	centre: Vector3,
+	[string]: any,
+}
+
+local WHITE = Color3.new(1, 1, 1)
+local SHADE = Color3.fromRGB(188, 158, 160)
+local LEAF_LOW, LEAF_HIGH = Color3.fromRGB(150, 176, 160), Color3.fromRGB(255, 255, 206)
+local ROCK_LOW = Color3.fromRGB(176, 160, 168)
+-- Matières qui assombrissent la couleur : on l'éclaircit d'autant (voir Bloc)
+local BOOST = { bois = 1.08, pierre = 1.1, terre = 1.7 }
+Moule.MATIERES = { "lisse", "bois", "pierre", "metal", "terre", "verre", "lumiere" }
+
+local V, CF = Vector3.new, CFrame.new
+local TAU = math.pi * 2
+
+local function times(color: Color3, by: Color3): Color3
+	return Color3.new(color.R * by.R, color.G * by.G, color.B * by.B)
+end
+
+----------------------------------------------------------------------------------------------------
+-- Outils de tracé
+
+-- Points d'un arc de cercle dans le plan (x, y), angles en degrés, n segments
+function Moule.arc(x: number, y: number, radius: number, from: number, to: number, n: number): { Vector2 }
+	local points = {}
+	for i = 0, n do
+		local angle = math.rad(from + (to - from) * i / n)
+		table.insert(points, Vector2.new(x + math.cos(angle) * radius, y + math.sin(angle) * radius))
+	end
+	return points
+end
+
+-- Ligne brisée dont les angles sont remplacés par des arcs de rayon radius, en n segments
+function Moule.arrondir(points: { Vector3 }, radius: number, n: number): { Vector3 }
+	local result = { points[1] }
+	for i = 2, #points - 1 do
+		local before, at, after = points[i - 1], points[i], points[i + 1]
+		local a, b = before - at, after - at
+		local room = math.min(a.Magnitude, b.Magnitude) * 0.48
+		local bend = math.acos(math.clamp(a.Unit:Dot(b.Unit), -1, 1))
+		if bend > math.pi - 0.05 or bend < 0.05 then
+			table.insert(result, at)
+			continue
+		end
+		local cut = math.min(room, radius / math.tan(bend / 2))
+		local from, to = at + a.Unit * cut, at + b.Unit * cut
+		-- Courbe de Bézier : assez proche d'un arc pour l'œil
+		for k = 0, n do
+			local t = k / n
+			table.insert(result, from:Lerp(at, t):Lerp(at:Lerp(to, t), t))
+		end
+	end
+	table.insert(result, points[#points])
+	return result
+end
+
+local function cross2(a: Vector2, b: Vector2, c: Vector2): number
+	return (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X)
+end
+
+local function area(points: { Vector2 }): number
+	local sum = 0
+	for i, a in points do
+		local b = points[i % #points + 1]
+		sum += a.X * b.Y - b.X * a.Y
+	end
+	return sum / 2
+end
+
+-- Découpe un contour, même creux, en triangles : { i, j, k }. Le contour tourne dans le sens direct.
+local function triangles(points: { Vector2 }): { { number } }
+	local left, result = {}, {}
+	for i = 1, #points do
+		left[i] = i
+	end
+	local guard = #points * #points + 10
+	while #left > 3 and guard > 0 do
+		local cut = false
+		for i = 1, #left do
+			guard -= 1
+			local ia, ib, ic = left[(i - 2) % #left + 1], left[i], left[i % #left + 1]
+			local a, b, c = points[ia], points[ib], points[ic]
+			if cross2(a, b, c) > 1e-9 then
+				local empty = true
+				for _, k in left do
+					if k ~= ia and k ~= ib and k ~= ic then
+						local p = points[k]
+						if cross2(a, b, p) >= -1e-9 and cross2(b, c, p) >= -1e-9 and cross2(c, a, p) >= -1e-9 then
+							empty = false
+							break
+						end
+					end
+				end
+				if empty then
+					table.insert(result, { ia, ib, ic })
+					table.remove(left, i)
+					cut = true
+					break
+				end
+			elseif math.abs(cross2(a, b, c)) <= 1e-9 then
+				table.remove(left, i) -- point aligné : rien à couper
+				cut = true
+				break
+			end
+		end
+		if not cut then
+			break
+		end
+	end
+	if #left >= 3 then
+		for i = 2, #left - 1 do
+			table.insert(result, { left[1], left[i], left[i + 1] })
+		end
+	end
+	return result
+end
+Moule.triangles = triangles
+
+----------------------------------------------------------------------------------------------------
+-- Une couche : tous les volumes d'une même matière
+
+local Couche = {}
+Couche.__index = Couche
+
+-- Ajoute les faces d'un volume, avec son ombre peinte. force : 0 (aucune ombre) à 1
+local function pour(self: any, faces: { Face }, force: number)
+	local low, high = math.huge, -math.huge
+	for _, face in faces do
+		for _, point in face.points do
+			low = math.min(low, point.Y)
+			high = math.max(high, point.Y)
+		end
+	end
+	local span = high - low
+	local flat = force <= 0 or span < 0.04
+	local boost = BOOST[self.matiere] or 1
+	local shades: { [number]: Color3 } = {}
+	for _, face in faces do
+		local colors = {}
+		for i, point in face.points do
+			local color = (if face.colors then face.colors[i] else face.color) :: Color3
+			if boost ~= 1 then
+				color = Color3.new(math.min(1, color.R * boost), math.min(1, color.G * boost), math.min(1, color.B * boost))
+			end
+			if not flat then
+				local step = math.round((point.Y - low) / span * 24)
+				local shade = shades[step]
+				if not shade then
+					local t = math.clamp(step / 24 * 1.5, 0, 1)
+					shade = WHITE:Lerp(SHADE, force * (1 - t * t * (3 - 2 * t)))
+					shades[step] = shade
+				end
+				color = times(color, shade)
+			end
+			colors[i] = color
+		end
+		table.insert(self.faces, { points = face.points, out = face.out, colors = colors, normals = face.normals })
+	end
+end
+
+local function simple(self: any, forme: string, size: Vector3, cf: CFrame, color: Color3)
+	table.insert(self.simples, { forme = forme, size = size, cf = cf, color = color })
+end
+
+-- Poutre ou poteau : seules les quatre arêtes le long de o.axe (1 : X, 2 : Y, 3 : Z) sont cassées. Trois fois moins de
+-- facettes qu'un pavé. o.bouts : false pour laisser les deux bouts ouverts, quand on ne les voit pas
+local function poutre(self: any, size: Vector3, cf: CFrame, color: Color3, options: any)
+	local axis = options.axe
+	local long = if axis == 1 then size.X elseif axis == 2 then size.Y else size.Z
+	-- u, v : les deux autres directions
+	local wide = if axis == 1 then size.Y else size.X
+	local deep = if axis == 3 then size.Y else size.Z
+	local edge = math.min(options.arete or 0.08, wide * 0.4, deep * 0.4)
+	local function at(u: number, v: number, s: number): Vector3
+		if axis == 1 then
+			return V(s, u, v)
+		elseif axis == 2 then
+			return V(u, s, v)
+		end
+		return V(u, v, s)
+	end
+	local a, b = wide / 2, deep / 2
+	local ring = { { a - edge, -b }, { a, -b + edge }, { a, b - edge }, { a - edge, b }, { -a + edge, b }, { -a, b - edge }, { -a, -b + edge }, { -a + edge, -b } }
+	local faces: { Face } = {}
+	for i, p in ring do
+		local q = ring[i % 8 + 1]
+		local points = { cf * at(p[1], p[2], -long / 2), cf * at(q[1], q[2], -long / 2), cf * at(q[1], q[2], long / 2), cf * at(p[1], p[2], long / 2) }
+		table.insert(faces, { points = points, out = cf:VectorToWorldSpace(at(p[1] + q[1], p[2] + q[2], 0)), color = color })
+	end
+	if options.bouts ~= false then
+		for _, s in { -1, 1 } do
+			local cap = {}
+			for i, p in ring do
+				cap[i] = cf * at(p[1], p[2], s * long / 2)
+			end
+			table.insert(faces, { points = cap, out = cf:VectorToWorldSpace(at(0, 0, s)), color = options.bout or color })
+		end
+	end
+	pour(self, faces, if options.uni then 0 else options.force or 1)
+	simple(self, "Block", size, cf, color)
+end
+
+-- Pavé. o.arete : largeur de l'arête cassée (0 : vive) ; o.haut : largeurs { x, z } du haut par rapport au bas ;
+-- o.uni ; o.dessus : couleur de la face du haut ; o.axe : poutre ou poteau (voir poutre), o.bout : couleur de ses bouts
+function Couche.pave(self: any, size: Vector3, cf: CFrame, color: Color3, o: any?)
+	local options = o or {}
+	if options.axe then
+		poutre(self, size, cf, color, options)
+		return
+	end
+	local top = options.haut or { 1, 1 }
+	local edge = math.min(options.arete or 0, size.X * 0.4, size.Y * 0.4, size.Z * 0.4)
+	local faces: { Face } = {}
+	local x, y, z = size.X, size.Y, size.Z
+	local function corner(sx: number, sy: number, sz: number, axis: number): Vector3
+		local px = sx * (x / 2 - (if axis == 1 then 0 else edge))
+		local py = sy * (y / 2 - (if axis == 2 then 0 else edge))
+		local pz = sz * (z / 2 - (if axis == 3 then 0 else edge))
+		local t = py / y + 0.5
+		return cf * V(px * (1 + (top[1] - 1) * t), py, pz * (1 + (top[2] - 1) * t))
+	end
+	local center = cf.Position
+	local function add(tint: Color3, ...: Vector3)
+		local points = { ... }
+		local middle = Vector3.zero
+		for _, point in points do
+			middle += point / #points
+		end
+		table.insert(faces, { points = points, out = middle - center, color = tint })
+	end
+	for _, s in { -1, 1 } do
+		add(color, corner(s, -1, -1, 1), corner(s, 1, -1, 1), corner(s, 1, 1, 1), corner(s, -1, 1, 1))
+		add(if s > 0 then options.dessus or color else color, corner(-1, s, -1, 2), corner(1, s, -1, 2), corner(1, s, 1, 2), corner(-1, s, 1, 2))
+		add(color, corner(-1, -1, s, 3), corner(1, -1, s, 3), corner(1, 1, s, 3), corner(-1, 1, s, 3))
+		if edge > 0 then
+			for _, t in { -1, 1 } do
+				add(color, corner(s, t, -1, 1), corner(s, t, 1, 1), corner(s, t, 1, 2), corner(s, t, -1, 2))
+				add(color, corner(s, -1, t, 1), corner(s, 1, t, 1), corner(s, 1, t, 3), corner(s, -1, t, 3))
+				add(color, corner(-1, s, t, 2), corner(1, s, t, 2), corner(1, s, t, 3), corner(-1, s, t, 3))
+				for _, u in { -1, 1 } do
+					add(color, corner(s, t, u, 1), corner(s, t, u, 2), corner(s, t, u, 3))
+				end
+			end
+		end
+	end
+	pour(self, faces, if options.uni then 0 else options.force or 1)
+	simple(self, "Block", size, cf, color)
+end
+
+-- Profil tourné autour de l'axe Y de cf. profil : points { rayon, hauteur, couleur? } de bas en haut par l'extérieur ; la
+-- couleur vaut pour la bande qui part du point. o.pans : nombre de côtés ; o.de, o.a : angles en degrés pour ne faire
+-- qu'une part ; o.boucle : le profil se referme sur lui-même (pneu, anneau) ; o.lisse : surface lisse au lieu de facettes ;
+-- o.ouvert : sans disques aux deux bouts ; o.force : ombre au pied
+function Couche.tour(self: any, profil: { { any } }, cf: CFrame, color: Color3, o: any?)
+	local options = o or {}
+	local sides = options.pans or 12
+	local from, to = math.rad(options.de or 0), math.rad(options.a or 360)
+	local whole = math.abs(to - from) > TAU - 1e-3
+	-- Un cercle entier est tourné d'un demi-pan, comme les prismes du jeu : un pan à plat devant
+	local shift = if whole then math.pi / sides else 0
+	local faces: { Face } = {}
+	local count = #profil
+	local function at(i: number, j: number): Vector3
+		local p = profil[(i - 1) % count + 1]
+		local angle = from + shift + (to - from) * j / sides
+		return cf * V(math.cos(angle) * p[1], p[2], -math.sin(angle) * p[1])
+	end
+	-- Direction de la surface d'une bande, puis en un point du profil
+	local function slope(i: number): Vector2
+		local a, b = profil[(i - 1) % count + 1], profil[i % count + 1]
+		local n = Vector2.new(b[2] - a[2], a[1] - b[1])
+		return if n.Magnitude > 1e-6 then n.Unit else Vector2.new(1, 0)
+	end
+	local function normal(n: Vector2, j: number): Vector3
+		local angle = from + shift + (to - from) * j / sides
+		return cf:VectorToWorldSpace(V(math.cos(angle) * n.X, n.Y, -math.sin(angle) * n.X))
+	end
+	local last = if options.boucle then count else count - 1
+	for i = 1, last do
+		local a, b = profil[i], profil[i % count + 1]
+		local tint = a[3] or color
+		local n = slope(i)
+		for j = 0, sides - 1 do
+			local points = { at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1) }
+			local normals = nil
+			if options.lisse then
+				local low = if i > 1 or options.boucle then (n + slope((i - 2) % count + 1)).Unit else n
+				local high = if i < last or options.boucle then (n + slope(i % count + 1)).Unit else n
+				normals = { normal(low, j), normal(high, j), normal(high, j + 1), normal(low, j + 1) }
+			end
+			if a[1] < 1e-4 then
+				points = { points[1], points[2], points[3] }
+				normals = normals and { normals[1], normals[2], normals[3] }
+			elseif b[1] < 1e-4 then
+				points = { points[1], points[2], points[4] }
+				normals = normals and { normals[1], normals[2], normals[4] }
+			end
+			table.insert(faces, { points = points, out = normal(n, j + 0.5), color = tint, normals = normals })
+		end
+	end
+	if not options.boucle and not options.ouvert then
+		for _, bout in { 1, count } do
+			if profil[bout][1] > 1e-4 then
+				local ring = {}
+				for j = 0, if whole then sides - 1 else sides do
+					table.insert(ring, at(bout, j))
+				end
+				if not whole then
+					table.insert(ring, cf * V(0, profil[bout][2], 0))
+				end
+				local tint = if bout == 1 then profil[1][3] or color else profil[count][3] or profil[count - 1][3] or color
+				table.insert(faces, { points = ring, out = cf:VectorToWorldSpace(V(0, if bout == 1 then -1 else 1, 0)), color = tint })
+			end
+		end
+	end
+	-- Une part de tour : on ferme ses deux tranches
+	if not whole then
+		local flat = {}
+		for _, p in profil do
+			table.insert(flat, Vector2.new(p[1], p[2]))
+		end
+		if not options.boucle then
+			if profil[count][1] > 1e-4 then
+				table.insert(flat, Vector2.new(0, profil[count][2]))
+			end
+			if profil[1][1] > 1e-4 then
+				table.insert(flat, Vector2.new(0, profil[1][2]))
+			end
+		end
+		if area(flat) < 0 then
+			local back = {}
+			for i = #flat, 1, -1 do
+				table.insert(back, flat[i])
+			end
+			flat = back
+		end
+		for _, side in { { from, 1 }, { to, -1 } } do
+			local angle, sign = side[1], side[2]
+			local out = cf:VectorToWorldSpace(V(math.sin(angle), 0, math.cos(angle)) * sign)
+			for _, t in triangles(flat) do
+				local points = {}
+				for _, k in t do
+					table.insert(points, cf * V(math.cos(angle) * flat[k].X, flat[k].Y, -math.sin(angle) * flat[k].X))
+				end
+				table.insert(faces, { points = points, out = out, color = color })
+			end
+		end
+	end
+	pour(self, faces, if options.uni then 0 else options.force or 0.7)
+	local radius, low, high = 0, math.huge, -math.huge
+	for _, p in profil do
+		radius = math.max(radius, p[1])
+		low, high = math.min(low, p[2]), math.max(high, p[2])
+	end
+	simple(self, "Cylinder", V(math.max(high - low, 0.05), radius * 2, radius * 2), cf * CF(0, (low + high) / 2, 0) * CFrame.Angles(0, 0, math.pi / 2), color)
+end
+
+-- Tronc de cône debout, cf au centre. diameter : en bas ; top : diamètre du haut divisé par celui du bas
+function Couche.tronc(self: any, height: number, diameter: number, top: number, cf: CFrame, color: Color3, sides: number?, o: any?)
+	local options = table.clone(o or {})
+	options.pans = sides or 8
+	Couche.tour(self, { { diameter / 2, -height / 2 }, { diameter / 2 * top, height / 2 } }, cf, color, options)
+end
+
+function Couche.cylindre(self: any, height: number, diameter: number, cf: CFrame, color: Color3, sides: number?, o: any?)
+	Couche.tronc(self, height, diameter, 1, cf, color, sides, o)
+end
+
+-- Anneau couché dans le plan XZ de cf : radius jusqu'au milieu du boudin, d'épaisseur thick
+function Couche.anneau(self: any, radius: number, thick: number, cf: CFrame, color: Color3, sides: number?, round: number?, o: any?)
+	local options = table.clone(o or {})
+	options.pans, options.boucle = sides or 16, true
+	local profil, n = {}, round or 6
+	for i = 0, n - 1 do
+		local angle = (i + 0.5) / n * TAU
+		table.insert(profil, { radius + math.cos(angle) * thick / 2, math.sin(angle) * thick / 2 })
+	end
+	Couche.tour(self, profil, cf, color, options)
+end
+
+-- Tuyau, câble ou barre qui suit des points. o.rayon : angles arrondis ; o.pans : côtés (6) ; o.bout : diamètre à la fin
+-- (il change tout du long) ; o.ouvert : sans disques aux deux bouts
+function Couche.tube(self: any, points: { Vector3 }, diameter: number, color: Color3, o: any?)
+	local options = o or {}
+	local sides = options.pans or 6
+	local line = if options.rayon then Moule.arrondir(points, options.rayon, options.segments or 4) else points
+	local clean = { line[1] }
+	for i = 2, #line do
+		if (line[i] - clean[#clean]).Magnitude > 1e-3 then
+			table.insert(clean, line[i])
+		end
+	end
+	line = clean
+	if #line < 2 then
+		return
+	end
+	local along = (line[2] - line[1]).Unit
+	local u = (if math.abs(along.Y) > 0.9 then Vector3.xAxis else Vector3.yAxis):Cross(along).Unit
+	local v = along:Cross(u)
+	local rings = {}
+	for i, point in line do
+		local radius = diameter / 2
+		if options.bout then
+			radius += (options.bout - diameter) / 2 * (i - 1) / (#line - 1)
+		end
+		local after = if i < #line then (line[i + 1] - point).Unit else along
+		local plane = along + after
+		plane = if plane.Magnitude > 1e-3 then plane.Unit else along
+		local ring = {}
+		for j = 1, sides do
+			local angle = (j - 0.5) / sides * TAU
+			local offset = (u * math.cos(angle) + v * math.sin(angle)) * radius
+			-- Onglet : le cercle est couché dans le plan qui partage l'angle en deux
+			local drop = along:Dot(plane)
+			table.insert(ring, point + offset - along * (offset:Dot(plane) / math.max(drop, 0.2)))
+		end
+		table.insert(rings, ring)
+		-- Le repère tourne avec le tuyau
+		local axis = along:Cross(after)
+		if axis.Magnitude > 1e-5 then
+			local turn = CFrame.fromAxisAngle(axis.Unit, math.asin(math.clamp(axis.Magnitude, -1, 1)))
+			if along:Dot(after) < 0 then
+				turn = CFrame.fromAxisAngle(axis.Unit, math.pi - math.asin(math.clamp(axis.Magnitude, -1, 1)))
+			end
+			u, v = turn:VectorToWorldSpace(u), turn:VectorToWorldSpace(v)
+		end
+		along = after
+	end
+	local faces: { Face } = {}
+	for i = 1, #line - 1 do
+		local a, b = rings[i], rings[i + 1]
+		local middle = (line[i] + line[i + 1]) / 2
+		for j = 1, sides do
+			local k = j % sides + 1
+			local quad = { a[j], b[j], b[k], a[k] }
+			table.insert(faces, { points = quad, out = (a[j] + b[j] + b[k] + a[k]) / 4 - middle, color = color })
+		end
+		local span = line[i + 1] - line[i]
+		simple(self, "Block", V(diameter * 0.9, diameter * 0.9, span.Magnitude), CFrame.lookAt(middle, middle + span, if math.abs(span.Unit.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis), color)
+	end
+	if not options.ouvert then
+		table.insert(faces, { points = rings[1], out = line[1] - line[2], color = color })
+		table.insert(faces, { points = rings[#rings], out = line[#line] - line[#line - 1], color = color })
+	end
+	pour(self, faces, if options.uni then 0 else options.force or 0.55)
+end
+
+-- Contour plein du plan (x, y) de cf, épais de depth le long de Z. contour : points Vector2, creux permis.
+-- o.arete : arête cassée des deux faces ; o.tranche : couleur du chant ; o.uni ; o.force
+function Couche.contour(self: any, contour: { Vector2 }, depth: number, cf: CFrame, color: Color3, o: any?)
+	local options = o or {}
+	local points = table.clone(contour)
+	if area(points) < 0 then
+		local back = {}
+		for i = #points, 1, -1 do
+			table.insert(back, points[i])
+		end
+		points = back
+	end
+	local edge = math.min(options.arete or 0, depth * 0.45)
+	local count = #points
+	-- Contour rentré de edge, pour les faces quand l'arête est cassée
+	local inner = points
+	if edge > 0 then
+		inner = {}
+		for i, at in points do
+			local before, after = points[(i - 2) % count + 1], points[i % count + 1]
+			local a, b = (at - before).Unit, (after - at).Unit
+			local na, nb = Vector2.new(-a.Y, a.X), Vector2.new(-b.Y, b.X)
+			local bisector = na + nb
+			bisector = if bisector.Magnitude > 1e-3 then bisector.Unit else na
+			inner[i] = at + bisector * math.min(edge / math.max(bisector:Dot(na), 0.4), edge * 2)
+		end
+	end
+	local faces: { Face } = {}
+	local half = depth / 2
+	local cut = triangles(inner)
+	for _, side in { -1, 1 } do
+		local out = cf:VectorToWorldSpace(V(0, 0, side))
+		for _, t in cut do
+			local face = {}
+			for _, k in t do
+				table.insert(face, cf * V(inner[k].X, inner[k].Y, side * half))
+			end
+			table.insert(faces, { points = face, out = out, color = color })
+		end
+	end
+	local rim = options.tranche or color
+	for i, a in points do
+		local j = i % count + 1
+		local b = points[j]
+		local along = b - a
+		if along.Magnitude < 1e-5 then
+			continue
+		end
+		local out = cf:VectorToWorldSpace(V(along.Y, -along.X, 0))
+		local z = half - edge
+		table.insert(faces, { points = { cf * V(a.X, a.Y, -z), cf * V(b.X, b.Y, -z), cf * V(b.X, b.Y, z), cf * V(a.X, a.Y, z) }, out = out, color = rim })
+		if edge > 0 then
+			for _, side in { -1, 1 } do
+				local quad = { cf * V(a.X, a.Y, side * z), cf * V(b.X, b.Y, side * z), cf * V(inner[j].X, inner[j].Y, side * half), cf * V(inner[i].X, inner[i].Y, side * half) }
+				table.insert(faces, { points = quad, out = out + cf:VectorToWorldSpace(V(0, 0, side)) * along.Magnitude, color = rim })
+			end
+		end
+	end
+	pour(self, faces, if options.uni then 0 else options.force or 1)
+	local low, high = points[1], points[1]
+	for _, p in points do
+		low, high = Vector2.new(math.min(low.X, p.X), math.min(low.Y, p.Y)), Vector2.new(math.max(high.X, p.X), math.max(high.Y, p.Y))
+	end
+	simple(self, "Block", V(high.X - low.X, high.Y - low.Y, depth), cf * CF((low.X + high.X) / 2, (low.Y + high.Y) / 2, 0), color)
+end
+
+-- Icosaèdre de départ des formes rondes
+local G = (1 + math.sqrt(5)) / 2
+local CORNERS = {
+	V(-1, G, 0), V(1, G, 0), V(-1, -G, 0), V(1, -G, 0), V(0, -1, G), V(0, 1, G),
+	V(0, -1, -G), V(0, 1, -G), V(G, 0, -1), V(G, 0, 1), V(-G, 0, -1), V(-G, 0, 1),
+}
+local TRIANGLES = {
+	{ 1, 12, 6 }, { 1, 6, 2 }, { 1, 2, 8 }, { 1, 8, 11 }, { 1, 11, 12 }, { 2, 6, 10 }, { 6, 12, 5 }, { 12, 11, 3 }, { 11, 8, 7 }, { 8, 2, 9 },
+	{ 4, 10, 5 }, { 4, 5, 3 }, { 4, 3, 7 }, { 4, 7, 9 }, { 4, 9, 10 }, { 5, 10, 6 }, { 3, 5, 12 }, { 7, 3, 11 }, { 9, 7, 8 }, { 10, 9, 2 },
+}
+
+-- Forme ronde à facettes. kind : "boule", "feuillage" (nuances de feuilles, plus claires vers le ciel) ou "rocher" ;
+-- o.graine : variante ; o.finesse : 0 (20 faces) ou 1 (80 faces, celle de départ) ; o.bosse : irrégularité
+function Couche.boule(self: any, size: Vector3, cf: CFrame, color: Color3, kind: string?, o: any?)
+	local options = o or {}
+	local genre = kind or "boule"
+	local level = options.finesse or 1
+	local jitter = options.bosse or (if genre == "boule" then 0 else 0.14)
+	local random = Random.new((options.graine or 0) * 17 + 3)
+	local shades = Random.new((options.graine or 0) + 5)
+	local moved: { [string]: Vector3 } = {}
+	local function at(direction: Vector3): Vector3
+		local d = direction.Unit
+		local key = string.format("%d,%d,%d", math.round(d.X * 500), math.round(d.Y * 500), math.round(d.Z * 500))
+		if not moved[key] then
+			moved[key] = d * 0.5 * (if jitter > 0 then random:NextNumber(1 - jitter, 1) else 1)
+		end
+		return moved[key]
+	end
+	local faces: { Face } = {}
+	local boost = if BOOST[self.matiere] then 1 / BOOST[self.matiere] else 1
+	local function split(a: Vector3, b: Vector3, c: Vector3, depth: number)
+		if depth > 0 then
+			local ab, bc, ca = (a + b).Unit, (b + c).Unit, (c + a).Unit
+			split(a, ab, ca, depth - 1)
+			split(ab, b, bc, depth - 1)
+			split(ca, bc, c, depth - 1)
+			split(ab, bc, ca, depth - 1)
+			return
+		end
+		local pa, pb, pc = at(a), at(b), at(c)
+		local center = (pa + pb + pc) / 3
+		local tint = color
+		if genre ~= "boule" then
+			local up = (cf:VectorToWorldSpace(center)).Y
+			local nuance = shades:NextNumber(-0.1, 0.12)
+			local shade = if genre == "feuillage"
+				then LEAF_LOW:Lerp(LEAF_HIGH, math.clamp(0.4 + up * 1.02 + nuance, 0, 1))
+				else ROCK_LOW:Lerp(WHITE, math.clamp(0.55 + up * 0.9 + nuance, 0, 1))
+			tint = times(color, shade)
+			tint = Color3.new(math.min(1, tint.R * boost), math.min(1, tint.G * boost), math.min(1, tint.B * boost))
+		end
+		local points = { cf * (pa * size), cf * (pb * size), cf * (pc * size) }
+		table.insert(faces, { points = points, out = cf:VectorToWorldSpace(center / size), color = tint })
+	end
+	for _, t in TRIANGLES do
+		split(CORNERS[t[1]].Unit, CORNERS[t[2]].Unit, CORNERS[t[3]].Unit, level)
+	end
+	pour(self, faces, if options.uni or genre ~= "boule" then 0 else options.force or 0.8)
+	simple(self, "Ball", size, cf, color)
+end
+
+-- Petite forme à huit faces : baie, bouton de fleur, cabochon
+function Couche.losange(self: any, size: Vector3, cf: CFrame, color: Color3, o: any?)
+	local options = o or {}
+	local half = size / 2
+	local faces: { Face } = {}
+	for _, sx in { -1, 1 } do
+		for _, sy in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				local points = { cf * V(sx * half.X, 0, 0), cf * V(0, sy * half.Y, 0), cf * V(0, 0, sz * half.Z) }
+				table.insert(faces, { points = points, out = cf:VectorToWorldSpace(V(sx, sy, sz)), color = color })
+			end
+		end
+	end
+	pour(self, faces, if options.uni then 0 else options.force or 0.8)
+	simple(self, "Ball", size, cf, color)
+end
+
+-- Surface de sol faite d'une grille : rows[i][j] = { point, couleur }. La lumière la voit plate, seules les couleurs varient.
+function Couche.nappe(self: any, rows: { { { any } } }, cf: CFrame)
+	local up = cf:VectorToWorldSpace(Vector3.yAxis)
+	local low, high = V(math.huge, math.huge, math.huge), V(-math.huge, -math.huge, -math.huge)
+	local faces: { Face } = {}
+	for i = 1, #rows - 1 do
+		for j = 1, #rows[i] - 1 do
+			local quad = { rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j] }
+			for _, t in { { 1, 2, 3 }, { 1, 3, 4 } } do
+				local points, colors = {}, {}
+				for k, n in t do
+					points[k], colors[k] = cf * quad[n][1], quad[n][2]
+					low, high = low:Min(quad[n][1]), high:Max(quad[n][1])
+				end
+				if (points[2] - points[1]):Cross(points[3] - points[1]).Magnitude > 1e-5 then
+					table.insert(faces, { points = points, out = up, colors = colors, normals = { up, up, up } })
+				end
+			end
+		end
+	end
+	pour(self, faces, 0)
+	local size = high - low
+	simple(self, "Block", V(size.X, math.max(size.Y, 0.05), size.Z), cf * CF((low + high) / 2), rows[1][math.ceil(#rows[1] / 2)][2])
+end
+
+-- Face libre, plate et convexe : elle regarde vers out
+function Couche.face(self: any, points: { Vector3 }, out: Vector3, color: Color3)
+	pour(self, { { points = points, out = out, color = color } }, 0)
+end
+
+----------------------------------------------------------------------------------------------------
+
+export type Moule = { [string]: any }
+
+-- Moule vide : une couche par matière, créée au premier volume
+function Moule.new(): Moule
+	return setmetatable({}, {
+		__index = function(self: any, matiere: string): any
+			if not table.find(Moule.MATIERES, matiere) then
+				error("matière inconnue : " .. tostring(matiere))
+			end
+			local couche = setmetatable({ matiere = matiere, faces = {}, simples = {}, centre = Vector3.zero }, Couche)
+			rawset(self, matiere, couche)
+			return couche
+		end,
+	}) :: any
+end
+
+-- Couches remplies, dans un ordre fixe, chacune ramenée autour de son centre (gardé dans centre)
+function Moule.couches(m: Moule): { Couche }
+	local list = {}
+	for _, matiere in Moule.MATIERES do
+		local couche = rawget(m :: any, matiere)
+		if couche and #couche.faces > 0 then
+			local low, high = V(math.huge, math.huge, math.huge), V(-math.huge, -math.huge, -math.huge)
+			for _, face in couche.faces do
+				for _, point in face.points do
+					low, high = low:Min(point), high:Max(point)
+				end
+			end
+			local centre = (low + high) / 2
+			couche.centre = centre
+			for _, face in couche.faces do
+				for i, point in face.points do
+					face.points[i] = point - centre
+				end
+			end
+			table.insert(list, couche)
+		end
+	end
+	return list
+end
+
+return Moule

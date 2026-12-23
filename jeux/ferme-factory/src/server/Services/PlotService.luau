@@ -11,15 +11,13 @@ local Allee = require(Modeles.Allee)
 local Batiments = require(Modeles.Batiments)
 local Bloc = require(Modeles.Bloc)
 local Jardin = require(Modeles.Jardin)
-local Nature = require(Modeles.Nature)
-local Routes = require(Modeles.Routes)
+local Voirie = require(Modeles.Voirie)
 local Session = require(script.Parent.Session)
 local WorldService = require(script.Parent.WorldService)
 
 local PlotService = {}
 
 local C = Palette.couleurs
-local PETALS = { C.creme, C.jaune, C.rose, C.violet, C.orange, C.bleuClair }
 
 export type Farm = {
 	index: number,
@@ -119,10 +117,23 @@ function PlotService.refresh(farm: Farm, data: any)
 			return Batiments.build(buildings, key, base, data.upgrades[key] or {}, data.owned, Config.Farm.buildings[key].scale)
 		end)
 	end
+	local decor = farm.folder:FindFirstChild("Decor") :: Folder
 	local paved = Progression.lanePaved(Config, data)
 	setBuild(farm, "allee", if paved then "goudron" else "terre", function()
-		return Allee.build(farm.folder:FindFirstChild("Decor") :: Folder, farm.cf, -Config.Map.farmDepth / 2, Config.Farm.laneEnd, paved)
+		return Allee.build(decor, farm.cf, -Config.Map.farmDepth / 2, Config.Farm.laneEnd, paved)
 	end)
+	-- La terre est battue devant les bâtiments qui servent
+	for key, yard in Config.Farm.yards do
+		local used = data ~= nil and data.owned[key] == true
+		setBuild(farm, "cour" .. key, if used then "cour" else "herbe", function()
+			if not used then
+				return nil
+			end
+			local model = Bloc.model(decor, "Cour")
+			Voirie.cour(model, PlotService.at(farm, yard), yard[3], yard[4])
+			return model
+		end)
+	end
 	local plots = if data then Progression.value(Config, data, "field", "plots") else 0
 	for i, spot in Config.Farm.parcels do
 		setBuild(farm, "friche" .. i, if i > plots then "friche" else "defrichee", function()
@@ -137,52 +148,41 @@ function PlotService.refresh(farm: Farm, data: any)
 	end
 end
 
+-- Ce qui ne change jamais sur une ferme : garage, chemins, pelouse, clôture, objets et portail. Renvoie la planche du
+-- portail. cf : centre de la ferme au sol
+function PlotService.terrain(decor: Instance, cf: CFrame, index: number): Part
+	local function at(spot: { number }): Vector3
+		return (cf * CFrame.new(spot[1], 0, spot[2])).Position
+	end
+	-- Garage, allées de terre entre les rangées, petits chemins (l'allée principale et la route du garage : voir refresh)
+	local garage = Config.Farm.garage
+	Batiments.garage(decor, cf * CFrame.new(garage[1], 0, garage[2]))
+	local lane = Config.Farm.laneWidth / 2
+	for _, z in Config.Farm.paths do
+		for _, side in { -1, 1 } do
+			Voirie.chemin(decor, at({ side * (lane + Config.Farm.sidewalk - 0.4), z }), at({ side * Config.Farm.pathEnd, z }), Config.Farm.pathWidth)
+		end
+	end
+	for _, trail in Config.Farm.trails do
+		Voirie.chemin(decor, at(trail.from), at(trail.to), trail.width)
+	end
+	for _, slab in Config.Farm.slabs do
+		Voirie.dalles(decor, at(slab.from), at(slab.to), slab.width)
+	end
+	return Jardin.build(decor, cf, index, Config.Farm.gate)
+end
+
 local function buildFarm(index: number): Farm
 	local cf = WorldService.farmCFrame(index)
 	local folder = Bloc.folder(workspace, "Ferme" .. index)
 	local decor = Bloc.folder(folder, "Decor")
 	Bloc.folder(folder, "Batiments")
-	local halfWidth = Config.Map.farmWidth / 2
-	local halfDepth = Config.Map.farmDepth / 2
-	local lane = Config.Farm.laneWidth / 2
-	local gate = lane + 2
-	local function at(x: number, z: number): Vector3
-		return (cf * CFrame.new(x, 0, z)).Position
-	end
-	local ground = Bloc.part(decor, Vector3.new(halfWidth * 2, 0.1, halfDepth * 2), cf * CFrame.new(0, 0.02, 0), C.herbe)
-	ground.CastShadow = false
+	-- Le sol qui porte et où pousse la prairie ; la pelouse qu'on voit est posée par Jardin
+	local ground = Bloc.mur(decor, Vector3.new(Config.Map.farmWidth, 0.1, Config.Map.farmDepth), cf * CFrame.new(0, Config.Ground.lawn - 0.05, 0))
 	ground.Name = "Pelouse"
 	ground:AddTag("Herbe")
-	-- Clôture, avec l'entrée côté route
-	Nature.fence(decor, at(-halfWidth, -halfDepth), at(-gate, -halfDepth))
-	Nature.fence(decor, at(gate, -halfDepth), at(halfWidth, -halfDepth))
-	Nature.fence(decor, at(-halfWidth, -halfDepth), at(-halfWidth, halfDepth))
-	Nature.fence(decor, at(halfWidth, -halfDepth), at(halfWidth, halfDepth))
-	Nature.fence(decor, at(-halfWidth, halfDepth), at(halfWidth, halfDepth))
-	-- Accès au garage, puis allées de terre entre les rangées (l'allée principale est posée par refresh)
-	local garage = Config.Farm.garage
-	Routes.road(decor, at(-lane, garage[2] - 21), at(garage[1] + 16, garage[2] - 21), 10)
-	Batiments.garage(decor, cf * CFrame.new(garage[1], 0, garage[2]))
-	for _, z in Config.Farm.paths do
-		Nature.path(decor, at(-halfWidth + 6, z), at(-lane, z), Config.Farm.pathWidth, 0.1)
-		Nature.path(decor, at(lane, z), at(halfWidth - 6, z), Config.Farm.pathWidth, 0.1)
-	end
-	local random = Random.new(index)
-	for _ = 1, 60 do
-		local side = if random:NextNumber() < 0.5 then -1 else 1
-		Nature.bush(decor, at(side * (halfWidth - 2.5), random:NextNumber(-halfDepth + 4, halfDepth - 4)), random)
-	end
-	-- Le fond, encore sauvage : la place des futurs bâtiments
-	for _ = 1, 60 do
-		local spot = at(random:NextNumber(-halfWidth + 8, halfWidth - 8), random:NextNumber(Config.Farm.laneEnd + 28, halfDepth - 6))
-		if random:NextNumber() < 0.5 then
-			Nature.weeds(decor, spot, random)
-		else
-			Nature.flower(decor, spot, PETALS[random:NextInteger(1, #PETALS)])
-		end
-	end
-	-- Pelouse, objets et portail avec le nom du propriétaire
-	local board = Jardin.build(decor, cf, index, gate)
+	-- Le nom du propriétaire, sur la planche du portail
+	local board = PlotService.terrain(decor, cf, index)
 	local front = Bloc.paint(board, "🌿 🌿 🌿", Enum.NormalId.Front, C.encre)
 	local back = Bloc.paint(board, "🌿 🌿 🌿", Enum.NormalId.Back, C.encre)
 	front:GetPropertyChangedSignal("Text"):Connect(function()
@@ -195,7 +195,7 @@ local function buildFarm(index: number): Farm
 	spawn.Neutral = true
 	spawn.Duration = 0
 	spawn.Size = Vector3.new(4, 1, 4)
-	spawn.CFrame = CFrame.new(at(Config.Farm.spawn[1], Config.Farm.spawn[2])) * CFrame.new(0, 0.5, 0) * CFrame.Angles(0, math.pi, 0)
+	spawn.CFrame = CFrame.new((cf * CFrame.new(Config.Farm.spawn[1], 0.5, Config.Farm.spawn[2])).Position) * CFrame.Angles(0, math.pi, 0)
 	spawn.Transparency = 1
 	spawn.CanCollide = false
 	spawn.CanQuery = false

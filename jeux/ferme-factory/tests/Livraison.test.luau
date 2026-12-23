@@ -94,35 +94,4 @@ assert(Livraison.deliver(data) == count and Travail.seedCount(data) == 10 + coun
 data.seeds, data.money = { 10, 0, 0 }, 0.2
 assert(Livraison.order(Config, data) < Config.Workers.courier.seedsMin and Livraison.waiting(Config, data, normal) == "empty", "trop peu d'argent : il ne part pas pour si peu")
 
--- Trajets, depuis chacune des fermes : hors de la fontaine, et toujours par le portail
-local function check(from: { number }, path: { { number } })
-	local centre = -Config.Map.farmDistance
-	local front = -Config.Map.farmDepth / 2
-	local a = from
-	for _, b in path do
-		for i = 0, 40 do
-			local x, z = a[1] + (b[1] - a[1]) * i / 40, a[2] + (b[2] - a[2]) * i / 40
-			assert(math.sqrt(x ^ 2 + (z - centre) ^ 2) >= Config.Tutorial.fountain - 0.5, "dans la fontaine")
-		end
-		if (a[2] > front) ~= (b[2] > front) then
-			assert(math.abs(a[1]) < Config.Farm.laneWidth / 2 and a[1] == b[1], "par le portail")
-		end
-		a = b
-	end
-end
-local spot = Config.Map.courier
-for _, at in { { spot[1], spot[2] }, { -spot[2], spot[1] }, { -spot[1], -spot[2] }, { spot[2], -spot[1] } } do
-	local sell = { at[1], at[2] - Config.Map.farmDistance }
-	local there = Livraison.route(Config, "load", "sell", sell)
-	check(Config.Farm.courier.load, there)
-	assert(there[#there][1] == sell[1] and there[#there][2] == sell[2], "jusqu'à l'étal")
-	for _, to in { "load", "home" } do
-		local back = Livraison.route(Config, "sell", to, sell)
-		check(sell, back)
-		assert(back[#back] == Config.Farm.courier[to], "et retour")
-	end
-end
-local start = Livraison.route(Config, "home", "load", { 0, 0 })
-assert(start[1][1] == Config.Farm.courier.home[1] and start[#start] == Config.Farm.courier.load, "du garage au stockage")
-
 print("Livraison OK")

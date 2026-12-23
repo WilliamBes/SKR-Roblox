@@ -5,10 +5,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Progression = require(ReplicatedStorage.Shared.Progression)
+local Trajets = require(ReplicatedStorage.Shared.Trajets)
 local Travail = require(ReplicatedStorage.Shared.Travail)
 local Modeles = script.Parent.Parent.Modeles
 local Bloc = require(Modeles.Bloc)
 local Outils = require(Modeles.Outils)
+local Deplacement = require(script.Parent.Deplacement)
 local FieldService = require(script.Parent.FieldService)
 local PlotService = require(script.Parent.PlotService)
 local Session = require(script.Parent.Session)
@@ -62,11 +64,34 @@ local function standAt(farm: PlotService.Farm, first: Part, last: Part): CFrame
 	return CFrame.lookAt(position, Vector3.new(ground.X, position.Y, ground.Z))
 end
 
+-- D'une parcelle à l'autre : il remonte le rang jusqu'à l'allée de terre qui sépare les deux, la suit, puis entre dans
+-- l'autre. À travers champ s'il reste sur la même rangée. L'herbe d'une parcelle est à la hauteur de ses cases.
+local function change(farm: PlotService.Farm, data: any, from: CFrame, to: CFrame, a: number, b: number): { Trajets.Point }
+	local start, finish = farm.cf:PointToObjectSpace(from.Position), farm.cf:PointToObjectSpace(to.Position)
+	local rowA, rowB = Config.Farm.parcels[a], Config.Farm.parcels[b]
+	local corners = { { start.X, start.Z } }
+	if rowA[2] ~= rowB[2] then
+		local lane = Config.Farm.paths[1]
+		for _, z in Config.Farm.paths do
+			if (z - rowA[2]) * (z - rowB[2]) < 0 then
+				lane = z
+			end
+		end
+		table.insert(corners, { start.X, lane })
+		table.insert(corners, { finish.X, lane })
+	else
+		table.insert(corners, { finish.X, start.Z })
+	end
+	table.insert(corners, { finish.X, finish.Z })
+	return Trajets.libre(Config, Progression.lanePaved(Config, data), corners, start.Y)
+end
+
 local function appear(farm: PlotService.Farm): Farmer
 	local anchor = Bloc.ghost(Bloc.part(folders[farm.index], Vector3.one, PlotService.at(farm, Config.Farm.buttons.farmer, 0.3), Color3.new()))
 	anchor.Name = "Fermier"
 	anchor.Transparency = 1
 	anchor:SetAttribute("Owner", (farm.owner :: Player).UserId)
+	anchor:SetAttribute("Trajet", "")
 	-- Il part de son bouton d'achat, tourné vers le champ
 	anchor:SetAttribute("Goal", anchor.CFrame * CFrame.Angles(0, math.pi, 0))
 	anchor:SetAttribute("Action", "idle")
@@ -127,16 +152,20 @@ local function step(player: Player, data: any, farm: PlotService.Farm, farmer: F
 	local goal = standAt(farm, first, last)
 	local seconds = Config.Workers.farmer.actionSeconds / Progression.staffSpeed(Config, data, "field", "worker")
 	-- D'une parcelle à l'autre, le trajet prend du temps
+	local travel, points = 0, {} :: { Trajets.Point }
 	if nextTask.p ~= farmer.parcel then
 		local from = farmer.anchor:GetAttribute("Goal") :: CFrame
-		seconds += (goal.Position - from.Position).Magnitude / Config.Workers.farmer.runSpeed
+		travel = (goal.Position - from.Position).Magnitude / Config.Workers.farmer.runSpeed
+		if farmer.parcel then
+			points = change(farm, data, from, goal, farmer.parcel, nextTask.p)
+		end
 		farmer.parcel = nextTask.p
 	end
 	farmer.task = nextTask
-	farmer.wait += seconds
+	farmer.wait += travel + seconds
 	farmer.anchor:SetAttribute("Status", "")
 	farmer.anchor:SetAttribute("Action", nextTask.action)
-	farmer.anchor:SetAttribute("Goal", goal)
+	Deplacement.suivre(farm, farmer.anchor, points, travel, Config.Paths.ease.walk, goal)
 end
 
 function FarmerService.init()

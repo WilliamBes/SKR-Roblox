@@ -76,7 +76,7 @@ C'est `src/shared/Visage.luau` : ne pas redessiner un visage à la main.
 | Bâtiments | soubassement en pierre, murs en planches, poteaux et poutres apparents, toit en bardeaux à rives crème, fenêtres à croisillons, volets et jardinières |
 | Machines | corps turquoise ou rouge sur pieds `fer`, pièces mobiles jaunes, cuves à pans, tuyaux à 6 pans |
 | Nature | troncs et feuillages à facettes, herbe **lisse** couverte d’une prairie de touffes pointues (`client/Herbe`), fleurs cubiques |
-| Sol | herbe lisse ; chemins et cour en terre battue lisse, bords irréguliers (polygones à 9 à 11 côtés) ; terre des champs en `Ground` |
+| Sol | herbe lisse ; chemins et cour en terre battue lisse, bords irréguliers, ornières, traces de pneus et cailloux ; terre des champs en `Ground` ; trottoirs en grandes dalles à joints, bordure de pierre |
 | Personnages | jambes courtes, grosses bottes, mains pleines, chapeau à pans posé en arrière pour éclairer le visage |
 | Animaux | en blocs à arête cassée, couleurs franches, pattes et bec ou museau bien visibles |
 | Objets, outils, caisses | arête cassée, cerclages ou lattes, une couleur d'accent |
@@ -93,6 +93,11 @@ Construire avec elles : c'est ce qui garantit la famille.
 | `Bloc.cylinder`, `Bloc.taper` | prisme et tronc de cône à pans |
 | `Bloc.ball`, `Bloc.facets` | boule et formes irrégulières à facettes |
 | `Bloc.planks`, `Bloc.roof`, `Bloc.timber`, `Bloc.window` | mur en planches, toit, ossature, fenêtre |
+| `Bloc.moule` | objet détaillé fondu en une pièce par matière : le moyen normal de faire un modèle riche |
+| `Bloc.mur` | sol ou obstacle invisible et simple, sous un modèle moulé sans collision |
+| `Voirie` | routes, trottoirs, bordures, virages, chemins, cours, dalles, lampadaires, bornes, touffes d'herbe |
+| `Nature` | arbres (sept espèces), buissons, rochers, clôtures, palissades |
+| `Decor` | fleurs, paille, tonneaux, souches, bordure de champ |
 | `Visage.humain`, `Visage.oeil`, `Visage.pastille` | visage commun |
 | `Animaux` | les animaux de la ferme |
 
@@ -104,6 +109,9 @@ Ce que les scripts côté client construisent suit les mêmes règles avec `Form
 - **Réglage du jeu en ligne.** Sur le jeu publié, il faut activer « Allow Mesh / Image APIs » (Experience Settings > Security). Sans lui, les formes sont remplacées par des blocs et cylindres simples.
 - **Démarrage.** `Formes.preparer` fabrique les formes plusieurs à la fois : construire à blanc dedans ce qui en demande beaucoup. La mémoire des maillages modifiables est petite sur l'appareil d'un joueur : `Formes` n'en ouvre que quelques-uns à la fois là-bas, et le client doit fabriquer le moins de formes différentes possible.
 - **Toujours passer par `Formes`** pour un maillage : un `EditableMesh` non figé n'a pas d'ombre et n'est pas vu par les joueurs.
+- **Modèles moulés.** `Bloc.moule(parent, clé, cf, fabrique, options)` : la fabrique reçoit une couche par matière (`m.lisse`, `m.bois`, `m.pierre`, `m.metal`, `m.terre`, `m.verre`, `m.lumiere`) et y ajoute des volumes (`Moule`). La même clé donne la même forme : tout ce qui change (taille, couleur) doit être dans la clé, ou passer par `echelle`, `etire`, `teinte`. Une forme copiée mille fois coûte presque comme une seule ; mille formes différentes font ramer : peu de formes, beaucoup de copies.
+- **Budget.** Un petit objet répété : moins de 300 triangles. Un poteau ou une poutre : `pave` avec `axe` (seules les arêtes longues sont cassées), trois fois moins cher. Pas de facettes là où on ne les voit pas (`ouvert`, `bouts = false`).
+- **Sols superposés.** Deux sols à la même hauteur scintillent. Les hauteurs sont dans `Config.Ground` ; une route et son trottoir se touchent sans se recouvrir.
 - **Téléphone.** Ombres coupées et collisions désactivées sur les petites pièces (`Bloc.ghost`). Surveiller le nombre de pièces, surtout ce qui se répète (arbres, cultures, clôtures).
 
 ## Écarté, à ne pas réintroduire

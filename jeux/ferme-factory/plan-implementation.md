@@ -158,6 +158,95 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 
 - Cycle décoratif, lumières le soir. Dernière priorité, après la publication si besoin.
 
+## Grande amélioration (à partir du 23 décembre 2026)
+
+Demande de Florian : enrichir tout le jeu sans changer ses idées de base (design, gameplay, interface, direction artistique) ni la place des fermes, du village, des bâtiments, des champs et des zones. Un lot se livre en une ou plusieurs branches. Une reprise continue à la première case vide.
+
+Fluidité, mesurée à chaque lot avec 4 fermes complètes (serveur seul) :
+
+| Moment | Pièces | Ombres | Triangles | Formes différentes |
+| --- | --- | --- | --- | --- |
+| Départ | 25 144 | 4 839 | 685 000 | 387 |
+| Lot 1 | 15 844 | 5 367 | 902 000 | 468 |
+
+Repères à tenir : moins de 20 000 pièces, environ 1 000 000 de triangles, 450 formes différentes une fois les anciens modèles refaits (au-delà, la sortie d'un joueur fait ramer le serveur).
+
+### Lot 1. Carte et circulation
+
+- [x] Plan d'ensemble calculé (`Plan`) : routes, trottoirs, chemins, bâtiments, zones, boutons ; `tests/Zones.test.luau` refuse tout objet sur un passage.
+- [x] Trottoirs des deux côtés des rues du village et des entrées de ferme.
+- [x] Vraie route du centre au magasin de véhicules.
+- [x] Routes de la ferme redessinées avec bordures ; route du garage repartie de l'entrée, cour assez grande pour les gros véhicules.
+- [x] Chemins de terre avec ornières, traces de pneus, cailloux et herbes de bordure.
+- [x] Aucune végétation sur un objet, une route, un tapis ou un tuyau, au village comme à la ferme.
+- [x] Employés et livreur sur les trottoirs, chemins et routes, avec virages arrondis (`Trajets`) et mêmes durées de voyage.
+
+### Lot 2. Village
+
+- [ ] Fontaine à plusieurs étages : cascades, bassin travaillé, sculptures, jets, remous, bruit d'eau.
+- [ ] Place des marchands et boutique de graines enrichies.
+- [ ] Bancs et lampadaires refaits, arbres variés (lampadaires et arbres faits au lot 1).
+- [ ] Maisons vraiment différentes : forme, toit, étage, façade, jardin.
+- [ ] Bordures, pots, parterres, petits chemins fleuris.
+- [ ] Coin des classements avec un vrai podium et les trois premiers ; tableau des prix soigné.
+
+### Lot 3. Véhicules, magasin et garage
+
+- [ ] Les huit véhicules refaits, fidèles à leur vrai modèle.
+- [ ] Pose de conduite réglée pour chaque véhicule.
+- [ ] Roues avant qui braquent avec le volant ou le guidon, roues selon la vitesse, marche arrière comprise, chez le livreur et les autres joueurs aussi.
+- [ ] Magasin refait en vrai concessionnaire, avec un vendeur et un menu complet.
+- [ ] Achat des véhicules au magasin, gyropode offert, prix et niveaux réglés par la simulation, véhicules déjà débloqués gardés.
+- [ ] Arbre du personnage : la partie véhicule renvoie au magasin et montre le chemin.
+- [ ] Garage refait, aménagé selon le véhicule, dirigeable compris.
+- [ ] Borne pour choisir le véhicule du joueur (place 1) et du livreur (place 2) ; vélo de service sans choix.
+
+### Lot 4. Bâtiments de la ferme
+
+- [ ] Réservoir, abords du champ, poulailler, moulin, boulangerie, stockage : modèles et évolutions refaits.
+- [ ] Sacs du moulin qui flottent.
+- [ ] Stockage des graines.
+- [ ] Quantités invisibles à moyenne distance, noms et niveaux allégés de loin.
+
+### Lot 5. Eau et irrigation
+
+- [ ] Sortie d'eau à chaque étape du réservoir, réseau qui en part, arrivée du forage.
+- [ ] Arrosage visible de toutes les cases, selon les parcelles et le niveau des tuyaux.
+
+### Lot 6. Convoyeurs et marchandises
+
+- [ ] Tapis au-dessus des chemins de terre, sous l'allée centrale.
+- [ ] Modèles des tapis refaits.
+- [ ] Objets toujours visibles, à l'arrêt aussi.
+- [ ] Boîtes à œufs et sacs de farine avec leur logo, partout où ils apparaissent.
+
+### Lot 7. Seau
+
+- [ ] Cinq améliorations de plus (contenance et zone), réglées par la simulation.
+
+### Lot 8. Musique
+
+- [ ] Radio de cinq morceaux d'environ deux minutes, l'un après l'autre avec un fondu.
+
+### Lot 9. Boutique en Robux
+
+- [ ] Moteur turbo à +50 %, dans toutes les langues et sur l'image.
+- [ ] Boosts de serveur, message à tous, indicateur, temps restant rendu.
+- [ ] Titres au-dessus du personnage, menu, paliers, titres gratuits.
+- [ ] Trois packs, boutique en onglets.
+- [ ] Achats donnés une seule fois, articles sans numéro cachés, liste à créer pour Florian.
+
+### Lot 10. Fin du plan
+
+- [ ] Jour et nuit (étape 16).
+- [ ] Badges et rappels : ce qui dépend du compte Roblox est listé pour Florian.
+- [ ] Dix langues de plus.
+- [ ] Essais complets, `CHECKLIST.md`.
+
+### Lot 11. Autres améliorations
+
+- [ ] Idées de finition, relevées en parcourant le jeu.
+
 ## Contrôles à chaque étape
 
 1. `./outils/verifier.sh` affiche `OK`.

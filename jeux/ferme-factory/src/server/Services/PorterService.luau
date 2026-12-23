@@ -5,10 +5,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Progression = require(ReplicatedStorage.Shared.Progression)
+local Trajets = require(ReplicatedStorage.Shared.Trajets)
 local Transport = require(ReplicatedStorage.Shared.Transport)
 local Modeles = script.Parent.Parent.Modeles
 local Bloc = require(Modeles.Bloc)
 local Portage = require(Modeles.Portage)
+local Deplacement = require(script.Parent.Deplacement)
 local FieldService = require(script.Parent.FieldService)
 local PlotService = require(script.Parent.PlotService)
 local Session = require(script.Parent.Session)
@@ -17,7 +19,7 @@ local PorterService = {}
 
 local BUILDING = "barn"
 
--- Une étape : aller à spot, puis faire action pendant seconds en regardant vers face. event : ce qui
+-- Une étape : aller à spot par les chemins, puis faire action pendant seconds en regardant vers face. event : ce qui
 -- se passe à la fin de l'étape ("load" ou "drop").
 type Step = { spot: { number }, face: { number }, action: string, seconds: number, speed: number, status: string?, event: string? }
 type Porter = { anchor: Part, key: string, wait: number, steps: { Step }, at: { number }, event: string?, job: any }
@@ -35,55 +37,26 @@ local function counts(player: Player): any
 	return entry
 end
 
-local function length(from: { number }, path: { { number } }): number
-	local total = 0
-	for _, spot in path do
-		total += math.sqrt((spot[1] - from[1]) ^ 2 + (spot[2] - from[2]) ^ 2)
-		from = spot
-	end
-	return total
-end
-
 -- Les étapes d'un voyage : aller à la sortie, charger, porter jusqu'à l'entrée, déposer
 local function plan(data: any, porter: Porter, job: any): { Step }
 	local places = Config.Farm.porter
 	local worker = Config.Workers.porter
 	local take, drop = places.take[job.from], places.drop[job.to]
-	local there = Transport.route(places.lane, porter.at, take)
-	local back = Transport.route(places.lane, take, drop)
-	local speed = math.max(worker.minSpeed, (length(porter.at, there) + length(take, back)) / worker.tripSeconds)
-	speed *= Progression.staffSpeed(Config, data, BUILDING, "speed")
-
-	local steps: { Step } = {}
-	local function walk(path: { { number } }, face: { number }, event: string)
-		for i, spot in path do
-			local last = i == #path
-			table.insert(steps, {
-				spot = spot,
-				face = if last then face else path[i + 1],
-				action = if last then "take" else "idle",
-				seconds = if last then worker.gesture else 0,
-				speed = speed,
-				event = if last then event else nil,
-			})
-		end
-	end
-	walk(there, Config.Farm.buildings[job.from].output, "load")
-	walk(back, Config.Farm.buildings[job.to].input, "drop")
-	return steps
+	local paved = Progression.lanePaved(Config, data)
+	local length = Trajets.longueur(Config, Trajets.marche(Config, paved, porter.at, take)) + Trajets.longueur(Config, Trajets.marche(Config, paved, take, drop))
+	local speed = math.max(worker.minSpeed, length / worker.tripSeconds) * Progression.staffSpeed(Config, data, BUILDING, "speed")
+	return {
+		{ spot = take, face = Config.Farm.buildings[job.from].output, action = "take", seconds = worker.gesture, speed = speed, event = "load" },
+		{ spot = drop, face = Config.Farm.buildings[job.to].input, action = "take", seconds = worker.gesture, speed = speed, event = "drop" },
+	}
 end
 
-local function start(farm: PlotService.Farm, porter: Porter, step: Step)
-	local ground = PlotService.at(farm, step.spot, 0.3).Position
-	local face = PlotService.at(farm, step.face, 0.3).Position
-	local look = if (face - ground).Magnitude > 0.1 then CFrame.lookAt(ground, face) else CFrame.new(ground) * farm.cf.Rotation
-	porter.wait += length(porter.at, { step.spot }) / step.speed + step.seconds
-	porter.at = step.spot
-	porter.event = step.event
-	porter.anchor:SetAttribute("Speed", step.speed)
+local function start(farm: PlotService.Farm, data: any, porter: Porter, step: Step)
 	porter.anchor:SetAttribute("Status", step.status or "")
 	porter.anchor:SetAttribute("Action", step.action)
-	porter.anchor:SetAttribute("Goal", look)
+	porter.wait += Deplacement.marcher(farm, porter.anchor, Progression.lanePaved(Config, data), porter.at, step.spot, step.speed, step.face) + step.seconds
+	porter.at = step.spot
+	porter.event = step.event
 end
 
 local function showLoad(porter: Porter, crates: { any })
@@ -131,29 +104,22 @@ local function advance(player: Player, data: any, farm: PlotService.Farm, porter
 			-- Rien à porter : il attend devant le stockage
 			local worker = Config.Workers.porter
 			local home = Config.Farm.porter.homes[tonumber(string.sub(porter.key, 2))]
-			local path = Transport.route(Config.Farm.porter.lane, porter.at, home)
-			local moving = length(porter.at, path) > 0.1
-			step = {
-				spot = path[1],
-				face = if moving and #path > 1 then path[2] else { path[1][1], path[1][2] - 10 },
-				action = "idle",
-				status = if full then "full" else nil,
-				seconds = if #path > 1 then 0 else worker.rest,
-				speed = worker.minSpeed,
-			}
+			step = { spot = home, face = { home[1], home[2] - 10 }, action = "idle", status = if full then "full" else nil, seconds = worker.rest, speed = worker.minSpeed * 2 }
 		end
 	end
-	start(farm, porter, step :: Step)
+	start(farm, data, porter, step :: Step)
 end
 
 local function appear(farm: PlotService.Farm, number: number): Porter
 	local home = Config.Farm.porter.homes[number]
-	local anchor = Bloc.ghost(Bloc.part(folders[farm.index], Vector3.one, PlotService.at(farm, home, 0.3), Color3.new()))
+	local place = Deplacement.but(farm, home, { home[1], home[2] - 10 }, true)
+	local anchor = Bloc.ghost(Bloc.part(folders[farm.index], Vector3.one, place, Color3.new()))
 	anchor.Name = "Porteur" .. number
 	anchor.Transparency = 1
 	anchor:SetAttribute("Owner", (farm.owner :: Player).UserId)
 	anchor:SetAttribute("Kind", "porter")
-	anchor:SetAttribute("Goal", anchor.CFrame)
+	anchor:SetAttribute("Trajet", "")
+	anchor:SetAttribute("Goal", place)
 	anchor:SetAttribute("Action", "idle")
 	anchor:SetAttribute("Status", "")
 	anchor:SetAttribute("Load", "")

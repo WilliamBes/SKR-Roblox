@@ -3,12 +3,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Formes = require(ReplicatedStorage.Shared.Formes)
 local Modeles = script.Parent.Modeles
+local Allee = require(Modeles.Allee)
 local Batiments = require(Modeles.Batiments)
 local Caisse = require(Modeles.Caisse)
 local Decor = require(Modeles.Decor)
-local Routes = require(Modeles.Routes)
 local Vehicules = require(Modeles.Vehicules)
-local Village = require(Modeles.Village)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Services = script.Parent.Services
 local Session = require(Services.Session)
@@ -37,14 +36,16 @@ local ReminderService = require(Services.ReminderService)
 local WeatherService = require(Services.WeatherService)
 local ShopService = require(Services.ShopService)
 
--- Construit à blanc, puis jette, ce qui demande le plus de formes : le village, les routes, et ce qui
--- n'apparaît qu'en cours de partie (achats, récolte). Leurs formes sont fabriquées toutes ensemble,
--- et personne n'attendra ensuite.
+-- Construit à blanc, puis jette, tout ce qui demande des formes : le village, une ferme, et ce qui n'apparaît qu'en cours
+-- de partie (achats, récolte). Leurs formes sont fabriquées toutes ensemble, et personne n'attendra ensuite.
 local function essai()
 	local bin = Instance.new("Folder")
 	Formes.prechauffer()
-	Village.build(bin)
-	Routes.build(bin)
+	WorldService.paysage(bin)
+	PlotService.terrain(bin, CFrame.identity, 1)
+	for _, paved in { false, true } do
+		Allee.build(bin, CFrame.identity, -Config.Map.farmDepth / 2, Config.Farm.laneEnd, paved)
+	end
 	Batiments.chauffer()
 	for _, cap in { 50, 75, 100, 150 } do
 		Caisse.build(bin, { item = "wheat", rarity = 1, n = 0, cap = cap }, CFrame.identity)
@@ -53,7 +54,9 @@ local function essai()
 	for item in Config.Items do
 		Caisse.build(bin, { item = item, rarity = 1, n = 0, cap = Config.CrateSize }, CFrame.identity)
 	end
-	Decor.fieldBorder(bin, CFrame.identity, 10)
+	Decor.fieldBorder(bin, CFrame.identity, Config.Field.size * Config.Farm.tile + 2)
+	Decor.stump(bin, Vector3.zero, Random.new(1))
+	Decor.log(bin, Vector3.zero, Random.new(1))
 	for _, kind in Config.VehicleOrder do
 		Vehicules.build(kind, bin, CFrame.identity)
 	end

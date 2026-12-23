@@ -16,5 +16,9 @@ end
 assert(not free(farm.vehicleSpot[1], farm.vehicleSpot[2]), "pas sur la place du véhicule")
 assert(not free(farm.character[1], farm.character[2]), "pas sur le panneau du personnage")
 assert(not free(Config.Map.farmWidth, 0), "pas hors de la ferme")
+for key, belt in Config.Belts do
+	local a, b = belt.path[2], belt.path[3]
+	assert(not free((a[1] + b[1]) / 2, (a[2] + b[2]) / 2), "pas sur le tapis " .. key)
+end
 
 print("Prairie OK")
