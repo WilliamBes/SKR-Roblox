@@ -1,4 +1,4 @@
--- Bâtiments qui transforment (poulailler, puis moulin et boulangerie) : remplissage, fournées et
+-- Bâtiments qui transforment (poulailler, moulin et boulangerie) : remplissage, fournées et
 -- courses de l'employé. Module pur : config = Config, data = sauvegarde. Le hasard est donné.
 local Caisses = require("./Caisses")
 local Progression = require("./Progression")
@@ -90,43 +90,67 @@ function Atelier.step(config: any, data: any, building: string, seconds: number,
 	end
 end
 
--- La course que l'employé a à faire : "wheat" (porter du blé du champ) ou "water" (porter de l'eau
--- du réservoir). Sinon nil et ce qui lui manque : "noWheat", "noWater" ou nil (tout va bien).
+-- Le bâtiment qui produit un article
+local function maker(config: any, item: string): string?
+	for source, flow in config.Flows do
+		if flow.item == item then
+			return source
+		end
+	end
+	return nil
+end
+Atelier.maker = maker
+
+-- Ce qui manque quand un article n'arrive plus, dit comme pour le fermier
+local LACKS = { wheat = "noWheat", flour = "noFlour", egg = "noEgg" }
+
+-- La course que l'employé a à faire : un article à prendre à la sortie de qui le produit, ou "water" (l'eau du
+-- réservoir). Il rapporte d'abord ce qui empêche la prochaine fournée, puis ce qui est le plus bas. Sinon nil et
+-- ce qui lui manque : "noWheat", "noFlour", "noEgg", "noWater" ou nil (tout va bien).
 function Atelier.errand(config: any, data: any, building: string): (string?, string?)
 	local recipe = config.Recipes[building]
 	local input = sub(data.input, building)
 	local limit = Progression.value(config, data, building, "input")
-	local wheat = Caisses.count(input, "wheat")
-	local hasWheat = Caisses.count(sub(data.output, "field"), "wheat") >= 1
-	local wheatLow = wheat <= limit / 2
-	local water = data.water[building] or 0
-	local thirsty = recipe.water > 0 and not Atelier.piped(config, data)
-	local hasWater = data.tankWater >= 1 or data.money >= config.Field.waterPrice
-	local waterLow = thirsty and water <= config.BuildingWater / 2
-
-	if waterLow and hasWater and (water < recipe.water or not wheatLow or not hasWheat) then
-		return "water", nil
-	elseif wheatLow and hasWheat then
-		return "wheat", nil
-	elseif waterLow and hasWater then
-		return "water", nil
-	elseif wheat < (recipe.inputs.wheat or 0) then
-		return nil, "noWheat"
-	elseif thirsty and water < recipe.water then
-		return nil, "noWater"
+	local best, bestFill = nil, math.huge
+	local lack = nil
+	-- need : pour une fournée ; une réserve qui n'en contient plus une passe devant toutes les autres
+	local function consider(errand: string, held: number, need: number, full: number, available: boolean, why: string?)
+		local short = held < need
+		if available and held <= full / 2 then
+			local fill = held / full - (if short then 1 else 0)
+			if fill < bestFill then
+				best, bestFill = errand, fill
+			end
+		elseif short and not lack then
+			lack = why
+		end
 	end
-	return nil, nil
+	for _, item in config.ItemOrder do
+		local need = recipe.inputs[item]
+		if need then
+			local source = maker(config, item) :: string
+			consider(item, Caisses.count(input, item), need, limit, Caisses.count(data.output[source] or {}, item) >= 1, LACKS[item])
+		end
+	end
+	if recipe.water > 0 and not Atelier.piped(config, data) then
+		local available = data.tankWater >= 1 or data.money >= config.Field.waterPrice
+		consider("water", data.water[building] or 0, recipe.water, config.BuildingWater, available, "noWater")
+	end
+	if best then
+		return best, nil
+	end
+	return nil, lack
 end
 
--- L'employé arrive avec sa course : une caisse de blé, ou de quoi remplir la réserve d'eau
+-- L'employé arrive avec sa course : une caisse d'un article, ou de quoi remplir la réserve d'eau
 -- (l'eau pompée d'abord, puis payée). Renvoie la quantité livrée.
 function Atelier.deliver(config: any, data: any, building: string, errand: string): number
-	if errand == "wheat" then
-		local field = sub(data.output, "field")
+	if errand ~= "water" then
+		local source = maker(config, errand) :: string
 		local input = sub(data.input, building)
-		local room = Progression.value(config, data, building, "input") - Caisses.count(input, "wheat")
-		local size = math.min(room, Progression.crateSize(config, data, "field"))
-		local crate = if size >= 1 then Caisses.take(field, { "wheat" }, size) else nil
+		local room = Progression.value(config, data, building, "input") - Caisses.count(input, errand)
+		local size = math.min(room, Progression.crateSize(config, data, source))
+		local crate = if size >= 1 then Caisses.take(sub(data.output, source), { errand }, size) else nil
 		if not crate then
 			return 0
 		end

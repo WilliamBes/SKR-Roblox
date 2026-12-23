@@ -119,7 +119,7 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 - Gyropode offert, puis vélo, triporteur, quad, tracteur, pick-up, camion et dirigeable, débloqués dans l’arbre du personnage, caisses visibles.
 - Livreur PNJ : prend les caisses du stockage, les conduit au village en triporteur et les vend, selon la règle « tout » ou « au-dessus de X ».
 
-### 11. Moulin, boulangerie et convoyeurs (`feat/ferme-boulangerie`)
+### 11. Moulin, boulangerie et convoyeurs (`feat/ferme-boulangerie`) — fait
 
 - Moulin et artisan, boulangerie et boulanger, recettes, arbres, stades visuels.
 - Convoyeurs pré-tracés achetés sur bouton.

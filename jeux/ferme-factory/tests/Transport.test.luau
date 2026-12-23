@@ -18,6 +18,11 @@ assert(Transport.setShare(Config, data, "field", "coop", 80) and data.flows.fiel
 Transport.even(Config, data)
 assert(data.flows.field.coop == 50 and data.flows.field.barn == 50 and data.flows.coop.barn == 100, "partage à égalité")
 assert(not Transport.setShare(Config, data, "field", "mill", 50), "destination pas achetée")
+-- Un bâtiment acheté après ces réglages reçoit tout de suite sa part de départ
+data.owned.mill = true
+shares = Transport.shares(Config, data, "field")
+assert(shares.mill > 0 and shares.coop + shares.mill + shares.barn == 100, "le moulin a sa part, total 100")
+data.owned.mill = nil
 assert(not Transport.setShare(Config, data, "tank", "barn", 50), "pas une source")
 assert(not Transport.setShare(Config, data, "field", "barn", 0 / 0), "valeur absurde")
 
@@ -45,7 +50,7 @@ Transport.load(Config, data, "p1", job, 2, sent)
 assert(Transport.room(Config, data, "coop", "wheat") == 0, "ce qui est en route compte")
 assert(Transport.choose(Config, data, sent).to == "barn", "poulailler servi : le reste au stockage")
 Transport.unload(Config, data, "p1")
-assert(Transport.full(Config, data, "coop"), "poulailler plein")
+assert(Transport.full(Config, data, "coop", "wheat"), "poulailler plein")
 
 -- Tout est plein : on attend
 data = farm()

@@ -37,20 +37,23 @@ function Transport.destinations(config: any, data: any, source: string): { strin
 end
 
 -- Part de chaque destination achetée, en pourcentage (total 100) : les réglages du joueur, sinon
--- ceux de départ
+-- ceux de départ. Une destination achetée après ces réglages commence avec sa part de départ.
 function Transport.shares(config: any, data: any, source: string): { [string]: number }
 	local order = Transport.destinations(config, data, source)
-	local saved = (data.flows and data.flows[source]) or config.Flows[source].default
+	local default = config.Flows[source].default
+	local saved = (data.flows and data.flows[source]) or default
 	local shares, total = {}, 0
 	for _, dest in order do
-		shares[dest] = saved[dest] or 0
+		shares[dest] = saved[dest] or default[dest]
 		total += shares[dest]
 	end
+	local left = 100 -- la dernière prend le reste : les arrondis font toujours 100
 	for i, dest in order do
-		if total > 0 then
-			shares[dest] = math.floor(shares[dest] / total * 100 + 0.5)
+		if i == #order then
+			shares[dest] = left
 		else
-			shares[dest] = if i == #order then 100 else 0
+			shares[dest] = if total > 0 then math.floor(shares[dest] / total * 100 + 0.5) else 0
+			left -= shares[dest]
 		end
 	end
 	return shares
@@ -169,18 +172,12 @@ local function open(config: any, data: any, to: string, item: string): boolean
 	return room >= math.max(1, Progression.value(config, data, to, "input") * config.Workers.porter.minRoom)
 end
 
--- La destination n'a plus de place : voyant « plein » du menu
-function Transport.full(config: any, data: any, to: string): boolean
+-- La destination n'a plus de place pour cet article : voyant « plein » du menu
+function Transport.full(config: any, data: any, to: string, item: string): boolean
 	if to == BARN then
 		return #data.barn >= Progression.value(config, data, BARN, "capacity")
 	end
-	local recipe = config.Recipes[to]
-	for item in recipe.inputs do
-		if Caisses.count(data.input[to] or {}, item) >= Progression.value(config, data, to, "input") then
-			return true
-		end
-	end
-	return false
+	return Caisses.count(data.input[to] or {}, item) >= Progression.value(config, data, to, "input")
 end
 
 ----------------------------------------------------------------------------------------------------

@@ -11,7 +11,8 @@ local Repartition = {}
 
 local WIDTH, HEIGHT = 700, 424
 local ROW = 48
-local TOP = 46 -- début de la première carte
+local TOP = 46 -- début de la liste des cartes, qui défile
+local BOTTOM = 72 -- place du bouton, sous la liste
 
 type Row = {
 	frame: Frame,
@@ -50,9 +51,10 @@ function Repartition.start(ctx: any)
 		return result
 	end
 
+	local list = Fenetres.scroll(face, UDim2.fromOffset(12, TOP), UDim2.new(1, -24, 1, -TOP - BOTTOM))
 	local cards: { [string]: Card } = {}
 	for _, source in Config.FlowOrder do
-		local frame = Fenetres.card(face, UDim2.fromOffset(22, TOP), UDim2.new(1, -44, 0, 0))
+		local frame = Fenetres.card(list, UDim2.fromOffset(10, 2), UDim2.new(1, -26, 0, 0))
 		local head = UI.make("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), Size = UDim2.fromOffset(124, 80), BackgroundTransparency = 1, ZIndex = 2, Parent = frame })
 		UI.emoji(head, Config.Items[Config.Flows[source].item].icon, UDim2.new(0.5, 0, 0, 27), 48)
 		UI.text({ Position = UDim2.fromOffset(0, 55), Size = UDim2.new(1, 0, 0, 23), Max = 17, TextColor3 = UI.Colors.ink, Text = ctx.tr("name_" .. source), Parent = head })
@@ -76,7 +78,7 @@ function Repartition.start(ctx: any)
 
 	ctx.onState(function(state)
 		button.Visible = state.owned.porter == true
-		local y = TOP
+		local y = 2
 		for _, source in Config.FlowOrder do
 			local card = cards[source]
 			local shares = Transport.shares(Config, state, source)
@@ -86,8 +88,8 @@ function Repartition.start(ctx: any)
 				continue
 			end
 			local height = math.max(96, #order * ROW + 20)
-			card.frame.Position = UDim2.fromOffset(22, y)
-			card.frame.Size = UDim2.new(1, -44, 0, height)
+			card.frame.Position = UDim2.fromOffset(10, y)
+			card.frame.Size = UDim2.new(1, -26, 0, height)
 			y += height + 12
 			for dest, line in card.rows do
 				local index = table.find(order, dest)
@@ -99,10 +101,11 @@ function Repartition.start(ctx: any)
 					-- Une seule destination : rien à régler
 					line.controls.Visible = #order > 1
 					line.all.frame.Visible = #order == 1
-					line.full.frame.Visible = state.flowFull ~= nil and state.flowFull[dest] == true
+					line.full.frame.Visible = state.flowFull ~= nil and state.flowFull[source .. "_" .. dest] == true
 				end
 			end
 		end
+		list.CanvasSize = UDim2.fromOffset(0, y)
 	end)
 end
 

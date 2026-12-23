@@ -1,4 +1,4 @@
--- Les bâtiments qui transforment (le poulailler pour l'instant) : zones de chargement et de
+-- Les bâtiments qui transforment (poulailler, moulin, boulangerie) : zones de chargement et de
 -- déchargement sur chaque ferme, production et caisses à la sortie.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -17,7 +17,7 @@ local Session = require(script.Parent.Session)
 
 local AtelierService = {}
 
-local BUILDINGS = { "coop" } -- le moulin et la boulangerie viendront s'ajouter ici
+local BUILDINGS = { "coop", "mill", "bakery" }
 local TICK = 0.5
 
 type Site = {
@@ -33,7 +33,7 @@ local function chance(): number
 	return random:NextNumber()
 end
 
--- Compteurs des deux zones, pile d'œufs et texte de l'invite à la sortie
+-- Compteurs des deux zones, caisses et texte de l'invite à la sortie
 local function show(site: Site, data: any, building: string)
 	local recipe = Config.Recipes[building]
 	local stock = Travail.stock(data, building)
@@ -105,7 +105,7 @@ local function build(farm: PlotService.Farm, building: string): Site
 		else
 			local wanted, slot = Rayonnage.nearest(store, player)
 			if Travail.takeCrates(Config, data, building, wanted) == 0 then
-				Session.hint(player, "hint_noEgg")
+				Session.hint(player, if building == "coop" then "hint_noEgg" else "hint_noProduct")
 				return
 			end
 			Rayonnage.free(store, slot)

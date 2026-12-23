@@ -3,6 +3,7 @@
 -- avance par tranches de config.Offline.step secondes, jusqu'à ce que plus rien ne bouge ou au plafond de durée.
 local Atelier = require("./Atelier")
 local Caisses = require("./Caisses")
+local Convoyeurs = require("./Convoyeurs")
 local Progression = require("./Progression")
 local Rarete = require("./Rarete")
 local Transport = require("./Transport")
@@ -10,9 +11,8 @@ local Travail = require("./Travail")
 
 local HorsLigne = {}
 
--- Les bâtiments qui transforment, et l'employé qui ravitaille chacun
+-- Les bâtiments qui transforment, dans l'ordre de la chaîne
 local WORKSHOPS = { "coop", "mill", "bakery" }
-local KEEPERS = { coop = "keeper" }
 -- Nom des voyages des porteurs pendant l'absence (leur charge passe par data.hauling, comme en jeu)
 local PORTER = "away"
 -- Ce qui arrête un atelier, dit comme pour le fermier
@@ -109,10 +109,14 @@ function HorsLigne.run(config: any, data: any, seconds: number, random: () -> nu
 			end
 		end
 
+		for _, belt in config.BeltOrder do
+			moved = Convoyeurs.move(config, data, belt, step) > 0 or moved
+		end
+
 		for _, building in WORKSHOPS do
-			local employee = KEEPERS[building]
-			if data.owned[building] and employee and data.owned[employee] then
-				local worker = config.Workers.keeper
+			local employee = config.Keepers[building]
+			if data.owned[building] and data.owned[employee] then
+				local worker = config.Workers[employee]
 				local trip = worker.tripSeconds / Progression.value(config, data, building, "worker") + 2 * worker.gesture
 				ahead[employee] = (ahead[employee] or 0) + step
 				while ready(employee, trip) do

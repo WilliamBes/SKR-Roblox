@@ -216,7 +216,7 @@ function PorterService.init()
 		local full = {}
 		for _, source in Config.FlowOrder do
 			for _, dest in Transport.destinations(Config, data, source) do
-				full[dest] = Transport.full(Config, data, dest)
+				full[source .. "_" .. dest] = Transport.full(Config, data, dest, Config.Flows[source].item)
 			end
 		end
 		state.flowFull = full

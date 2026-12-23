@@ -54,6 +54,8 @@ ModeleFermier.styles = {
 	farmer = { shirt = SHIRT, band = C.rouge, scarf = C.feuille, moustache = true },
 	keeper = { shirt = C.bleu, band = C.turquoise, scarf = C.jaune, moustache = false },
 	porter = { shirt = C.feuille, band = C.cuir, scarf = C.rouge, moustache = true },
+	artisan = { shirt = C.creme, band = C.boisSombre, scarf = C.orange, moustache = true },
+	baker = { shirt = C.rose, band = C.rouge, scarf = C.creme, moustache = false },
 	courier = { shirt = C.turquoise, band = C.orange, scarf = C.creme, moustache = false },
 }
 
