@@ -56,7 +56,6 @@ end
 -- Améliorations passées d'un bâtiment au personnage : { bâtiment, ancienne branche, nouvelle branche }
 local MOVED = { { "field", "tools", "tools" }, { "field", "input", "seeds" }, { "tank", "bucket", "bucket" } }
 
--- Met une ancienne sauvegarde à la forme actuelle. Sans effet sur une sauvegarde déjà à jour.
 -- Une sauvegarde neuve pour qui recommence : elle garde les réglages, et ce qui a été payé en Robux
 function Donnees.restart(config: any, old: any): any
 	local data = Donnees.new(config)
@@ -64,6 +63,25 @@ function Donnees.restart(config: any, old: any): any
 	return data
 end
 
+-- Ferme complète, pour les essais dans Studio : tout est acheté et amélioré au maximum
+function Donnees.complete(config: any, data: any)
+	data.money = math.max(data.money, 1e6)
+	data.sales = math.max(data.sales, 500)
+	data.started = true
+	data.tutorial = math.max(data.tutorial, 99)
+	for _, building in config.TreeOrder do
+		data.xp[building] = math.max(data.xp[building] or 0, 1e7)
+		data.upgrades[building] = data.upgrades[building] or {}
+		for _, branch in config.Trees[building] do
+			data.upgrades[building][branch.key] = #branch.costs
+		end
+	end
+	for _, button in config.Buttons do
+		data.owned[button.key] = true
+	end
+end
+
+-- Met une ancienne sauvegarde à la forme actuelle. Sans effet sur une sauvegarde déjà à jour.
 function Donnees.migrate(config: any, data: any)
 	for _, move in MOVED do
 		local ranks = data.upgrades[move[1]]

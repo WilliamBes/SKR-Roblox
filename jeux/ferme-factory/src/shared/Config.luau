@@ -8,6 +8,7 @@ Config.MaxPlayers = 4 -- à régler aussi dans les paramètres du jeu : un joueu
 
 -- Mode test, dans Studio seulement. Dès qu'une valeur est active, rien n'est sauvegardé.
 Config.Studio = {
+	full = false, -- ferme complète : tout est acheté et amélioré au maximum, tutoriel terminé
 	money = 0, -- argent minimum à l'arrivée
 	sales = 0, -- ventes déjà faites (elles font apparaître les boutons d'achat)
 	xp = 0, -- XP minimum de chaque bâtiment

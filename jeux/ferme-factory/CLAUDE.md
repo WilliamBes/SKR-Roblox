@@ -33,4 +33,4 @@ Sans Rojo connecté, construire un fichier de place puis l'ouvrir avec l'outil M
 `rojo build jeux/ferme-factory/default.project.json -o <dossier temporaire>/ferme.rbxlx`.
 Fichier local : pas de DataStore, rien n'est sauvegardé.
 
-Mode test (argent, ventes, XP, achats offerts) : `Config.Studio`. Remettre à zéro avant de commiter.
+Mode test (argent, ventes, XP, achats offerts ; `full = true` : ferme complète) : `Config.Studio`. Remettre à zéro avant de commiter.
