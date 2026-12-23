@@ -48,7 +48,7 @@ Réglages de la place à faire une fois : 4 joueurs maximum par serveur, et « S
 - Absence : jusqu’à 8 h, les employés continuent sur les réserves (graines, eau, blé du poulailler, place libre) ; le livreur et le forage s’arrêtent. Au retour, une fenêtre « Pendant ton absence » dit ce qui a été produit et ce qui a arrêté la ferme. Il ne vend que ce qui est au stockage.
 - Bouton « Invite », dans le menu : ouvre la fenêtre d'invitation de Roblox pour faire venir des amis.
 - Bonus d'amis : +10 % de ventes et d'XP par ami présent sur le serveur, au plus 3 amis (+30 %). Une pastille verte sur « Invite » montre le bonus en cours.
-- Écran de jeu : argent et cloche des notifications en haut à gauche (les 10 derniers événements, une couleur par type), objectif en haut, véhicule et bouton « Menu » à gauche, qui déplie les autres boutons.
+- Écran de jeu : argent et cloche des notifications en haut à gauche (les 10 derniers événements, une couleur par type), objectif en haut avec les petits messages et les montées de niveau juste dessous, véhicule et bouton « Menu » à gauche, qui déplie les autres boutons.
 - Arbre d'amélioration : une branche d'hexagones par amélioration à gauche, et une fiche à droite (explication, avant et après, niveau demandé, suite, prix).
 - Moulin : trois blés donnent une farine, sans eau. Boulangerie : deux farines, un œuf et une unité d'eau donnent une brioche, le produit le plus cher. Chacun a son arbre d'amélioration, et son modèle grandit avec lui.
 - Artisan et boulanger : comme l'éleveur, ils vont chercher ce qui manque à leur bâtiment (blé, farine, œufs, eau) et le font travailler plus vite. Une bulle montre ce qui leur manque.
