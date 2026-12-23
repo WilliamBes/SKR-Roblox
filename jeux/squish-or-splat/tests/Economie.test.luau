@@ -7,9 +7,9 @@ local none = { passes = {}, friends = 0 }
 local data = Donnees.new(Config)
 local slots = Economie.slots(Config, data, none)
 for i = 1, slots do
-	assert(Economie.place(Config, data, none, { f = 1, r = 1, v = i }) == i, "place libre")
+	assert(Economie.place(Config, data, none, { f = 1, r = i, v = i }) == i, "place libre")
 end
-local at, old = Economie.place(Config, data, none, { f = 1, r = 2, v = 50 })
+local at, old = Economie.place(Config, data, none, { f = 2, r = 2, v = 50 })
 assert(at == 1 and old.v == 1, "le plus faible est remplacé")
 local none2, same = Economie.place(Config, data, none, { f = 1, r = 1, v = 0.5 })
 assert(none2 == nil and same.v == 0.5, "trop faible : recyclé")
@@ -24,6 +24,7 @@ data.money = Economie.cost(Config, data, "power")
 assert(Economie.buy(Config, data, "power") and data.money == 0 and data.upgrades.power == 1, "achat")
 data.upgrades.shelf = Config.Upgrades.shelf.max
 assert(Economie.cost(Config, data, "shelf") == nil, "niveau maximal")
+data.upgrades.shelf = 0
 
 assert(Economie.offline(Config, data, none, Config.Offline.min - 1) == 0, "absence trop courte")
 assert(Economie.offline(Config, data, none, 1e9) == Economie.offline(Config, data, none, Config.Offline.max), "absence plafonnée")

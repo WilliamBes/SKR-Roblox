@@ -10,9 +10,11 @@ local Jouets = require(ReplicatedStorage.Shared.Jouets)
 local Tirages = require(ReplicatedStorage.Shared.Tirages)
 local Presse = require(ReplicatedStorage.Shared.Presse)
 local BonusService = require(script.Parent.BonusService)
+local DuelService = require(script.Parent.DuelService)
 local MissionService = require(script.Parent.MissionService)
 local Session = require(script.Parent.Session)
 local StandService = require(script.Parent.StandService)
+local StatsService = require(script.Parent.StatsService)
 local TutorialService = require(script.Parent.TutorialService)
 
 local PressService = {}
@@ -86,28 +88,38 @@ local function publishShelf(player: Player, data: any)
 	StandService.publish(player, { shelf = data.shelf })
 end
 
--- Donne un jouet fini : étagère, collection, argent. Sert aussi au bloc géant et au jouet du jour.
-function PressService.give(player: Player, data: any, toy: any, from: string?)
+-- Donne un jouet fini : étagère, fusion, collection, argent. Sert aussi au bloc géant et au jouet du jour.
+-- bought : il vient d'un achat en Robux. Renvoie le jouet né d'une fusion, nil sans fusion.
+function PressService.give(player: Player, data: any, toy: any, from: string?, bought: boolean?): any
 	local bonus = BonusService.get(player)
-	local new = Collection.discover(data, toy.f, toy.r, toy.flat)
+	local new = Collection.discover(data, toy.f, toy.r, toy.flat, bought)
 	if toy.flat then
 		Collection.addPancake(data, toy.f, toy.r, 1)
 	else
 		data.stats.best = math.max(data.stats.best, toy.r)
 	end
-	local slot, old = Economie.place(Config, data, bonus, toy)
+	local slot, old, fused = Economie.place(Config, data, bonus, toy)
+	if fused then
+		data.stats.fusions += 1
+		-- Trois crêpes redeviennent un jouet, parfois jamais vu
+		Collection.discover(data, fused.f, fused.r, false, bought)
+	end
 	local recycled = 0
 	if old then
 		recycled = old.v * Config.Press.recycle * multiplier(player, data)
 		data.money += recycled
 	end
 	publishShelf(player, data)
-	StandService.animate(player, "store", { slot = slot, toy = toy, from = from })
-	Session.send(player, "stored", { toy = toy, new = new, slot = slot, recycled = recycled, replaced = slot ~= nil and old ~= nil })
-	if toy.r >= ANNOUNCE and not toy.flat then
+	StandService.animate(player, "store", { slot = slot, toy = toy, from = from, fused = fused })
+	Session.send(player, "stored", { toy = toy, new = new, slot = slot, recycled = recycled, replaced = slot ~= nil and old ~= nil, fused = fused })
+	if toy.r == Config.Secret.rarity then
+		Session.broadcast("secret", player.UserId, player.DisplayName, toy.f)
+		StatsService.event(player, "SecretToy", toy.f)
+	elseif toy.r >= ANNOUNCE and not toy.flat then
 		Session.broadcast("announce", player.DisplayName, Jouets.name(toy.f, toy.r), toy.r)
 	end
 	Session.changed(player)
+	return fused
 end
 
 local function keep(player: Player, data: any)
@@ -119,8 +131,12 @@ local function keep(player: Player, data: any)
 	round.step = "busy"
 	round.token += 1
 	local token = round.token
-	PressService.give(player, data, toy)
+	local fused = PressService.give(player, data, toy)
 	MissionService.kept(player, data, toy)
+	if fused and fused.s then
+		MissionService.progress(player, data, "variant", 1)
+	end
+	DuelService.kept(player, toy)
 	StandService.publish(player, { toy = false, choice = false })
 	TutorialService.advance(player, data, "keep")
 	Session.changed(player)

@@ -1,6 +1,7 @@
--- Les missions courtes, les cadeaux de temps joué et le jouet du jour à trouver. Règles dans shared/Missions et shared/Quotidien.
+-- Les missions courtes, les récompenses de famille, les cadeaux de temps joué et le jouet du jour à trouver. Règles dans shared/Missions et shared/Quotidien.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Collection = require(ReplicatedStorage.Shared.Collection)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Missions = require(ReplicatedStorage.Shared.Missions)
 local Presse = require(ReplicatedStorage.Shared.Presse)
@@ -55,6 +56,14 @@ function MissionService.init()
 		if tickets then
 			Session.notify(player, "msg_ticket", { tickets }, "good")
 			StatsService.event(player, "MissionClaimed", data.missions.done)
+			Session.changed(player)
+		end
+	end)
+	Session.onAction("familySet", function(player, data, family)
+		local reward = Collection.claim(Config, data, family)
+		if reward then
+			Session.send(player, "familySet", family, reward)
+			StatsService.event(player, "FamilySet", family)
 			Session.changed(player)
 		end
 	end)

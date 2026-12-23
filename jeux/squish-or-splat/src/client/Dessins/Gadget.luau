@@ -166,4 +166,55 @@ return {
 			o:ball(s * 0.6, 3.2, 1.6, 0.6, 0.6, 1.2, "ffb52b", 0, 0, 0, "N")
 		end)
 	end,
+	function(o) -- Tickety Rex (secret)
+		-- Un dinosaure mécanique à remonter
+		o:ball(0, 1.95, 0.35, 3.1, 2.9, 3.4, "1fd1b0")
+		o:ball(0, 1.8, -0.75, 2.2, 2.2, 1.6, "ffe9a8")
+		o:block(3.1, 2.1, 2.5, 0.6, "1fd1b0", 3.05)
+		o:rbox(0, 3.55, -1.35, 2.5, 1.05, 1.2, 0.38, "2be8c4")
+		o:flatFront(4.4, -1.28)
+		o:face("big", "smile", { gap = 0.72, dy = 0.25, size = 0.98, color = "ff5f2b", cheeks = false, drop = 3 }) -- la bouche du modèle se cache dans le corps : la mâchoire la remplace
+		-- Mâchoire et dents
+		o:rbox(0, 2.95, -1.25, 2.2, 0.4, 1.3, 0.16, "12a88c")
+		for i = -2, 2 do
+			o:cone(i * 0.44, 3.38, -1.88, 0.3, 0.36, "ffffff", 180, 0, 0, nil, 3)
+		end
+		-- Cadran d'horloge sur le ventre
+		o:cyl(0, 1.75, -1.5, 0.3, 1.75, "ffcf3d", 90, 0, 0, "F")
+		o:cyl(0, 1.75, -1.62, 0.2, 1.45, "ffffff", 90)
+		o:box(0.13, 1.93, -1.76, 0.13, 0.52, 0.08, "2b1650", 0, 0, -36)
+		o:box(-0.2, 1.72, -1.76, 0.42, 0.12, 0.08, "ff3d5e", 0, 0, 8)
+		o:ball(0, 1.75, -1.78, 0.2, 0.2, 0.12, "2b1650")
+		-- Plaques lumineuses du dos et de la queue
+		for i, spot in { { 5.35, 0.25, 0.9 }, { 4.75, 1.35, 1.05 }, { 3.55, 1.95, 1.15 }, { 2.4, 2.35, 0.95 }, { 1.55, 2.95, 0.75 } } do
+			o:cone(0, spot[1], spot[2], spot[3], spot[3] * 1.15, if i % 2 == 0 then "ffcf3d" else "ff5f2b", 18 + i * 12, 0, 0, "N", 4)
+		end
+		for i = 0, 4 do
+			o:ball(0, 1.25 - i * 0.1, 1.9 + i * 0.5, 1.5 - i * 0.25, 1.35 - i * 0.22, 1.1, if i % 2 == 0 then "1fd1b0" else "2be8c4")
+		end
+		-- Clé de remontoir et engrenages
+		o:cyl(2.0, 2.4, 0.6, 1.1, 0.35, "d6dcee", 0, 0, 90, "M")
+		o:pair(function(s)
+			o:ring(2.65, 2.4 + s * 0.55, 0.6, 0.42, 0.24, "ffcf3d", 0, 0, 90, "F", 10)
+			o:rbox(s * 1.0, 0.4, -0.35, 1.25, 0.8, 1.9, 0.25, "12a88c")
+			o:ball(s * 1.5, 2.5, -1.3, 0.55, 0.55, 1.0, "2be8c4", 25)
+			o:cyl(s * 1.6, 4.2, 0.2, 0.3, 1.15, "ffcf3d", 0, 0, 90, "F")
+			o:cyl(s * 1.72, 4.2, 0.2, 0.2, 0.6, "3a3f5c", 0, 0, 90, "M")
+			for k = 0, 5 do
+				local a = k / 6 * 2 * math.pi
+				o:box(s * 1.6, 4.2 + math.sin(a) * 0.62, 0.2 + math.cos(a) * 0.62, 0.28, 0.28, 0.28, "ffcf3d", math.deg(-a), 0, 0, "F")
+			end
+		end)
+		o.minor = true
+		for i = 0, 11 do
+			local a = i / 12 * 2 * math.pi
+			o:ball(math.sin(a) * 0.58, 1.75 + math.cos(a) * 0.58, -1.75, 0.12, 0.12, 0.08, "2b1650")
+		end
+		o:pair(function(s)
+			o:ball(s * 0.38, 3.95, -1.96, 0.2, 0.2, 0.12, "0d6f5d")
+			for k = 0, 2 do
+				o:ball(s * (0.7 + k * 0.3), 0.25, -1.35, 0.24, 0.3, 0.3, "ffffff")
+			end
+		end)
+	end,
 }

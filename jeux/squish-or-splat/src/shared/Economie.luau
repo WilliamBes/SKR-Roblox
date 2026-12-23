@@ -43,12 +43,58 @@ function Economie.slots(config: any, data: any, bonus: Bonus): number
 	return math.min(config.ShelfMax, slots)
 end
 
--- Pose un jouet. Étagère pleine : il prend la place du plus faible s'il rapporte plus, sinon il est recyclé.
--- Renvoie la place prise (nil si recyclé) et le jouet recyclé (nil si aucun).
-function Economie.place(config: any, data: any, bonus: Bonus, toy: any): (number?, any)
+-- Places des jouets de l'étagère identiques à celui-ci, qui pourraient fusionner avec lui
+function Economie.twins(config: any, data: any, toy: any): { number }
+	local found = {}
+	if toy.r > config.MaxRarity or not (toy.flat or config.Fusion.next[toy.s or "none"]) then
+		return found
+	end
+	for i, other in data.shelf do
+		if other.f == toy.f and other.r == toy.r and other.s == toy.s and (other.flat == true) == (toy.flat == true) then
+			table.insert(found, i)
+		end
+	end
+	return found
+end
+
+-- Avec ce jouet, l'étagère en aurait-elle assez pour une fusion ?
+function Economie.fuses(config: any, data: any, toy: any): boolean
+	return #Economie.twins(config, data, toy) >= config.Fusion.count - 1
+end
+
+-- Fusionne ce jouet avec ses jumeaux de l'étagère, tant que c'est possible. Renvoie le jouet obtenu, nil sans fusion.
+local function fuse(config: any, data: any, toy: any): any
+	local result = nil
+	while true do
+		local twins = Economie.twins(config, data, toy)
+		if #twins < config.Fusion.count - 1 then
+			return result
+		end
+		local total = toy.v
+		-- Du dernier au premier : le bout de l'étagère vient boucher chaque trou
+		for n = config.Fusion.count - 1, 1, -1 do
+			local i = twins[n]
+			total += data.shelf[i].v
+			data.shelf[i] = data.shelf[#data.shelf]
+			table.remove(data.shelf)
+		end
+		-- Trois crêpes redeviennent un jouet ; trois jouets passent à la version suivante
+		toy = { f = toy.f, r = toy.r, v = total * config.Fusion.bonus, k = toy.k, s = if toy.flat then toy.s else config.Fusion.next[toy.s or "none"] }
+		result = toy
+	end
+end
+
+-- Pose un jouet, après l'avoir fusionné s'il le peut. Étagère pleine : il prend la place du plus faible s'il rapporte plus, sinon il est recyclé.
+-- Renvoie la place prise (nil si recyclé), le jouet recyclé (nil si aucun) et le jouet né d'une fusion (nil si aucune).
+function Economie.place(config: any, data: any, bonus: Bonus, toy: any): (number?, any, any)
+	local fused = fuse(config, data, toy)
+	if fused then
+		table.insert(data.shelf, fused)
+		return #data.shelf, nil, fused
+	end
 	if #data.shelf < Economie.slots(config, data, bonus) then
 		table.insert(data.shelf, toy)
-		return #data.shelf, nil
+		return #data.shelf, nil, nil
 	end
 	local worst = 1
 	for i, other in data.shelf do
@@ -59,16 +105,32 @@ function Economie.place(config: any, data: any, bonus: Bonus, toy: any): (number
 	if data.shelf[worst] and toy.v > data.shelf[worst].v then
 		local old = data.shelf[worst]
 		data.shelf[worst] = toy
-		return worst, old
+		return worst, old, nil
 	end
-	return nil, toy
+	return nil, toy, nil
 end
 
--- Prix du prochain niveau, nil au maximum
+-- Niveau le plus haut permis par les rebirths déjà faits
+function Economie.cap(config: any, data: any, key: string): number
+	local info = config.Upgrades[key]
+	return math.min(info.max, info.gate[1] + info.gate[2] * data.rebirths)
+end
+
+-- Rebirth qui débloque le prochain niveau ; nil si rien ne bloque, ou si le niveau maximal est atteint
+function Economie.lock(config: any, data: any, key: string): number?
+	local info = config.Upgrades[key]
+	local level = data.upgrades[key]
+	if level >= info.max or level < Economie.cap(config, data, key) then
+		return nil
+	end
+	return math.ceil((level + 1 - info.gate[1]) / info.gate[2])
+end
+
+-- Prix du prochain niveau, nil au maximum ou s'il faut un rebirth de plus
 function Economie.cost(config: any, data: any, key: string): number?
 	local info = config.Upgrades[key]
 	local level = data.upgrades[key]
-	if level >= info.max then
+	if level >= Economie.cap(config, data, key) then
 		return nil
 	end
 	return math.floor(info.cost * info.growth ^ level + 0.5)

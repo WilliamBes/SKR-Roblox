@@ -94,6 +94,10 @@ function Boutique.start(ctx: any)
 	local odds = ctx.fenetres.create("Chances", ctx.tr("odds_title"), "dice", 640, 540, "mint")
 	local oddsBody = UI.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = odds.face })
 	local oddsKey = ""
+	-- Le jouet secret : une chance fixe, tirée avant toutes les autres
+	local function secretOdds(): string
+		return string.format("%g%%", Config.Secret.chance * 100)
+	end
 	local function drawOdds()
 		local state = ctx.state
 		if not state or not odds.frame.Visible then
@@ -109,21 +113,22 @@ function Boutique.start(ctx: any)
 		UI.text({ Position = UDim2.fromOffset(20, 8), Size = UDim2.fromOffset(290, 26), Max = 21, TextColor3 = UI.Colors.ink, Text = ctx.tr("odds_first"), Parent = oddsBody })
 		local chances = Presse.baseChances(Config, state.upgrades.power)
 		for i, rarity in Config.Rarities do
-			local y = 38 + (i - 1) * 36
+			local y = 36 + (i - 1) * 31
 			local color = UI.rgb(rarity.color)
-			local row = UI.make("Frame", { Position = UDim2.fromOffset(20, y), Size = UDim2.fromOffset(290, 31), BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), 0.65), ZIndex = 2, Parent = oddsBody }, { UI.corner(10) })
-			UI.text({ Position = UDim2.fromOffset(10, 4), Size = UDim2.fromOffset(170, 23), Max = 19, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Text = ctx.tr("rarity_" .. rarity.key), Parent = row })
-			UI.text({ Position = UDim2.fromOffset(185, 4), Size = UDim2.fromOffset(95, 23), Max = 19, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Right, Text = percent(chances[i]), Parent = row })
+			local row = UI.make("Frame", { Position = UDim2.fromOffset(20, y), Size = UDim2.fromOffset(290, 28), BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), 0.65), ZIndex = 2, Parent = oddsBody }, { UI.corner(10) })
+			UI.text({ Position = UDim2.fromOffset(10, 3), Size = UDim2.fromOffset(170, 22), Max = 19, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Text = ctx.tr("rarity_" .. rarity.key), Parent = row })
+			UI.text({ Position = UDim2.fromOffset(185, 3), Size = UDim2.fromOffset(95, 22), Max = 19, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Right, Text = if chances[i] then percent(chances[i]) else secretOdds(), Parent = row })
 		end
-		UI.note({ Position = UDim2.fromOffset(20, 330), Size = UDim2.fromOffset(290, 44), Max = 15, TextWrapped = true, Text = ctx.tr("odds_power"), Parent = oddsBody })
+		UI.note({ Position = UDim2.fromOffset(20, 318), Size = UDim2.fromOffset(290, 34), Max = 15, TextWrapped = true, Text = ctx.tr("odds_power"), Parent = oddsBody })
 		-- Versions rares et jauge
 		local special = {}
 		for _, name in Config.VariantOrder do
 			local info = Config.Variants[name]
 			table.insert(special, ctx.tr("var_" .. name) .. " " .. string.format("%g%%", math.floor(info.chance * 1000 + 0.5) / 10) .. " (x" .. info.value .. ")")
 		end
-		UI.note({ Position = UDim2.fromOffset(20, 376), Size = UDim2.fromOffset(290, 50), Max = 15, TextWrapped = true, Text = ctx.tr("odds_variant") .. " " .. table.concat(special, ", "), Parent = oddsBody })
-		UI.note({ Position = UDim2.fromOffset(20, 428), Size = UDim2.fromOffset(290, 40), Max = 15, TextWrapped = true, Text = ctx.tr("odds_safe", { Config.Press.gauge }), Parent = oddsBody })
+		UI.note({ Position = UDim2.fromOffset(20, 353), Size = UDim2.fromOffset(290, 48), Max = 15, TextWrapped = true, Text = ctx.tr("odds_variant") .. " " .. table.concat(special, ", "), Parent = oddsBody })
+		UI.note({ Position = UDim2.fromOffset(20, 402), Size = UDim2.fromOffset(290, 34), Max = 15, TextWrapped = true, Text = ctx.tr("odds_safe", { Config.Press.gauge }), Parent = oddsBody })
+		UI.note({ Position = UDim2.fromOffset(20, 437), Size = UDim2.fromOffset(290, 36), Max = 15, TextWrapped = true, Text = ctx.tr("odds_secret", { secretOdds() }), Parent = oddsBody })
 
 		UI.text({ Position = UDim2.fromOffset(330, 8), Size = UDim2.fromOffset(290, 26), Max = 21, TextColor3 = UI.Colors.ink, Text = ctx.tr("odds_again"), Parent = oddsBody })
 		-- Sans et avec la chance améliorée, côte à côte
@@ -285,9 +290,10 @@ function Boutique.start(ctx: any)
 		giantBody:ClearAllChildren()
 		UI.note({ Position = UDim2.fromOffset(20, 8), Size = UDim2.fromOffset(380, 48), Max = 16, TextWrapped = true, Text = ctx.tr("giant_odds"), Parent = giantBody })
 		local chances = Presse.baseChances(Config, ctx.state.upgrades.power)
-		for i, rarity in Config.Rarities do
+		for i = 1, Config.MaxRarity do
+			local rarity = Config.Rarities[i]
 			local chance = chances[i - Config.Giant.rarity] or 0
-			if i == #Config.Rarities then
+			if i == Config.MaxRarity then
 				chance += chances[i]
 			end
 			local row = UI.make("Frame", { Position = UDim2.fromOffset(30, 60 + (i - 1) * 35), Size = UDim2.fromOffset(360, 31), BackgroundColor3 = UI.rgb(rarity.color):Lerp(Color3.new(1, 1, 1), 0.65), ZIndex = 2, Parent = giantBody }, { UI.corner(10) })

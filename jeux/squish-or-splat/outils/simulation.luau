@@ -12,12 +12,14 @@ local Tirages = require("../src/shared/Tirages")
 local REACTION = 1.6 -- secondes de décision par écran
 local RUNS = 40
 
-local function rebirths(seed: number, goal: number, passes: { [string]: boolean }): ({ number }, number, number, number, number)
+local function rebirths(seed: number, goal: number, passes: { [string]: boolean }): ({ number }, number, number, number, number, number, number, { any })
 	math.randomseed(seed)
 	local rng = math.random
 	local bonus = { passes = passes, friends = 0 }
 	local data = Donnees.new(Config)
 	local time, last, times, presses, firstUpgrade, streak = 0, 0, {}, 0, 0, 0
+	local secrets, fusions = 0, 0
+	local reached = {} -- niveaux atteints au moment de chaque rebirth
 	Missions.fill(Config, data, rng)
 	Quotidien.refresh(Config, data, 0, 1)
 	local function wait(seconds: number)
@@ -92,7 +94,16 @@ local function rebirths(seed: number, goal: number, passes: { [string]: boolean 
 			Missions.claim(Config, data, i, rng)
 		end
 		Quotidien.takeGift(Config, data)
-		local _, old = Economie.place(Config, data, bonus, toy)
+		for family = 1, Config.Families do
+			Collection.claim(Config, data, family)
+		end
+		if toy.r == Config.Secret.rarity then
+			secrets += 1
+		end
+		local _, old, fused = Economie.place(Config, data, bonus, toy)
+		if fused then
+			fusions += 1
+		end
 		if old then
 			data.money += old.v * Config.Press.recycle * Economie.multiplier(Config, data, bonus)
 		end
@@ -100,6 +111,7 @@ local function rebirths(seed: number, goal: number, passes: { [string]: boolean 
 		local cost = Economie.rebirthCost(Config, data.rebirths)
 		if data.money >= cost then
 			table.insert(times, (time - last) / 60)
+			table.insert(reached, { power = data.upgrades.power, speed = data.upgrades.speed, shelf = data.upgrades.shelf, full = #data.shelf })
 			last = time
 			Economie.rebirth(Config, data)
 			data.capsules.tickets += Config.Capsules.rebirth
@@ -126,19 +138,28 @@ local function rebirths(seed: number, goal: number, passes: { [string]: boolean 
 			end
 		end
 	end
-	return times, Collection.count(Config, data), firstUpgrade, Tirages.bonus(Config, data), data.capsules.done
+	return times, Collection.count(Config, data), firstUpgrade, Tirages.bonus(Config, data), data.capsules.done, secrets, fusions, reached
 end
 
 local function report(label: string, passes: { [string]: boolean })
 	local goal = 7
 	local all = {}
-	local seen, first, pets, opened = 0, 0, 0, 0
+	local seen, first, pets, opened, secrets, fusions = 0, 0, 0, 0, 0, 0
+	local levels = {}
 	for seed = 1, RUNS do
-		local times, count, up, bonus, done = rebirths(seed, goal, passes)
+		local times, count, up, bonus, done, secret, fused, reached = rebirths(seed, goal, passes)
 		seen += count / RUNS
 		first += up / RUNS
 		pets += bonus / RUNS
 		opened += done / RUNS
+		secrets += secret / RUNS
+		fusions += fused / RUNS
+		for i, level in reached do
+			levels[i] = levels[i] or { power = 0, speed = 0, shelf = 0, full = 0 }
+			for key, value in level do
+				levels[i][key] += value / RUNS
+			end
+		end
 		for i, t in times do
 			all[i] = all[i] or {}
 			table.insert(all[i], t)
@@ -150,10 +171,12 @@ local function report(label: string, passes: { [string]: boolean })
 		table.sort(list)
 		local median = list[math.ceil(#list / 2)]
 		total += median
-		print(string.format("  rebirth %d : %5.1f min (de %.1f à %.1f), total %.1f h", i, median, list[1], list[#list], total / 60))
+		local level = levels[i]
+		print(string.format("  rebirth %d : %5.1f min (de %.1f à %.1f), total %.1f h ; puissance %.0f, vitesse %.0f, étagère %.0f (%.0f jouets)", i, median, list[1], list[#list], total / 60, level.power, level.speed, level.shelf, level.full))
 	end
 	print(string.format("  collection après %d rebirths : %d / %d", goal, seen, Collection.total(Config)))
 	print(string.format("  capsules ouvertes : %d, familiers et aura : +%d %%", opened, pets * 100))
+	print(string.format("  fusions : %d, jouets secrets : %.1f", fusions, secrets))
 end
 
 report("Sans achat", {})

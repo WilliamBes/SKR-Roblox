@@ -25,7 +25,7 @@ assert(near(Presse.odds(Config, 2, 1) :: number, 0.75), "2e pression")
 assert(near(Presse.odds(Config, 3, 2) :: number, 0.6), "3e pression")
 assert(near(Presse.odds(Config, 4, 3) :: number, 0.45), "4e pression")
 assert(Presse.odds(Config, 5, 1) == nil, "pas de 5e pression")
-assert(Presse.odds(Config, 2, #Config.Rarities) == nil, "rareté maximale")
+assert(Presse.odds(Config, 2, Config.MaxRarity) == nil, "rareté maximale")
 assert(near(Presse.odds(Config, 2, 1, nil, true) :: number, 0.85), "chance améliorée")
 assert(near(Presse.odds(Config, 2, 1, "jelly", true) :: number, 0.95), "jamais plus que le maximum")
 
@@ -55,7 +55,7 @@ end
 assert(Presse.weekend(1798243200) == true and Presse.weekend(1798416000) == false, "samedi 26 décembre 2026, puis lundi")
 
 local toy = Presse.first(Config, 0, { kind = "rich", family = 1 }, function()
-	return 0
+	return Config.Secret.chance -- le plus bas tirage qui ne donne pas le jouet secret
 end)
 assert(toy.r == 1 and near(toy.v, 1.5), "bloc riche")
 Presse.up(Config, toy)

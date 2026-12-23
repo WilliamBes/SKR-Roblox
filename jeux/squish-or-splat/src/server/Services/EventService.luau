@@ -44,12 +44,12 @@ local function burst()
 		end
 		-- Un tirage comme un bloc ordinaire, une rareté plus haut
 		local chances = Presse.baseChances(Config, data.upgrades.power)
-		local rarity = math.min(#Config.Rarities, Presse.draw(chances, rng()) + Config.Giant.rarity)
+		local rarity = math.min(Config.MaxRarity, Presse.draw(chances, rng()) + Config.Giant.rarity)
 		local family = 1 + math.floor(rng() * Presse.families(Config, data))
 		local value = Presse.value(Config, data.upgrades.power, rarity) * Config.Giant.value
 		task.delay(1.1, function()
 			if Session.data(player) == data then
-				PressService.give(player, data, { f = family, r = rarity, v = value }, "giant")
+				PressService.give(player, data, { f = family, r = rarity, v = value }, "giant", not free)
 			end
 		end)
 	end

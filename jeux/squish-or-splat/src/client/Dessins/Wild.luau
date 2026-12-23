@@ -186,4 +186,51 @@ return {
 		o:star(1.72, 2.1, -0.3, 0.8, "ffe45e", "N")
 		o:star(-1.72, 2.1, -0.3, 0.8, "ffe45e", "N")
 	end,
+	function(o) -- Captain Kraken (secret)
+		o:blob(3.7, 3.7, 3.5, "a03bff", 1.5)
+		o:ball(0, 2.0, 0, 3.5, 1.5, 3.4, "7d22e0")
+		o:face("big", "fangs", { gap = 0.8, dy = 0.15, size = 1.15, color = "ffb52b", cheeks = "ff7fe0" })
+		-- Huit tentacules qui s'enroulent, ventouses roses
+		for i = 1, 8 do
+			local a = (i - 0.5) / 8 * 2 * math.pi
+			local sx, sz = math.sin(a), -math.cos(a)
+			for k = 0, 4 do
+				local far = 1.1 + k * 0.42
+				local high = ({ 1.25, 0.72, 0.42, 0.5, 0.95 })[k + 1]
+				local size = 1.15 - k * 0.15
+				o:ball(sx * far, high, sz * far, size, size * 0.95, size, if k % 2 == 0 then "a03bff" else "b45cff")
+			end
+			o:ball(sx * 2.6, 1.35, sz * 2.6, 0.42, 0.42, 0.42, "ff7fe0", 0, 0, 0, "N")
+		end
+		-- Chapeau de capitaine
+		o:cyl(0, 4.72, 0, 0.3, 3.7, "1d1642")
+		o:ball(0, 5.2, 0.1, 3.0, 1.7, 2.6, "2b2166")
+		o:pair(function(s)
+			o:ball(s * 1.65, 5.15, 0, 0.75, 1.25, 2.5, "2b2166", 0, 0, s * -28)
+			o:cyl(s * 1.88, 5.62, 0, 2.3, 0.2, "ffcf3d", 90, 0, 0, "F")
+		end)
+		o:ball(0, 5.35, -1.18, 1.0, 0.95, 0.35, "ffffff")
+		o:pair(function(s)
+			o:ball(s * 0.21, 5.4, -1.36, 0.24, 0.28, 0.12, "1d1642")
+			o:cyl(s * 0.02, 4.98, -1.28, 1.5, 0.2, "ffffff", 0, 0, s * 62)
+			o:cyl(s * 1.72, 3.0, -0.25, 0.14, 0.7, "ffcf3d", 0, 0, 90, "F")
+		end)
+		o:ring(0, 4.85, 0, 1.82, 0.18, "ffcf3d", 0, 0, 0, "F", 18)
+		-- Plume arc-en-ciel
+		for i, color in { "ff3d7f", "ff9a2b", "ffe45e", "5fe0ff" } do
+			o:ball(1.0 + i * 0.32, 5.8 + i * 0.3, 0.7 + i * 0.1, 0.55, 0.95, 0.4, color, 0, 0, -40 + i * 6)
+		end
+		-- Crochet, sabre et coffre au trésor
+		o:ball(2.35, 2.5, -1.0, 0.8, 0.8, 0.8, "b45cff")
+		o:rbox(2.85, 3.95, -1.1, 0.42, 2.4, 0.16, 0.18, "e8f2ff", "M")
+		o:cyl(2.55, 2.85, -1.1, 0.18, 1.05, "ffcf3d", 0, 0, -10, "F")
+		o:rbox(-2.35, 1.55, -1.35, 1.5, 0.95, 1.1, 0.2, "8a4a24")
+		o:cyl(-2.35, 2.05, -1.35, 1.45, 1.1, "a85c30", 0, 0, 90)
+		o:box(-2.35, 1.8, -1.92, 0.36, 0.5, 0.14, "ffcf3d", 0, 0, 0, "F")
+		o.minor = true
+		for i = 1, 6 do
+			o:ball(-2.9 + i * 0.2, 2.62 + (i % 2) * 0.12, -1.4 + (i % 3) * 0.15, 0.32, 0.32, 0.2, "ffe14a", 0, 0, 0, "N")
+			o:ball(math.sin(i * 1.9) * 1.25, 3.5 + (i % 3) * 0.28, 1.3, 0.4, 0.4, 0.25, "d59bff")
+		end
+	end,
 }
