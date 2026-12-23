@@ -94,8 +94,8 @@ function FenetreRecompenses.start(ctx: any)
 	-- Missions : trois permanentes, puis trois quêtes du jour
 
 	local list = Fenetres.scroll(pages.missions, UDim2.fromOffset(12, 0), UDim2.new(1, -24, 1, -12))
-	local function heading(key: string, y: number)
-		UI.text({ Position = UDim2.fromOffset(12, y), Size = UDim2.fromOffset(INNER - 20, 24), Max = 18, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Text = ctx.tr(key), Parent = list })
+	local function heading(key: string, y: number, width: number)
+		UI.text({ Position = UDim2.fromOffset(12, y), Size = UDim2.fromOffset(width, 24), Max = 18, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Text = ctx.tr(key), Parent = list })
 	end
 	local function row(y: number, name: string, onClaim: () -> ())
 		local card = Fenetres.card(list, UDim2.fromOffset(10, y), UDim2.new(1, -26, 0, ROW - 6))
@@ -106,7 +106,7 @@ function FenetreRecompenses.start(ctx: any)
 		local fill = pills(card, 124, function(i, total)
 			return UDim2.new(0, 372, 0.5, (i - 1 - total / 2) * 27)
 		end)
-		local claim = Fenetres.action(card, UDim2.new(1, -140, 0.5, -21), UDim2.fromOffset(128, 38), "go", onClaim, 17)
+		local claim = Fenetres.action(card, UDim2.new(1, -140, 0.5, -24), UDim2.fromOffset(128, 44), "go", onClaim, 17)
 		claim.button.Name = "Prendre_" .. name
 		return function(state: any, kind: string, mission: any)
 			card.Visible = mission ~= nil
@@ -125,7 +125,7 @@ function FenetreRecompenses.start(ctx: any)
 			claim.set(text, tone)
 		end
 	end
-	heading("rewards_permanent", 0)
+	heading("rewards_permanent", 0, INNER - 20)
 	local permanent = {}
 	for i, kind in Config.Missions.order do
 		permanent[kind] = row(28 + (i - 1) * ROW, kind, function()
@@ -133,7 +133,7 @@ function FenetreRecompenses.start(ctx: any)
 		end)
 	end
 	local below = 28 + #Config.Missions.order * ROW + 6
-	heading("rewards_daily", below)
+	heading("rewards_daily", below, 270) -- à gauche des trois récompenses
 	local bonus = pills(list, 124, function(i)
 		return UDim2.new(1, -16 - i * 130, 0, below)
 	end)
@@ -162,7 +162,7 @@ function FenetreRecompenses.start(ctx: any)
 		local fill = pills(card, 124, function(n, total)
 			return UDim2.fromOffset(78, 40 + (n - 1 - total / 2) * 27)
 		end)
-		local open = Fenetres.action(card, UDim2.new(0, 10, 1, -48), UDim2.new(1, -20, 0, 36), "off", function()
+		local open = Fenetres.action(card, UDim2.new(0, 10, 1, -53), UDim2.new(1, -20, 0, 42), "off", function()
 			ctx.send("gift")
 		end, 17)
 		open.button.Name = "Cadeau" .. i

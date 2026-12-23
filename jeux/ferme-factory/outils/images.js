@@ -150,9 +150,9 @@ const title = (text, y, size) =>
 const sticker = (key, x, y, size, angle = 0) => `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${size / 100}) translate(-50 -50)">${icon(key)}</g>`;
 
 const VIEWS = {
-	icone: [512, 512, () => view("vue-fermier", [720, 325, 730, 730], 512, 512) + sticker("🌾", 88, 408, 190, -14)],
+	icone: [512, 512, () => view("vue-fermier", [490, 325, 730, 730], 512, 512) + sticker("🌾", 432, 418, 170, 12)],
 	"miniature-1-ferme": [1920, 1080, () => view("vue-ferme", [250, 250, 1465, 805], 1920, 1080) + title("BUILD YOUR DREAM FARM!", 190, 128)],
-	"miniature-2-champ": [1920, 1080, () => view("vue-champ", [0, 0, 1920, 1055], 1920, 1080) + title("GROW & SELL!", 230, 170) + sticker("💰", 1240, 850, 330, 8)],
+	"miniature-2-champ": [1920, 1080, () => view("vue-champ", [0, 0, 1920, 1055], 1920, 1080) + title("GROW & SELL!", 230, 170) + sticker("💰", 1640, 850, 330, 8)],
 	"miniature-3-usine": [1920, 1080, () => view("vue-moulin", [0, 0, 1920, 1055], 1920, 1080) + title("HIRE. AUTOMATE. GET RICH!", 210, 118)],
 };
 

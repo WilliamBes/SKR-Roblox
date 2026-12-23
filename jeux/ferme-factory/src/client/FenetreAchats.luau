@@ -64,7 +64,7 @@ function FenetreAchats.start(ctx: any)
 			local minutes = if info.seconds then { info.seconds / 60 } else nil
 			UI.note({ Position = UDim2.fromOffset(64, 28), Size = UDim2.fromOffset(170, 34), Max = 14, TextWrapped = true, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Text = ctx.tr(prefix .. key .. "_text", minutes), Parent = card })
 			local item: Item
-			local buy = Fenetres.action(card, UDim2.new(1, -108, 0.5, -20), UDim2.fromOffset(98, 38), "go", function()
+			local buy = Fenetres.action(card, UDim2.new(1, -108, 0.5, -24), UDim2.fromOffset(98, 44), "go", function()
 				if info.id == 0 or (item.pass and Achats.has(ctx.state, item.pass)) then
 					return
 				end

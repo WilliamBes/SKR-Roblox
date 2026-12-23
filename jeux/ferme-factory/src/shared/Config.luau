@@ -823,11 +823,11 @@ Config.CodeLength = 20 -- longueur maximale d'un code saisi (les codes sont dans
 -- Badges Roblox. id : numéro sur Roblox, 0 tant qu'il n'est pas créé. Un seul critère chacun : owned (achat fait),
 -- counter et target (voir Missions.counter), streak (jours de série) ou rarity (un objet de cette rareté obtenu)
 Config.Badges = {
-	{ key = "firstSale", id = 0, counter = "sales", target = 1 },
-	{ key = "coop", id = 0, owned = "coop" },
-	{ key = "farmer", id = 0, owned = "farmer" },
-	{ key = "mill", id = 0, owned = "mill" },
-	{ key = "bakery", id = 0, owned = "bakery" },
+	{ key = "firstSale", id = 4026402893355377, counter = "sales", target = 1 },
+	{ key = "coop", id = 38088753945531, owned = "coop" },
+	{ key = "farmer", id = 3863405492128874, owned = "farmer" },
+	{ key = "mill", id = 3572194383961503, owned = "mill" },
+	{ key = "bakery", id = 3083563397962395, owned = "bakery" },
 	{ key = "legendary", id = 0, rarity = 3 },
 	{ key = "harvest", id = 0, counter = "field", target = 10000 },
 	{ key = "streak", id = 0, streak = 7 },
@@ -837,15 +837,15 @@ Config.Badges = {
 -- conseillé en Robux (le vrai se règle sur Roblox) ; factor : multiplicateur
 Config.PassOrder = { "sales", "staff", "vehicle", "seeds" }
 Config.Passes = {
-	sales = { id = 0, price = 399, icon = "💰", factor = 2 }, -- ventes du joueur et du livreur
-	staff = { id = 0, price = 299, icon = "👷", factor = 1.5 }, -- vitesse de tous les employés
-	vehicle = { id = 0, price = 149, icon = "🚲", factor = 1.3 }, -- vitesse des véhicules
-	seeds = { id = 0, price = 99, icon = "🌱", factor = 2 }, -- réserve de graines
+	sales = { id = 2132179457, price = 399, icon = "💰", factor = 2 }, -- ventes du joueur et du livreur
+	staff = { id = 2128811884, price = 299, icon = "👷", factor = 1.5 }, -- vitesse de tous les employés
+	vehicle = { id = 2128225784, price = 149, icon = "🚲", factor = 1.3 }, -- vitesse des véhicules
+	seeds = { id = 2130367577, price = 99, icon = "🌱", factor = 2 }, -- réserve de graines
 }
 Config.ProductOrder = { "production", "xp" }
 Config.Products = {
-	production = { id = 0, price = 49, icon = "⚡", boost = "production", seconds = 1800 },
-	xp = { id = 0, price = 49, icon = "⭐", boost = "xp", seconds = 1800 },
+	production = { id = 3750645258, price = 49, icon = "⚡", boost = "production", seconds = 1800 },
+	xp = { id = 3750645361, price = 49, icon = "⭐", boost = "xp", seconds = 1800 },
 }
 
 -- Classements du village : début du nom de leurs DataStores, joueurs affichés, secondes avant le premier affichage,
