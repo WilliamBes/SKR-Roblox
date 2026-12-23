@@ -64,6 +64,11 @@ Changelog.upcoming = {
 		"Hire a miller and a baker: they fetch what their building needs and make it work faster.",
 		"Buy conveyor belts that carry wheat, flour and eggs from one building to the next, all by themselves.",
 		"While you are away, your helpers keep working for up to 8 hours with the seeds, water, wheat and room you leave them. A summary greets you on your return.",
+		"New Rewards menu: three long-term missions, three daily quests, gifts for playing and a 7-day streak that forgives one missed day.",
+		"Got a code? Redeem it in the Rewards menu.",
+		"Fill your index: find every good in every rarity.",
+		"The village rankings show the most dedicated and the richest farmers of all servers.",
+		"XP and production boosts: they only run while you play.",
 	},
 	visuals = {
 		"A brand new look for every button, menu, message and price tag, with a clearer screen and a fold-out menu.",

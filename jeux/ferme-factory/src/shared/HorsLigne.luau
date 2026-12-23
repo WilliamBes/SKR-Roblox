@@ -60,6 +60,9 @@ function HorsLigne.run(config: any, data: any, seconds: number, random: () -> nu
 	if seconds < config.Offline.minSeconds then
 		return result
 	end
+	-- Les boosts attendent le retour du joueur : ils ne servent pas et ne s'écoulent pas pendant l'absence
+	local boosts = data.boosts
+	data.boosts = {}
 	local limit = math.min(seconds, config.Offline.maxSeconds)
 	local step = config.Offline.step
 	local made = result.produced
@@ -145,6 +148,7 @@ function HorsLigne.run(config: any, data: any, seconds: number, random: () -> nu
 		end
 		result.seconds += step
 	end
+	data.boosts = boosts
 	-- Ce qui bloque encore à la fin : le fermier d'abord, sinon les poules
 	result.stop = farmerStop or workshopStop
 	return result

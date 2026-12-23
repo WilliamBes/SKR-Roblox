@@ -1,5 +1,6 @@
 -- Niveaux, améliorations et boutons d'achat. Module pur : config = Config, data = sauvegarde du joueur.
 local Caisses = require("./Caisses")
+local Recompenses = require("./Recompenses")
 
 local Progression = {}
 
@@ -34,11 +35,12 @@ function Progression.hasLevel(config: any, data: any, building: string, level: n
 	return data.admin == true or Progression.buildingLevel(config, data, building) >= level
 end
 
--- Ajoute de l'XP à un bâtiment, bonus d'amis compris ; renvoie son nouveau niveau s'il vient de monter.
+-- Ajoute de l'XP à un bâtiment, bonus d'amis et boost compris ; renvoie son nouveau niveau s'il vient de monter.
 -- Le personnage gagne la même.
 function Progression.addXp(config: any, data: any, building: string, amount: number): number?
 	local before = Progression.buildingLevel(config, data, building)
-	local gained = amount * Progression.friendBonus(config, data)
+	data.made[building] = (data.made[building] or 0) + amount
+	local gained = amount * Progression.friendBonus(config, data) * Recompenses.factor(config, data, "xp")
 	data.xp[building] = (data.xp[building] or 0) + gained
 	data.xp.player = (data.xp.player or 0) + gained
 	local after = Progression.buildingLevel(config, data, building)
@@ -85,14 +87,14 @@ function Progression.growSeconds(config: any, data: any): number
 	if data.sales == 0 then
 		return config.Field.firstGrowSeconds
 	end
-	return config.Field.growSeconds / Progression.value(config, data, "field", "speed")
+	return config.Field.growSeconds / Progression.value(config, data, "field", "speed") / Recompenses.factor(config, data, "production")
 end
 
 -- Branches qui ajoutent des fournées menées en même temps
 local TOGETHER = { "hens", "ovens" }
 
--- Allure d'un bâtiment qui transforme, 1 au départ : sa vitesse, les fournées menées en même temps (poules, fours)
--- et les soins de son employé
+-- Allure d'un bâtiment qui transforme, 1 au départ : sa vitesse, les fournées menées en même temps (poules, fours),
+-- les soins de son employé et le boost de production
 function Progression.pace(config: any, data: any, building: string): number
 	local pace = Progression.value(config, data, building, "speed")
 	for _, key in TOGETHER do
@@ -104,7 +106,7 @@ function Progression.pace(config: any, data: any, building: string): number
 	if care and data.owned[care.employee] then
 		pace *= Progression.value(config, data, building, "worker")
 	end
-	return pace
+	return pace * Recompenses.factor(config, data, "production")
 end
 
 -- Objets qu'un bâtiment peut encore produire avant que sa zone de stockage soit pleine (branche « output »,

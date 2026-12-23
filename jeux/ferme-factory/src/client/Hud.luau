@@ -64,6 +64,8 @@ function Hud.start(ctx: any)
 	-- Le menu déplié, à droite du bouton Menu
 
 	local menu: TextButton
+	local dot: Frame
+	local reminders: { [string]: boolean } = {}
 	local panel = UI.make("Frame", {
 		Name = "Menu",
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -107,11 +109,22 @@ function Hud.start(ctx: any)
 		return button
 	end
 
+	-- Allume le point rouge du bouton Menu tant qu'un de ses boutons a quelque chose à prendre
+	function ctx.remind(name: string, on: boolean)
+		if on then
+			reminders[name] = true
+		else
+			reminders[name] = nil
+		end
+		dot.Visible = next(reminders) ~= nil
+	end
+
 	-- À appeler après les boutons toujours à l'écran : Menu vient sous eux
 	function ctx.addMenu()
 		menu = ctx.addMain("OuvrirMenu", "menu", "ui_menu", "sel", function()
 			fold(not panel.Visible)
 		end)
+		dot = UI.dot(menu)
 	end
 end
 

@@ -73,4 +73,10 @@ data = Donnees.new(Config)
 result = HorsLigne.run(Config, data, Config.Offline.maxSeconds + 3600, middle)
 assert(result.capped and result.seconds <= Config.Offline.maxSeconds, "plafond d'absence")
 
+-- Les boosts attendent le retour
+data = Donnees.new(Config)
+data.boosts.xp = 60
+HorsLigne.run(Config, data, 3600, middle)
+assert(data.boosts.xp == 60, "le boost n'est pas entamé")
+
 print("HorsLigne OK")

@@ -711,4 +711,106 @@ Config.Friends = { bonus = 0.10, max = 3, tries = 3, retryDelay = 5 }
 -- Absence (voir HorsLigne) : rien en dessous de minSeconds, au plus maxSeconds de travail, par tranches de step secondes
 Config.Offline = { minSeconds = 120, maxSeconds = 8 * 3600, step = 60 }
 
+
+----------------------------------------------------------------------------------------------------
+-- Récompenses (voir Recompenses, Missions et Cadeaux)
+-- Une récompense : { money = minutes de revenus, seeds = { communes, rares, légendaires }, boost = { sorte, secondes } }
+
+-- Revenu estimé d'une ferme, en $ par minute : base × argent gagné ^ power (tiré de la simulation) ; minimum : le
+-- plus petit cadeau d'argent
+Config.Income = { base = 0.25, power = 0.57, minimum = 0.2 }
+-- Boosts de durée limitée, qui ne s'écoulent qu'en jeu
+Config.Boosts = { xp = { factor = 2 }, production = { factor = 2 } }
+Config.BoostOrder = { "xp", "production" }
+
+-- Dessin de chaque sorte de mission
+Config.MissionIcons = { field = "🌾", tank = "💧", coop = "🥚", mill = "🥣", bakery = "🍞", earned = "💰", sales = "🛒", upgrades = "🔨", play = "🌙" }
+-- Trois missions permanentes en parallèle : les paliers de chacune, et la récompense de chaque palier
+Config.Missions = {
+	order = { "field", "earned", "upgrades" },
+	tracks = {
+		field = { 50, 300, 1500, 6000, 25000, 100000 },
+		earned = { 5, 50, 300, 1500, 6000, 25000 },
+		upgrades = { 3, 10, 25, 50, 80, 110 },
+	},
+	rewards = {
+		{ money = 2 },
+		{ money = 3, seeds = { 20, 0, 0 } },
+		{ money = 4, boost = { "xp", 300 } },
+		{ money = 6, seeds = { 0, 15, 0 } },
+		{ money = 8, boost = { "production", 600 } },
+		{ money = 12, seeds = { 0, 0, 10 } },
+	},
+}
+-- Quêtes du jour : count tirées chaque jour (minuit UTC) parmi celles que la ferme peut faire ; allDone : en plus,
+-- une fois les trois encaissées
+Config.Quests = {
+	count = 3,
+	reward = { money = 5 },
+	allDone = { seeds = { 0, 5, 1 }, boost = { "xp", 600 } },
+	pool = {
+		{ kind = "field", target = 200 },
+		{ kind = "tank", target = 200 },
+		{ kind = "sales", target = 5 },
+		{ kind = "upgrades", target = 3 },
+		{ kind = "play", target = 20 },
+		{ kind = "coop", target = 80, needs = "coop" },
+		{ kind = "mill", target = 80, needs = "mill" },
+		{ kind = "bakery", target = 25, needs = "bakery" },
+	},
+}
+-- Cadeaux du temps de jeu, l'un après l'autre : minutes jouées dans la journée
+Config.Gifts = {
+	{ minutes = 5, reward = { seeds = { 15, 0, 0 } } },
+	{ minutes = 10, reward = { money = 2 } },
+	{ minutes = 20, reward = { boost = { "xp", 300 } } },
+	{ minutes = 30, reward = { money = 3, seeds = { 0, 5, 0 } } },
+	{ minutes = 45, reward = { boost = { "production", 300 } } },
+	{ minutes = 60, reward = { money = 4, seeds = { 0, 0, 2 } } },
+}
+-- Série quotidienne : une récompense par jour, puis elle recommence. grace : jours manqués pardonnés
+Config.Streak = {
+	grace = 1,
+	rewards = {
+		{ seeds = { 20, 0, 0 } },
+		{ money = 3 },
+		{ boost = { "xp", 600 } },
+		{ seeds = { 0, 12, 0 } },
+		{ money = 5 },
+		{ boost = { "production", 600 } },
+		{ money = 10, seeds = { 0, 10, 5 }, boost = { "xp", 1200 } },
+	},
+}
+Config.CodeLength = 20 -- longueur maximale d'un code saisi (les codes sont dans server/Codes)
+
+-- Badges Roblox. id : numéro sur Roblox, 0 tant qu'il n'est pas créé. Un seul critère chacun : owned (achat fait),
+-- counter et target (voir Missions.counter), streak (jours de série) ou rarity (un objet de cette rareté obtenu)
+Config.Badges = {
+	{ key = "firstSale", id = 0, counter = "sales", target = 1 },
+	{ key = "coop", id = 0, owned = "coop" },
+	{ key = "farmer", id = 0, owned = "farmer" },
+	{ key = "mill", id = 0, owned = "mill" },
+	{ key = "bakery", id = 0, owned = "bakery" },
+	{ key = "legendary", id = 0, rarity = 3 },
+	{ key = "harvest", id = 0, counter = "field", target = 10000 },
+	{ key = "streak", id = 0, streak = 7 },
+}
+
+-- Classements du village : début du nom de leurs DataStores, joueurs affichés, secondes avant le premier affichage,
+-- puis entre deux mises à jour
+Config.Rankings = { store = "FermeTop_", size = 8, first = 12, refresh = 120 }
+
+-- Rappels Roblox aux joueurs absents (voir server/Services/ReminderService). templates : numéro de chaque message, créé
+-- dans Creator Hub (vide : rien n'est envoyé ni proposé) ; secret : nom de la clé Open Cloud rangée dans les secrets du
+-- jeu ; delay : secondes après le départ ; streakMin : jours de série à partir desquels on parle d'elle
+Config.Reminders = {
+	templates = { streak = "", away = "" } :: { [string]: string },
+	secret = "FermeRappels",
+	queue = "FermeRappels_v1",
+	delay = 22 * 3600,
+	streakMin = 2,
+	batch = 20,
+	poll = 60,
+}
+
 return Config
