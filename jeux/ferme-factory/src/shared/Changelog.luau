@@ -60,6 +60,9 @@ Changelog.upcoming = {
 		"Closed an upgrade tree? Open it again from its golden pad without stepping off.",
 		"The farmer's button is there from the start, so you know what you are growing towards.",
 		"Your rarest seeds are planted first, unless you pick a rarity yourself.",
+		"Build the windmill and grind your wheat into flour, then open the bakery: flour, an egg and water make brioches, your most valuable goods.",
+		"Hire a miller and a baker: they fetch what their building needs and make it work faster.",
+		"Buy conveyor belts that carry wheat, flour and eggs from one building to the next, all by themselves.",
 		"While you are away, your helpers keep working for up to 8 hours with the seeds, water, wheat and room you leave them. A summary greets you on your return.",
 	},
 	visuals = {
