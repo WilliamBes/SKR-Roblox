@@ -32,7 +32,8 @@ Réglages de la place, une fois : 6 joueurs par serveur, « Studio Access to API
 
 ## Reste à faire avant la mise en ligne
 
-- Créer la place et les articles Robux, puis reporter leurs identifiants dans `Config` (à 0 pour l'instant, donc pas en vente).
+- Place créée en privé le 23 décembre 2026 (placeId 98339530932371, universeId 10793577528), avec le code du même jour, pas encore publiée.
+- Créer les passes et les achats Robux, puis reporter leurs identifiants dans `Config` (à 0 pour l'instant, donc pas en vente).
 - Envoyer l'icône et les miniatures (`assets/roblox/`), puis remplir le questionnaire de contenu (déclarer les tirages aléatoires payants).
 
 Suivi complet : [CHECKLIST.md](CHECKLIST.md).
