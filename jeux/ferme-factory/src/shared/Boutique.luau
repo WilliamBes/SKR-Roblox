@@ -1,5 +1,6 @@
 -- Chez le marchand : vendre les caisses portées et acheter des sacs de graines.
 -- Module pur : config = Config, data = sauvegarde. Le hasard est donné par l'appelant.
+local Achats = require("./Achats")
 local Caisses = require("./Caisses")
 local Champ = require("./Champ")
 local Marche = require("./Marche")
@@ -9,12 +10,12 @@ local Travail = require("./Travail")
 
 local Boutique = {}
 
--- Vend toutes les caisses portées au prix du moment, bonus d'amis compris. Renvoie l'argent gagné, 0 si les bras sont vides.
+-- Vend toutes les caisses portées au prix du moment, bonus d'amis et pass compris. Renvoie l'argent gagné, 0 si les bras sont vides.
 function Boutique.sell(config: any, data: any, factors: any): number
 	if #data.carried == 0 then
 		return 0
 	end
-	local amount = Marche.value(config, factors, data.carried) * Progression.friendBonus(config, data)
+	local amount = Marche.value(config, factors, data.carried) * Progression.friendBonus(config, data) * Achats.factor(config, data, "sales")
 	data.money += amount
 	data.earned += amount
 	data.sales += 1
@@ -24,7 +25,7 @@ end
 
 -- Nombre de graines que la ferme peut garder
 function Boutique.seedLimit(config: any, data: any): number
-	return Progression.value(config, data, "player", "seeds")
+	return Progression.value(config, data, "player", "seeds") * Achats.factor(config, data, "seeds")
 end
 
 function Boutique.bagPrice(config: any, count: number): number

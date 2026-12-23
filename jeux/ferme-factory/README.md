@@ -60,6 +60,7 @@ Réglages de la place à faire une fois : 4 joueurs maximum par serveur, et « S
 - Badges Roblox (`Config.Badges`) et rappels du lendemain (`Config.Reminders`) : prêts, mais inactifs tant que leurs numéros Roblox sont vides.
 - Ambiance sonore : musique, oiseaux et vent, poules près du poulailler, bruits des outils et des caisses. Quatre curseurs dans les réglages (volume, musique, effets, ambiance).
 - Pluie : une minute, toutes les 10 à 20 minutes, sur tout le serveur. Le ciel se couvre et elle arrose gratuitement tous les champs (`Config.Rain`).
+- Boutique en Robux (« Premium », dans le menu, jamais ouverte toute seule) : quatre passes permanents (ventes ×2, employés +50 %, véhicules +30 %, réserve de graines ×2) et deux boosts de 30 minutes. Aucun achat ne donne d'argent ni de graines, ni ne change les chances. Un article sans numéro Roblox reste caché, sauf dans Studio.
 - Boutons d'achat au sol (moulin, boulangerie…) : ils apparaissent selon la progression.
 
 La boucle complète est jouable à la main : cultiver, vendre, racheter des graines, améliorer, puis nourrir les poules et ramasser les œufs.

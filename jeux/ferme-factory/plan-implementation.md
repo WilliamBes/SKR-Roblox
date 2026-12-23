@@ -140,11 +140,12 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 - Musique, sons d'ambiance, sons d'actions.
 - Pluie qui arrose les champs du serveur.
 
-### 14. Monétisation (`feat/ferme-robux`)
+### 14. Monétisation (`feat/ferme-robux`) — code fait
 
 - Passes permanents et boosts répétables. ID dans `Config`.
 - `ProcessReceipt` : donner et sauvegarder avant de confirmer, jamais deux fois.
 - Vérifier qu'aucun achat ne donne d'argent ni ne change les chances.
+- Reste à faire : valider les prix, créer les articles sur Roblox et noter leurs numéros dans `Config.Passes` et `Config.Products` (0 : article caché).
 
 ### 15. Publication (`chore/ferme-publication`)
 

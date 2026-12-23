@@ -37,6 +37,7 @@ function Donnees.new(config: any): any
 		streak = { last = 0, count = 0 }, -- série quotidienne : dernier jour encaissé et nombre de jours
 		index = {}, -- index[article] = { 1 ou 0 par rareté } : déjà obtenu ? (voir Cadeaux)
 		codes = {}, -- codes déjà utilisés
+		purchases = {}, -- reçus des boosts payés en Robux : numéro du reçu = date
 		courier = { above = 0 }, -- règle de vente du livreur (voir Livraison)
 		carried = {}, -- caisses portées par le joueur ou son véhicule
 		vehicle = "", -- véhicule conduit ("" : à pied)
@@ -56,6 +57,13 @@ end
 local MOVED = { { "field", "tools", "tools" }, { "field", "input", "seeds" }, { "tank", "bucket", "bucket" } }
 
 -- Met une ancienne sauvegarde à la forme actuelle. Sans effet sur une sauvegarde déjà à jour.
+-- Une sauvegarde neuve pour qui recommence : elle garde les réglages, et ce qui a été payé en Robux
+function Donnees.restart(config: any, old: any): any
+	local data = Donnees.new(config)
+	data.settings, data.purchases, data.boosts = old.settings, old.purchases, old.boosts
+	return data
+end
+
 function Donnees.migrate(config: any, data: any)
 	for _, move in MOVED do
 		local ranks = data.upgrades[move[1]]

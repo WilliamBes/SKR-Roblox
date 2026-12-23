@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Achats = require(ReplicatedStorage.Shared.Achats)
 local Conduite = require(ReplicatedStorage.Shared.Conduite)
 local Config = require(ReplicatedStorage.Shared.Config)
 
@@ -37,8 +38,9 @@ local function yawOf(cf: CFrame): number
 	return math.atan2(-look.X, -look.Z)
 end
 
-local function mount(character: Model, humanoid: Humanoid, root: BasePart, kind: string): Ride
-	local car = Config.Vehicles[kind]
+local function mount(character: Model, humanoid: Humanoid, root: BasePart, kind: string, boost: number): Ride
+	local car = table.clone(Config.Vehicles[kind])
+	car.speed *= boost -- pass des véhicules
 	humanoid.PlatformStand = true
 	local center = Instance.new("Attachment")
 	center.Name = "Pilotage"
@@ -257,7 +259,7 @@ function Pilotage.start(ctx: any)
 		if not riding then
 			return
 		end
-		ride = ride or mount(character :: Model, humanoid :: Humanoid, root :: BasePart, kind :: string)
+		ride = ride or mount(character :: Model, humanoid :: Humanoid, root :: BasePart, kind :: string, Achats.factor(Config, ctx.state, "vehicle"))
 		local manual = ctx.settings.steering == "vehicle"
 		drive(ride :: Ride, wanted(manual), manual, math.min(dt, 1 / 20))
 	end)

@@ -5,6 +5,7 @@
 -- data.courier.above : 0 pour tout vendre, sinon le multiple du prix de marché à atteindre (1.1 : +10 %).
 -- Sa charge est gardée dans data.hauling.courier, comme celle des transporteurs : rien ne se perd si le joueur
 -- quitte en plein voyage (voir Transport.recover). Au retour, seeds y compte les graines de chaque rareté.
+local Achats = require("./Achats")
 local Boutique = require("./Boutique")
 local Chemin = require("./Chemin")
 local Marche = require("./Marche")
@@ -125,7 +126,7 @@ function Livraison.sell(config: any, data: any, factors: any): number
 	if #load.crates == 0 then
 		return 0
 	end
-	local amount = Marche.value(config, factors, load.crates) * Progression.friendBonus(config, data)
+	local amount = Marche.value(config, factors, load.crates) * Progression.friendBonus(config, data) * Achats.factor(config, data, "sales")
 	data.money += amount
 	data.earned += amount
 	data.sales += 1

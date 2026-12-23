@@ -125,7 +125,7 @@ local function step(player: Player, data: any, farm: PlotService.Farm, farmer: F
 		return
 	end
 	local goal = standAt(farm, first, last)
-	local seconds = Config.Workers.farmer.actionSeconds / Progression.value(Config, data, "field", "worker")
+	local seconds = Config.Workers.farmer.actionSeconds / Progression.staffSpeed(Config, data, "field", "worker")
 	-- D'une parcelle à l'autre, le trajet prend du temps
 	if nextTask.p ~= farmer.parcel then
 		local from = farmer.anchor:GetAttribute("Goal") :: CFrame
