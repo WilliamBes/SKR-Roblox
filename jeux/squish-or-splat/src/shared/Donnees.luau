@@ -17,6 +17,8 @@ function Donnees.new(config: any): any
 		autoTarget = 2, -- pressions visées par la presse automatique
 		daily = { day = 0, streak = 0 }, -- jour de la dernière récompense, longueur de la série
 		stats = { presses = 0, splats = 0, best = 0, giants = 0, trades = 0 },
+		capsules = { tickets = config.Capsules.start, paid = 0, boost = 0, done = 0, progress = 0, owned = {}, worn = {}, aura = "" }, -- voir Tirages
+		lost = { f = 0, r = 0, v = 0 }, -- dernier jouet fini en crêpe, r = 0 : aucun
 		settings = table.clone(config.Settings),
 		purchases = {},
 		purchaseOrder = {},

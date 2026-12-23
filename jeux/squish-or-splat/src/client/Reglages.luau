@@ -27,7 +27,7 @@ end
 
 function Reglages.start(ctx: any)
 	local asking = false
-	ctx.addButton("Inviter", "💌", "ui_invite", "go", function()
+	ctx.addButton("Inviter", "letter", "ui_invite", "go", function()
 		if asking then
 			return
 		end
@@ -39,7 +39,7 @@ function Reglages.start(ctx: any)
 		asking = false
 	end)
 
-	local window = ctx.fenetres.create("Reglages", ctx.tr("ui_settings"), "⚙️", 700, 500, "info")
+	local window = ctx.fenetres.create("Reglages", ctx.tr("ui_settings"), "gear", 700, 500, "info")
 	local switches = {}
 	for i, key in { "music", "effects", "shake" } do
 		local card = Fenetres.card(window.face, UDim2.fromOffset(18, 14 + (i - 1) * 62), UDim2.fromOffset(320, 54))
@@ -81,10 +81,10 @@ function Reglages.start(ctx: any)
 	news.CanvasSize = UDim2.fromOffset(0, y)
 	-- Roblox n'ouvre pas de lien : le champ permet de le copier
 	if Liens.discord ~= "" then
-		UI.make("TextBox", { Position = UDim2.fromOffset(362, 380), Size = UDim2.fromOffset(318, 40), BackgroundColor3 = UI.Tones.card[2], Text = Liens.discord, ClearTextOnFocus = false, TextEditable = false, TextSize = 17, Font = Enum.Font.FredokaOne, TextColor3 = UI.Colors.ink, ZIndex = 3, Parent = window.face }, { UI.corner(12), UI.stroke(UI.Colors.line, 2) })
+		UI.make("TextBox", { Position = UDim2.fromOffset(362, 380), Size = UDim2.fromOffset(318, 40), BackgroundColor3 = UI.Tones.card[2], Text = Liens.discord, ClearTextOnFocus = false, TextEditable = false, TextSize = 17, Font = Enum.Font.LuckiestGuy, TextColor3 = UI.Colors.ink, ZIndex = 3, Parent = window.face }, { UI.corner(12), UI.stroke(UI.Colors.line, 2) })
 	end
 
-	ctx.addButton("Reglages", "⚙️", "ui_settings", "card", function()
+	ctx.addButton("Reglages", "gear", "ui_settings", "card", function()
 		ctx.fenetres.toggle(window)
 	end)
 	ctx.onSettings(function(settings)

@@ -80,9 +80,9 @@ La section « Recommended for You » de l'Accueil utilise surtout ces signaux.
 
 ## 5. La page du jeu
 
-- [ ] Icône personnalisée (512×512).
+- [x] Icône personnalisée (512×512).
 - [ ] Miniature personnalisée (1920×1080). **Sans elle, aucune impression sur l'Accueil.**
-- [ ] Plusieurs miniatures pour que Roblox les personnalise par joueur, toutes fidèles au jeu.
+- [x] Plusieurs miniatures pour que Roblox les personnalise par joueur, toutes fidèles au jeu.
 - [ ] Titre clair, sans mots répétés ni excès d'emojis.
 - [ ] Description : la première phrase résume le jeu, les mots-clés utiles n'y sont pas répétés.
 - [ ] Genre et sous-genre exacts.

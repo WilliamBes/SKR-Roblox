@@ -10,7 +10,7 @@ local Fenetres = require(script.Parent.Fenetres)
 local Recompenses = {}
 
 function Recompenses.start(ctx: any)
-	local window = ctx.fenetres.create("Quotidien", ctx.tr("daily_title"), "🎁", 640, 420, "orange")
+	local window = ctx.fenetres.create("Quotidien", ctx.tr("daily_title"), "gift", 640, 420, "orange")
 	local cards = {}
 	for i, reward in Config.Daily do
 		local x, y = (i - 1) % 4, (i - 1) // 4
@@ -18,7 +18,7 @@ function Recompenses.start(ctx: any)
 		local holder = UI.make("Frame", { Position = UDim2.fromOffset(20 + x * 152, 14 + y * 134), Size = UDim2.fromOffset(if last then 296 else 144, 122), BackgroundTransparency = 1, Parent = window.face })
 		local face = UI.surface(holder, "card", 16)
 		UI.text({ Position = UDim2.fromOffset(4, 6), Size = UDim2.new(1, -8, 0, 24), Max = 19, Text = ctx.tr("daily_day", { i }), Tone = "card", Parent = face })
-		UI.emoji(face, if reward.block then Config.Blocks[reward.block].icon elseif last then "🎁" else "💵", UDim2.fromOffset(if last then 148 else 72, 58), 46)
+		UI.icon(face, if reward.block then Config.Blocks[reward.block].icon elseif last then "gift" else "cash", UDim2.fromOffset(if last then 148 else 72, 58), 46)
 		local amount = UI.text({ Position = UDim2.fromOffset(4, 88), Size = UDim2.new(1, -8, 0, 26), Max = 21, Tone = "card", Parent = face })
 		cards[i] = { holder = holder, amount = amount }
 	end
@@ -44,7 +44,7 @@ function Recompenses.start(ctx: any)
 		end
 		claim.set(ctx.tr(if state.dailyReady then "daily_claim" else "daily_tomorrow"), if state.dailyReady then "go" else "off")
 	end
-	button = ctx.addButton("Quotidien", "🎁", "ui_daily", "orange", function()
+	button = ctx.addButton("Quotidien", "gift", "ui_daily", "orange", function()
 		ctx.fenetres.toggle(window)
 		draw(ctx.state)
 	end)
@@ -56,7 +56,7 @@ function Recompenses.start(ctx: any)
 	end)
 
 	-- De retour : ce que l'étagère a rapporté
-	local away = ctx.fenetres.create("Absence", ctx.tr("away_title"), "🌙", 460, 320, "info")
+	local away = ctx.fenetres.create("Absence", ctx.tr("away_title"), "moon", 460, 320, "info")
 	local note = UI.note({ Position = UDim2.fromOffset(20, 16), Size = UDim2.fromOffset(420, 46), Max = 19, TextWrapped = true, TextColor3 = UI.Colors.ink, Parent = away.face })
 	local sum = UI.text({ Position = UDim2.fromOffset(20, 70), Size = UDim2.fromOffset(420, 72), Max = 60, TextColor3 = UI.Colors.cash, Parent = away.face })
 	local ok = Fenetres.action(away.face, UDim2.fromOffset(110, 166), UDim2.fromOffset(240, 58), "go", function()

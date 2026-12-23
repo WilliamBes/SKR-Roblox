@@ -16,7 +16,7 @@ local CELL = 84
 function Echanges.start(ctx: any)
 	------------------------------------------------------------------------------------------------
 	-- À qui proposer
-	local list = ctx.fenetres.create("Echanges", ctx.tr("trade_title"), "🤝", 520, 470, "purple")
+	local list = ctx.fenetres.create("Echanges", ctx.tr("trade_title"), "trade", 520, 470, "purple")
 	UI.note({ Position = UDim2.fromOffset(20, 10), Size = UDim2.fromOffset(480, 44), Max = 17, TextWrapped = true, TextColor3 = UI.Colors.ink, Text = ctx.tr("trade_note"), Parent = list.face })
 	local scroll = Fenetres.scroll(list.face, UDim2.fromOffset(18, 60), UDim2.fromOffset(488, 330))
 	local function drawList()
@@ -37,7 +37,7 @@ function Echanges.start(ctx: any)
 		end
 		scroll.CanvasSize = UDim2.fromOffset(0, n * 66 + 8)
 	end
-	local button = ctx.addButton("Echange", "🤝", "ui_trade", "purple", function()
+	local button = ctx.addButton("Echange", "trade", "ui_trade", "purple", function()
 		ctx.fenetres.toggle(list)
 		drawList()
 	end)
@@ -85,7 +85,7 @@ function Echanges.start(ctx: any)
 	------------------------------------------------------------------------------------------------
 	-- L'échange
 	local deal: any = nil
-	local window = ctx.fenetres.create("Echange", ctx.tr("trade_title"), "🤝", 860, 570, "purple")
+	local window = ctx.fenetres.create("Echange", ctx.tr("trade_title"), "trade", 860, 570, "purple")
 	window.onClose = function()
 		if deal then
 			deal = nil

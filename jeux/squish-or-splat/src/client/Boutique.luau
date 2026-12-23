@@ -48,6 +48,27 @@ function Boutique.start(ctx: any)
 		return utf8.char(0xE002) .. " " .. (prices[key] or item.price)
 	end
 	local listeners = {}
+	-- fn() quand un vrai prix arrive de Roblox
+	function ctx.onPrices(fn: () -> ())
+		table.insert(listeners, fn)
+	end
+	-- Propose un article posé hors de la boutique : ses chances d'abord s'il touche à un tirage
+	function ctx.offer(key: string)
+		if not ctx.canBuy(key) then
+			return
+		end
+		if key == "luck" then
+			ctx.openOdds()
+		elseif key == "giant" then
+			ctx.openGiantOdds()
+		elseif Config.Products[key] and Config.Products[key].random then
+			ctx.openCapsuleOdds()
+		elseif key == "toy" then
+			ctx.openShop("toy")
+		else
+			ctx.buy(key)
+		end
+	end
 	local function load(list: any, kind: Enum.InfoType)
 		for key, item in list do
 			if item.id ~= 0 then
@@ -70,7 +91,7 @@ function Boutique.start(ctx: any)
 
 	------------------------------------------------------------------------------------------------
 	-- Chances : 1re pression, puis chaque pression risquée
-	local odds = ctx.fenetres.create("Chances", ctx.tr("odds_title"), "🎲", 640, 540, "mint")
+	local odds = ctx.fenetres.create("Chances", ctx.tr("odds_title"), "dice", 640, 540, "mint")
 	local oddsBody = UI.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = odds.face })
 	local oddsKey = ""
 	local function drawOdds()
@@ -100,7 +121,7 @@ function Boutique.start(ctx: any)
 		-- Sans et avec la chance améliorée, côte à côte
 		local columns = if buyable or state.lucky then { false, true } else { false }
 		for c, lucky in columns do
-			UI.text({ Position = UDim2.fromOffset(386 + (c - 1) * 118, 38), Size = UDim2.fromOffset(112, 24), Max = 17, TextColor3 = UI.Colors.soft, Text = if lucky then "🍀" else ctx.tr("odds_normal"), Parent = oddsBody })
+			UI.text({ Position = UDim2.fromOffset(386 + (c - 1) * 118, 38), Size = UDim2.fromOffset(112, 24), Max = 17, TextColor3 = UI.Colors.soft, Text = if lucky then "+" .. percent(Config.Press.luckBonus) else ctx.tr("odds_normal"), Parent = oddsBody })
 		end
 		for n = 2, Config.Press.maxPresses do
 			local y = 66 + (n - 2) * 74
@@ -119,7 +140,8 @@ function Boutique.start(ctx: any)
 			local buy = Fenetres.action(oddsBody, UDim2.fromOffset(330, 362), UDim2.fromOffset(290, 62), "mint", function()
 				ctx.buy("luck")
 			end, 25)
-			buy.set("🍀 " .. ctx.tr("shop_luck") .. "  " .. ctx.price("luck"), "mint")
+			buy.set(ctx.tr("shop_luck") .. "  " .. ctx.price("luck"), "mint")
+			UI.leading(buy.label, "clover", 44)
 			buy.button.Name = "AcheterChance"
 			UI.note({ Position = UDim2.fromOffset(330, 432), Size = UDim2.fromOffset(290, 24), Max = 15, Text = ctx.tr("odds_forever"), Parent = oddsBody })
 		end
@@ -132,7 +154,7 @@ function Boutique.start(ctx: any)
 
 	------------------------------------------------------------------------------------------------
 	-- La boutique
-	local window = ctx.fenetres.create("Boutique", ctx.tr("ui_shop"), "🛒", WIDTH, HEIGHT, "pink")
+	local window = ctx.fenetres.create("Boutique", ctx.tr("ui_shop"), "cart", WIDTH, HEIGHT, "pink")
 	local scroll = Fenetres.scroll(window.face, UDim2.fromOffset(16, 10), UDim2.fromOffset(WIDTH - 28, HEIGHT - 62 - 18))
 	local shopKey = ""
 
@@ -150,7 +172,7 @@ function Boutique.start(ctx: any)
 			UI.text({ Position = UDim2.fromOffset(110, 8), Size = UDim2.fromOffset(256, 28), Max = 23, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Text = Jouets.name(family, rarity), Parent = box })
 			UI.note({ Position = UDim2.fromOffset(110, 36), Size = UDim2.fromOffset(256, 34), Max = 15, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, Text = ctx.tr("shop_toy_note", { ctx.tr("rarity_" .. Config.Rarities[rarity].key) }), Parent = box })
 		else
-			UI.emoji(box, item.icon, UDim2.fromOffset(56, 60), 74)
+			UI.icon(box, item.icon, UDim2.fromOffset(56, 60), 74)
 			UI.text({ Position = UDim2.fromOffset(110, 8), Size = UDim2.fromOffset(256, 28), Max = 23, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Text = ctx.tr("shop_" .. key), Parent = box })
 			UI.note({ Position = UDim2.fromOffset(110, 36), Size = UDim2.fromOffset(256, 34), Max = 15, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, Text = ctx.tr("shop_" .. key .. "_note"), Parent = box })
 		end
@@ -242,13 +264,13 @@ function Boutique.start(ctx: any)
 			scroll.CanvasPosition = Vector2.new(0, math.max(0, target.Position.Y.Offset - 10) * base)
 		end
 	end
-	ctx.shopButton = ctx.addButton("Boutique", "🛒", "ui_shop", "pink", function()
+	ctx.shopButton = ctx.addButton("Boutique", "cart", "ui_shop", "pink", function()
 		ctx.openShop()
 	end)
 
 	------------------------------------------------------------------------------------------------
 	-- Contenu du bloc géant : mêmes tirages, une rareté plus haut
-	local giant = ctx.fenetres.create("ChancesGeant", ctx.tr("shop_giant"), "🎁", 420, 480, "pink")
+	local giant = ctx.fenetres.create("ChancesGeant", ctx.tr("shop_giant"), "gift", 420, 480, "pink")
 	local giantBody = UI.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = giant.face })
 	function ctx.openGiantOdds()
 		ctx.fenetres.open(giant)

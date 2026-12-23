@@ -277,7 +277,7 @@ function Geant.start(ctx: any)
 	local timer = UI.text({ Position = UDim2.fromScale(0, 0.52), Size = UDim2.fromScale(1, 0.42), TextColor3 = Color3.fromHex("ffe14a"), Parent = boardGui })
 	local life = UI.bar(boardGui, UDim2.fromScale(0.1, 0.6), UDim2.fromScale(0.8, 0.28), "pink", true)
 	-- Offrir un bloc géant : tout près de l'endroit où il tombe
-	local gift = Hud.offer(ctx, ctx.gui, "giant", UDim2.new(0.5, -110, 1, -220), UDim2.fromOffset(220, 60), "🎁 " .. ctx.tr("giant_offer"))
+	local gift = Hud.offer(ctx, ctx.gui, "giant", UDim2.new(0.5, -110, 1, -220), UDim2.fromOffset(220, 60), ctx.tr("giant_offer"), nil, "gift")
 	local giftWanted = false
 	ctx.onState(function()
 		gift.Visible = giftWanted and ctx.canBuy("giant")

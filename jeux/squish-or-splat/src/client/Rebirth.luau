@@ -11,13 +11,13 @@ local Fenetres = require(script.Parent.Fenetres)
 local Rebirth = {}
 
 function Rebirth.start(ctx: any)
-	local window = ctx.fenetres.create("RebirthFenetre", ctx.tr("ui_rebirth"), "🔄", 560, 490, "purple")
+	local window = ctx.fenetres.create("RebirthFenetre", ctx.tr("ui_rebirth"), "rebirth", 560, 490, "purple")
 	local rows = {}
 	for i = 1, 3 do
 		local card = Fenetres.card(window.face, UDim2.fromOffset(20, 14 + (i - 1) * 66), UDim2.fromOffset(520, 58))
 		rows[i] = {
 			card = card,
-			icon = UI.emoji(card, "⭐", UDim2.fromOffset(34, 29), 40),
+			icon = UI.icon(card, "star", UDim2.fromOffset(34, 29), 40),
 			text = UI.text({ Position = UDim2.fromOffset(66, 12), Size = UDim2.new(1, -78, 0, 34), Max = 24, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Parent = card }),
 		}
 	end
@@ -41,15 +41,15 @@ function Rebirth.start(ctx: any)
 		local nextCount = state.rebirths + 1
 		local cost = Economie.rebirthCost(Config, state.rebirths)
 		rows[1].text.Text = ctx.tr("rebirth_gain", { math.floor(Config.Rebirth.bonus * nextCount * 100 + 0.5) })
-		UI.setEmoji(rows[1].icon, "💵")
+		UI.setIcon(rows[1].icon, "cash")
 		local family = Jouets.Families[nextCount + 1]
 		rows[2].card.Visible = family ~= nil
 		if family then
-			UI.setEmoji(rows[2].icon, family.icon)
+			UI.setIcon(rows[2].icon, family.icon)
 			rows[2].text.Text = ctx.tr("rebirth_family", { #Config.Rarities })
 		end
 		rows[3].card.Visible = nextCount < #Presses
-		UI.setEmoji(rows[3].icon, "🔨")
+		UI.setIcon(rows[3].icon, "hammer")
 		rows[3].text.Text = ctx.tr("rebirth_press")
 		-- Les lignes absentes ne laissent pas de trou
 		local y = 14

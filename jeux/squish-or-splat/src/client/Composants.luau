@@ -1,7 +1,9 @@
 -- Briques de l'interface : boutons à dégradé, bord fin de la même couleur, tranche et reflet en diagonale.
 -- Une « teinte » (go, info, sel…) donne quatre couleurs : claire, pleine, foncée, très foncée.
--- Titres et boutons en Fredoka One, à contour foncé quand le texte est clair ; explications en Nunito, sans contour.
+-- Titres et boutons en Luckiest Guy, à contour foncé quand le texte est clair ; explications en Nunito, sans contour.
 local UserInputService = game:GetService("UserInputService")
+
+local Icone = require(script.Parent.Icone)
 
 local Composants = {}
 
@@ -11,7 +13,7 @@ local OUTLINE = 0.085 -- contour des lettres, en part de leur taille
 local SHINE, SHINE_PALE = 0.17, 0.42 -- force du reflet, sur une couleur vive ou pâle
 local SHINE_ANGLE, SHINE_EDGE = 25, 0.38 -- inclinaison du reflet et part de la surface qu'il couvre
 
-local TITLE = Font.fromEnum(Enum.Font.FredokaOne)
+local TITLE = Font.fromEnum(Enum.Font.LuckiestGuy)
 local NOTE = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.ExtraBold)
 
 local hex = Color3.fromHex
@@ -160,25 +162,18 @@ end
 ----------------------------------------------------------------------------------------------------
 -- Icônes
 
--- Change l'émoji d'un cadre posé par Composants.emoji
-function Composants.setEmoji(holder: GuiObject, text: string)
-	if holder:GetAttribute("Key") == text then
+-- Change le dessin d'un cadre posé par Composants.icon
+function Composants.setIcon(holder: GuiObject, name: string)
+	if holder:GetAttribute("Key") == name then
 		return
 	end
-	holder:SetAttribute("Key", text)
+	holder:SetAttribute("Key", name)
 	holder:ClearAllChildren()
-	make("TextLabel", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Text = text,
-		TextScaled = true,
-		ZIndex = holder.ZIndex,
-		Parent = holder,
-	})
+	Icone.fill(holder, name)
 end
 
--- Émoji centré sur position
-function Composants.emoji(parent: GuiObject, text: string, position: UDim2, size: number, zIndex: number?): Frame
+-- Icône en volume (nom d'un dessin de Dessins/Icones, ou « toy:famille:rareté ») centrée sur position
+function Composants.icon(parent: GuiObject, name: string, position: UDim2, size: number, zIndex: number?): Frame
 	local holder = make("Frame", {
 		Name = "Icone",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -189,8 +184,15 @@ function Composants.emoji(parent: GuiObject, text: string, position: UDim2, size
 		Parent = parent,
 	})
 	holder:SetAttribute("Pixels", size)
-	Composants.setEmoji(holder, text)
+	Composants.setIcon(holder, name)
 	return holder
+end
+
+-- Icône à gauche d'un texte de bouton ou de pastille : le texte lui laisse la place
+function Composants.leading(label: TextLabel, name: string, size: number): Frame
+	label.Position += UDim2.fromOffset(size * 0.8, 0)
+	label.Size -= UDim2.fromOffset(size * 0.8, 0)
+	return Composants.icon(label.Parent :: GuiObject, name, UDim2.new(0, size * 0.5 + 6, 0.5, 0), size, label.ZIndex + 1)
 end
 
 -- Signes simples, en traits : points { x1, y1, x2, y2, … } sur une grille de 24
@@ -372,7 +374,7 @@ end
 function Composants.tile(props, icon: string, text: string, tone: string, onClick: (() -> ())?): (TextButton, Frame, TextLabel)
 	local side = props.Size.Y.Offset
 	local b, face = Composants.bubbleButton(props, tone, 18, onClick)
-	Composants.emoji(face, icon, UDim2.fromScale(0.5, 0.4), math.floor(side * 0.55))
+	Composants.icon(face, icon, UDim2.fromScale(0.5, 0.4), math.floor(side * 0.55))
 	local label = Composants.text({ Position = UDim2.new(0, 4, 1, -25), Size = UDim2.new(1, -8, 0, 19), Max = 16, Text = text, Tone = tone, Parent = face })
 	return b, face, label
 end

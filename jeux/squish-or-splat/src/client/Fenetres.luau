@@ -15,7 +15,7 @@ local CROSS = 52
 local RADIUS = 24
 
 export type Window = { frame: Frame, face: Frame, side: boolean?, onClose: (() -> ())? }
-export type Action = { button: TextButton, set: (string, string, Color3?) -> () }
+export type Action = { button: TextButton, label: TextLabel, set: (string, string, Color3?) -> () }
 
 -- Bouton avec un texte, dont on peut changer le texte et la teinte. max : taille de texte maximale
 function Fenetres.action(parent: GuiObject, position: UDim2, size: UDim2, tone: string, onClick: () -> (), max: number?): Action
@@ -23,6 +23,7 @@ function Fenetres.action(parent: GuiObject, position: UDim2, size: UDim2, tone: 
 	local label = UI.text({ Position = UDim2.new(0, 10, 0.14, 0), Size = UDim2.new(1, -20, 0.72, 0), Max = max or 22, RichText = true, Text = "", Tone = tone, Parent = face })
 	return {
 		button = b,
+		label = label,
 		set = function(text: string, newTone: string, textColor: Color3?)
 			label.Text = text
 			UI.recolor(b, newTone)
@@ -147,7 +148,7 @@ function Fenetres.new(gui: ScreenGui)
 		UI.reflect(banner, tone, RADIUS)
 		UI.make("Frame", { Position = UDim2.fromOffset(0, HEADER), Size = UDim2.new(1, 0, 0, RADIUS + 1), BackgroundColor3 = UI.Colors.cream, BorderSizePixel = 0, ZIndex = 2, Parent = body })
 		UI.make("Frame", { Position = UDim2.fromOffset(0, HEADER - 2), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = dark, BorderSizePixel = 0, ZIndex = 2, Parent = body })
-		UI.emoji(body, icon, UDim2.fromOffset(38, HEADER / 2 - 1), 42)
+		UI.icon(body, icon, UDim2.fromOffset(38, HEADER / 2 - 1), 42)
 		UI.text({ Position = UDim2.fromOffset(68, 13), Size = UDim2.new(1, -136, 0, 35), Max = 28, Text = title, TextXAlignment = Enum.TextXAlignment.Left, Tone = tone, Parent = body })
 		Fenetres.cross(body, UDim2.new(1, -8, 0, 5), close)
 

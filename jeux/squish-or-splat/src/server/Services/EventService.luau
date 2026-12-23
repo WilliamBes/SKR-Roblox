@@ -33,11 +33,15 @@ local function publishGiant()
 end
 
 local function burst()
+	local free = giant ~= nil and giant.from == nil -- un bloc offert ne donne pas de ticket
 	giant = nil
 	publishGiant()
 	Session.broadcast("giantPop")
 	for player, data in Session.all() do
 		data.stats.giants += 1
+		if free then
+			data.capsules.tickets += Config.Capsules.giant
+		end
 		-- Un tirage comme un bloc ordinaire, une rareté plus haut
 		local chances = Presse.baseChances(Config, data.upgrades.power)
 		local rarity = math.min(#Config.Rarities, Presse.draw(chances, rng()) + Config.Giant.rarity)

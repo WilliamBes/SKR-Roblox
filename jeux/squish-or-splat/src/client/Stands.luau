@@ -481,13 +481,13 @@ local function setChoice(view: any, choice: any)
 		return
 	end
 	view.vote.gui.Enabled = choice.keep + choice.press > 0
-	view.vote.keep.set("👍 " .. choice.keep)
-	view.vote.press.set("🔥 " .. choice.press)
+	view.vote.keep.set(ctx.tr("ui_keep") .. " " .. choice.keep)
+	view.vote.press.set(ctx.tr("ui_press") .. " " .. choice.press)
 end
 
 local function setName(view: any)
 	if view.nameLabel then
-		view.nameLabel.Text = (if view.vip then "👑 " else "") .. (view.name or "")
+		view.nameLabel.Text = (if view.vip then "VIP  " else "") .. (view.name or "")
 	end
 end
 

@@ -11,7 +11,7 @@ function Tutoriel.start(ctx: any)
 	local text = UI.text({ Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -32, 1, -20), Max = 27, Tone = "sel", TextColor3 = Color3.new(1, 1, 1), Parent = face })
 	local hand = UI.make("Frame", { Name = "Main", AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(70, 70), BackgroundTransparency = 1, Visible = false, ZIndex = 60, Parent = ctx.gui })
 	local inner = UI.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 60, Parent = hand })
-	UI.emoji(inner, "👆", UDim2.fromScale(0.5, 0.5), 66, 60)
+	UI.icon(inner, "hand", UDim2.fromScale(0.5, 0.5), 66, 60)
 	TweenService:Create(inner, TweenInfo.new(0.42, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut, -1, true), { Position = UDim2.fromOffset(0, 18) }):Play()
 
 	-- Bouton à montrer à chaque étape

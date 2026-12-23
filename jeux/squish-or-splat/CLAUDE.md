@@ -9,10 +9,12 @@ Presser des blocs surprise, garder le jouet ou presser encore. Fonctionnalités 
 - `src/shared/{Presse,Economie,Collection,Echange,Quotidien,Achats}.luau` : logique pure, testée dans `tests/` et utilisée par la simulation.
 - `src/shared/Carte.luau` : où se trouve chaque chose (stands, presses, place centrale).
 - `src/server/Services/Session.luau` : sauvegarde, messages, boucle. Les autres services s'y branchent (`onAction`, `onJoin`, `onState`).
-- `src/server/Decor.luau` : le décor de la carte.
+- `src/server/Decor/` : le décor de la carte. `src/server/Place.luau` : machine à capsules, classements et plaques.
+- `src/shared/Tirages.luau` et `src/server/Services/CapsuleService.luau` : familiers et auras (chances, tickets, bonus). `src/client/Capsules.luau` : leur interface.
 - `src/client/Contexte.luau` : ce que les modules d'interface partagent (`ctx.state`, `ctx.send`, `ctx.tr`, `ctx.sound`).
 - `src/client/Vue.luau` : caméra devant la presse, rendue au joueur dès qu'il marche.
 - `src/client/ModeleJouet.luau` et `Dessins/` : les 40 jouets. `Pate.luau` : ce qui les fait se déformer et s'aplatir.
+- `outils/icones.js` et `outils/images.js` : dessinent les icônes de l'interface et les images de la page Roblox.
 - `outils/simulation.sh` : temps jusqu'à chaque rebirth.
 
 ## Règles
@@ -21,6 +23,7 @@ Presser des blocs surprise, garder le jouet ou presser encore. Fonctionnalités 
 - Les blocs sont gratuits. L'argent du jeu n'est jamais vendu en Robux, sinon tous les tirages deviennent payants aux yeux de Roblox.
 - Tirage aléatoire payant (tout ce qui change les chances ou donne un tirage) : `random = true` dans `Config`, chances exactes affichées avant l'achat, caché aux joueurs restreints (`PolicyService`).
 - Échange : crêpes seulement, double validation, caché quand `IsPaidItemTradingAllowed` est faux.
+- Un ticket de capsule ne vient jamais d'un achat en Robux détourné (rebirth acheté, bloc géant offert) : il deviendrait un tirage payant sans chances affichées.
 - Aucune fenêtre d'achat ne s'ouvre toute seule.
 - Un article dont l'identifiant vaut 0 dans `Config` n'est pas vendu en ligne.
 - Une crêpe : les cylindres et boules Roblox restent ronds quand on les écrase, passer par `Pate`.

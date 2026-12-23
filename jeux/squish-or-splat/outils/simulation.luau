@@ -1,15 +1,16 @@
--- Un joueur moyen, sans achat ni ami : il choisit au mieux, presse encore tant que c'est rentable,
+-- Un joueur moyen, sans achat ni ami, avec les familiers gagnés en jouant : il choisit au mieux, presse encore tant que c'est rentable,
 -- achète ce qui se rembourse le plus vite et fait son rebirth dès qu'il le peut.
 local Collection = require("../src/shared/Collection")
 local Config = require("../src/shared/Config")
 local Donnees = require("../src/shared/Donnees")
 local Economie = require("../src/shared/Economie")
 local Presse = require("../src/shared/Presse")
+local Tirages = require("../src/shared/Tirages")
 
 local REACTION = 1.6 -- secondes de décision par écran
 local RUNS = 40
 
-local function rebirths(seed: number, goal: number, passes: { [string]: boolean }): ({ number }, number, number)
+local function rebirths(seed: number, goal: number, passes: { [string]: boolean }): ({ number }, number, number, number, number)
 	math.randomseed(seed)
 	local rng = math.random
 	local bonus = { passes = passes, friends = 0 }
@@ -19,12 +20,24 @@ local function rebirths(seed: number, goal: number, passes: { [string]: boolean 
 		time += seconds
 		data.money += Economie.income(Config, data, bonus) * seconds
 	end
+	-- Ouvre tous les tickets gagnés en jouant (4 s chacun, le temps de l'animation)
+	local function capsules()
+		while true do
+			local luck = Tirages.spend(Config, data, true)
+			if not luck then
+				break
+			end
+			wait(4)
+			Tirages.add(Config, data, (Tirages.roll(Config, luck, rng)), Tirages.slots(Config, passes))
+		end
+	end
 	while #times < goal and time < 40 * 3600 do
 		local blocks = Presse.offer(Config, data, 0, rng)
 		local block = blocks[Presse.best(Config, blocks)]
 		local press = Presse.duration(Config, data.upgrades.speed, passes.fast)
 		wait(REACTION + press)
 		presses += 1
+		Tirages.progress(Config, data)
 		local toy: any = Presse.first(Config, data.upgrades.power, block, rng)
 		data.money += toy.v * Config.Press.pop * (Config.Blocks[block.kind].pop or 1) * Economie.multiplier(Config, data, bonus)
 		Collection.discover(data, toy.f, toy.r)
@@ -35,6 +48,7 @@ local function rebirths(seed: number, goal: number, passes: { [string]: boolean 
 				break
 			end
 			wait(REACTION + press)
+			Tirages.progress(Config, data)
 			if rng() < odds then
 				Presse.up(Config, toy)
 			else
@@ -57,7 +71,11 @@ local function rebirths(seed: number, goal: number, passes: { [string]: boolean 
 			table.insert(times, (time - last) / 60)
 			last = time
 			Economie.rebirth(Config, data)
+			data.capsules.tickets += Config.Capsules.rebirth
 			continue
+		end
+		if data.capsules.tickets >= 3 then
+			capsules()
 		end
 		-- Achats : le moins cher d'abord, sauf si le rebirth est tout proche
 		while data.money < cost * 0.5 do
@@ -76,17 +94,19 @@ local function rebirths(seed: number, goal: number, passes: { [string]: boolean 
 			end
 		end
 	end
-	return times, Collection.count(Config, data), firstUpgrade
+	return times, Collection.count(Config, data), firstUpgrade, Tirages.bonus(Config, data), data.capsules.done
 end
 
 local function report(label: string, passes: { [string]: boolean })
 	local goal = 7
 	local all = {}
-	local seen, first = 0, 0
+	local seen, first, pets, opened = 0, 0, 0, 0
 	for seed = 1, RUNS do
-		local times, count, up = rebirths(seed, goal, passes)
+		local times, count, up, bonus, done = rebirths(seed, goal, passes)
 		seen += count / RUNS
 		first += up / RUNS
+		pets += bonus / RUNS
+		opened += done / RUNS
 		for i, t in times do
 			all[i] = all[i] or {}
 			table.insert(all[i], t)
@@ -101,7 +121,8 @@ local function report(label: string, passes: { [string]: boolean })
 		print(string.format("  rebirth %d : %5.1f min (de %.1f à %.1f), total %.1f h", i, median, list[1], list[#list], total / 60))
 	end
 	print(string.format("  collection après %d rebirths : %d / %d", goal, seen, Collection.total(Config)))
+	print(string.format("  capsules ouvertes : %d, familiers et aura : +%d %%", opened, pets * 100))
 end
 
 report("Sans achat", {})
-report("Tous les passes", { money = true, fast = true, shelf = true, luck = true, vip = true })
+report("Tous les passes", { money = true, fast = true, shelf = true, luck = true, vip = true, pets = true })
