@@ -1,0 +1,112 @@
+-- Achats en Robux. Un achat est donné et sauvegardé avant d'être confirmé à Roblox, jamais deux fois.
+-- Un article dont l'id vaut 0 n'existe pas encore : caché en ligne, offert dans Studio pour les tests.
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Achats = require(ReplicatedStorage.Shared.Achats)
+local Config = require(ReplicatedStorage.Shared.Config)
+local Presse = require(ReplicatedStorage.Shared.Presse)
+local Quotidien = require(ReplicatedStorage.Shared.Quotidien)
+local BonusService = require(script.Parent.BonusService)
+local EventService = require(script.Parent.EventService)
+local PressService = require(script.Parent.PressService)
+local ProgressService = require(script.Parent.ProgressService)
+local Session = require(script.Parent.Session)
+
+local ShopService = {}
+
+local WAIT = 30 -- secondes laissées à la sauvegarde d'un joueur pour arriver
+
+local GIVE: { [string]: (Player, any) -> () } = {
+	giant = function(player)
+		EventService.order(player.DisplayName)
+	end,
+	rebirth = function(player, data)
+		ProgressService.rebirth(player, data)
+	end,
+	-- Le jouet affiché dans la boutique : ni tirage, ni surprise
+	toy = function(player, data)
+		local family, rarity = Quotidien.toy(Config, os.time())
+		local value = Presse.value(Config, data.upgrades.power, rarity) * Config.DailyToy.value
+		PressService.give(player, data, { f = family, r = rarity, v = value }, "shop")
+	end,
+}
+
+local function receipt(info: any): Enum.ProductPurchaseDecision
+	local later = Enum.ProductPurchaseDecision.NotProcessedYet
+	local key = nil
+	for name, product in Config.Products do
+		if product.id ~= 0 and product.id == info.ProductId then
+			key = name
+		end
+	end
+	local player = Players:GetPlayerByUserId(info.PlayerId)
+	-- Un reçu peut arriver dès la connexion, avant la sauvegarde
+	local deadline = os.clock() + WAIT
+	while player and player.Parent and not Session.data(player) and os.clock() < deadline do
+		task.wait(0.5)
+	end
+	local data = player and Session.data(player)
+	if not key or not player or not data then
+		if not key then
+			warn("[Achats] produit inconnu : " .. tostring(info.ProductId))
+		end
+		return later -- Roblox redemandera
+	end
+	local done = Achats.receipt(data, tostring(info.PurchaseId), function()
+		GIVE[key](player, data)
+		Session.notify(player, "msg_thanks", nil, "good")
+	end, function()
+		return Session.saveNow(player)
+	end)
+	Session.changed(player)
+	return if done then Enum.ProductPurchaseDecision.PurchaseGranted else later
+end
+
+function ShopService.init()
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, id: number, bought: boolean)
+		if not bought then
+			return
+		end
+		for key, pass in Config.Passes do
+			if pass.id ~= 0 and pass.id == id then
+				BonusService.grant(player, key)
+				Session.notify(player, "msg_thanks", nil, "good")
+			end
+		end
+	end)
+	MarketplaceService.ProcessReceipt = receipt
+
+	-- Le serveur ouvre la fenêtre d'achat : un joueur restreint ne peut pas la demander pour un tirage
+	Session.onAction("buyRobux", function(player, data, key)
+		if type(key) ~= "string" then
+			return
+		end
+		local pass, product = Config.Passes[key], Config.Products[key]
+		local item = pass or product
+		if not item or (item.random and BonusService.get(player).restricted) then
+			return
+		end
+		if pass and BonusService.has(player, key) then
+			return
+		end
+		if item.id == 0 then
+			if RunService:IsStudio() then
+				if pass then
+					BonusService.grant(player, key)
+				else
+					GIVE[key](player, data)
+				end
+				Session.notify(player, "msg_thanks", nil, "good")
+			end
+		elseif pass then
+			MarketplaceService:PromptGamePassPurchase(player, item.id)
+		else
+			MarketplaceService:PromptProductPurchase(player, item.id)
+		end
+	end)
+end
+
+return ShopService

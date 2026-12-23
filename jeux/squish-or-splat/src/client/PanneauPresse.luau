@@ -1,0 +1,305 @@
+-- Le bas de l'écran : choisir un bloc et presser, puis garder ou presser encore. Presse automatique et vote du public.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Carte = require(ReplicatedStorage.Shared.Carte)
+local Collection = require(ReplicatedStorage.Shared.Collection)
+local Config = require(ReplicatedStorage.Shared.Config)
+local Economie = require(ReplicatedStorage.Shared.Economie)
+local Jouets = require(ReplicatedStorage.Shared.Jouets)
+local Presse = require(ReplicatedStorage.Shared.Presse)
+local UI = require(script.Parent.Composants)
+local Fenetres = require(script.Parent.Fenetres)
+local Hud = require(script.Parent.Hud)
+local Stands = require(script.Parent.Stands)
+
+local PanneauPresse = {}
+
+local WIDTH = 470
+
+local function percent(chance: number): string
+	return math.floor(chance * 100 + 0.5) .. "%"
+end
+
+function PanneauPresse.start(ctx: any)
+	local root = UI.make("Frame", { Name = "PanneauPresse", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.fromOffset(WIDTH, 196), BackgroundTransparency = 1, Visible = false, Parent = ctx.gui })
+
+	------------------------------------------------------------------------------------------------
+	-- Choix du bloc
+	local choose = UI.make("Frame", { Name = "Blocs", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = root })
+	local cards = {}
+	local selected = 1
+	local sent = 0 -- évite d'envoyer deux fois le même geste avant la réponse
+
+	local function once(action: string, ...: any)
+		if os.clock() - sent > 0.25 then
+			sent = os.clock()
+			ctx.send(action, ...)
+		end
+	end
+
+	local function paintCards()
+		for i, card in cards do
+			UI.recolor(card.button, if i == selected then "sel" else "card")
+			card.scale.Scale = if i == selected then 1.06 else 0.96
+		end
+	end
+	local function pick(index: number)
+		selected = index
+		Stands.select(index)
+		ctx.pressView()
+		paintCards()
+		ctx.sound("select", 0.9 + index * 0.12)
+	end
+	ctx.selectBlock = pick
+
+	for i = 1, 3 do
+		local button, face = UI.bubbleButton({ Name = "Bloc" .. i, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(WIDTH * (i - 0.5) / 3, 0), Size = UDim2.fromOffset(148, 94), Parent = choose }, "card", 18, function()
+			pick(i)
+		end)
+		local chip = UI.make("Frame", { Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 48), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 2, Parent = face }, { UI.corner(13) })
+		local icon = UI.emoji(chip, "❔", UDim2.fromOffset(26, 24), 34)
+		local family = UI.emoji(chip, "❔", UDim2.new(1, -24, 0, 24), 30)
+		local name = UI.text({ Position = UDim2.fromOffset(46, 8), Size = UDim2.new(1, -92, 0, 32), Max = 20, Parent = chip })
+		local note = UI.note({ Position = UDim2.fromOffset(6, 59), Size = UDim2.new(1, -12, 0, 28), Max = 16, TextColor3 = UI.Colors.ink, Parent = face })
+		cards[i] = { button = button, chip = chip, icon = icon, family = family, name = name, note = note, scale = UI.make("UIScale", { Parent = button }) }
+	end
+
+	local function pressNow()
+		local state = ctx.state
+		if state and state.step == "blocks" then
+			ctx.pressView()
+			once("choose", selected)
+		end
+	end
+	local big, bigFace = UI.bubbleButton({ Name = "Presser", Position = UDim2.fromOffset(84, 108), Size = UDim2.fromOffset(302, 78), Parent = choose }, "red", 24, pressNow)
+	local bigLabel = UI.text({ Position = UDim2.fromOffset(12, 9), Size = UDim2.new(1, -24, 1, -18), Max = 48, Text = ctx.tr("ui_press"), Tone = "red", Parent = bigFace })
+	ctx.pressButton = big
+
+	-- Chances de chaque rareté, avec le mot en toutes lettres
+	local oddsButton = Fenetres.action(choose, UDim2.fromOffset(394, 116), UDim2.fromOffset(76, 62), "info", function()
+		ctx.openOdds()
+	end, 20)
+
+	------------------------------------------------------------------------------------------------
+	-- Garder ou presser encore
+	local decide = UI.make("Frame", { Name = "Choix", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, Parent = root })
+	local info = UI.make("Frame", { Size = UDim2.fromOffset(WIDTH, 82), BackgroundTransparency = 1, Parent = decide })
+	local infoFace = UI.surface(info, "dark", 18)
+	local toyName = UI.text({ Position = UDim2.fromOffset(14, 6), Size = UDim2.fromOffset(270, 30), Max = 27, TextXAlignment = Enum.TextXAlignment.Left, Parent = infoFace })
+	local toyGain = UI.text({ Position = UDim2.new(1, -174, 0, 6), Size = UDim2.fromOffset(160, 30), Max = 25, TextColor3 = UI.Colors.cash, TextXAlignment = Enum.TextXAlignment.Right, Parent = infoFace })
+	-- Barre des chances : vert « plus rare », rouge « splat », avec les deux pourcentages
+	local track = UI.make("Frame", { Position = UDim2.fromOffset(12, 42), Size = UDim2.new(1, -24, 0, 30), BackgroundColor3 = UI.Tones.red[2], ZIndex = 3, Parent = infoFace }, { UI.corner(12), UI.stroke(UI.Tones.dark[4], 2) })
+	local win = UI.make("Frame", { Size = UDim2.fromScale(0.75, 1), BackgroundColor3 = UI.Tones.go[2], ZIndex = 3, Parent = track }, { UI.corner(12) })
+	local winText = UI.text({ Position = UDim2.fromOffset(10, 3), Size = UDim2.new(0.62, -10, 1, -6), Max = 20, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5, Parent = track })
+	local loseText = UI.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 3), Size = UDim2.new(0.36, 0, 1, -6), Max = 20, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 5, Parent = track })
+
+	local keep, keepFace = UI.bubbleButton({ Name = "Garder", Position = UDim2.fromOffset(0, 96), Size = UDim2.fromOffset(212, 88), Parent = decide }, "go", 24, function()
+		once("keep")
+	end)
+	UI.text({ Position = UDim2.fromOffset(10, 8), Size = UDim2.new(1, -20, 0, 44), Max = 40, Text = ctx.tr("ui_keep"), Tone = "go", Parent = keepFace })
+	local keepNote = UI.text({ Position = UDim2.fromOffset(10, 53), Size = UDim2.new(1, -20, 0, 26), Max = 21, TextColor3 = UI.Colors.cash, Parent = keepFace })
+	local again, againFace = UI.bubbleButton({ Name = "PresserEncore", Position = UDim2.fromOffset(222, 96), Size = UDim2.fromOffset(248, 88), Parent = decide }, "orange", 24, function()
+		once("again")
+	end)
+	UI.text({ Position = UDim2.fromOffset(10, 8), Size = UDim2.new(1, -20, 0, 44), Max = 34, Text = ctx.tr("ui_again"), Tone = "orange", Parent = againFace })
+	local againNote = UI.text({ Position = UDim2.fromOffset(10, 53), Size = UDim2.new(1, -20, 0, 26), Max = 21, Parent = againFace })
+	ctx.keepButton, ctx.againButton = keep, again
+	-- La chance améliorée se propose ici, et mène à la fenêtre des chances avant tout achat
+	local luck, luckFace = UI.bubbleButton({ Name = "Chance", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 0, -8), Size = UDim2.fromOffset(150, 40), Parent = decide }, "mint", 13, function()
+		ctx.openOdds()
+	end)
+	UI.text({ Position = UDim2.new(0, 6, 0.12, 0), Size = UDim2.new(1, -12, 0.76, 0), Max = 20, Text = "🍀 +" .. percent(Config.Press.luckBonus), Tone = "mint", Parent = luckFace })
+	local votes = UI.pill({ Name = "Votes", Position = UDim2.fromOffset(0, -46), Size = UDim2.fromOffset(170, 36), Visible = false, Parent = decide }, "", "purple")
+
+	------------------------------------------------------------------------------------------------
+	-- Presse automatique : à gauche du gros bouton
+	local auto, autoFace = UI.bubbleButton({ Name = "Auto", Position = UDim2.fromOffset(0, 116), Size = UDim2.fromOffset(76, 62), Parent = choose }, "info", 16, function()
+		if ctx.state and ctx.state.autoAllowed then
+			ctx.send("auto", not ctx.state.autoOn)
+		else
+			ctx.openShop("auto")
+		end
+	end)
+	UI.emoji(autoFace, "🤖", UDim2.fromScale(0.5, 0.36), 32)
+	UI.text({ Position = UDim2.new(0, 4, 0.62, 0), Size = UDim2.new(1, -8, 0.34, 0), Max = 18, Text = ctx.tr("ui_auto"), Tone = "info", Parent = autoFace })
+
+	local autoBar = UI.make("Frame", { Name = "AutoBarre", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.fromOffset(WIDTH, 76), BackgroundTransparency = 1, Visible = false, Parent = ctx.gui })
+	local autoBarFace = UI.surface(autoBar, "dark", 20)
+	local autoText = UI.text({ Position = UDim2.fromOffset(14, 8), Size = UDim2.fromOffset(190, 28), Max = 22, TextXAlignment = Enum.TextXAlignment.Left, Parent = autoBarFace })
+	local autoTime = UI.text({ Position = UDim2.fromOffset(14, 40), Size = UDim2.fromOffset(190, 24), Max = 19, TextColor3 = Color3.fromHex("a9ff8a"), TextXAlignment = Enum.TextXAlignment.Left, Parent = autoBarFace })
+	local targets = {}
+	for i = 1, Config.Press.maxPresses do
+		targets[i] = Fenetres.action(autoBarFace, UDim2.fromOffset(176 + i * 44, 14), UDim2.fromOffset(40, 46), "card", function()
+			ctx.send("autoTarget", i)
+		end, 24)
+	end
+	local stop = Fenetres.action(autoBarFace, UDim2.fromOffset(404, 12), UDim2.fromOffset(56, 50), "red", function()
+		ctx.send("auto", false)
+	end, 22)
+
+	------------------------------------------------------------------------------------------------
+	-- Loin de sa presse : y revenir. Devant celle d'un autre : voter.
+	local home = Fenetres.action(ctx.gui, UDim2.new(0.5, -150, 1, -84), UDim2.fromOffset(300, 64), "pink", function()
+		ctx.send("home")
+	end, 28)
+	home.button.Name = "Retour"
+	home.button.Visible = false
+	local vote = UI.make("Frame", { Name = "Vote", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -96), Size = UDim2.fromOffset(380, 108), BackgroundTransparency = 1, Visible = false, Parent = ctx.gui })
+	UI.text({ Size = UDim2.new(1, 0, 0, 34), Max = 28, Text = ctx.tr("vote_title"), Parent = vote })
+	local voting: number? = nil
+	local voteKeep = Fenetres.action(vote, UDim2.fromOffset(0, 42), UDim2.fromOffset(184, 60), "go", function()
+		ctx.send("vote", voting, "keep")
+	end, 28)
+	local votePress = Fenetres.action(vote, UDim2.fromOffset(196, 42), UDim2.fromOffset(184, 60), "orange", function()
+		ctx.send("vote", voting, "press")
+	end, 28)
+
+	local near = true
+	local function refresh()
+		local state = ctx.state
+		if not state or not state.step then
+			return
+		end
+		root.Visible = near and not state.autoOn
+		choose.Visible = state.step == "blocks"
+		decide.Visible = state.step == "choice" and state.toy ~= nil and state.odds ~= nil
+		autoBar.Visible = state.autoOn
+		home.button.Visible = not near and not state.autoOn and voting == nil
+		vote.Visible = voting ~= nil
+	end
+
+	local lastBlocks: any = nil
+	local function blocksKey(blocks: any): string
+		local key = ""
+		for _, block in blocks do
+			key ..= block.kind .. block.family .. ";"
+		end
+		return key
+	end
+
+	ctx.onState(function(state)
+		if not state.step then
+			return
+		end
+		if state.step == "blocks" then
+			-- Un bloc rare se fait remarquer : il est choisi d'office
+			local key = blocksKey(state.blocks)
+			if key ~= lastBlocks then
+				lastBlocks = key
+				selected = Presse.best(Config, state.blocks)
+				Stands.select(selected)
+			end
+			for i, block in state.blocks do
+				local kind = Config.Blocks[block.kind]
+				local card = cards[i]
+				local color = UI.rgb(kind.color)
+				card.chip.BackgroundColor3 = color
+				UI.setEmoji(card.icon, kind.icon)
+				UI.setEmoji(card.family, Jouets.Families[block.family].icon)
+				card.name.Text = ctx.tr("block_" .. block.kind);
+				(card.name:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = true
+				card.note.Text = ctx.tr("block_" .. block.kind .. "_note")
+			end
+			paintCards()
+		else
+			lastBlocks = nil
+		end
+		if state.toy and state.odds then
+			local toy = state.toy
+			local gain = toy.v * Economie.multiplier(Config, state, { passes = state.passes, friends = state.friends })
+			toyName.Text = Jouets.name(toy.f, toy.r)
+			UI.paint(toyName, Stands.rarityColor(toy.r):Lerp(Color3.new(1, 1, 1), 0.35))
+			toyGain.Text = "+" .. ctx.money(gain) .. "/s"
+			local up = ctx.tr("rarity_" .. Config.Rarities[toy.r + 1].key)
+			win.Size = UDim2.fromScale(state.odds, 1)
+			winText.Text = percent(state.odds) .. " " .. up
+			loseText.Text = percent(1 - state.odds) .. " " .. ctx.tr("splat")
+			keepNote.Text = "+" .. ctx.money(gain) .. "/s"
+			againNote.Text = "x2  " .. percent(state.odds)
+			-- La toute première fois, il n'y a qu'un bouton : garder
+			local first = state.tutorial == 2
+			again.Visible = not first
+			track.Visible = not first
+			keep.Size = UDim2.fromOffset(if first then WIDTH else 212, 88)
+			keep.Visible = state.tutorial ~= 5
+			again.Position = UDim2.fromOffset(if state.tutorial == 5 then 0 else 222, 96)
+			again.Size = UDim2.fromOffset(if state.tutorial == 5 then WIDTH else 248, 88)
+		end
+		luck.Visible = ctx.canBuy("luck") and state.tutorial == 0
+		oddsButton.set(ctx.tr("ui_odds"), "info")
+		auto.Visible = state.tutorial == 0 or state.tutorial > 5
+		UI.recolor(auto, if state.autoAllowed then "go" else "info")
+		autoText.Text = ctx.tr("auto_target")
+		autoTime.Text = if state.passes.auto then ctx.tr("auto_on") else ctx.tr("auto_left", { math.ceil(state.trial) })
+		for i, target in targets do
+			target.set(tostring(i), if state.autoTarget == i then "sel" else "card")
+		end
+		stop.set(ctx.tr("ui_stop"), "red")
+		home.set(ctx.tr("ui_home"), "pink")
+		voteKeep.set(ctx.tr("ui_keep"), "go")
+		votePress.set(ctx.tr("ui_press"), "orange")
+		bigLabel.Text = ctx.tr("ui_press")
+		refresh()
+	end)
+
+	-- Les votes reçus sur sa propre presse
+	ctx.onEvent("stand", function(slot: number, fields: any)
+		if slot == ctx.player:GetAttribute("Stand") and fields.choice ~= nil then
+			local choice = fields.choice
+			local any = choice and choice.keep + choice.press > 0
+			votes.frame.Visible = any == true
+			if any then
+				votes.set("👍 " .. choice.keep .. "   🔥 " .. choice.press)
+			end
+		end
+	end)
+
+	task.spawn(function()
+		while true do
+			task.wait(0.2)
+			local slot = ctx.player:GetAttribute("Stand")
+			local character = ctx.player.Character
+			local position = character and character.PrimaryPart and character.PrimaryPart.Position
+			if slot and position then
+				near = (position - Carte.stand(slot).Position).Magnitude <= Config.Press.reach - 3
+				voting = if near then nil else Stands.voting(position)
+				refresh()
+			end
+		end
+	end)
+
+	-- Le gros bouton respire
+	local pulse = UI.make("UIScale", { Parent = big })
+	TweenService:Create(pulse, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.05 }):Play()
+
+	-- Clavier : 1, 2, 3 choisissent, E presse ou presse encore, F garde
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed or not ctx.state or not root.Visible then
+			return
+		end
+		local key = input.KeyCode
+		local digit = ({ [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3 })[key]
+		if digit and choose.Visible then
+			pick(digit)
+		elseif key == Enum.KeyCode.E then
+			if choose.Visible then
+				pressNow()
+			elseif decide.Visible and again.Visible then
+				once("again")
+			end
+		elseif key == Enum.KeyCode.F and decide.Visible and keep.Visible then
+			once("keep")
+		end
+	end)
+
+	function ctx.toyName(toy: any): string
+		return Jouets.name(toy.f, toy.r) .. " · " .. ctx.tr("rarity_" .. Config.Rarities[toy.r].key)
+	end
+	-- Utile à la fenêtre des chances et à la collection
+	ctx.collection = Collection
+	Hud.offer(ctx, autoBar, "auto", UDim2.new(1, -170, 0, -46), UDim2.fromOffset(170, 40), "🤖 " .. ctx.tr("auto_forever"))
+end
+
+return PanneauPresse

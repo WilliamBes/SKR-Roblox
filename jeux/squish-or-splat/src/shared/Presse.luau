@@ -1,0 +1,148 @@
+-- Les blocs, les tirages et les chances de la presse. Module pur : config = Config, data = sauvegarde,
+-- rng = fonction qui renvoie un nombre de 0 à 1 (exclu).
+local Presse = {}
+
+export type Block = { kind: string, family: number }
+export type Toy = { f: number, r: number, v: number, k: string?, flat: boolean? } -- famille, rareté, gain par seconde, bloc
+
+-- Familles débloquées : une au départ, puis une par rebirth
+function Presse.families(config: any, data: any): number
+	return math.min(config.Families, 1 + data.rebirths)
+end
+
+-- Chances de chaque rareté à la 1re pression, pour un niveau de puissance et un bloc donnés.
+-- Renvoie une liste aussi longue que Config.Rarities, dont le total fait 1.
+function Presse.baseChances(config: any, power: number, kind: string?): { number }
+	local row = config.Press.base[1]
+	for _, candidate in config.Press.base do
+		if power >= candidate.from then
+			row = candidate
+		end
+	end
+	local shift = if kind and config.Blocks[kind] then config.Blocks[kind].rarity or 0 else 0
+	local list = {}
+	for i = 1, #config.Rarities do
+		list[i] = 0
+	end
+	for i, chance in row.chances do
+		local at = math.min(#config.Rarities, i + shift)
+		list[at] += chance
+	end
+	return list
+end
+
+function Presse.draw(chances: { number }, roll: number): number
+	local total = 0
+	local last = 1
+	for i, chance in chances do
+		if chance > 0 then
+			total += chance
+			last = i
+			if roll < total then
+				return i
+			end
+		end
+	end
+	return last
+end
+
+-- Le week-end (samedi et dimanche, heure UTC), les blocs de fête apparaissent
+function Presse.weekend(time: number): boolean
+	local day = (math.floor(time / 86400) + 4) % 7 -- le 1er janvier 1970 était un jeudi ; 0 = dimanche
+	return day == 0 or day == 6
+end
+
+-- Trois blocs différents. data.gifts : blocs spéciaux offerts, servis en premier.
+function Presse.offer(config: any, data: any, time: number, rng: () -> number): { Block }
+	local families = Presse.families(config, data)
+	local kinds = table.clone(config.BlockOrder)
+	for i = #kinds, 2, -1 do
+		local j = 1 + math.floor(rng() * i)
+		kinds[i], kinds[j] = kinds[j], kinds[i]
+	end
+	local special = nil
+	if data.gifts[1] then
+		special = table.remove(data.gifts, 1)
+	else
+		for _, kind in config.SpecialOrder do
+			if (kind ~= "party" or Presse.weekend(time)) and rng() < config.Blocks[kind].special then
+				special = kind
+				break
+			end
+		end
+	end
+	if special then
+		kinds[1 + math.floor(rng() * #kinds)] = special
+	end
+	local blocks = {}
+	for i, kind in kinds do
+		local family = families
+		if families > 1 and rng() >= config.Press.newestFamily then
+			family = 1 + math.floor(rng() * (families - 1))
+		end
+		blocks[i] = { kind = kind, family = family }
+	end
+	return blocks
+end
+
+-- Gain par seconde d'un jouet neuf, sans les bonus du joueur
+function Presse.value(config: any, power: number, rarity: number, kind: string?): number
+	local block = kind and config.Blocks[kind]
+	return config.Press.rarityFactor ^ (rarity - 1) * config.Upgrades.power.factor ^ power * (block and block.value or 1)
+end
+
+-- Chance de réussir la n-ième pression. nil : plus de pression possible (4 au plus, ou rareté maximale).
+-- lucky : le pass « chance améliorée » agit (jamais pour un joueur restreint)
+function Presse.odds(config: any, press: number, rarity: number, kind: string?, lucky: boolean?): number?
+	local base = config.Press.odds[press]
+	if not base or press > config.Press.maxPresses or rarity >= #config.Rarities then
+		return nil
+	end
+	if press == 1 then
+		return 1
+	end
+	if kind == "jelly" then
+		base += config.Press.jellyBonus
+	end
+	if lucky then
+		base += config.Press.luckBonus
+	end
+	return math.min(config.Press.maxOdds, base)
+end
+
+function Presse.first(config: any, power: number, block: Block, rng: () -> number): Toy
+	local rarity = Presse.draw(Presse.baseChances(config, power, block.kind), rng())
+	return { f = block.family, r = rarity, v = Presse.value(config, power, rarity, block.kind), k = block.kind }
+end
+
+function Presse.up(config: any, toy: Toy)
+	toy.r += 1
+	toy.v *= config.Press.rarityFactor
+end
+
+function Presse.flatten(config: any, toy: Toy)
+	toy.flat = true
+	toy.v *= config.Press.flatFactor
+end
+
+-- Durée d'une pression, en secondes
+function Presse.duration(config: any, level: number, fast: boolean?): number
+	local speed = config.Upgrades.speed
+	local seconds = speed.base + (speed.min - speed.base) * math.min(1, level / speed.max)
+	return if fast then seconds / config.Passes.fast.factor else seconds
+end
+
+-- Le meilleur des trois blocs pour la presse automatique
+function Presse.best(config: any, blocks: { Block }): number
+	local best, score = 1, -1
+	for i, block in blocks do
+		local info = config.Blocks[block.kind]
+		local value = (info.value or 1) * config.Press.rarityFactor ^ (info.rarity or 0)
+		if value > score then
+			best, score = i, value
+		end
+	end
+	return best
+end
+
+return Presse

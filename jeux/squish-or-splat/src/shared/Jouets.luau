@@ -1,0 +1,18 @@
+-- Les 40 jouets : cinq familles, un jouet par rareté. Module pur.
+-- Ce sont des noms propres inventés : ils ne passent pas par Lang et ne se traduisent pas.
+-- Les dessins sont dans client/Dessins/<famille>.
+local Jouets = {}
+
+Jouets.Families = {
+	{ key = "snack", icon = "🍩", color = { 255, 120, 170 }, second = { 255, 214, 90 }, names = { "Toasty", "Picklo", "Dozy Donut", "Boba Bop", "Sir Sundae", "Burger Boss", "Pizza Wizard", "King Cakeling" } },
+	{ key = "wild", icon = "🐸", color = { 110, 220, 90 }, second = { 255, 170, 60 }, names = { "Puddle Quack", "Froggle", "Mop Mutt", "Jelly Kitty", "Disco Bamboo", "Turbo Slowpoke", "Foxplosion", "Unicorn Jumbo" } },
+	{ key = "gadget", icon = "🤖", color = { 60, 190, 255 }, second = { 255, 230, 70 }, names = { "Beep Cube", "Grumpy Toaster", "Snoozer", "Bulbert", "DJ Boombox", "Roomba Rocket", "Arcade Andy", "Mega Bolt" } },
+	{ key = "spooky", icon = "👻", color = { 160, 90, 240 }, second = { 140, 240, 90 }, names = { "Boo Bean", "Mummy Muffin", "Bat Nugget", "Cauldron Kid", "Pumpkin Punk", "Skelly Jelly", "Count Pudding", "Reaper Mallow" } },
+	{ key = "cosmic", icon = "🪐", color = { 60, 70, 200 }, second = { 60, 240, 230 }, names = { "Moon Crumb", "Martian Mallow", "Comet Kitty", "Saturn Donut", "Astro Axo", "Alien Disco", "Black Hole Bun", "Galaxy Emperor" } },
+}
+
+function Jouets.name(family: number, rarity: number): string
+	return Jouets.Families[family].names[rarity]
+end
+
+return Jouets
