@@ -7,6 +7,7 @@ Jeux Roblox en Luau, synchronisés avec Studio par Rojo. Code, commentaires, com
 - `commun/shared`, `commun/server` : modules partagés (Format, I18n, PlayerData). `commun/tests` : tests hors Studio.
 - `jeux/<jeu>/default.project.json` : arbre Rojo du jeu. Il inclut `commun/`.
 - `jeux/usine-a-meteores/` : tycoon de météores.
+- `jeux/squish-or-splat/` : presser des blocs surprise, garder le jouet ou presser encore.
 - Détails propres à un jeu : `jeux/<jeu>/CLAUDE.md`. Y mettre tout ce qui ne concerne qu'un jeu.
 - `docs/checklist-jeu.md` : à relire avant de concevoir, publier ou mettre à jour un jeu.
 

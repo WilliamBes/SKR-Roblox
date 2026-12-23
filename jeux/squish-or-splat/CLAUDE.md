@@ -1,0 +1,33 @@
+# Squish or Splat
+
+Presser des blocs surprise, garder le jouet ou presser encore. Fonctionnalités et état : `README.md`.
+
+## Carte
+
+- `src/shared/Config.luau` : TOUS les réglages (chances, prix, rebirths, carte, sons). Sans API Roblox : couleurs en `{ r, g, b }`.
+- `src/shared/Lang.luau` : textes, 15 langues. Ne pas le lire en entier : agent `traducteur`.
+- `src/shared/{Presse,Economie,Collection,Echange,Quotidien,Achats}.luau` : logique pure, testée dans `tests/` et utilisée par la simulation.
+- `src/shared/Carte.luau` : où se trouve chaque chose (stands, presses, place centrale).
+- `src/server/Services/Session.luau` : sauvegarde, messages, boucle. Les autres services s'y branchent (`onAction`, `onJoin`, `onState`).
+- `src/server/Decor.luau` : le décor de la carte.
+- `src/client/Contexte.luau` : ce que les modules d'interface partagent (`ctx.state`, `ctx.send`, `ctx.tr`, `ctx.sound`).
+- `src/client/Vue.luau` : caméra devant la presse, rendue au joueur dès qu'il marche.
+- `src/client/ModeleJouet.luau` et `Dessins/` : les 40 jouets. `Pate.luau` : ce qui les fait se déformer et s'aplatir.
+- `outils/simulation.sh` : temps jusqu'à chaque rebirth.
+
+## Règles
+
+- Le tirage se fait sur le serveur avant l'animation. Le client ne montre que le résultat.
+- Les blocs sont gratuits. L'argent du jeu n'est jamais vendu en Robux, sinon tous les tirages deviennent payants aux yeux de Roblox.
+- Tirage aléatoire payant (tout ce qui change les chances ou donne un tirage) : `random = true` dans `Config`, chances exactes affichées avant l'achat, caché aux joueurs restreints (`PolicyService`).
+- Échange : crêpes seulement, double validation, caché quand `IsPaidItemTradingAllowed` est faux.
+- Aucune fenêtre d'achat ne s'ouvre toute seule.
+- Un article dont l'identifiant vaut 0 dans `Config` n'est pas vendu en ligne.
+- Une crêpe : les cylindres et boules Roblox restent ronds quand on les écrase, passer par `Pate`.
+
+## Tester
+
+`rojo build jeux/squish-or-splat/default.project.json -o <dossier temporaire>/squish.rbxlx`, puis ouvrir le fichier dans Studio (rien n'y est sauvegardé).
+
+Mode test : `Config.Studio` (argent, rebirths, passes, tutoriel sauté). Remettre à zéro avant de commiter.
+À deux joueurs : `StudioTestService:ExecuteMultiplayerTestAsync(2, "…")`, avec un script de test qui finit par `EndTest`.

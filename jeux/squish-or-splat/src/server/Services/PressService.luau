@@ -1,0 +1,328 @@
+-- La presse : trois blocs, une pression, puis garder ou presser encore. Tous les tirages se font ici.
+-- Étapes d'un joueur : "blocks" (choix du bloc), "busy" (la presse descend), "choice" (garder ou presser encore).
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Collection = require(ReplicatedStorage.Shared.Collection)
+local Config = require(ReplicatedStorage.Shared.Config)
+local Economie = require(ReplicatedStorage.Shared.Economie)
+local Jouets = require(ReplicatedStorage.Shared.Jouets)
+local Presse = require(ReplicatedStorage.Shared.Presse)
+local BonusService = require(script.Parent.BonusService)
+local Session = require(script.Parent.Session)
+local StandService = require(script.Parent.StandService)
+local TutorialService = require(script.Parent.TutorialService)
+
+local PressService = {}
+
+local AUTO_THINK = 0.45 -- pause de la presse automatique entre deux gestes
+local ANNOUNCE = 6 -- rareté annoncée à tout le serveur
+
+type Round = {
+	step: string,
+	blocks: { Presse.Block },
+	block: Presse.Block?,
+	toy: any,
+	press: number, -- pressions déjà faites sur ce jouet
+	since: number,
+	votes: { [Player]: string },
+	token: number,
+}
+local rounds: { [Player]: Round } = {}
+local autoOn: { [Player]: boolean } = {}
+local random = Random.new()
+
+local function rng(): number
+	return random:NextNumber()
+end
+
+local function multiplier(player: Player, data: any): number
+	return Economie.multiplier(Config, data, BonusService.get(player))
+end
+
+local function votes(round: Round): (number, number)
+	local keep, press = 0, 0
+	for _, vote in round.votes do
+		if vote == "keep" then
+			keep += 1
+		else
+			press += 1
+		end
+	end
+	return keep, press
+end
+
+-- Chance de la prochaine pression, telle qu'elle est affichée et tirée
+local function nextOdds(player: Player, data: any, round: Round): number?
+	if not round.toy or round.toy.flat then
+		return nil
+	end
+	-- Première pression risquée du tutoriel : vraiment garantie, et affichée comme telle
+	if TutorialService.freePress(data) and round.press == 1 then
+		return 1
+	end
+	return Presse.odds(Config, round.press + 1, round.toy.r, round.block and round.block.kind, BonusService.lucky(player))
+end
+
+local function deal(player: Player, data: any)
+	local round = rounds[player]
+	round.step = "blocks"
+	round.blocks = Presse.offer(Config, data, os.time(), rng)
+	round.block = nil
+	round.toy = nil
+	round.press = 0
+	round.since = os.clock()
+	round.votes = {}
+	StandService.publish(player, { blocks = round.blocks, toy = false, choice = false })
+	Session.changed(player)
+end
+
+local function publishShelf(player: Player, data: any)
+	StandService.publish(player, { shelf = data.shelf })
+end
+
+-- Donne un jouet fini : étagère, collection, argent. Sert aussi au bloc géant et au jouet du jour.
+function PressService.give(player: Player, data: any, toy: any, from: string?)
+	local bonus = BonusService.get(player)
+	local new = Collection.discover(data, toy.f, toy.r, toy.flat)
+	if toy.flat then
+		Collection.addPancake(data, toy.f, toy.r, 1)
+	else
+		data.stats.best = math.max(data.stats.best, toy.r)
+	end
+	local slot, old = Economie.place(Config, data, bonus, toy)
+	local recycled = 0
+	if old then
+		recycled = old.v * Config.Press.recycle * multiplier(player, data)
+		data.money += recycled
+	end
+	publishShelf(player, data)
+	StandService.animate(player, "store", { slot = slot, toy = toy, from = from })
+	Session.send(player, "stored", { toy = toy, new = new, slot = slot, recycled = recycled, replaced = slot ~= nil and old ~= nil })
+	if toy.r >= ANNOUNCE and not toy.flat then
+		Session.broadcast("announce", player.DisplayName, Jouets.name(toy.f, toy.r), toy.r)
+	end
+	Session.changed(player)
+end
+
+local function keep(player: Player, data: any)
+	local round = rounds[player]
+	if not round or round.step ~= "choice" then
+		return
+	end
+	local toy = round.toy
+	round.step = "busy"
+	round.token += 1
+	local token = round.token
+	PressService.give(player, data, toy)
+	StandService.publish(player, { toy = false, choice = false })
+	TutorialService.advance(player, data, "keep")
+	Session.changed(player)
+	task.delay(Config.Press.slide, function()
+		if rounds[player] == round and round.token == token then
+			deal(player, data)
+		end
+	end)
+end
+
+-- La presse descend, puis résout la pression
+local function press(player: Player, data: any)
+	local round = rounds[player]
+	local number = round.press + 1
+	local odds = if number == 1 then 1 else nextOdds(player, data, round)
+	if not odds then
+		return
+	end
+	local seconds = Presse.duration(Config, data.upgrades.speed, BonusService.has(player, "fast"))
+	round.step = "busy"
+	round.token += 1
+	local token = round.token
+	StandService.animate(player, "press", { seconds = seconds, block = round.block, number = number })
+	StandService.publish(player, { choice = false })
+	Session.changed(player)
+	task.wait(seconds)
+	if rounds[player] ~= round or round.token ~= token then
+		return
+	end
+	round.press = number
+	data.stats.presses += 1
+	local cash = 0
+	local splat = false
+	if number == 1 then
+		local block = round.block :: Presse.Block
+		round.toy = Presse.first(Config, data.upgrades.power, block, rng)
+		cash = round.toy.v * Config.Press.pop * (Config.Blocks[block.kind].pop or 1) * multiplier(player, data)
+		data.money += cash
+	elseif rng() < odds then
+		Presse.up(Config, round.toy)
+	else
+		Presse.flatten(Config, round.toy)
+		data.stats.splats += 1
+		splat = true
+	end
+	round.votes = {}
+	round.step = "choice"
+	round.since = os.clock()
+	local chance = nextOdds(player, data, round)
+	StandService.publish(player, { toy = round.toy })
+	StandService.animate(player, if splat then "splat" elseif number == 1 then "pop" else "up", { toy = round.toy, cash = cash, block = round.block })
+	TutorialService.advance(player, data, if number == 1 then "press" else "again")
+	Session.changed(player)
+	-- Aplati ou au maximum : plus rien à choisir, il se range tout seul après un instant
+	if not chance then
+		task.wait(if splat then 1.5 else 1.8)
+		if rounds[player] == round and round.token == token then
+			keep(player, data)
+		end
+	else
+		StandService.publish(player, { choice = { keep = 0, press = 0 } })
+	end
+end
+
+local function canPlay(player: Player, data: any): boolean
+	local slot = StandService.slot(player)
+	if not slot then
+		return false
+	end
+	return BonusService.auto(player, data) or StandService.near(player, slot, Config.Press.reach)
+end
+
+local function choose(player: Player, data: any, index: any)
+	local round = rounds[player]
+	if not round or round.step ~= "blocks" or type(index) ~= "number" or not round.blocks[index] then
+		return
+	end
+	if not canPlay(player, data) then
+		Session.notify(player, "hint_far", nil, "bad")
+		return
+	end
+	round.block = round.blocks[index]
+	StandService.publish(player, { blocks = false })
+	StandService.animate(player, "choose", { index = index, block = round.block })
+	press(player, data)
+end
+
+local function auto(player: Player, data: any)
+	local round = rounds[player]
+	if not round or not autoOn[player] or os.clock() - round.since < AUTO_THINK then
+		return
+	end
+	if round.step == "blocks" then
+		task.spawn(choose, player, data, Presse.best(Config, round.blocks))
+	elseif round.step == "choice" and round.toy and not round.toy.flat then
+		if round.press < data.autoTarget and nextOdds(player, data, round) then
+			task.spawn(press, player, data)
+		else
+			keep(player, data)
+		end
+	end
+end
+
+-- Rebirth : tout recommence, y compris les blocs
+function PressService.restart(player: Player, data: any)
+	local round = rounds[player]
+	if round then
+		round.token += 1
+		publishShelf(player, data)
+		StandService.publish(player, { rebirths = data.rebirths })
+		deal(player, data)
+	end
+end
+
+function PressService.init()
+	Session.onJoin(function(player, data)
+		rounds[player] = { step = "blocks", blocks = {}, block = nil, toy = nil, press = 0, since = os.clock(), votes = {}, token = 0 }
+		deal(player, data)
+	end)
+	Session.onLeave(function(player, data)
+		local round = rounds[player]
+		-- Un jouet encore sous la presse n'est pas perdu
+		if round and round.toy and round.step == "choice" then
+			Economie.place(Config, data, BonusService.get(player), round.toy)
+			Collection.discover(data, round.toy.f, round.toy.r, round.toy.flat)
+			if round.toy.flat then
+				Collection.addPancake(data, round.toy.f, round.toy.r, 1)
+			end
+		end
+		rounds[player] = nil
+		autoOn[player] = nil
+		for _, other in rounds do
+			other.votes[player] = nil
+		end
+	end)
+	Session.onAction("choose", choose)
+	Session.onAction("keep", keep)
+	Session.onAction("again", function(player, data)
+		local round = rounds[player]
+		if round and round.step == "choice" and nextOdds(player, data, round) then
+			if canPlay(player, data) then
+				press(player, data)
+			else
+				Session.notify(player, "hint_far", nil, "bad")
+			end
+		end
+	end)
+	Session.onAction("auto", function(player, data, on)
+		autoOn[player] = if on == true and BonusService.auto(player, data) then true else (nil :: any)
+		Session.changed(player)
+	end)
+	Session.onAction("autoTarget", function(player, data, target)
+		if type(target) == "number" and target == math.floor(target) and target >= 1 and target <= Config.Press.maxPresses then
+			data.autoTarget = target
+			Session.changed(player)
+		end
+	end)
+	-- Le public vote devant la presse d'un autre. Le vote ne change rien aux chances.
+	Session.onAction("vote", function(player, _, slot, vote)
+		if type(slot) ~= "number" or (vote ~= "keep" and vote ~= "press") then
+			return
+		end
+		local owner = StandService.owner(slot)
+		local round = owner and rounds[owner]
+		if not owner or not round or owner == player or round.step ~= "choice" or not StandService.near(player, slot, Config.Press.voteReach) then
+			return
+		end
+		round.votes[player] = vote
+		local yes, no = votes(round)
+		StandService.publish(owner, { choice = { keep = yes, press = no } })
+	end)
+	Session.onState(function(player, data, state)
+		local round = rounds[player]
+		if not round then
+			return
+		end
+		state.step = round.step
+		state.blocks = round.blocks
+		state.block = round.block
+		state.toy = round.toy
+		state.press = round.press
+		state.odds = nextOdds(player, data, round)
+		state.lucky = BonusService.lucky(player)
+		state.autoOn = autoOn[player] == true
+		state.autoAllowed = BonusService.auto(player, data)
+	end)
+	Session.onTick(0.1, function()
+		for player, data in Session.all() do
+			local round = rounds[player]
+			if autoOn[player] and not BonusService.auto(player, data) then
+				autoOn[player] = nil
+				Session.changed(player)
+			end
+			auto(player, data)
+			-- Personne ne choisit : le jouet est gardé
+			if round and round.step == "choice" and round.toy and not round.toy.flat and os.clock() - round.since > Config.Press.choiceTimeout then
+				keep(player, data)
+			end
+		end
+	end)
+	-- Tests dans Studio seulement : forcer le prochain bloc
+	if RunService:IsStudio() then
+		Session.onAction("testGift", function(_, data, kind)
+			if Config.Blocks[kind] then
+				table.insert(data.gifts, kind)
+			end
+		end)
+	end
+end
+
+return PressService

@@ -1,0 +1,43 @@
+-- Point d'entrée du serveur : construit la carte, branche chaque service sur la session, puis charge les joueurs.
+local Players = game:GetService("Players")
+
+local Decor = require(script.Parent.Decor)
+local Services = script.Parent.Services
+local Session = require(Services.Session)
+local BonusService = require(Services.BonusService)
+local EventService = require(Services.EventService)
+local PressService = require(Services.PressService)
+local ProgressService = require(Services.ProgressService)
+local ShopService = require(Services.ShopService)
+local StandService = require(Services.StandService)
+local TradeService = require(Services.TradeService)
+local TutorialService = require(Services.TutorialService)
+
+-- Le personnage n'apparaît qu'une fois son stand attribué
+Players.CharacterAutoLoads = false
+Players.PlayerAdded:Connect(function(player)
+	player.CharacterAdded:Connect(function(character)
+		local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
+		if humanoid then
+			humanoid.WalkSpeed = 24
+			humanoid.Died:Connect(function()
+				task.wait(Players.RespawnTime)
+				if player.Parent then
+					player:LoadCharacterAsync()
+				end
+			end)
+		end
+	end)
+end)
+
+Decor.build()
+BonusService.init()
+TutorialService.init()
+-- Le stand avant la presse : elle y publie ses blocs
+StandService.init()
+PressService.init()
+ProgressService.init()
+EventService.init()
+TradeService.init()
+ShopService.init()
+Session.start()

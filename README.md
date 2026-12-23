@@ -8,6 +8,7 @@ commun/                 code partagé par tous les jeux
   server/PlayerData.luau  sauvegarde des joueurs (DataStore)
 jeux/
   usine-a-meteores/     premier jeu : tycoon de météores
+  squish-or-splat/      presser des blocs surprise, garder ou presser encore
 docs/
   checklist-jeu.md      à relire pour chaque jeu
 ```
