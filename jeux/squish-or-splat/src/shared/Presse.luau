@@ -3,11 +3,11 @@
 local Presse = {}
 
 export type Block = { kind: string, family: number }
-export type Toy = { f: number, r: number, v: number, k: string?, flat: boolean? } -- famille, rareté, gain par seconde, bloc
+export type Toy = { f: number, r: number, v: number, k: string?, flat: boolean?, s: string? } -- famille, rareté, gain par seconde, bloc, version rare
 
--- Familles débloquées : une au départ, puis une par rebirth
+-- Familles débloquées : celles du départ, puis une par rebirth
 function Presse.families(config: any, data: any): number
-	return math.min(config.Families, 1 + data.rebirths)
+	return math.min(config.Families, config.FamiliesStart + data.rebirths)
 end
 
 -- Chances de chaque rareté à la 1re pression, pour un niveau de puissance et un bloc donnés.
@@ -118,6 +118,38 @@ end
 function Presse.up(config: any, toy: Toy)
 	toy.r += 1
 	toy.v *= config.Press.rarityFactor
+end
+
+-- Une pression réussie peut rendre le jouet énorme, doré ou arc-en-ciel. Renvoie true si c'est arrivé.
+function Presse.variant(config: any, toy: Toy, rng: () -> number): boolean
+	if toy.s then
+		return false
+	end
+	local left = rng()
+	for _, key in config.VariantOrder do
+		local info = config.Variants[key]
+		left -= info.chance
+		if left < 0 then
+			toy.s = key
+			toy.v *= info.value
+			return true
+		end
+	end
+	return false
+end
+
+-- La jauge se remplit à chaque crêpe ; pleine, elle garantit la pression risquée suivante
+function Presse.safe(config: any, data: any): boolean
+	return data.gauge >= config.Press.gauge
+end
+
+function Presse.fill(config: any, data: any)
+	data.gauge = math.min(config.Press.gauge, data.gauge + 1)
+end
+
+-- Argent d'une réussite, en secondes de gain du jouet
+function Presse.streakSeconds(config: any, streak: number): number
+	return config.Streak.seconds * math.min(streak, config.Streak.max)
 end
 
 function Presse.flatten(config: any, toy: Toy)

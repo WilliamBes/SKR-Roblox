@@ -200,6 +200,35 @@ function PanneauPresse.start(ctx: any)
 		vote.Visible = voting ~= nil
 	end
 
+	------------------------------------------------------------------------------------------------
+	-- À gauche de la presse : la jauge de pression garantie, et la série en cours
+	local meter = UI.make("Frame", { Name = "Jauge", Position = UDim2.fromOffset(-184, 104), Size = UDim2.fromOffset(170, 80), BackgroundTransparency = 1, Visible = false, Parent = root })
+	local meterFace = UI.surface(meter, "dark", 16)
+	local meterText = UI.text({ Position = UDim2.fromOffset(10, 8), Size = UDim2.new(1, -20, 0, 26), Max = 20, Parent = meterFace })
+	local meterBar = UI.bar(meterFace, UDim2.fromOffset(12, 40), UDim2.new(1, -24, 0, 22), "orange", true)
+	local meterCount = UI.text({ Position = UDim2.fromOffset(12, 41), Size = UDim2.new(1, -24, 0, 20), Max = 17, ZIndex = 5, Parent = meterFace })
+	local streak = UI.pill({ Name = "Serie", Position = UDim2.fromOffset(-184, 62), Size = UDim2.fromOffset(170, 36), Visible = false, Parent = root }, "", "orange")
+	UI.leading(streak.label, "bolt", 30)
+	local streakScale = UI.make("UIScale", { Parent = streak.frame })
+	local lastStreak = 0
+	ctx.onState(function(state)
+		if not state.streak then
+			return
+		end
+		local full = Presse.safe(Config, state)
+		meter.Visible = state.gauge > 0
+		meterText.Text = ctx.tr(if full then "ui_safe_ready" else "ui_safe")
+		meterBar.set(state.gauge / Config.Press.gauge, if full then "go" else "orange")
+		meterCount.Text = state.gauge .. "/" .. Config.Press.gauge
+		streak.frame.Visible = state.streak >= 2
+		streak.set(ctx.tr("ui_streak", { state.streak }))
+		if state.streak > lastStreak then
+			streakScale.Scale = 1.35
+			TweenService:Create(streakScale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		end
+		lastStreak = state.streak
+	end)
+
 	local lastBlocks: any = nil
 	local function blocksKey(blocks: any): string
 		local key = ""
@@ -239,13 +268,13 @@ function PanneauPresse.start(ctx: any)
 		if state.toy and state.odds then
 			local toy = state.toy
 			local gain = toy.v * Economie.multiplier(Config, state, { passes = state.passes, friends = state.friends })
-			toyName.Text = Jouets.name(toy.f, toy.r)
+			toyName.Text = (if toy.s then ctx.tr("var_" .. toy.s) .. " " else "") .. Jouets.name(toy.f, toy.r)
 			UI.paint(toyName, Stands.rarityColor(toy.r):Lerp(Color3.new(1, 1, 1), 0.35))
 			toyGain.Text = "+" .. ctx.money(gain) .. "/s"
 			local up = ctx.tr("rarity_" .. Config.Rarities[toy.r + 1].key)
 			win.Size = UDim2.fromScale(state.odds, 1)
 			winText.Text = percent(state.odds) .. " " .. up
-			loseText.Text = percent(1 - state.odds) .. " " .. ctx.tr("splat")
+			loseText.Text = if state.odds < 1 then percent(1 - state.odds) .. " " .. ctx.tr("splat") else ""
 			keepNote.Text = "+" .. ctx.money(gain) .. "/s"
 			againNote.Text = "x2  " .. percent(state.odds)
 			-- La toute première fois, il n'y a qu'un bouton : garder
@@ -325,7 +354,7 @@ function PanneauPresse.start(ctx: any)
 	end)
 
 	function ctx.toyName(toy: any): string
-		return Jouets.name(toy.f, toy.r) .. " · " .. ctx.tr("rarity_" .. Config.Rarities[toy.r].key)
+		return (if toy.s then ctx.tr("var_" .. toy.s) .. " " else "") .. Jouets.name(toy.f, toy.r) .. " · " .. ctx.tr("rarity_" .. Config.Rarities[toy.r].key)
 	end
 	-- Utile à la fenêtre des chances et à la collection
 	ctx.collection = Collection

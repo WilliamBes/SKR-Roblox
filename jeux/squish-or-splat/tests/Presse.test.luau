@@ -42,7 +42,7 @@ local blocks = Presse.offer(Config, data, 0, math.random)
 local golden = false
 for _, block in blocks do
 	golden = golden or block.kind == "golden"
-	assert(block.family == 1, "une seule famille au départ")
+	assert(block.family <= Config.FamiliesStart, "seulement les familles du départ")
 end
 assert(#blocks == 3 and golden and #data.gifts == 0, "bloc offert servi")
 data.rebirths = 9

@@ -116,6 +116,14 @@ function Boutique.start(ctx: any)
 			UI.text({ Position = UDim2.fromOffset(185, 4), Size = UDim2.fromOffset(95, 23), Max = 19, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Right, Text = percent(chances[i]), Parent = row })
 		end
 		UI.note({ Position = UDim2.fromOffset(20, 330), Size = UDim2.fromOffset(290, 44), Max = 15, TextWrapped = true, Text = ctx.tr("odds_power"), Parent = oddsBody })
+		-- Versions rares et jauge
+		local special = {}
+		for _, name in Config.VariantOrder do
+			local info = Config.Variants[name]
+			table.insert(special, ctx.tr("var_" .. name) .. " " .. string.format("%g%%", math.floor(info.chance * 1000 + 0.5) / 10) .. " (x" .. info.value .. ")")
+		end
+		UI.note({ Position = UDim2.fromOffset(20, 376), Size = UDim2.fromOffset(290, 50), Max = 15, TextWrapped = true, Text = ctx.tr("odds_variant") .. " " .. table.concat(special, ", "), Parent = oddsBody })
+		UI.note({ Position = UDim2.fromOffset(20, 428), Size = UDim2.fromOffset(290, 40), Max = 15, TextWrapped = true, Text = ctx.tr("odds_safe", { Config.Press.gauge }), Parent = oddsBody })
 
 		UI.text({ Position = UDim2.fromOffset(330, 8), Size = UDim2.fromOffset(290, 26), Max = 21, TextColor3 = UI.Colors.ink, Text = ctx.tr("odds_again"), Parent = oddsBody })
 		-- Sans et avec la chance améliorée, côte à côte

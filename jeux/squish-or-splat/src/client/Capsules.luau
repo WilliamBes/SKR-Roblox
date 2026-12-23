@@ -92,7 +92,7 @@ function Capsules.start(ctx: any)
 	local morePets = Fenetres.action(bag.face, UDim2.fromOffset(540, 6), UDim2.fromOffset(262, 44), "purple", function()
 		ctx.buy("pets")
 	end, 20)
-	local scroll = Fenetres.scroll(bag.face, UDim2.fromOffset(14, 58), UDim2.fromOffset(794, 430))
+	local scroll = Fenetres.scroll(bag.face, UDim2.fromOffset(14, 58), UDim2.fromOffset(794, 352))
 	local CELL_W, CELL_H = 154, 168
 	scroll.CanvasSize = UDim2.fromOffset(0, math.ceil(#ITEMS / 5) * CELL_H + 8)
 	local cells = {}
@@ -141,7 +141,12 @@ function Capsules.start(ctx: any)
 		drawBag()
 	end
 	local menu = ctx.addButton("Familiers", "pet", "ui_pets", "purple", ctx.openBag)
+	ctx.petsButton = menu
 	local dot = UI.dot(menu)
+	-- Les tirages en attente, toujours visibles sur le bouton du menu
+	local waiting = UI.pill({ Name = "Tirages", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 8, 0, -8), Size = UDim2.fromOffset(38, 28), ZIndex = 8, Visible = false, Parent = menu }, "", "red")
+	local waitingScale = UI.make("UIScale", { Parent = waiting.frame })
+	TweenService:Create(waitingScale, TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.14 }):Play()
 
 	------------------------------------------------------------------------------------------------
 	-- Panneau devant la machine
@@ -159,7 +164,8 @@ function Capsules.start(ctx: any)
 		offers[key] = offer
 	end
 	local playing = false
-	local roll = Fenetres.action(panel, UDim2.fromOffset(112, 90), UDim2.fromOffset(336, 78), "red", function()
+	local reopen = false -- tirage lancé depuis la fenêtre : elle revient tant qu'il reste des tirages
+	local function pull()
 		local state = ctx.state
 		if playing or not state then
 			return
@@ -171,7 +177,19 @@ function Capsules.start(ctx: any)
 		else
 			ctx.message(ctx.tr("caps_empty", { Config.Capsules.presses - state.capsules.progress }))
 		end
+	end
+	local roll = Fenetres.action(panel, UDim2.fromOffset(112, 90), UDim2.fromOffset(336, 78), "red", function()
+		reopen = false
+		pull()
 	end, 40)
+	-- Le même bouton dans la fenêtre des familiers : pas besoin de marcher jusqu'à la machine
+	local bagRoll = Fenetres.action(bag.face, UDim2.fromOffset(250, 420), UDim2.fromOffset(320, 64), "red", function()
+		reopen = true
+		pull()
+	end, 36)
+	bagRoll.button.Name = "TirerIci"
+	ctx.bagRoll = bagRoll.button
+	local bagOdds = Fenetres.action(bag.face, UDim2.fromOffset(586, 426), UDim2.fromOffset(120, 52), "info", ctx.openCapsuleOdds, 22)
 	roll.button.Name = "Tirer"
 	local see = Fenetres.action(panel, UDim2.fromOffset(0, 94), UDim2.fromOffset(104, 70), "info", ctx.openCapsuleOdds, 22)
 	local mine = Fenetres.action(panel, UDim2.fromOffset(456, 94), UDim2.fromOffset(104, 70), "purple", ctx.openBag, 22)
@@ -300,12 +318,16 @@ function Capsules.start(ctx: any)
 			Effets.shake(0.8)
 		end
 		if info.new then
-			dot.Visible = true
+			dot.Visible = not waiting.frame.Visible
 		end
 		skip = false
 		rest(SHOW)
 		stage.Visible = false
 		playing = false
+		if reopen and ctx.state and ctx.state.tutorial == 0 and rolls(ctx.state) > 0 then
+			ctx.fenetres.open(bag)
+			drawBag()
+		end
 	end)
 	ctx.onEvent("capsuleWin", function(name: string, key: string, rarity: number)
 		local item = Tirages.item(Config, key) :: Tirages.Item
@@ -325,6 +347,13 @@ function Capsules.start(ctx: any)
 		end
 		local count = rolls(state)
 		roll.set(ctx.tr("caps_roll") .. " (" .. count .. ")", if count > 0 then "red" else "off")
+		bagRoll.set(ctx.tr("caps_roll") .. " (" .. count .. ")", if count > 0 then "red" else "off")
+		bagOdds.set(ctx.tr("ui_odds"), "info")
+		waiting.set(tostring(count))
+		waiting.frame.Visible = count > 0 and (state.tutorial == 0 or state.tutorial > 5)
+		if waiting.frame.Visible then
+			dot.Visible = false
+		end
 		see.set(ctx.tr("ui_odds"), "info")
 		mine.set(ctx.tr("ui_pets"), "purple")
 		left.set(if boosted(state) then ctx.tr("caps_boost_left", { Config.Capsules.boostLuck, state.capsules.boost }) else ctx.tr("caps_next", { Config.Capsules.presses - state.capsules.progress }))

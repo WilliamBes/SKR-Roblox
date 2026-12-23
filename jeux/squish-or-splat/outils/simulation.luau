@@ -1,10 +1,12 @@
--- Un joueur moyen, sans achat ni ami, avec les familiers gagnés en jouant : il choisit au mieux, presse encore tant que c'est rentable,
+-- Un joueur moyen, sans achat ni ami, avec les familiers gagnés en jouant, les missions, les cadeaux et le jouet du jour : il choisit au mieux, presse encore tant que c'est rentable,
 -- achète ce qui se rembourse le plus vite et fait son rebirth dès qu'il le peut.
 local Collection = require("../src/shared/Collection")
 local Config = require("../src/shared/Config")
 local Donnees = require("../src/shared/Donnees")
 local Economie = require("../src/shared/Economie")
+local Missions = require("../src/shared/Missions")
 local Presse = require("../src/shared/Presse")
+local Quotidien = require("../src/shared/Quotidien")
 local Tirages = require("../src/shared/Tirages")
 
 local REACTION = 1.6 -- secondes de décision par écran
@@ -15,9 +17,12 @@ local function rebirths(seed: number, goal: number, passes: { [string]: boolean 
 	local rng = math.random
 	local bonus = { passes = passes, friends = 0 }
 	local data = Donnees.new(Config)
-	local time, last, times, presses, firstUpgrade = 0, 0, {}, 0, 0
+	local time, last, times, presses, firstUpgrade, streak = 0, 0, {}, 0, 0, 0
+	Missions.fill(Config, data, rng)
+	Quotidien.refresh(Config, data, 0, 1)
 	local function wait(seconds: number)
 		time += seconds
+		data.today.seconds += seconds
 		data.money += Economie.income(Config, data, bonus) * seconds
 	end
 	-- Ouvre tous les tickets gagnés en jouant (4 s chacun, le temps de l'animation)
@@ -38,20 +43,40 @@ local function rebirths(seed: number, goal: number, passes: { [string]: boolean 
 		wait(REACTION + press)
 		presses += 1
 		Tirages.progress(Config, data)
+		Missions.progress(Config, data, "press", 1)
 		local toy: any = Presse.first(Config, data.upgrades.power, block, rng)
 		data.money += toy.v * Config.Press.pop * (Config.Blocks[block.kind].pop or 1) * Economie.multiplier(Config, data, bonus)
+		if Presse.variant(Config, toy, rng) then
+			Missions.progress(Config, data, "variant", 1)
+		end
 		Collection.discover(data, toy.f, toy.r)
 		local n = 2
 		while true do
 			local odds = Presse.odds(Config, n, toy.r, block.kind, passes.luck)
-			if not odds or n > 3 then
+			if odds and Presse.safe(Config, data) then
+				odds = 1
+			end
+			if not odds or (n > 3 and odds < 1) then
 				break
 			end
 			wait(REACTION + press)
 			Tirages.progress(Config, data)
+			Missions.progress(Config, data, "press", 1)
+			if odds == 1 then
+				data.gauge = 0
+			end
 			if rng() < odds then
 				Presse.up(Config, toy)
+				if Presse.variant(Config, toy, rng) then
+					Missions.progress(Config, data, "variant", 1)
+				end
+				streak += 1
+				Missions.progress(Config, data, "streak", streak)
+				data.money += toy.v * Presse.streakSeconds(Config, streak) * Economie.multiplier(Config, data, bonus)
 			else
+				Presse.fill(Config, data)
+				streak = 0
+				Missions.progress(Config, data, "splat", 1)
 				Presse.flatten(Config, toy)
 				Collection.discover(data, toy.f, toy.r, true)
 				break
@@ -60,7 +85,13 @@ local function rebirths(seed: number, goal: number, passes: { [string]: boolean 
 		end
 		if not toy.flat then
 			Collection.discover(data, toy.f, toy.r)
+			Missions.progress(Config, data, "keep", 1, toy.r)
+			Quotidien.hunt(Config, data, toy.f, toy.r)
 		end
+		for i in data.missions.list do
+			Missions.claim(Config, data, i, rng)
+		end
+		Quotidien.takeGift(Config, data)
 		local _, old = Economie.place(Config, data, bonus, toy)
 		if old then
 			data.money += old.v * Config.Press.recycle * Economie.multiplier(Config, data, bonus)
@@ -89,6 +120,7 @@ local function rebirths(seed: number, goal: number, passes: { [string]: boolean 
 			if not best or not Economie.buy(Config, data, best) then
 				break
 			end
+			Missions.progress(Config, data, "upgrade", 1)
 			if firstUpgrade == 0 then
 				firstUpgrade = time
 			end

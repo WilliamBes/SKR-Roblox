@@ -93,6 +93,11 @@ function Economie.rebirthCost(config: any, rebirths: number): number
 	return cost
 end
 
+-- Part de la jauge du rebirth. L'argent grandit de plus en plus vite : une jauge proportionnelle resterait vide presque tout du long.
+function Economie.rebirthProgress(cost: number, money: number): number
+	return math.clamp(money / cost, 0, 1) ^ 0.35
+end
+
 -- Remet à zéro l'argent, la presse et l'étagère. La collection, les cadeaux et les réglages restent.
 function Economie.rebirth(config: any, data: any)
 	data.rebirths += 1

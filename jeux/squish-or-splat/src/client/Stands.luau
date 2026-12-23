@@ -94,6 +94,7 @@ local function showLabel(view: any, toy: any)
 	line.Enabled = true
 	line.Color = if toy.r == #Config.Rarities then Color3.fromHex("ff8af0") else UI.Colors.outline
 	local name = ctx.tr("rarity_" .. Config.Rarities[toy.r].key)
+	name = if toy.s then ctx.tr("var_" .. toy.s) .. " · " .. name else name
 	rarity.Text = if toy.flat then ctx.tr("toy_pancake") .. " · " .. name else name
 	view.label = host
 end
@@ -102,7 +103,7 @@ local function setToy(view: any, toy: any)
 	if view.toy then
 		view.toy.pate:destroy()
 	end
-	local pate = ModeleJouet.build(toy.f, toy.r, toy.flat, not view.mine)
+	local pate = ModeleJouet.build(toy.f, toy.r, toy.flat, not view.mine, toy.s)
 	pate.model.Parent = folder
 	view.toy = { pate = pate, data = toy }
 	showLabel(view, toy)
@@ -124,7 +125,9 @@ local function shelfScale(pate: any): number
 end
 
 -- Étiquette de prix sur le bord de la planche : ce que le jouet rapporte par seconde
-local function priceTag(view: any, index: number, rarity: number): any
+local function priceTag(view: any, index: number, toy: any): any
+	local rarity = toy.r
+	local variant = toy.s and UI.rgb(Config.Variants[toy.s].color)
 	local host = Instance.new("Part")
 	host.Name = "Gain"
 	host.Anchored = true
@@ -137,7 +140,10 @@ local function priceTag(view: any, index: number, rarity: number): any
 	host.Size = Vector3.new(3, 1.25, 0.16)
 	host.CFrame = Carte.shelf(view.slot, index) * CFrame.new(0, -0.5, -1.92)
 	local gui = UI.make("SurfaceGui", { Face = Enum.NormalId.Front, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 50, LightInfluence = 0, MaxDistance = 90, Parent = host })
-	local back = UI.make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -10, 1, -10), BackgroundColor3 = Color3.fromHex("2b1650"), BorderSizePixel = 0, Parent = gui })
+	local back = UI.make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -10, 1, -10), BackgroundColor3 = if variant then variant:Lerp(Color3.new(), 0.45) else Color3.fromHex("2b1650"), BorderSizePixel = 0, Parent = gui })
+	if variant then
+		UI.make("UIStroke", { Color = variant, Thickness = 5, Parent = back })
+	end
 	UI.make("UICorner", { CornerRadius = UDim.new(0, 10), Parent = back })
 	local label = UI.text({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -8, 1, -4), Text = "", Max = 40, TextColor3 = UI.Colors.cash, Parent = back })
 	return { host = host, label = label }
@@ -145,7 +151,9 @@ end
 
 local function setGains(view: any)
 	for _, entry in view.shelf do
-		entry.tag.label.Text = "+" .. ctx.money(entry.v * (view.mult or 1)) .. "/s"
+		local gain = entry.v * (view.mult or 1)
+		-- Au tout début, un jouet peut rapporter moins d'un dollar : jamais « $0 »
+		entry.tag.label.Text = "+" .. (if gain < 10 then "$" .. string.format("%.1f", math.max(0.1, gain)) else ctx.money(gain)) .. "/s"
 	end
 end
 
@@ -158,7 +166,7 @@ local function setShelf(view: any, list: { any })
 	local delayed = view.ready
 	for index = 1, Config.ShelfMax do
 		local toy = list[index]
-		local key = if toy then toy.f .. "." .. toy.r .. "." .. tostring(toy.flat == true) else nil
+		local key = if toy then toy.f .. "." .. toy.r .. "." .. tostring(toy.flat == true) .. (toy.s or "") else nil
 		local entry = view.shelf[index]
 		if (entry and entry.key) ~= key or (toy and entry and entry.v ~= toy.v) then
 			if entry then
@@ -167,8 +175,8 @@ local function setShelf(view: any, list: { any })
 				view.shelf[index] = nil
 			end
 			if toy then
-				local pate = ModeleJouet.build(toy.f, toy.r, toy.flat, not view.mine)
-				local new = { key = key, v = toy.v, pate = pate, scale = shelfScale(pate), tag = priceTag(view, index, toy.r), busy = true }
+				local pate = ModeleJouet.build(toy.f, toy.r, toy.flat, not view.mine, toy.s)
+				local new = { key = key, v = toy.v, pate = pate, scale = shelfScale(pate), tag = priceTag(view, index, toy), busy = true }
 				view.shelf[index] = new
 				task.spawn(function()
 					if delayed then
@@ -371,7 +379,7 @@ function ANIM.press(view: any, info: any)
 		end)
 	elseif view.toy then
 		local toy = view.toy
-		squeeze(view, seconds, TOY_HEIGHT * TOY_SCALE, nil, function(cf, sx, sy)
+		squeeze(view, seconds, TOY_HEIGHT * TOY_SCALE * toy.pate.size, nil, function(cf, sx, sy)
 			if view.toy == toy then
 				toy.pate:pose(cf, TOY_SCALE, sx, sy, sx)
 			end
@@ -405,6 +413,23 @@ local function reveal(view: any, toy: any, power: number)
 	return center
 end
 
+-- Le jouet vient de sortir énorme, doré ou arc-en-ciel : une fête à part
+local function celebrate(view: any, info: any)
+	if not info.special then
+		return
+	end
+	local variant = Config.Variants[info.toy.s]
+	local color = UI.rgb(variant.color)
+	local center = bedCFrame(view).Position + Vector3.new(0, 4, 0)
+	Effets.sparkle(center, color, if view.mine then 3 else 1)
+	Effets.confetti(center, if view.mine then 3 else 1)
+	if view.mine then
+		ctx.sound("level", 1.3)
+		ctx.flash(color)
+		Effets.float(center + Vector3.new(0, 8, 0), ctx.tr("var_" .. info.toy.s) .. "!  x" .. variant.value, color, 1.8)
+	end
+end
+
 function ANIM.pop(view: any, info: any)
 	if view.chosen then
 		view.chosen.pate:destroy()
@@ -422,6 +447,7 @@ function ANIM.pop(view: any, info: any)
 			Effets.float(center + Vector3.new(0, 1, 0), "+$" .. Format.number(info.cash), UI.Colors.cash, 1)
 		end
 	end
+	celebrate(view, info)
 	reveal(view, info.toy, info.toy.r)
 end
 
@@ -432,9 +458,14 @@ function ANIM.up(view: any, info: any)
 	Effets.wave(center - Vector3.new(0, 2.7, 0), rarityColor(info.toy.r), 34)
 	if view.mine then
 		ctx.sound("slam")
-		ctx.sound("level")
+		-- Le son monte avec la série
+		ctx.sound("level", 1 + Config.Streak.pitch * (math.min(info.streak, Config.Streak.max) - 1))
 		ctx.flash(rarityColor(info.toy.r))
+		if info.cash >= 1 then
+			Effets.float(center + Vector3.new(0, 1, 0), (if info.streak > 1 then "x" .. info.streak .. "  " else "") .. "+$" .. Format.number(info.cash), UI.Colors.cash, 1 + 0.08 * math.min(info.streak, Config.Streak.max))
+		end
 	end
+	celebrate(view, info)
 	reveal(view, info.toy, info.toy.r + 1)
 end
 

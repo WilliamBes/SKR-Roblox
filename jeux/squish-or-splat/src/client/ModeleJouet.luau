@@ -1,4 +1,5 @@
 -- Fabrique les jouets de la collection, en version normale ou crêpe (voir Pate et Dessins).
+local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local Pate = require(script.Parent.Pate)
 
 local ModeleJouet = {}
@@ -13,10 +14,33 @@ local DRAW = {
 
 ModeleJouet.FLAT = { 1.18, 1.08, 0.14 } -- largeur, hauteur et épaisseur d'une crêpe
 
--- lite : sans les petits détails, pour les jouets lointains
-function ModeleJouet.build(family: number, rarity: number, flat: boolean?, lite: boolean?): any
+-- Repeint un jouet en or ou en arc-en-ciel, sans toucher au noir et au blanc du visage
+local function paint(pate: any, variant: string)
+	for _, piece in pate.pieces do
+		local hue, saturation, value = piece.part.Color:ToHSV()
+		if value < 0.32 or (saturation < 0.06 and value > 0.94) then
+			continue
+		end
+		if variant == "gold" then
+			piece.part.Color = Color3.fromHSV(0.118 + hue * 0.02, 0.6 + saturation * 0.3, 0.84 + value * 0.16)
+			piece.part.Reflectance = 0.04
+		else
+			hue = (piece.cframe.Y / 4.6 + piece.cframe.X * 0.06) % 1
+			piece.part.Color = Color3.fromHSV(hue, 0.55 + saturation * 0.2, 0.75 + value * 0.25)
+			piece.part.Reflectance = 0.05
+		end
+	end
+end
+
+-- lite : sans les petits détails, pour les jouets lointains. variant : version rare (Config.Variants)
+function ModeleJouet.build(family: number, rarity: number, flat: boolean?, lite: boolean?, variant: string?): any
 	local pate = Pate.new("Jouet", lite, flat)
 	DRAW[family][rarity](pate)
+	if variant == "big" then
+		pate.size = Config.Variants.big.size
+	elseif variant then
+		paint(pate, variant)
+	end
 	return pate
 end
 

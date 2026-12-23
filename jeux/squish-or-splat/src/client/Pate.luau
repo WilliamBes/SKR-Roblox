@@ -13,7 +13,7 @@ local MATERIALS = { N = Enum.Material.Neon, M = Enum.Material.Metal, G = Enum.Ma
 function Pate.new(name: string, lite: boolean?, flat: boolean?)
 	local model = Instance.new("Model")
 	model.Name = name
-	return setmetatable({ model = model, pieces = {} :: { Piece }, lite = lite, flat = flat, minor = false, front = nil :: any, h = 4, w = 4, d = 4 }, Pate)
+	return setmetatable({ model = model, pieces = {} :: { Piece }, lite = lite, flat = flat, minor = false, size = 1, front = nil :: any, h = 4, w = 4, d = 4 }, Pate)
 end
 
 local function rgb(color: any): Color3
@@ -351,6 +351,7 @@ end
 
 -- Pose le jouet à cframe, à l'échelle donnée, étiré en largeur, hauteur et profondeur
 function Pate:pose(cframe: CFrame, scale: number, sx: number, sy: number, sz: number)
+	scale *= self.size -- un jouet énorme reste énorme partout
 	for _, piece in self.pieces do
 		local cf, size
 		if sx == 1 and sy == 1 and sz == 1 then

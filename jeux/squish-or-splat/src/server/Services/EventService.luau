@@ -142,6 +142,14 @@ function EventService.init()
 			burst()
 		end
 	end)
+	-- Y aller d'un geste, quand il est là ou sur le point de tomber
+	Session.onAction("goGiant", function(player)
+		local character = player.Character
+		if character and (giant or nextGiant - os.clock() <= Config.Giant.warning) then
+			local at = Carte.giant().Position + Vector3.new(random:NextNumber(-6, 6), 3.2, 22)
+			character:PivotTo(CFrame.lookAt(at, Vector3.new(Carte.giant().X, at.Y, Carte.giant().Z)))
+		end
+	end)
 	Session.onAction("crush", function(player)
 		if Session.near(player, Carte.crush().Position, 40) then
 			crush()

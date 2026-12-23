@@ -28,7 +28,7 @@ function Hud.offer(ctx: any, parent: GuiObject, key: string, position: UDim2, si
 	button.Visible = false
 	ctx.onState(function()
 		-- Pas de vente pendant les tout premiers gestes
-		button.Visible = ctx.canBuy(key) and (ctx.state.tutorial == 0 or ctx.state.tutorial > 6)
+		button.Visible = ctx.canBuy(key) and (ctx.state.tutorial == 0 or ctx.state.tutorial == 7 or ctx.state.tutorial == 8)
 	end)
 	return button
 end
@@ -42,6 +42,7 @@ function Hud.start(ctx: any)
 	Hud.offer(ctx, money, "money", UDim2.fromOffset(180, 44), UDim2.fromOffset(78, 38), "$ x2")
 	local friends = UI.pill({ Name = "Amis", Position = UDim2.fromOffset(4, 90), Size = UDim2.fromOffset(120, 26), Visible = false, Parent = money }, "", "purple")
 	UI.leading(friends.label, "friends", 26)
+	ctx.friendsPill = friends.frame -- déplacée par Objectifs selon la taille de l'écran
 
 	local shown, target, income = 0, 0, 0
 	RunService.RenderStepped:Connect(function(dt)
@@ -121,7 +122,7 @@ function Hud.start(ctx: any)
 		end
 		local cost = Economie.rebirthCost(Config, state.rebirths)
 		rebirthTitle.Text = ctx.tr("ui_rebirth") .. " " .. (state.rebirths + 1)
-		gauge.set(state.money / cost, if state.money >= cost then "go" else "sel")
+		gauge.set(Economie.rebirthProgress(cost, state.money), if state.money >= cost then "go" else "sel")
 		UI.recolor(rebirth, if state.money >= cost then "red" else "purple")
 	end)
 	ctx.onEvent("bought", function()

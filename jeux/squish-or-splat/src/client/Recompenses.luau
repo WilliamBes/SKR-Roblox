@@ -3,14 +3,16 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Format = require(ReplicatedStorage.Commun.Format)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Jouets = require(ReplicatedStorage.Shared.Jouets)
 local Quotidien = require(ReplicatedStorage.Shared.Quotidien)
 local UI = require(script.Parent.Composants)
 local Fenetres = require(script.Parent.Fenetres)
+local Vitrine = require(script.Parent.Vitrine)
 
 local Recompenses = {}
 
 function Recompenses.start(ctx: any)
-	local window = ctx.fenetres.create("Quotidien", ctx.tr("daily_title"), "gift", 640, 420, "orange")
+	local window = ctx.fenetres.create("Quotidien", ctx.tr("daily_title"), "gift", 640, 580, "orange")
 	local cards = {}
 	for i, reward in Config.Daily do
 		local x, y = (i - 1) % 4, (i - 1) // 4
@@ -27,15 +29,60 @@ function Recompenses.start(ctx: any)
 	end, 30)
 	claim.button.Name = "Prendre"
 
+	-- Cadeaux de temps joué
+	UI.text({ Position = UDim2.fromOffset(20, 358), Size = UDim2.fromOffset(400, 24), Max = 20, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Text = ctx.tr("gift_title"), Parent = window.face })
+	local gifts = {}
+	for i, gift in Config.Gifts do
+		local button, face = UI.bubbleButton({ Name = "Cadeau" .. i, Position = UDim2.fromOffset(20 + (i - 1) * 81, 386), Size = UDim2.fromOffset(75, 112), Parent = window.face }, "card", 14, function()
+			ctx.send("gift")
+		end)
+		UI.icon(face, if gift.block then Config.Blocks[gift.block].icon else "capsule", UDim2.new(0.5, 0, 0, 34), 46)
+		UI.text({ Position = UDim2.fromOffset(4, 58), Size = UDim2.new(1, -8, 0, 20), Max = 17, TextColor3 = UI.Colors.ink, Text = if gift.tickets then "x" .. gift.tickets else ctx.tr("block_" .. gift.block), Parent = face })
+		local left = UI.text({ Position = UDim2.fromOffset(4, 80), Size = UDim2.new(1, -8, 0, 24), Max = 18, TextColor3 = UI.Colors.ink, Parent = face })
+		gifts[i] = { button = button, left = left, gift = gift }
+	end
+	-- Le jouet du jour à trouver soi-même
+	local hunt = Fenetres.card(window.face, UDim2.fromOffset(432, 356), UDim2.fromOffset(188, 146))
+	UI.text({ Position = UDim2.fromOffset(6, 4), Size = UDim2.new(1, -12, 0, 22), Max = 19, TextColor3 = UI.Colors.ink, Text = ctx.tr("hunt_title"), Parent = hunt })
+	local huntView = UI.make("Frame", { Position = UDim2.fromOffset(52, 24), Size = UDim2.fromOffset(84, 76), BackgroundTransparency = 1, Parent = hunt })
+	local huntName = UI.text({ Position = UDim2.fromOffset(6, 100), Size = UDim2.new(1, -12, 0, 20), Max = 17, TextColor3 = UI.Colors.ink, Parent = hunt })
+	local huntNote = UI.note({ Position = UDim2.fromOffset(6, 121), Size = UDim2.new(1, -12, 0, 20), Max = 14, Parent = hunt })
+	local huntKey = 0
+	local function drawToday(state: any)
+		local _, wait = Quotidien.nextGift(Config, state)
+		for i, cell in gifts do
+			local taken = i <= state.today.gifts
+			local current = i == state.today.gifts + 1
+			local ready = current and wait <= 0
+			UI.recolor(cell.button, if ready then "sel" elseif taken then "go" else "card")
+			cell.left.Text = if taken then "✓" elseif ready then ctx.tr("daily_claim") elseif current then Format.time(wait) else cell.gift.at .. " min"
+		end
+		local key = state.today.f * 10 + state.today.r
+		if key ~= huntKey and state.today.f > 0 then
+			huntKey = key
+			huntView:ClearAllChildren()
+			Vitrine.show(huntView, UDim2.new(), UDim2.fromScale(1, 1), state.today.f, state.today.r)
+			huntName.Text = Jouets.name(state.today.f, state.today.r)
+		end
+		huntNote.Text = if state.today.found then "✓ " .. ctx.tr("shop_owned") else ctx.tr("hunt_note", { Config.Hunt.tickets })
+		hunt.BackgroundColor3 = if state.today.found then UI.Tones.go[1]:Lerp(Color3.new(1, 1, 1), 0.5) else UI.rgb(Config.Rarities[Config.Hunt.rarity].color):Lerp(Color3.new(1, 1, 1), 0.65)
+	end
+	ctx.onEvent("gift", function(gift: any)
+		ctx.sound("level")
+		ctx.message(if gift.tickets then ctx.tr("msg_ticket", { gift.tickets }) else "+ " .. ctx.tr("block_" .. gift.block), "good")
+	end)
+
 	local button, dot
 	local function draw(state)
 		if not state or not state.daily then
 			return
 		end
-		dot.Visible = state.dailyReady == true
+		local gift, wait = Quotidien.nextGift(Config, state)
+		dot.Visible = state.dailyReady == true or (gift ~= nil and wait <= 0)
 		if not window.frame.Visible then
 			return
 		end
+		drawToday(state)
 		local slot = Quotidien.slot(Config, state, state.now)
 		for i, card in cards do
 			card.amount.Text = ctx.money(Quotidien.amount(Config, i, state.income))
@@ -52,7 +99,7 @@ function Recompenses.start(ctx: any)
 	ctx.onState(draw)
 	ctx.onEvent("daily", function(_, amount: number, block: string?)
 		ctx.sound("level")
-		ctx.message("+" .. ctx.money(amount) .. (if block then "  " .. Config.Blocks[block].icon .. " " .. ctx.tr("block_" .. block) else ""), "good")
+		ctx.message("+" .. ctx.money(amount) .. (if block then "  + " .. ctx.tr("block_" .. block) else ""), "good")
 	end)
 
 	-- De retour : ce que l'étagère a rapporté

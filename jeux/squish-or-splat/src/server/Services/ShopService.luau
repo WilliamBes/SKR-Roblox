@@ -40,7 +40,7 @@ local GIVE: { [string]: (Player, any) -> () } = {
 			lost = { f = 1, r = Config.DailyToy.rarity, v = Presse.value(Config, data.upgrades.power, Config.DailyToy.rarity) }
 		end
 		data.lost = { f = 0, r = 0, v = 0 }
-		PressService.give(player, data, { f = lost.f, r = lost.r, v = lost.v }, "shop")
+		PressService.give(player, data, { f = lost.f, r = lost.r, v = lost.v, s = lost.s }, "shop")
 	end,
 	rolls3 = function(_, data)
 		data.capsules.paid += Config.Products.rolls3.rolls

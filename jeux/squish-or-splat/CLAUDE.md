@@ -6,7 +6,7 @@ Presser des blocs surprise, garder le jouet ou presser encore. Fonctionnalités 
 
 - `src/shared/Config.luau` : TOUS les réglages (chances, prix, rebirths, carte, sons). Sans API Roblox : couleurs en `{ r, g, b }`.
 - `src/shared/Lang.luau` : textes, 15 langues. Ne pas le lire en entier : agent `traducteur`.
-- `src/shared/{Presse,Economie,Collection,Echange,Quotidien,Achats}.luau` : logique pure, testée dans `tests/` et utilisée par la simulation.
+- `src/shared/{Presse,Economie,Collection,Echange,Quotidien,Achats,Missions}.luau` : logique pure, testée dans `tests/` et utilisée par la simulation.
 - `src/shared/Carte.luau` : où se trouve chaque chose (stands, presses, place centrale).
 - `src/server/Services/Session.luau` : sauvegarde, messages, boucle. Les autres services s'y branchent (`onAction`, `onJoin`, `onState`).
 - `src/server/Decor/` : le décor de la carte. `src/server/Place.luau` : machine à capsules, classements et plaques.
@@ -24,6 +24,7 @@ Presser des blocs surprise, garder le jouet ou presser encore. Fonctionnalités 
 - Tirage aléatoire payant (tout ce qui change les chances ou donne un tirage) : `random = true` dans `Config`, chances exactes affichées avant l'achat, caché aux joueurs restreints (`PolicyService`).
 - Échange : crêpes seulement, double validation, caché quand `IsPaidItemTradingAllowed` est faux.
 - Un ticket de capsule ne vient jamais d'un achat en Robux détourné (rebirth acheté, bloc géant offert) : il deviendrait un tirage payant sans chances affichées.
+- Jauge de crêpes, séries, missions et jouet du jour : seulement en jouant. Un jouet acheté ou récupéré ne compte pas (`MissionService.kept` n'est appelé que par la presse).
 - Aucune fenêtre d'achat ne s'ouvre toute seule.
 - Un article dont l'identifiant vaut 0 dans `Config` n'est pas vendu en ligne.
 - Une crêpe : les cylindres et boules Roblox restent ronds quand on les écrase, passer par `Pate`.
