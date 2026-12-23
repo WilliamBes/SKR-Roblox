@@ -100,6 +100,8 @@ Config.Recipes = {
 	mill = { inputs = { wheat = 3 }, water = 0, output = "flour", seconds = 4 },
 	bakery = { inputs = { flour = 2, egg = 1 }, water = 1, output = "brioche", seconds = 20 },
 }
+-- L'employé qui ravitaille chacun
+Config.Keepers = { coop = "keeper", mill = "artisan", bakery = "baker" }
 Config.BuildingWater = 100 -- réserve d'eau d'un bâtiment qui en consomme
 Config.CrateSize = 50 -- objets par caisse, avant la branche « compactor » d'un bâtiment
 
@@ -137,11 +139,13 @@ Config.Storage = {
 
 -- Transporteurs : ce que chaque bâtiment source produit, où cela peut aller (seules les destinations
 -- achetées comptent) et les parts de départ. FlowOrder : ordre des sources dans le menu.
-Config.FlowOrder = { "field", "coop" }
+Config.FlowOrder = { "field", "coop", "mill", "bakery" }
 Config.FlowStep = 10 -- points de pourcentage ajoutés ou retirés à chaque appui dans le menu des livraisons
 Config.Flows = {
-	field = { item = "wheat", to = { "coop", "barn" }, default = { coop = 50, barn = 50 } },
-	coop = { item = "egg", to = { "barn" }, default = { barn = 100 } },
+	field = { item = "wheat", to = { "coop", "mill", "barn" }, default = { coop = 40, mill = 20, barn = 40 } },
+	coop = { item = "egg", to = { "bakery", "barn" }, default = { bakery = 50, barn = 50 } },
+	mill = { item = "flour", to = { "bakery", "barn" }, default = { bakery = 70, barn = 30 } },
+	bakery = { item = "brioche", to = { "barn" }, default = { barn = 100 } },
 }
 
 -- Houe selon le rang « tools » du personnage : côté de la zone labourée
@@ -294,10 +298,7 @@ Config.Buttons = {
 -- Contenu pas encore dans le jeu : affiché « Bientôt » et non achetable. Chaque étape du plan retire
 -- d'ici ce qu'elle livre. La simulation ignore cette liste.
 Config.Soon = {
-	buttons = {
-		mill = true, beltMill = true, artisan = true,
-		bakery = true, beltFlour = true, beltEgg = true, baker = true,
-	},
+	buttons = {} :: { [string]: boolean },
 	-- Nombre de rangs déjà disponibles dans ces branches
 	ranks = {},
 }
@@ -332,8 +333,11 @@ Config.Workers = {
 		zones = { hoe = "farmerHoe", water = "farmerCan", plant = "farmerSeed", harvest = "farmerSickle" },
 	},
 	-- tripSeconds : aller-retour d'un employé qui va chercher sa charge ; gesture : durée d'un geste à
-	-- l'arrivée ; rest : secondes avant de regarder de nouveau s'il n'a rien à porter
-	keeper = { tripSeconds = 14, gesture = 1.6, rest = 1.5 },
+	-- l'arrivée ; rest : secondes avant de regarder de nouveau s'il n'a rien à porter ; idle : son geste quand
+	-- rien ne manque
+	keeper = { tripSeconds = 14, gesture = 1.6, rest = 1.5, idle = "plant" },
+	artisan = { tripSeconds = 18, gesture = 1.6, rest = 1.5, idle = "take" },
+	baker = { tripSeconds = 18, gesture = 1.6, rest = 1.5, idle = "take" },
 	-- tripSeconds est ici la durée d'un aller-retour, une caisse à la fois et à pied, quelle que soit la distance ;
 	-- minSpeed : allure la plus lente, en studs par seconde ; minRoom : part de la réserve d'un atelier qui doit
 	-- être libre pour qu'un voyage parte ; minLoad : objets à attendre avant d'aller les chercher
@@ -359,12 +363,17 @@ Config.Workers = {
 -- Règles de vente du livreur, au choix : 0 tout vendre, sinon le multiple du prix de marché à atteindre
 Config.CourierRules = { 0, 1.1, 1.2, 1.3 }
 
--- Convoyeurs : de quel bâtiment à quel bâtiment, et débit en objets par seconde
+-- Convoyeurs : de quel bâtiment à quel bâtiment, et débit en objets par seconde. path : son tracé au sol sur la
+-- ferme, de la sortie de l'un à l'entrée de l'autre (tests/Zones vérifie qu'il évite les panneaux et les parcelles)
 Config.Belts = {
-	beltMill = { from = "field", to = "mill", item = "wheat", perSecond = 2 },
-	beltFlour = { from = "mill", to = "bakery", item = "flour", perSecond = 1 },
-	beltEgg = { from = "coop", to = "bakery", item = "egg", perSecond = 1 },
+	beltMill = { from = "field", to = "mill", item = "wheat", perSecond = 2, path = { { 11, -79 }, { 11, -7 }, { -102, -7 }, { -102, 10.5 } } },
+	beltFlour = { from = "mill", to = "bakery", item = "flour", perSecond = 1, path = { { -64.5, 14 }, { -59, 14 }, { -59, 82.5 } } },
+	beltEgg = { from = "coop", to = "bakery", item = "egg", perSecond = 1, path = { { -11.5, 10 }, { -10, 10 }, { -10, 77 }, { -56, 77 }, { -56, 82.5 } } },
 }
+Config.BeltOrder = { "beltMill", "beltFlour", "beltEgg" }
+-- Dessin d'un convoyeur : largeur, hauteur du tapis, écart entre deux objets, allure du tapis (studs par seconde),
+-- distance au-delà de laquelle rien n'y bouge (téléphones), et secondes où il tourne encore sans rien porter
+Config.BeltLook = { width = 2.4, height = 0.35, gap = 7, speed = 7, drawDistance = 170, linger = 2 }
 
 Config.HandSlots = 1 -- caisses portées dans les bras
 Config.WalkSpeed = 16 -- studs/s, avant l'amélioration « walk » du personnage
@@ -589,13 +598,34 @@ Config.Farm = {
 	},
 	-- Panneau d'améliorations du personnage : face au réservoir, entre la route du garage et la clôture
 	character = { -36, -151 },
-	-- L'éleveur : sa place devant l'enclos, où il nourrit et ramasse, et le chemin vers le blé et l'eau
-	keeper = {
-		home = { -36, 21 },
-		feed = { -50, 17 },
-		nests = { -21, 17 },
-		wheat = { { -10, 17 }, { -8, -40 }, { 14, -78 } },
-		water = { { -31, 17 }, { -31, 2 }, { -28, -56 }, { -36, -125 } },
+	-- L'employé de chaque bâtiment qui transforme : sa place devant (home), où il dépose (feed) et ramasse
+	-- (collect), et le chemin vers chaque chose à rapporter
+	staff = {
+		coop = {
+			home = { -36, 21 },
+			feed = { -50, 17 },
+			collect = { -21, 17 },
+			routes = {
+				wheat = { { -10, 17 }, { -8, -40 }, { 14, -78 } },
+				water = { { -31, 17 }, { -31, 2 }, { -28, -56 }, { -36, -125 } },
+			},
+		},
+		mill = {
+			home = { -88, 22 },
+			feed = { -102, 20 },
+			collect = { -74, 21 },
+			routes = { wheat = { { -10, 24 }, { -8, -40 }, { 14, -78 } } },
+		},
+		bakery = {
+			home = { -42, 94 },
+			feed = { -58, 92 },
+			collect = { -26, 93 },
+			routes = {
+				flour = { { -49, 78 }, { -65, 73 }, { -65, 24 }, { -72, 21 } },
+				egg = { { -35, 78 }, { -12, 70 }, { -12, 20 }, { -19, 17 } },
+				water = { { -35, 78 }, { -12, 70 }, { -8, -40 }, { -28, -56 }, { -36, -125 } },
+			},
+		},
 	},
 	-- Emplacement de chaque bouton d'achat : assez loin du bâtiment pour que sa clôture ou ses murs ne se
 	-- referment pas sur le joueur, même à vélo (voir tests/Zones)
@@ -621,8 +651,8 @@ Config.Farm = {
 	porter = {
 		lane = -5,
 		homes = { { -56, -74 }, { -50, -74 }, { -44, -74 } },
-		take = { field = { 20, -78 }, coop = { -21, 17 }, barn = { -44, -69 } },
-		drop = { coop = { -50, 17 }, barn = { -80, -65 } },
+		take = { field = { 20, -78 }, coop = { -21, 17 }, mill = { -74, 21 }, bakery = { -26, 93 }, barn = { -44, -69 } },
+		drop = { coop = { -50, 17 }, mill = { -102, 20 }, bakery = { -58, 92 }, barn = { -80, -65 } },
 	},
 	-- Le livreur : sa place sous l'abri à véhicules (home), la route qui en part (road, en z), où il charge devant le
 	-- stockage, et de combien il roule à droite de l'axe de l'allée (lane)

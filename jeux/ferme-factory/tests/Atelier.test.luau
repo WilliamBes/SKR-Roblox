@@ -82,4 +82,31 @@ assert(Atelier.deliver(Config, data, "coop", "water") == Config.BuildingWater, "
 assert(math.abs(data.money - (1 - Config.BuildingWater * Config.Field.waterPrice)) < 1e-6, "eau payée")
 assert(Atelier.errand(Config, data, "coop") == nil, "tout va bien")
 
+-- L'artisan : du blé, jamais d'eau
+data = Donnees.new(Config)
+data.owned.mill, data.money = true, 0
+errand, lack = Atelier.errand(Config, data, "mill")
+assert(errand == nil and lack == "noWheat", "le moulin attend du blé")
+data.output.field = { wheat = { 300, 0, 0 } }
+assert(Atelier.errand(Config, data, "mill") == "wheat" and Atelier.deliver(Config, data, "mill", "wheat") == Config.CrateSize, "du blé au moulin")
+assert(Atelier.step(Config, data, "mill", 4, low) == 1 and data.output.mill.flour[1] == 1, "trois blés, une farine, sans eau")
+
+-- Le boulanger : ce qui empêche la fournée d'abord
+data = Donnees.new(Config)
+data.owned.bakery, data.money = true, 0
+data.output.mill, data.output.coop = { flour = { 200, 0, 0 } }, { egg = { 200, 0, 0 } }
+data.tankWater = 1000
+local seen = {}
+for _ = 1, 3 do
+	local next_ = Atelier.errand(Config, data, "bakery") :: string
+	seen[next_] = true
+	assert(Atelier.deliver(Config, data, "bakery", next_) > 0, "livré : " .. next_)
+end
+assert(seen.flour and seen.egg and seen.water, "les trois choses qui manquent, une course chacune")
+assert(Atelier.step(Config, data, "bakery", 20, low) == 1 and Caisses.count(data.output.bakery, "brioche") == 1, "une brioche en 20 s")
+data.output.mill, data.input.bakery.flour = {}, { 0, 0, 0 }
+data.output.coop, data.input.bakery.egg = {}, { 100, 0, 0 }
+errand, lack = Atelier.errand(Config, data, "bakery")
+assert(errand == nil and lack == "noFlour", "il attend la farine")
+
 print("Atelier OK")

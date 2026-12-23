@@ -43,4 +43,24 @@ for key, building in farm.buildings do
 	end
 end
 
+-- Les convoyeurs, larges de Config.BeltLook, évitent panneaux d'améliorations et parcelles
+local half = Config.BeltLook.width / 2 + 0.4
+for key, belt in Config.Belts do
+	for i = 1, #belt.path - 1 do
+		local a, b = belt.path[i], belt.path[i + 1]
+		assert(a[1] == b[1] or a[2] == b[2], "tronçon de travers : " .. key)
+		local left, right = math.min(a[1], b[1]) - half, math.max(a[1], b[1]) + half
+		local front, back = math.min(a[2], b[2]) - half, math.max(a[2], b[2]) + half
+		local function clear(spot: { number }, reach: number): boolean
+			return spot[1] + reach <= left or spot[1] - reach >= right or spot[2] + reach <= front or spot[2] - reach >= back
+		end
+		for name, building in farm.buildings do
+			assert(clear(building.panel, Config.Pads.radius - 0.6), key .. " sur le panneau de " .. name)
+		end
+		for _, parcel in farm.parcels do
+			assert(clear(parcel, Config.Field.size * farm.tile / 2), key .. " sur une parcelle")
+		end
+	end
+end
+
 print("Zones OK")

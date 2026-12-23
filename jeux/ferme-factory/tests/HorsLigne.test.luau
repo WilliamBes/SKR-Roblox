@@ -58,6 +58,16 @@ result = HorsLigne.run(Config, data, 8 * 3600, middle)
 local eggs = Progression.value(Config, data, "coop", "output") * Progression.crateSize(Config, data, "coop")
 assert(result.produced.egg == eggs - 5 and result.stop == "full", "l'éleveur porte l'eau du réservoir : arrêt à la sortie pleine")
 
+-- La chaîne entière : moulin, boulangerie, leurs employés et les convoyeurs
+data = Donnees.new(Config)
+for _, key in { "coop", "mill", "bakery", "keeper", "artisan", "baker", "beltMill", "beltFlour", "beltEgg" } do
+	data.owned[key] = true
+end
+data.output.field = { wheat = { 2000, 0, 0 } }
+data.tankWater = 1000
+result = HorsLigne.run(Config, data, 8 * 3600, middle)
+assert(result.produced.flour > 0 and result.produced.brioche > 0, "farine et brioches pendant l'absence")
+
 -- Au-delà du plafond, la ferme s'arrête et le résumé le dit
 data = Donnees.new(Config)
 result = HorsLigne.run(Config, data, Config.Offline.maxSeconds + 3600, middle)

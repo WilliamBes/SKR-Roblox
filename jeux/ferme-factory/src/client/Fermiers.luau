@@ -1,4 +1,4 @@
--- Les employés à l'écran (fermier, éleveur, transporteurs, livreur) : chacun va jusqu'au but posé par le serveur (tag
+-- Les employés à l'écran (fermier, éleveur, artisan, boulanger, transporteurs, livreur) : chacun va jusqu'au but posé par le serveur (tag
 -- « Fermier ») et fait le geste en cours, outil en main. Le livreur, lui, roule. Une bulle dit ce qui les arrête.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,8 +14,8 @@ local Fermiers = {}
 
 local rad = math.rad
 local GESTURE = 0.62 -- durée d'un geste à l'écran, en secondes
-local STATUS = { noSeed = "🌱", noWheat = "🌾", full = "📦", noWater = "seau", price = "💰" } -- ce qui l'arrête, en bulle
--- L'outil de chaque geste ; "" : les mains libres. L'éleveur n'a pas de houe au repos.
+local STATUS = { noSeed = "🌱", noWheat = "🌾", noFlour = "🥣", noEgg = "🥚", full = "📦", noWater = "seau", price = "💰" } -- ce qui l'arrête, en bulle
+-- L'outil de chaque geste ; "" : les mains libres. Seul le fermier garde sa houe au repos.
 local TOOL_OF = { hoe = "hoe", plant = "seed", water = "can", harvest = "sickle", idle = "hoe", take = "" }
 local KEEPER_TOOL_OF = { plant = "seed", water = "can" }
 local WATER = Color3.fromRGB(110, 190, 245)
@@ -485,7 +485,7 @@ function Fermiers.start(ctx: any)
 			end
 
 			-- L'outil du geste en cours ; le sac de graines se tient à gauche
-			local wanted = if rig.kind == "porter" or driving then "" elseif rig.kind == "keeper" then KEEPER_TOOL_OF[action] or "" else TOOL_OF[action] or "hoe"
+			local wanted = if rig.kind == "porter" or driving then "" elseif rig.kind ~= "farmer" then KEEPER_TOOL_OF[action] or "" else TOOL_OF[action] or "hoe"
 			local hand = joints[if wanted == "seed" then "foreL" else "foreR"] * CFrame.new(ModeleFermier.hand)
 			local grip = CFrame.new(hand.Position) * base.Rotation * CFrame.Angles(rad(p.tool), 0, 0)
 			if wanted == "seed" then
