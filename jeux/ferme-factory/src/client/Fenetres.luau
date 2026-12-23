@@ -8,7 +8,10 @@ local UI = require(script.Parent.Composants)
 local Fenetres = {}
 
 local HEADER = 62 -- hauteur du bandeau
-local CROSS = 46
+local ZOOM_BELOW = 0.8 -- échelle de l'interface sous laquelle une fenêtre s'agrandit (téléphone)
+local ZOOM_MAX = 1.5
+local MARGIN = 14 -- place gardée autour d'une fenêtre agrandie
+local CROSS = 52
 local RADIUS = 24
 
 export type Window = { frame: Frame, face: Frame, side: boolean?, onClose: (() -> ())? }
@@ -68,6 +71,18 @@ function Fenetres.cross(parent: GuiObject, position: UDim2, onClick: () -> ()): 
 	local b, face = UI.bubbleButton({ Name = "Fermer", AnchorPoint = Vector2.new(1, 0), Position = position, Size = UDim2.fromOffset(CROSS, CROSS - 2), ZIndex = 6, Parent = parent }, "red", 13, onClick)
 	UI.glyph(face, "cross", UDim2.fromScale(0.5, 0.5), 22, Color3.new(1, 1, 1))
 	return b
+end
+
+-- Agrandissement d'une fenêtre centrée sur un petit écran : elle occupe la place libre, pour que ses boutons restent
+-- faciles à toucher sur téléphone. 1 sur un grand écran.
+local function fit(gui: ScreenGui, width: number, height: number): number
+	local base = gui:FindFirstChildOfClass("UIScale")
+	local scale = if base then base.Scale else 1
+	if scale >= ZOOM_BELOW then
+		return 1
+	end
+	local screen = gui.AbsoluteSize / scale
+	return math.clamp(math.min((screen.X - MARGIN) / width, (screen.Y - MARGIN) / height), 1, ZOOM_MAX)
 end
 
 function Fenetres.new(gui: ScreenGui)
@@ -134,13 +149,14 @@ function Fenetres.new(gui: ScreenGui)
 		UI.make("Frame", { Position = UDim2.fromOffset(0, HEADER - 2), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = dark, BorderSizePixel = 0, ZIndex = 2, Parent = body })
 		UI.emoji(body, icon, UDim2.fromOffset(38, HEADER / 2 - 1), 42)
 		UI.text({ Position = UDim2.fromOffset(68, 13), Size = UDim2.new(1, -136, 0, 35), Max = 28, Text = title, TextXAlignment = Enum.TextXAlignment.Left, Tone = tone, Parent = body })
-		Fenetres.cross(body, UDim2.new(1, -9, 0, 6), close)
+		Fenetres.cross(body, UDim2.new(1, -8, 0, 5), close)
 
 		local face = UI.make("Frame", { Name = "Contenu", Position = UDim2.fromOffset(0, HEADER), Size = UDim2.new(1, 0, 1, -HEADER), BackgroundTransparency = 1, ZIndex = 3, Parent = body })
 		frame:GetPropertyChangedSignal("Visible"):Connect(function()
 			if frame.Visible then
-				scale.Scale = 0.85
-				TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+				local zoom = if side then 1 else fit(gui, width, height)
+				scale.Scale = 0.85 * zoom
+				TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = zoom }):Play()
 			end
 		end)
 		return { frame = frame, face = face, side = side }

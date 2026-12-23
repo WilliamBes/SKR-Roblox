@@ -145,7 +145,7 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 - Passes permanents et boosts répétables. ID dans `Config`.
 - `ProcessReceipt` : donner et sauvegarder avant de confirmer, jamais deux fois.
 - Vérifier qu'aucun achat ne donne d'argent ni ne change les chances.
-- Reste à faire : valider les prix, créer les articles sur Roblox et noter leurs numéros dans `Config.Passes` et `Config.Products` (0 : article caché).
+- Reste à faire : valider les prix, puis mettre les articles en vente sur Roblox (ils sont créés, hors vente, donc cachés en jeu). Créer les badges legendary, harvest et streak : Roblox en offre 5 par jour.
 
 ### 15. Publication (`chore/ferme-publication`)
 
