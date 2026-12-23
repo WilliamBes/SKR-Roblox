@@ -1,6 +1,7 @@
 -- L'argent : gains, prix, étagère, rebirth, absence. Module pur : config = Config, data = sauvegarde.
 -- bonus = { passes = { [clé] = true }, friends = nombre d'amis présents }
 local Collection = require("./Collection")
+local Tirages = require("./Tirages")
 
 local Economie = {}
 
@@ -11,6 +12,7 @@ function Economie.multiplier(config: any, data: any, bonus: Bonus): number
 	local total = 1 + config.Rebirth.bonus * data.rebirths
 	total *= 1 + Collection.bonus(config, data)
 	total *= 1 + config.Friends.bonus * bonus.friends
+	total *= 1 + Tirages.bonus(config, data)
 	if bonus.passes.money then
 		total *= config.Passes.money.factor
 	end

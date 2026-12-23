@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
+local UserInputService = game:GetService("UserInputService")
 
 local Format = require(ReplicatedStorage.Commun.Format)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -10,17 +11,20 @@ local UI = require(script.Parent.Composants)
 
 local Hud = {}
 
-local ICONS = { power = "💪", speed = "⚡", shelf = "🧸" }
+local ICONS = { power = "power", speed = "bolt", shelf = "teddy" }
 local TONES = { power = "pink", speed = "orange", shelf = "info" }
 local SMALL = 1000 -- largeur d'écran sous laquelle la liste des joueurs de Roblox est cachée
 
 -- Petite pastille d'achat Robux, cachée si le joueur a déjà le pass ou ne peut pas l'acheter
-function Hud.offer(ctx: any, parent: GuiObject, key: string, position: UDim2, size: UDim2, text: string, zIndex: number?): TextButton
+function Hud.offer(ctx: any, parent: GuiObject, key: string, position: UDim2, size: UDim2, text: string, zIndex: number?, icon: string?): TextButton
 	local item = Config.Passes[key] or Config.Products[key]
 	local button, face = UI.bubbleButton({ Name = "Offre_" .. key, Position = position, Size = size, ZIndex = zIndex or 5, Parent = parent }, item.tone, 11, function()
 		ctx.buy(key)
 	end)
-	UI.text({ Position = UDim2.new(0, 5, 0.12, 0), Size = UDim2.new(1, -10, 0.76, 0), Max = 19, Text = text, Tone = item.tone, Parent = face })
+	local label = UI.text({ Position = UDim2.new(0, 5, 0.12, 0), Size = UDim2.new(1, -10, 0.76, 0), Max = 19, Text = text, Tone = item.tone, Parent = face })
+	if icon then
+		UI.leading(label, icon, size.Y.Offset * 0.8)
+	end
 	button.Visible = false
 	ctx.onState(function()
 		-- Pas de vente pendant les tout premiers gestes
@@ -37,6 +41,7 @@ function Hud.start(ctx: any)
 	local rate = UI.text({ Position = UDim2.fromOffset(13, 47), Size = UDim2.fromOffset(150, 23), Max = 20, TextColor3 = Color3.fromHex("a9ff8a"), TextXAlignment = Enum.TextXAlignment.Left, Parent = face })
 	Hud.offer(ctx, money, "money", UDim2.fromOffset(180, 44), UDim2.fromOffset(78, 38), "$ x2")
 	local friends = UI.pill({ Name = "Amis", Position = UDim2.fromOffset(4, 90), Size = UDim2.fromOffset(120, 26), Visible = false, Parent = money }, "", "purple")
+	UI.leading(friends.label, "friends", 26)
 
 	local shown, target, income = 0, 0, 0
 	RunService.RenderStepped:Connect(function(dt)
@@ -53,7 +58,7 @@ function Hud.start(ctx: any)
 		local button, front = UI.bubbleButton({ Name = key, Position = UDim2.fromOffset(0, 74 * i), Size = UDim2.fromOffset(208, 64), Parent = column }, TONES[key], 16, function()
 			ctx.send("upgrade", key)
 		end)
-		UI.emoji(front, ICONS[key], UDim2.fromOffset(32, 32), 42)
+		UI.icon(front, ICONS[key], UDim2.fromOffset(32, 32), 42)
 		local title = UI.text({ Position = UDim2.fromOffset(58, 5), Size = UDim2.new(1, -66, 0, 25), Max = 21, TextXAlignment = Enum.TextXAlignment.Left, Tone = TONES[key], Parent = front })
 		local price = UI.text({ Position = UDim2.fromOffset(58, 31), Size = UDim2.new(1, -66, 0, 27), Max = 24, TextXAlignment = Enum.TextXAlignment.Left, Parent = front })
 		rows[key] = { button = button, title = title, price = price }
@@ -66,17 +71,21 @@ function Hud.start(ctx: any)
 	local rebirth, rebirthFace = UI.bubbleButton({ Name = "Rebirth", Size = UDim2.fromOffset(208, 64), Parent = column }, "purple", 16, function()
 		ctx.openRebirth()
 	end)
-	UI.emoji(rebirthFace, "🔄", UDim2.fromOffset(32, 32), 40)
+	UI.icon(rebirthFace, "rebirth", UDim2.fromOffset(32, 32), 40)
 	local rebirthTitle = UI.text({ Position = UDim2.fromOffset(58, 6), Size = UDim2.new(1, -66, 0, 25), Max = 21, TextXAlignment = Enum.TextXAlignment.Left, Tone = "purple", Parent = rebirthFace })
 	local gauge = UI.bar(rebirthFace, UDim2.fromOffset(58, 36), UDim2.new(1, -72, 0, 15), "sel", true)
 
 	-- Menu, à gauche
-	local menu = UI.make("Frame", { Name = "Menu", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.5, -20), Size = UDim2.fromOffset(170, 256), BackgroundTransparency = 1, Parent = ctx.gui })
+	local menu = UI.make("Frame", { Name = "Menu", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.5, -30), Size = UDim2.fromOffset(170, 330), BackgroundTransparency = 1, Parent = ctx.gui })
 	local count = 0
+	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	function ctx.addButton(name: string, icon: string, key: string, tone: string, onClick: () -> ()): TextButton
 		local x, y = count % 2, count // 2
+		if touch and y == 3 then
+			x, y = 2 + x, 2 -- au téléphone, la quatrième ligne tomberait sous le joystick
+		end
 		count += 1
-		local button, _, label = UI.tile({ Name = name, Position = UDim2.fromOffset(x * 86, y * 86), Size = UDim2.fromOffset(78, 76), Parent = menu }, icon, ctx.tr(key), tone, onClick)
+		local button, _, label = UI.tile({ Name = name, Position = UDim2.fromOffset(x * 86, y * 84), Size = UDim2.fromOffset(78, 74), Parent = menu }, icon, ctx.tr(key), tone, onClick)
 		ctx.onLanguage(function()
 			label.Text = ctx.tr(key)
 		end)
@@ -101,7 +110,7 @@ function Hud.start(ctx: any)
 		income = state.income
 		rate.Text = "+$" .. Format.number(state.income) .. "/s"
 		friends.frame.Visible = state.friends > 0
-		friends.set("🤝 +" .. math.floor(state.friends * Config.Friends.bonus * 100 + 0.5) .. "%")
+		friends.set("+" .. math.floor(state.friends * Config.Friends.bonus * 100 + 0.5) .. "%")
 		for key, row in rows do
 			local cost = Economie.cost(Config, state, key)
 			row.title.Text = ctx.tr("up_" .. key) .. " " .. (state.upgrades[key] + 1)

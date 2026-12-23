@@ -7,6 +7,7 @@ local Collection = require(ReplicatedStorage.Shared.Collection)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economie = require(ReplicatedStorage.Shared.Economie)
 local Jouets = require(ReplicatedStorage.Shared.Jouets)
+local Tirages = require(ReplicatedStorage.Shared.Tirages)
 local Presse = require(ReplicatedStorage.Shared.Presse)
 local BonusService = require(script.Parent.BonusService)
 local Session = require(script.Parent.Session)
@@ -146,6 +147,9 @@ local function press(player: Player, data: any)
 	end
 	round.press = number
 	data.stats.presses += 1
+	if Tirages.progress(Config, data) then
+		Session.notify(player, "msg_ticket", { 1 }, "good")
+	end
 	local cash = 0
 	local splat = false
 	if number == 1 then
@@ -156,6 +160,10 @@ local function press(player: Player, data: any)
 	elseif rng() < odds then
 		Presse.up(Config, round.toy)
 	else
+		data.lost = { f = round.toy.f, r = round.toy.r, v = round.toy.v }
+		if round.toy.r >= Config.SaveOffer.rarity then
+			Session.send(player, "lost", data.lost)
+		end
 		Presse.flatten(Config, round.toy)
 		data.stats.splats += 1
 		splat = true

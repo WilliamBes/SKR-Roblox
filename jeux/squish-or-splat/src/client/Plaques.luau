@@ -1,0 +1,142 @@
+-- Plaques d'achat au sol : rester un instant dessus ouvre la fenêtre d'achat de Roblox.
+-- Un article lié à un tirage ouvre d'abord ses chances. Une plaque disparaît quand le joueur ne peut plus l'acheter.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Carte = require(ReplicatedStorage.Shared.Carte)
+local Config = require(ReplicatedStorage.Shared.Config)
+local UI = require(script.Parent.Composants)
+
+local Plaques = {}
+
+local folder = Instance.new("Folder")
+folder.Name = "Plaques"
+
+local function disc(model: Model, height: number, diameter: number, at: CFrame, color: Color3, material: Enum.Material?): Part
+	local p = Instance.new("Part")
+	p.Shape = Enum.PartType.Cylinder
+	p.Size = Vector3.new(height, diameter, diameter)
+	p.CFrame = at * CFrame.Angles(0, 0, math.pi / 2)
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.CastShadow = false
+	p.Parent = model
+	return p
+end
+
+local function build(ctx: any, key: string, at: CFrame)
+	local item = Config.Passes[key] or Config.Products[key]
+	local tone = UI.Tones[item.tone]
+	local size = Config.Pads.radius * 2
+	local model = Instance.new("Model")
+	model.Name = "Plaque_" .. key
+	disc(model, 0.3, size + 1, at * CFrame.new(0, 0.1, 0), tone[3])
+	disc(model, 0.3, size + 0.3, at * CFrame.new(0, 0.18, 0), Color3.new(1, 1, 1))
+	disc(model, 0.3, size - 0.4, at * CFrame.new(0, 0.24, 0), tone[2])
+	disc(model, 0.3, size * 0.55, at * CFrame.new(0, 0.3, 0), tone[1])
+	local fill = disc(model, 0.3, 0.1, at * CFrame.new(0, 0.36, 0), Color3.new(1, 1, 1), Enum.Material.Neon)
+	-- Icône, nom et prix au-dessus
+	local host = disc(model, 0.1, 0.1, at * CFrame.new(0, 5.4, 0), tone[2])
+	host.Transparency = 1
+	local gui = UI.make("BillboardGui", { Size = UDim2.fromScale(7, 6.4), LightInfluence = 0, MaxDistance = 85, Parent = host })
+	local holder = UI.make("Frame", { Size = UDim2.fromScale(1, 0.58), BackgroundTransparency = 1, Parent = gui })
+	local icon = UI.make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1, Parent = holder })
+	UI.setIcon(icon, item.icon)
+	local name = UI.text({ Position = UDim2.fromScale(0, 0.58), Size = UDim2.fromScale(1, 0.2), Parent = gui })
+	local price = UI.text({ Position = UDim2.fromScale(0, 0.78), Size = UDim2.fromScale(1, 0.22), TextColor3 = UI.Colors.cash, Parent = gui })
+	return {
+		key = key,
+		random = item.random,
+		position = at.Position,
+		model = model,
+		fill = fill,
+		icon = icon,
+		time = 0,
+		ready = true,
+		write = function()
+			name.Text = ctx.tr("shop_" .. key)
+			price.Text = ctx.price(key)
+		end,
+	}
+end
+
+function Plaques.start(ctx: any)
+	folder.Parent = workspace
+	local pads = {}
+	local function add(key: string, at: CFrame)
+		local pad = build(ctx, key, at)
+		pad.write()
+		table.insert(pads, pad)
+		return pad
+	end
+	for _, spec in Config.Pads.plaza do
+		add(spec[1], Carte.pad(spec[2]))
+	end
+	for _, spec in Config.Pads.machine do
+		add(spec[1], Carte.capsules() * CFrame.new(spec[2], 0, spec[3]))
+	end
+	-- Celles du stand attendent de savoir où il est
+	local mine = false
+	local function refresh()
+		local state = ctx.state
+		if not state then
+			return
+		end
+		local slot = ctx.player:GetAttribute("Stand")
+		if not mine and slot then
+			mine = true
+			for _, spec in Config.Pads.stand do
+				add(spec[1], Carte.stand(slot) * CFrame.new(spec[2], 0, spec[3]))
+			end
+		end
+		for _, pad in pads do
+			-- Rien à vendre pendant le tutoriel
+			local shown = state.tutorial == 0 and ctx.canBuy(pad.key)
+			pad.model.Parent = if shown then folder else nil
+		end
+	end
+	ctx.onState(refresh)
+	local function rewrite()
+		for _, pad in pads do
+			pad.write()
+		end
+	end
+	ctx.onLanguage(rewrite)
+	ctx.onPrices(rewrite)
+
+	RunService.Heartbeat:Connect(function(dt)
+		local root = ctx.player.Character and ctx.player.Character.PrimaryPart
+		if not root then
+			return
+		end
+		for _, pad in pads do
+			if not pad.model.Parent then
+				continue
+			end
+			pad.icon.Position = UDim2.fromScale(0.5, 0.5 + math.sin(os.clock() * 2.4 + pad.position.X) * 0.05)
+			local offset = root.Position - pad.position
+			local on = Vector3.new(offset.X, 0, offset.Z).Magnitude < Config.Pads.radius and math.abs(offset.Y) < 8
+			if not on then
+				pad.ready = true
+			end
+			pad.time = if on and pad.ready and not ctx.fenetres.any() then pad.time + dt else 0
+			local part = math.min(1, pad.time / Config.Pads.hold)
+			local size = math.max(0.1, part * Config.Pads.radius * 2 - 0.4)
+			if pad.fill.Size.Y ~= size then
+				pad.fill.Size = Vector3.new(0.3, size, size)
+			end
+			if part >= 1 then
+				-- Une seule fois par passage
+				pad.ready = false
+				ctx.sound("select")
+				ctx.offer(pad.key)
+			end
+		end
+	end)
+end
+
+return Plaques

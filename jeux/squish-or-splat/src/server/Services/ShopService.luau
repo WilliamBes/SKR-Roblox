@@ -24,13 +24,32 @@ local GIVE: { [string]: (Player, any) -> () } = {
 		EventService.order(player.DisplayName)
 	end,
 	rebirth = function(player, data)
-		ProgressService.rebirth(player, data)
+		ProgressService.rebirth(player, data, true)
 	end,
 	-- Le jouet affiché dans la boutique : ni tirage, ni surprise
 	toy = function(player, data)
 		local family, rarity = Quotidien.toy(Config, os.time())
 		local value = Presse.value(Config, data.upgrades.power, rarity) * Config.DailyToy.value
 		PressService.give(player, data, { f = family, r = rarity, v = value }, "shop")
+	end,
+	-- Le jouet perdu revient, et sa crêpe reste dans la collection
+	save = function(player, data)
+		local lost = data.lost
+		if lost.r == 0 then
+			-- Reçu arrivé très tard, l'offre a déjà servi : un jouet du même prix ou mieux
+			lost = { f = 1, r = Config.DailyToy.rarity, v = Presse.value(Config, data.upgrades.power, Config.DailyToy.rarity) }
+		end
+		data.lost = { f = 0, r = 0, v = 0 }
+		PressService.give(player, data, { f = lost.f, r = lost.r, v = lost.v }, "shop")
+	end,
+	rolls3 = function(_, data)
+		data.capsules.paid += Config.Products.rolls3.rolls
+	end,
+	rolls10 = function(_, data)
+		data.capsules.paid += Config.Products.rolls10.rolls
+	end,
+	boost = function(_, data)
+		data.capsules.boost += Config.Products.boost.rolls
 	end,
 }
 
@@ -89,7 +108,7 @@ function ShopService.init()
 		if not item or (item.random and BonusService.get(player).restricted) then
 			return
 		end
-		if pass and BonusService.has(player, key) then
+		if (pass and BonusService.has(player, key)) or (key == "save" and data.lost.r == 0) then
 			return
 		end
 		if item.id == 0 then

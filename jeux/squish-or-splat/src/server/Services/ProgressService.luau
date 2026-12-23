@@ -20,9 +20,13 @@ local function income(player: Player, data: any): number
 	return Economie.income(Config, data, BonusService.get(player))
 end
 
-function ProgressService.rebirth(player: Player, data: any)
+-- bought : rebirth acheté, sans tickets
+function ProgressService.rebirth(player: Player, data: any, bought: boolean?)
 	Economie.rebirth(Config, data)
 	PressService.restart(player, data)
+	if not bought then
+		data.capsules.tickets += Config.Capsules.rebirth
+	end
 	StatsService.event(player, "Rebirth", data.rebirths)
 	Session.broadcast("rebirth", player.UserId, player.DisplayName, data.rebirths)
 	Session.changed(player)
@@ -111,6 +115,7 @@ function ProgressService.init()
 	Session.onAction("daily", function(player, data)
 		local slot, amount = Quotidien.claim(Config, data, os.time(), income(player, data))
 		if slot then
+			data.capsules.tickets += Config.Capsules.daily
 			Session.send(player, "daily", slot, amount, Config.Daily[slot].block)
 			Session.changed(player)
 		end

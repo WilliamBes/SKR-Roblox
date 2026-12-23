@@ -14,17 +14,25 @@ Réglages de la place, une fois : 6 joueurs par serveur, « Studio Access to API
 
 - La boucle : trois blocs au choix (Gelée, Riche, Bulle, et un bloc spécial le week-end), jusqu'à quatre pressions (100, 75, 60 puis 45 %). Une réussite monte d'une rareté et double le gain. Un échec donne une crêpe, qui rapporte quatre fois moins.
 - 40 jouets modelés (5 familles, 8 raretés), chacun en version normale et en crêpe. La collection donne un bonus d'argent.
-- Trois améliorations (puissance, vitesse, étagère) et cinq rebirths, chacun avec une nouvelle presse et une nouvelle famille. Simulation d'un joueur parfait : premier rebirth vers 9 minutes, les cinq en 3 h 30 environ.
+- Trois améliorations (puissance, vitesse, étagère) et cinq rebirths, chacun avec une nouvelle presse et une nouvelle famille. Simulation d'un joueur parfait : premier rebirth vers 9 minutes, sept rebirths en 3 h environ sans aucun achat.
+- Machine à capsules sur la place centrale : 11 familiers et 8 auras, qui augmentent l'argent gagné. Un ticket gratuit toutes les 25 pressions. Un tirage sur « Luck » relance avec deux fois plus de chance, jusqu'à cinq fois de suite. Un doublon fait monter de niveau, puis donne de l'argent.
+- Trois classements de tous les serveurs sur la place : rebirths, collection, crêpes.
 - À plusieurs : bloc géant toutes les 10 minutes pour tout le serveur, presse à joueurs qui aplatit 10 secondes, vote KEEP ou PRESS devant la presse des autres (sans effet sur les chances), échange de crêpes, bonus de 10 % par ami.
 - Retour : récompense quotidienne sur 7 jours, gains hors ligne, invitation d'amis.
-- Boutique : 6 passes et 3 achats, offres dans l'interface, essai gratuit de 2 minutes de la presse automatique. Chances affichées avant tout achat qui touche au hasard.
+- Boutique : 7 passes et 7 achats, offres dans l'interface, plaques au sol sur la place, devant la machine et sur chaque stand, offre pour récupérer un jouet perdu, essai gratuit de 2 minutes de la presse automatique. Chances affichées avant tout achat qui touche au hasard.
 - Tutoriel guidé d'une minute environ, puis visite de la boutique vers 3 minutes.
 - Interface pour ordinateur et téléphone, 15 langues, réglages (musique, sons, secousses, langue), nouveautés.
 - Statistiques : entonnoir du tutoriel, économie, événements.
 
+## Images
+
+- `node outils/icones.js` : les icônes de l'interface, sur une seule planche (`assets/icones.png`).
+- `node outils/images.js` : icône du jeu, miniatures, images des passes et des achats (`assets/roblox/`).
+
 ## Reste à faire avant la mise en ligne
 
 - Créer la place et les articles Robux, puis reporter leurs identifiants dans `Config` (à 0 pour l'instant, donc pas en vente).
-- Icône, miniatures, questionnaire de contenu (déclarer les tirages aléatoires payants).
+- Envoyer `assets/icones.png` sur Roblox et reporter son numéro dans `Config.IconSheet` (les icônes de l'interface sont vides avant).
+- Envoyer l'icône et les miniatures (`assets/roblox/`), puis remplir le questionnaire de contenu (déclarer les tirages aléatoires payants).
 
 Suivi complet : [CHECKLIST.md](CHECKLIST.md).

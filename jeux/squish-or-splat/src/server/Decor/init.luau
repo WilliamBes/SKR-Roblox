@@ -5,6 +5,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Carte = require(ReplicatedStorage.Shared.Carte)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Ambiance = require(script.Ambiance)
+local Attractions = require(script.Attractions)
+local Mondes = require(script.Mondes)
 
 local Decor = {}
 
@@ -148,7 +151,8 @@ local function skyline(root: Instance)
 		local at = Vector3.new(math.sin(angle), 0, math.cos(angle))
 		local color = rgb(map.standColors[i])
 		-- Sucette entre deux stands
-		local foot = at * (map.standDistance + 2)
+		-- (repoussée dans les deux trouées réservées aux classements et au roll)
+		local foot = at * (map.standDistance + if i % 3 == 0 then 14 else 2)
 		cyl(folder, 22, 1.6, CFrame.new(foot + Vector3.new(0, 11, 0)), WHITE)
 		local head = CFrame.lookAt(foot + Vector3.new(0, 25, 0), Vector3.new(0, 25, 0))
 		for ring = 0, 4 do
@@ -296,6 +300,9 @@ function Decor.build()
 	end
 	crush(root)
 	giantSpot(root)
+	Attractions.build(root)
+	Mondes.build(root)
+	Ambiance.build(root)
 	root.Parent = workspace
 	local base = workspace:FindFirstChild("Baseplate")
 	if base then

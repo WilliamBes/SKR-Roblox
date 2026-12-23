@@ -54,4 +54,23 @@ function Carte.giant(): CFrame
 	return CFrame.new(Config.Map.giant[1], Carte.FLOOR, Config.Map.giant[3])
 end
 
+-- Machine à capsules, tournée vers la place
+function Carte.capsules(): CFrame
+	return CFrame.lookAt(Vector3.new(0, Carte.FLOOR, -Config.Map.capsules), Vector3.new(0, Carte.FLOOR, 0))
+end
+
+-- Écran n (1 à 3) des classements, tourné vers la place
+function Carte.ranking(index: number): CFrame
+	local angle = math.rad((index - 2) * 11)
+	local at = Vector3.new(math.sin(angle), 0, math.cos(angle)) * Config.Map.rankings
+	return CFrame.lookAt(at, Vector3.zero) + Vector3.new(0, Carte.FLOOR, 0)
+end
+
+-- Plaque d'achat n de la place, sur son bord
+function Carte.pad(angle: number): CFrame
+	local a = math.rad(angle)
+	local at = Vector3.new(math.sin(a), 0, math.cos(a)) * Config.Map.pads
+	return CFrame.lookAt(at, Vector3.zero) + Vector3.new(0, Carte.FLOOR, 0)
+end
+
 return Carte

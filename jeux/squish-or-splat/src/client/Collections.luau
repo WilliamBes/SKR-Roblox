@@ -14,7 +14,7 @@ local WIDTH, HEIGHT = 820, 560
 local CELL_W, CELL_H = 190, 178
 
 function Collections.start(ctx: any)
-	local window = ctx.fenetres.create("Collection", ctx.tr("ui_collection"), "🧸", WIDTH, HEIGHT, "info")
+	local window = ctx.fenetres.create("Collection", ctx.tr("ui_collection"), "teddy", WIDTH, HEIGHT, "info")
 	local page = 1
 	local built: any = nil -- clé de ce qui est affiché : on ne refait la page que si elle change
 	local tabs = {}
@@ -37,7 +37,8 @@ function Collections.start(ctx: any)
 		for i, tab in tabs do
 			local open = i <= math.min(Config.Families, 1 + state.rebirths)
 			local count = Collection.familyCount(Config, state, i)
-			tab.set((if open or count > 0 then Jouets.Families[i].icon else "🔒") .. " " .. count .. "/" .. #Config.Rarities * 2, if i == page then "sel" else "card")
+			UI.setIcon(tab.icon, if open or count > 0 then Jouets.Families[i].icon else "lock")
+			tab.action.set(count .. "/" .. #Config.Rarities * 2, if i == page then "sel" else "card")
 		end
 		if key == built then
 			return
@@ -63,13 +64,14 @@ function Collections.start(ctx: any)
 	end
 
 	for i in Jouets.Families do
-		tabs[i] = Fenetres.action(window.face, UDim2.fromOffset(18 + (i - 1) * 158, 46), UDim2.fromOffset(150, 48), "card", function()
+		local tab = Fenetres.action(window.face, UDim2.fromOffset(18 + (i - 1) * 158, 46), UDim2.fromOffset(150, 48), "card", function()
 			page = i
 			draw()
 		end, 22)
+		tabs[i] = { action = tab, icon = UI.leading(tab.label, "lock", 40) }
 	end
 
-	local button = ctx.addButton("Collection", "🧸", "ui_toys", "info", function()
+	local button = ctx.addButton("Collection", "teddy", "ui_toys", "info", function()
 		dot.Visible = false
 		ctx.fenetres.toggle(window)
 		draw()

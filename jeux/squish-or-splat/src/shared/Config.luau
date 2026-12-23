@@ -61,12 +61,12 @@ Config.Press = {
 -- Les blocs. weight : fréquence des trois ordinaires (toujours les trois, dans un ordre mélangé) ;
 -- special : chance qu'un des trois soit remplacé.
 Config.Blocks = {
-	bubble = { icon = "💰", color = { 70, 200, 255 }, pop = 4 }, -- éclate avec quatre fois plus d'argent
-	jelly = { icon = "🍀", color = { 120, 235, 90 } }, -- pressions plus sûres
-	rich = { icon = "💎", color = { 255, 95, 190 }, value = 1.5 }, -- le jouet rapporte plus
-	jumbo = { icon = "⬆️", color = { 255, 140, 40 }, rarity = 1, special = 0.09 }, -- commence une rareté plus haut
-	golden = { icon = "👑", color = { 255, 205, 40 }, value = 3, special = 0.035 }, -- rapporte trois fois plus
-	party = { icon = "🎉", color = { 170, 90, 255 }, value = 2, rarity = 1, special = 0.05 }, -- samedi et dimanche seulement
+	bubble = { icon = "coins", color = { 70, 200, 255 }, pop = 4 }, -- éclate avec quatre fois plus d'argent
+	jelly = { icon = "clover", color = { 120, 235, 90 } }, -- pressions plus sûres
+	rich = { icon = "gem", color = { 255, 95, 190 }, value = 1.5 }, -- le jouet rapporte plus
+	jumbo = { icon = "up", color = { 255, 140, 40 }, rarity = 1, special = 0.09 }, -- commence une rareté plus haut
+	golden = { icon = "crown", color = { 255, 205, 40 }, value = 3, special = 0.035 }, -- rapporte trois fois plus
+	party = { icon = "party", color = { 170, 90, 255 }, value = 2, rarity = 1, special = 0.05 }, -- samedi et dimanche seulement
 }
 Config.BlockOrder = { "bubble", "jelly", "rich" }
 Config.SpecialOrder = { "golden", "party", "jumbo" } -- le plus rare d'abord
@@ -86,7 +86,7 @@ Config.ShelfMax = 30 -- places dessinées sur les étagères
 -- Rebirth : remet à zéro l'argent, la presse et l'étagère
 Config.Rebirth = {
 	cost = 1000000,
-	growth = { 8, 8, 8, 9, 9 }, -- multiplie le prix à chaque rebirth ; le dernier se répète
+	growth = { 9, 9, 10, 11, 11 }, -- multiplie le prix à chaque rebirth ; le dernier se répète
 	bonus = 0.75, -- gains en plus par rebirth
 	start = 0, -- argent de départ après un rebirth
 }
@@ -135,23 +135,89 @@ Config.Trade = {
 }
 
 ----------------------------------------------------------------------------------------------------
+-- La machine à capsules (voir Tirages). weight : poids dans le tirage ; again : chance de tomber sur « Luck » et de relancer
+Config.Capsules = {
+	again = 0.18,
+	againLuck = 2, -- chaque relance double la chance
+	maxSteps = 5, -- après cinq « Luck », un objet sort à coup sûr
+	luckFrom = 3, -- la chance agit à partir de cette rareté
+	boostLuck = 3, -- chance de départ avec la potion achetée
+	start = 2, -- tickets offerts à l'arrivée
+	presses = 25, -- pressions pour gagner un ticket
+	rebirth = 3, -- tickets gagnés par rebirth, bloc géant et récompense du jour
+	giant = 1,
+	daily = 1,
+	slots = 3, -- familiers portés en même temps
+	bonus = { 0.03, 0.05, 0.08, 0.13, 0.22, 0.38, 0.65, 1.20 }, -- gains en plus, par rareté
+	auraFactor = 0.6, -- une aura rapporte un peu moins qu'un familier
+	perLevel = 0.25, -- par doublon, jusqu'au niveau maximal
+	maxLevel = 5,
+	reach = 26, -- distance à la machine pour tirer
+	spin = 1.9, -- secondes d'animation par tirage
+	maxedMinutes = 6, -- un doublon déjà au niveau maximal devient des minutes de gains
+	-- name : nom propre inventé, jamais traduit, comme ceux des jouets
+	items = {
+		{ key = "gummy", name = "Gummeo", kind = "pet", rarity = 1, weight = 145 },
+		{ key = "bunny", name = "Bunbun", kind = "pet", rarity = 1, weight = 135 },
+		{ key = "bubbles", name = "Bubble Bath", kind = "aura", rarity = 1, weight = 120 },
+		{ key = "chick", name = "Cheepster", kind = "pet", rarity = 2, weight = 80 },
+		{ key = "fish", name = "Blub Blub", kind = "pet", rarity = 2, weight = 70 },
+		{ key = "sparkles", name = "Twinkle Pop", kind = "aura", rarity = 2, weight = 70 },
+		{ key = "slime", name = "Slimey Sam", kind = "pet", rarity = 3, weight = 45 },
+		{ key = "kitty", name = "Kitty Pop", kind = "pet", rarity = 3, weight = 40 },
+		{ key = "confetti", name = "Confetti Storm", kind = "aura", rarity = 3, weight = 35 },
+		{ key = "yeti", name = "Yeti Freddy", kind = "pet", rarity = 4, weight = 25 },
+		{ key = "hearts", name = "Love Bomb", kind = "aura", rarity = 4, weight = 20 },
+		{ key = "dragon", name = "Drakito", kind = "pet", rarity = 5, weight = 12 },
+		{ key = "flame", name = "Hot Stuff", kind = "aura", rarity = 5, weight = 9 },
+		{ key = "unicorn", name = "Sparklecorn", kind = "pet", rarity = 6, weight = 5 },
+		{ key = "thunder", name = "Zap Zap", kind = "aura", rarity = 6, weight = 4 },
+		{ key = "whale", name = "Whaley Cosmos", kind = "pet", rarity = 7, weight = 2 },
+		{ key = "galaxy", name = "Galaxy Brain", kind = "aura", rarity = 7, weight = 1.5 },
+		{ key = "king", name = "King Squish", kind = "pet", rarity = 8, weight = 0.5 },
+		{ key = "rainbow", name = "Rainbow Royale", kind = "aura", rarity = 8, weight = 0.4 },
+	},
+}
+
+----------------------------------------------------------------------------------------------------
+-- Classements de la place, tous serveurs confondus
+Config.Rankings = { store = "Classement1_", size = 10, first = 15, refresh = 150 }
+
+----------------------------------------------------------------------------------------------------
+-- Plaques d'achat au sol : secondes à rester dessus avant que la fenêtre s'ouvre, et rayon
+Config.Pads = {
+	hold = 0.7,
+	radius = 3.4,
+	-- Sur le bord de la place : article et angle ; dans le stand du joueur et devant la machine : article, x et z
+	plaza = { { "vip", 60 }, { "giant", 120 }, { "money", 240 }, { "toy", 300 } },
+	stand = { { "auto", 19, -14 }, { "fast", 19, -6 }, { "luck", -19, -6 }, { "shelf", -19, -14 } },
+	machine = { { "rolls3", 13, -8 }, { "rolls10", 16.5, 3 }, { "boost", -13, -8 }, { "pets", -16.5, 3 } },
+}
+Config.SaveOffer = { rarity = 2, seconds = 12 } -- rachat d'un jouet raté : à partir de cette rareté, et durée de l'offre
+
+----------------------------------------------------------------------------------------------------
 -- Achats en Robux. id = 0 : pas encore créé sur Roblox, donc caché en ligne (visible dans Studio).
 -- random : modifie ou contient un tirage au hasard, caché aux joueurs que Roblox restreint.
 Config.Passes = {
-	auto = { id = 0, price = 199, icon = "🤖", tone = "info" },
-	fast = { id = 0, price = 99, icon = "⚡", tone = "orange", factor = 2 },
-	money = { id = 0, price = 249, icon = "💵", tone = "go", factor = 2 },
-	shelf = { id = 0, price = 79, icon = "🧸", tone = "purple", slots = 10 },
-	luck = { id = 0, price = 149, icon = "🍀", tone = "mint", random = true },
-	vip = { id = 0, price = 399, icon = "👑", tone = "sel", factor = 1.5 },
+	auto = { id = 0, price = 199, icon = "robot", tone = "info" },
+	fast = { id = 0, price = 99, icon = "bolt", tone = "orange", factor = 2 },
+	money = { id = 0, price = 249, icon = "cash", tone = "go", factor = 2 },
+	shelf = { id = 0, price = 79, icon = "teddy", tone = "purple", slots = 10 },
+	luck = { id = 0, price = 149, icon = "clover", tone = "mint", random = true },
+	vip = { id = 0, price = 399, icon = "crown", tone = "sel", factor = 1.5 },
+	pets = { id = 0, price = 149, icon = "pet", tone = "purple", slots = 2 },
 }
-Config.PassOrder = { "vip", "auto", "money", "luck", "fast", "shelf" }
+Config.PassOrder = { "vip", "auto", "money", "luck", "fast", "shelf", "pets" }
 Config.Products = {
-	giant = { id = 0, price = 99, icon = "🎁", tone = "pink", random = true },
-	rebirth = { id = 0, price = 79, icon = "🔄", tone = "red" },
-	toy = { id = 0, price = 149, icon = "🌟", tone = "sel" },
+	giant = { id = 0, price = 99, icon = "gift", tone = "pink", random = true },
+	rebirth = { id = 0, price = 79, icon = "rebirth", tone = "red" },
+	toy = { id = 0, price = 149, icon = "star", tone = "sel" },
+	save = { id = 0, price = 49, icon = "teddy", tone = "go" }, -- rend le jouet qui vient de finir en crêpe
+	rolls3 = { id = 0, price = 69, icon = "capsule", tone = "pink", random = true, rolls = 3 },
+	rolls10 = { id = 0, price = 199, icon = "capsule", tone = "sel", random = true, rolls = 10 },
+	boost = { id = 0, price = 99, icon = "clover", tone = "mint", random = true, rolls = 10 }, -- chance × boostLuck pour 10 tirages
 }
-Config.ProductOrder = { "toy", "giant", "rebirth" }
+Config.ProductOrder = { "toy", "giant", "rebirth" } -- ceux de la boutique ; les autres se proposent au bon moment
 Config.DailyToy = { rarity = 6, value = 2 } -- jouet du jour : rareté fixe, affiché avant l'achat
 Config.Trial = { seconds = 120, after = 170 } -- essai gratuit de la presse automatique, proposé après 170 s de jeu
 
@@ -170,6 +236,9 @@ Config.Sounds = {
 	hit = { id = "rbxassetid://106984966606682", volume = 0.6, pitch = 0.7, gap = 0.06 },
 }
 Config.Music = { volume = 0.16, tracks = { 1842185278, 1835450912, 1839387341, 1846689630 } }
+
+-- Planche des icônes de l'interface (assets/icones.png, dessinée par outils/icones.js)
+Config.IconSheet = ""
 
 Config.Settings = { music = true, effects = true, shake = true, language = "" }
 Config.Languages = {
@@ -191,6 +260,9 @@ Config.Map = {
 	ground = 175,
 	crush = { 0, 0, -20 }, -- presse à joueurs
 	giant = { 0, 0, 18 }, -- bloc géant
+	capsules = 62, -- distances au centre : machine à capsules, classements, plaques d'achat
+	rankings = 66,
+	pads = 47,
 	standColors = {
 		{ 255, 92, 172 },
 		{ 255, 200, 40 },

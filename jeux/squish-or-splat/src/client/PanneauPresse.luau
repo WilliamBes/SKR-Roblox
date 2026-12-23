@@ -23,6 +23,36 @@ local function percent(chance: number): string
 end
 
 function PanneauPresse.start(ctx: any)
+	-- Le jouet vient de finir en crêpe : le récupérer, un court instant
+	local save = UI.make("Frame", { Name = "Rachat", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -222), Size = UDim2.fromOffset(360, 76), BackgroundTransparency = 1, Visible = false, Parent = ctx.gui })
+	local saveFace = UI.surface(save, "go", 18)
+	local saveIcon = UI.icon(saveFace, "teddy", UDim2.fromOffset(38, 36), 60)
+	local saveTitle = UI.text({ Position = UDim2.fromOffset(76, 6), Size = UDim2.fromOffset(150, 30), Max = 22, TextXAlignment = Enum.TextXAlignment.Left, Parent = saveFace })
+	local saveName = UI.text({ Position = UDim2.fromOffset(76, 37), Size = UDim2.fromOffset(150, 26), Max = 19, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = UI.Colors.cash, Parent = saveFace })
+	local saveBuy = Fenetres.action(saveFace, UDim2.fromOffset(234, 12), UDim2.fromOffset(114, 48), "sel", function()
+		ctx.buy("save")
+		save.Visible = false
+	end, 24)
+	saveBuy.button.Name = "Acheter_save"
+	local saveRun = 0
+	ctx.onEvent("lost", function(toy: any)
+		if not ctx.canBuy("save") or ctx.state.tutorial ~= 0 then
+			return
+		end
+		saveRun += 1
+		local run = saveRun
+		task.wait(0.9) -- laisse voir l'écrasement
+		UI.setIcon(saveIcon, "toy:" .. toy.f .. ":" .. toy.r)
+		saveTitle.Text = ctx.tr("shop_save")
+		saveName.Text = Jouets.name(toy.f, toy.r)
+		saveBuy.set(ctx.price("save"), "sel")
+		save.Visible = true
+		task.wait(Config.SaveOffer.seconds)
+		if run == saveRun then
+			save.Visible = false
+		end
+	end)
+
 	local root = UI.make("Frame", { Name = "PanneauPresse", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.fromOffset(WIDTH, 196), BackgroundTransparency = 1, Visible = false, Parent = ctx.gui })
 
 	------------------------------------------------------------------------------------------------
@@ -59,8 +89,8 @@ function PanneauPresse.start(ctx: any)
 			pick(i)
 		end)
 		local chip = UI.make("Frame", { Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 48), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 2, Parent = face }, { UI.corner(13) })
-		local icon = UI.emoji(chip, "❔", UDim2.fromOffset(26, 24), 34)
-		local family = UI.emoji(chip, "❔", UDim2.new(1, -24, 0, 24), 30)
+		local icon = UI.icon(chip, "question", UDim2.fromOffset(26, 24), 34)
+		local family = UI.icon(chip, "question", UDim2.new(1, -24, 0, 24), 30)
 		local name = UI.text({ Position = UDim2.fromOffset(46, 8), Size = UDim2.new(1, -92, 0, 32), Max = 20, Parent = chip })
 		local note = UI.note({ Position = UDim2.fromOffset(6, 59), Size = UDim2.new(1, -12, 0, 28), Max = 16, TextColor3 = UI.Colors.ink, Parent = face })
 		cards[i] = { button = button, chip = chip, icon = icon, family = family, name = name, note = note, scale = UI.make("UIScale", { Parent = button }) }
@@ -110,7 +140,7 @@ function PanneauPresse.start(ctx: any)
 	local luck, luckFace = UI.bubbleButton({ Name = "Chance", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 0, -8), Size = UDim2.fromOffset(150, 40), Parent = decide }, "mint", 13, function()
 		ctx.openOdds()
 	end)
-	UI.text({ Position = UDim2.new(0, 6, 0.12, 0), Size = UDim2.new(1, -12, 0.76, 0), Max = 20, Text = "🍀 +" .. percent(Config.Press.luckBonus), Tone = "mint", Parent = luckFace })
+	UI.leading(UI.text({ Position = UDim2.new(0, 6, 0.12, 0), Size = UDim2.new(1, -12, 0.76, 0), Max = 20, Text = "+" .. percent(Config.Press.luckBonus), Tone = "mint", Parent = luckFace }), "clover", 32)
 	local votes = UI.pill({ Name = "Votes", Position = UDim2.fromOffset(0, -46), Size = UDim2.fromOffset(170, 36), Visible = false, Parent = decide }, "", "purple")
 
 	------------------------------------------------------------------------------------------------
@@ -122,7 +152,7 @@ function PanneauPresse.start(ctx: any)
 			ctx.openShop("auto")
 		end
 	end)
-	UI.emoji(autoFace, "🤖", UDim2.fromScale(0.5, 0.36), 32)
+	UI.icon(autoFace, "robot", UDim2.fromScale(0.5, 0.36), 32)
 	UI.text({ Position = UDim2.new(0, 4, 0.62, 0), Size = UDim2.new(1, -8, 0.34, 0), Max = 18, Text = ctx.tr("ui_auto"), Tone = "info", Parent = autoFace })
 
 	local autoBar = UI.make("Frame", { Name = "AutoBarre", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.fromOffset(WIDTH, 76), BackgroundTransparency = 1, Visible = false, Parent = ctx.gui })
@@ -196,8 +226,8 @@ function PanneauPresse.start(ctx: any)
 				local card = cards[i]
 				local color = UI.rgb(kind.color)
 				card.chip.BackgroundColor3 = color
-				UI.setEmoji(card.icon, kind.icon)
-				UI.setEmoji(card.family, Jouets.Families[block.family].icon)
+				UI.setIcon(card.icon, kind.icon)
+				UI.setIcon(card.family, Jouets.Families[block.family].icon)
 				card.name.Text = ctx.tr("block_" .. block.kind);
 				(card.name:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = true
 				card.note.Text = ctx.tr("block_" .. block.kind .. "_note")
@@ -251,7 +281,7 @@ function PanneauPresse.start(ctx: any)
 			local any = choice and choice.keep + choice.press > 0
 			votes.frame.Visible = any == true
 			if any then
-				votes.set("👍 " .. choice.keep .. "   🔥 " .. choice.press)
+				votes.set(ctx.tr("ui_keep") .. " " .. choice.keep .. "  ·  " .. ctx.tr("ui_press") .. " " .. choice.press)
 			end
 		end
 	end)
@@ -299,7 +329,7 @@ function PanneauPresse.start(ctx: any)
 	end
 	-- Utile à la fenêtre des chances et à la collection
 	ctx.collection = Collection
-	Hud.offer(ctx, autoBar, "auto", UDim2.new(1, -170, 0, -46), UDim2.fromOffset(170, 40), "🤖 " .. ctx.tr("auto_forever"))
+	Hud.offer(ctx, autoBar, "auto", UDim2.new(1, -170, 0, -46), UDim2.fromOffset(170, 40), ctx.tr("auto_forever"), nil, "robot")
 end
 
 return PanneauPresse

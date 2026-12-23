@@ -21,6 +21,13 @@ Changelog.upcoming = {
 		"Vote KEEP or PRESS when another player hesitates.",
 		"Step under the big press in the middle and get flattened for 10 seconds.",
 		"Smash the giant block with the whole server: everyone gets a toy.",
+		"Lucky Capsules: roll for 11 pets and 8 auras that boost your cash. Land on Luck and it rolls again with better odds.",
+		"Three big leaderboards in the plaza: top rebirths, collectors and splats.",
+		"Glowing pads around the map: stand on one to see what it offers.",
+	},
+	visuals = {
+		"A much livelier map: slime fountain, claw machine, donut stand, gumball machine and six themed areas.",
+		"Brand new icons with a soft, squishy look.",
 	},
 }
 

@@ -1,0 +1,2 @@
+-- Écrit par outils/icones.js, ne pas modifier : les cases de la planche d'icônes, de gauche à droite puis de haut en bas.
+return { side = 6, cell = 170, names = { "cart", "teddy", "gift", "letter", "gear", "trade", "power", "bolt", "rebirth", "robot", "cash", "coins", "clover", "crown", "star", "gem", "up", "party", "moon", "dice", "hand", "lock", "hammer", "question", "friends", "trophy", "capsule", "pet", "aura", "dollar", "family1", "family2", "family3", "family4", "family5" } }
