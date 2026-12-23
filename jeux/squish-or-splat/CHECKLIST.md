@@ -59,7 +59,7 @@ La section « Recommended for You » de l'Accueil utilise surtout ces signaux.
 
 - [x] Serveur autoritaire : le client demande, le serveur vérifie.
 - [x] Tous les nombres réglables sont dans `Config`.
-- [ ] Sauvegarde testée : jouer, quitter, revenir.
+- [x] Sauvegarde testée : jouer, quitter, revenir.
 - [x] Achats : `ProcessReceipt` ne confirme qu'après avoir donné et sauvegardé l'achat, jamais deux fois pour le même reçu.
 - [x] Un achat est livré en entier même dans les cas limites (usine ou inventaire plein, plafond atteint).
 - [ ] Interface testée sur téléphone, tablette et ordinateur. Console seulement si la manette est gérée.
@@ -70,7 +70,7 @@ La section « Recommended for You » de l'Accueil utilise surtout ces signaux.
 
 ## 4. Monétisation et conformité
 
-- [ ] Passes et developer products créés, ID dans `Config`, achats testés.
+- [ ] Passes et developer products créés, ID dans `Config`, achats testés. Créés hors vente le 23 décembre 2026, reste à tester un achat.
 - [x] Liste des **tirages aléatoires payants** faite. Elle comprend tout tirage payé en Robux ou avec une monnaie achetable en Robux (œufs, roues, coffres), et tout bonus payant qui modifie les chances.
 - [x] Tous les résultats et leurs chances en % (total 100 %) sont visibles avant l'achat, derrière un bouton portant un mot (une icône « i » seule ne suffit pas).
 - [x] Les chances affichées changent quand un bonus payant est actif.
@@ -81,10 +81,10 @@ La section « Recommended for You » de l'Accueil utilise surtout ces signaux.
 ## 5. La page du jeu
 
 - [x] Icône personnalisée (512×512).
-- [ ] Miniature personnalisée (1920×1080). **Sans elle, aucune impression sur l'Accueil.**
+- [x] Miniature personnalisée (1920×1080). **Sans elle, aucune impression sur l'Accueil.**
 - [x] Plusieurs miniatures pour que Roblox les personnalise par joueur, toutes fidèles au jeu.
-- [ ] Titre clair, sans mots répétés ni excès d'emojis.
-- [ ] Description : la première phrase résume le jeu, les mots-clés utiles n'y sont pas répétés.
+- [x] Titre clair, sans mots répétés ni excès d'emojis.
+- [x] Description : la première phrase résume le jeu, les mots-clés utiles n'y sont pas répétés.
 - [ ] Genre et sous-genre exacts.
 - [ ] Aucune promesse d'argent ou de cadeau en tête du titre, de la description ou des visuels.
 - [ ] Titre, description, passes et produits traduits (onglet *Localization*).

@@ -32,8 +32,9 @@ Réglages de la place, une fois : 6 joueurs par serveur, « Studio Access to API
 
 ## Reste à faire avant la mise en ligne
 
-- Place créée en privé le 23 décembre 2026 (placeId 98339530932371, universeId 10793577528), avec le code du même jour, pas encore publiée.
-- Créer les passes et les achats Robux, puis reporter leurs identifiants dans `Config` (à 0 pour l'instant, donc pas en vente).
-- Envoyer l'icône et les miniatures (`assets/roblox/`), puis remplir le questionnaire de contenu (déclarer les tirages aléatoires payants).
+- Faire valider les prix, puis mettre en vente les 7 passes et les 7 achats (créés hors vente, identifiants dans `Config`).
+- Remplir le questionnaire de contenu en déclarant les tirages aléatoires payants, puis rendre le jeu public.
+
+Déjà fait le 23 décembre 2026 : place privée publiée (placeId 98339530932371, universeId 10793577528), description, 6 joueurs par serveur, icône et 4 miniatures, sauvegarde testée.
 
 Suivi complet : [CHECKLIST.md](CHECKLIST.md).

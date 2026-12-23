@@ -199,23 +199,23 @@ Config.SaveOffer = { rarity = 2, seconds = 12 } -- rachat d'un jouet raté : à 
 -- Achats en Robux. id = 0 : pas encore créé sur Roblox, donc caché en ligne (visible dans Studio).
 -- random : modifie ou contient un tirage au hasard, caché aux joueurs que Roblox restreint.
 Config.Passes = {
-	auto = { id = 0, price = 199, icon = "robot", tone = "info" },
-	fast = { id = 0, price = 99, icon = "bolt", tone = "orange", factor = 2 },
-	money = { id = 0, price = 249, icon = "cash", tone = "go", factor = 2 },
-	shelf = { id = 0, price = 79, icon = "teddy", tone = "purple", slots = 10 },
-	luck = { id = 0, price = 149, icon = "clover", tone = "mint", random = true },
-	vip = { id = 0, price = 399, icon = "crown", tone = "sel", factor = 1.5 },
-	pets = { id = 0, price = 149, icon = "pet", tone = "purple", slots = 2 },
+	auto = { id = 2132059822, price = 199, icon = "robot", tone = "info" },
+	fast = { id = 2128993934, price = 99, icon = "bolt", tone = "orange", factor = 2 },
+	money = { id = 2129675914, price = 249, icon = "cash", tone = "go", factor = 2 },
+	shelf = { id = 2128645703, price = 79, icon = "teddy", tone = "purple", slots = 10 },
+	luck = { id = 2132323357, price = 149, icon = "clover", tone = "mint", random = true },
+	vip = { id = 2130613833, price = 399, icon = "crown", tone = "sel", factor = 1.5 },
+	pets = { id = 2128237787, price = 149, icon = "pet", tone = "purple", slots = 2 },
 }
 Config.PassOrder = { "vip", "auto", "money", "luck", "fast", "shelf", "pets" }
 Config.Products = {
-	giant = { id = 0, price = 99, icon = "gift", tone = "pink", random = true },
-	rebirth = { id = 0, price = 79, icon = "rebirth", tone = "red" },
-	toy = { id = 0, price = 149, icon = "star", tone = "sel" },
-	save = { id = 0, price = 49, icon = "teddy", tone = "go" }, -- rend le jouet qui vient de finir en crêpe
-	rolls3 = { id = 0, price = 69, icon = "capsule", tone = "pink", random = true, rolls = 3 },
-	rolls10 = { id = 0, price = 199, icon = "capsule", tone = "sel", random = true, rolls = 10 },
-	boost = { id = 0, price = 99, icon = "clover", tone = "mint", random = true, rolls = 10 }, -- chance × boostLuck pour 10 tirages
+	giant = { id = 3750849809, price = 99, icon = "gift", tone = "pink", random = true },
+	rebirth = { id = 3750849838, price = 79, icon = "rebirth", tone = "red" },
+	toy = { id = 3750849865, price = 149, icon = "star", tone = "sel" },
+	save = { id = 3750849899, price = 49, icon = "teddy", tone = "go" }, -- rend le jouet qui vient de finir en crêpe
+	rolls3 = { id = 3750849919, price = 69, icon = "capsule", tone = "pink", random = true, rolls = 3 },
+	rolls10 = { id = 3750849943, price = 199, icon = "capsule", tone = "sel", random = true, rolls = 10 },
+	boost = { id = 3750849966, price = 99, icon = "clover", tone = "mint", random = true, rolls = 10 }, -- chance × boostLuck pour 10 tirages
 }
 Config.ProductOrder = { "toy", "giant", "rebirth" } -- ceux de la boutique ; les autres se proposent au bon moment
 Config.DailyToy = { rarity = 6, value = 2 } -- jouet du jour : rareté fixe, affiché avant l'achat
