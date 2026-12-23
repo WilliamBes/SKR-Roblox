@@ -238,7 +238,7 @@ Config.Sounds = {
 Config.Music = { volume = 0.16, tracks = { 1842185278, 1835450912, 1839387341, 1846689630 } }
 
 -- Planche des icônes de l'interface (assets/icones.png, dessinée par outils/icones.js)
-Config.IconSheet = ""
+Config.IconSheet = "rbxassetid://92402126749039" -- planche assets/icones.png envoyée sur Roblox
 
 Config.Settings = { music = true, effects = true, shake = true, language = "" }
 Config.Languages = {

@@ -15,6 +15,7 @@ local ModelePresse = require(script.Parent.ModelePresse)
 local Stands = {}
 
 local BLOCK_SCALE, TOY_SCALE, SHELF_SCALE = 1.0, 1.5, 0.82
+local SHELF_TALL, SHELF_WIDE = 2.75, 2.95 -- place d'un jouet entre deux planches
 local BLOCK_HEIGHT, TOY_HEIGHT = 4, 4.6 -- hauteurs, à l'échelle 1
 local HOP_EVERY = 0.45 -- un jouet de l'étagère saute, à tour de rôle
 
@@ -110,9 +111,47 @@ end
 ----------------------------------------------------------------------------------------------------
 -- Étagères
 
+-- Taille d'un jouet sur l'étagère : les plus grands sont réduits pour ne pas traverser la planche du dessus
+local function shelfScale(pate: any): number
+	ModeleJouet.pose(pate, CFrame.identity, 1)
+	local top, wide = 0, 0
+	for _, piece in pate.pieces do
+		local cf, half = piece.part.CFrame, piece.part.Size / 2
+		top = math.max(top, cf.Y + math.abs(cf.XVector.Y) * half.X + math.abs(cf.YVector.Y) * half.Y + math.abs(cf.ZVector.Y) * half.Z)
+		wide = math.max(wide, math.abs(cf.X) + math.abs(cf.XVector.X) * half.X + math.abs(cf.YVector.X) * half.Y + math.abs(cf.ZVector.X) * half.Z)
+	end
+	return math.min(SHELF_SCALE, SHELF_TALL / math.max(0.1, top), SHELF_WIDE / math.max(0.1, wide * 2))
+end
+
+-- Étiquette de prix sur le bord de la planche : ce que le jouet rapporte par seconde
+local function priceTag(view: any, index: number, rarity: number): any
+	local host = Instance.new("Part")
+	host.Name = "Gain"
+	host.Anchored = true
+	host.CanCollide = false
+	host.CanQuery = false
+	host.CanTouch = false
+	host.CastShadow = false
+	host.Material = Enum.Material.SmoothPlastic
+	host.Color = if rarity == #Config.Rarities then Color3.fromHex("ff8af0") else rarityColor(rarity)
+	host.Size = Vector3.new(3, 1.25, 0.16)
+	host.CFrame = Carte.shelf(view.slot, index) * CFrame.new(0, -0.5, -1.92)
+	local gui = UI.make("SurfaceGui", { Face = Enum.NormalId.Front, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 50, LightInfluence = 0, MaxDistance = 90, Parent = host })
+	local back = UI.make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -10, 1, -10), BackgroundColor3 = Color3.fromHex("2b1650"), BorderSizePixel = 0, Parent = gui })
+	UI.make("UICorner", { CornerRadius = UDim.new(0, 10), Parent = back })
+	local label = UI.text({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -8, 1, -4), Text = "", Max = 40, TextColor3 = UI.Colors.cash, Parent = back })
+	return { host = host, label = label }
+end
+
+local function setGains(view: any)
+	for _, entry in view.shelf do
+		entry.tag.label.Text = "+" .. ctx.money(entry.v * (view.mult or 1)) .. "/s"
+	end
+end
+
 local function placeShelf(view: any, index: number, entry: any, scale: number, lift: number?, spin: number?)
 	local cf = Carte.shelf(view.slot, index) * CFrame.new(0, lift or 0, 0) * CFrame.Angles(0, spin or 0, 0)
-	ModeleJouet.pose(entry.pate, cf, SHELF_SCALE * scale)
+	ModeleJouet.pose(entry.pate, cf, entry.scale * scale)
 end
 
 local function setShelf(view: any, list: { any })
@@ -124,10 +163,12 @@ local function setShelf(view: any, list: { any })
 		if (entry and entry.key) ~= key or (toy and entry and entry.v ~= toy.v) then
 			if entry then
 				entry.pate:destroy()
+				entry.tag.host:Destroy()
 				view.shelf[index] = nil
 			end
 			if toy then
-				local new = { key = key, v = toy.v, pate = ModeleJouet.build(toy.f, toy.r, toy.flat, not view.mine), busy = true }
+				local pate = ModeleJouet.build(toy.f, toy.r, toy.flat, not view.mine)
+				local new = { key = key, v = toy.v, pate = pate, scale = shelfScale(pate), tag = priceTag(view, index, toy.r), busy = true }
 				view.shelf[index] = new
 				task.spawn(function()
 					if delayed then
@@ -138,6 +179,7 @@ local function setShelf(view: any, list: { any })
 					end
 					placeShelf(view, index, new, 1)
 					new.pate.model.Parent = folder
+					new.tag.host.Parent = folder
 					if delayed then
 						local started = os.clock()
 						while view.shelf[index] == new and os.clock() - started < 0.3 do
@@ -154,6 +196,7 @@ local function setShelf(view: any, list: { any })
 		end
 	end
 	view.list = list
+	setGains(view)
 end
 
 -- Sur son propre stand, les jouets sautent à tour de rôle en lâchant leur gain
@@ -182,7 +225,7 @@ local function hop(view: any)
 		if t >= 1 then
 			break
 		end
-		placeShelf(view, index, entry, 1 + math.sin(t * math.pi) * 0.12, math.sin(t * math.pi) * 0.8, math.sin(t * 2 * math.pi) * 0.25)
+		placeShelf(view, index, entry, 1 + math.sin(t * math.pi) * 0.04, math.sin(t * math.pi) * 0.3, math.sin(t * 2 * math.pi) * 0.25)
 		RunService.RenderStepped:Wait()
 	end
 	if view.shelf[index] == entry and view.alive then
@@ -426,13 +469,14 @@ function ANIM.store(view: any, info: any)
 	end
 	local from = bedCFrame(view)
 	local to = if info.slot then Carte.shelf(view.slot, info.slot) else from * CFrame.new(0, -2, 0)
+	local small = if info.slot then shelfScale(toy.pate) else 0.05
 	local started = os.clock()
 	while view.alive do
 		local t = (os.clock() - started) / 0.4
 		if t >= 1 then
 			break
 		end
-		local scale = TOY_SCALE + ((if info.slot then SHELF_SCALE else 0.05) - TOY_SCALE) * t
+		local scale = TOY_SCALE + (small - TOY_SCALE) * t
 		ModeleJouet.pose(toy.pate, from:Lerp(to, t) + Vector3.new(0, math.sin(t * math.pi) * 6, 0), scale)
 		RunService.RenderStepped:Wait()
 	end
@@ -449,12 +493,12 @@ local function buildSign(view: any)
 	host.CanCollide = false
 	host.CanQuery = false
 	host.Transparency = 1
-	host.Size = Vector3.new(15, 2.4, 0.2)
-	host.CFrame = Carte.press(view.slot) * CFrame.new(0, 18.6, -2.15)
+	host.Size = Vector3.new(ModelePresse.SIGN.X, ModelePresse.SIGN.Y, 0.1)
+	host.CFrame = Carte.press(view.slot) * CFrame.new(0, 18.7, -2.62)
 	host.Parent = folder
 	local gui = UI.make("SurfaceGui", { Face = Enum.NormalId.Front, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 40, LightInfluence = 0, Parent = host })
 	view.sign = host
-	view.nameLabel = UI.text({ Size = UDim2.fromScale(1, 1), Text = "", Parent = gui })
+	view.nameLabel = UI.text({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.92, 0.8), Text = "", Max = 90, Parent = gui })
 end
 
 local function setChoice(view: any, choice: any)
@@ -508,6 +552,7 @@ local function remove(slot: number)
 	setChoice(view, nil)
 	for _, entry in view.shelf do
 		entry.pate:destroy()
+		entry.tag.host:Destroy()
 	end
 	if view.press then
 		view.press.model:Destroy()
@@ -545,6 +590,10 @@ local function apply(slot: number, fields: any)
 		view.press = ModelePresse.build(view.rebirths, view.vip, Carte.press(slot))
 		view.press.model.Parent = folder
 		setName(view)
+	end
+	if fields.mult then
+		view.mult = fields.mult
+		setGains(view)
 	end
 	if fields.shelf then
 		setShelf(view, fields.shelf)
