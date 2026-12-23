@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Collection = require(ReplicatedStorage.Shared.Collection)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Jouets = require(ReplicatedStorage.Shared.Jouets)
+local Presse = require(ReplicatedStorage.Shared.Presse)
 local UI = require(script.Parent.Composants)
 local Fenetres = require(script.Parent.Fenetres)
 local Vitrine = require(script.Parent.Vitrine)
@@ -35,7 +36,7 @@ function Collections.start(ctx: any)
 			key ..= (if state.seen[Collection.key(page, r)] then "1" else "0") .. (if state.seen[Collection.key(page, r, true)] then "1" else "0") .. (state.pancakes[Collection.key(page, r)] or 0) .. ","
 		end
 		for i, tab in tabs do
-			local open = i <= math.min(Config.Families, 1 + state.rebirths)
+			local open = i <= Presse.families(Config, state)
 			local count = Collection.familyCount(Config, state, i)
 			UI.setIcon(tab.icon, if open or count > 0 then Jouets.Families[i].icon else "lock")
 			tab.action.set(count .. "/" .. #Config.Rarities * 2, if i == page then "sel" else "card")

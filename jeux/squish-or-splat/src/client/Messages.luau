@@ -13,6 +13,15 @@ function Messages.start(ctx: any)
 	local holder = UI.make("Frame", { Name = "Messages", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(470, 160), BackgroundTransparency = 1, ZIndex = 40, Parent = ctx.gui }, {
 		UI.make("UIListLayout", { Padding = UDim.new(0, 7), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
+	-- Les messages passent sous la bulle du guide quand elle est là
+	task.spawn(function()
+		local guide = ctx.gui:WaitForChild("Guide")
+		local function place()
+			holder.Position = UDim2.new(0.5, 0, 0, if guide.Visible then 70 else 6)
+		end
+		guide:GetPropertyChangedSignal("Visible"):Connect(place)
+		place()
+	end)
 	local order = 0
 	function ctx.message(text: string, tone: string?)
 		order -= 1

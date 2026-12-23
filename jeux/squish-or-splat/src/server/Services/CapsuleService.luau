@@ -1,13 +1,13 @@
 -- La machine à capsules : le serveur tire, puis raconte le tirage au joueur. Les règles sont dans shared/Tirages.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Carte = require(ReplicatedStorage.Shared.Carte)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economie = require(ReplicatedStorage.Shared.Economie)
 local Tirages = require(ReplicatedStorage.Shared.Tirages)
 local BonusService = require(script.Parent.BonusService)
 local Session = require(script.Parent.Session)
 local StatsService = require(script.Parent.StatsService)
+local TutorialService = require(script.Parent.TutorialService)
 
 local CapsuleService = {}
 
@@ -37,7 +37,7 @@ function CapsuleService.init()
 		last[player] = nil
 	end)
 	Session.onAction("roll", function(player, data)
-		if os.clock() - (last[player] or 0) < GAP or not Session.near(player, Carte.capsules().Position, Config.Capsules.reach) then
+		if os.clock() - (last[player] or 0) < GAP then
 			return
 		end
 		local entry = BonusService.get(player)
@@ -59,6 +59,7 @@ function CapsuleService.init()
 		local item = Tirages.item(Config, key) :: Tirages.Item
 		publish(player, data)
 		Session.send(player, "rolled", { key = key, steps = steps, start = start, new = new, level = data.capsules.owned[key], cash = cash })
+		TutorialService.advance(player, data, "roll")
 		Session.changed(player)
 		StatsService.event(player, "CapsuleRoll", item.rarity)
 		if item.rarity >= ANNOUNCE then

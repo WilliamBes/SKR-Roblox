@@ -45,7 +45,52 @@ function Quotidien.claim(config: any, data: any, time: number, income: number): 
 	return slot, amount
 end
 
--- Jouet du jour : le même pour tout le monde, il change à minuit UTC
+-- Compteurs du jour : temps joué, cadeaux et jouet à trouver. Repart de zéro à minuit UTC. Renvoie true si le jour vient de changer.
+function Quotidien.refresh(config: any, data: any, time: number, families: number): boolean
+	local day = Quotidien.day(time)
+	if data.today.day == day then
+		return false
+	end
+	data.today = { day = day, seconds = 0, gifts = 0, f = day % families + 1, r = config.Hunt.rarity, found = false }
+	return true
+end
+
+-- Prochain cadeau de temps joué, et secondes qui manquent (0 : à prendre). nil : tous pris.
+function Quotidien.nextGift(config: any, data: any): (any, number)
+	local gift = config.Gifts[data.today.gifts + 1]
+	if not gift then
+		return nil, 0
+	end
+	return gift, math.max(0, gift.at * 60 - data.today.seconds)
+end
+
+function Quotidien.takeGift(config: any, data: any): any
+	local gift, left = Quotidien.nextGift(config, data)
+	if not gift or left > 0 then
+		return nil
+	end
+	data.today.gifts += 1
+	if gift.tickets then
+		data.capsules.tickets += gift.tickets
+	end
+	if gift.block then
+		table.insert(data.gifts, gift.block)
+	end
+	return gift
+end
+
+-- Le joueur vient de garder ce jouet : true si c'était celui à trouver
+function Quotidien.hunt(config: any, data: any, family: number, rarity: number): boolean
+	local today = data.today
+	if today.found or today.f ~= family or today.r ~= rarity then
+		return false
+	end
+	today.found = true
+	data.capsules.tickets += config.Hunt.tickets
+	return true
+end
+
+-- Jouet du jour de la boutique : le même pour tout le monde, il change à minuit UTC
 function Quotidien.toy(config: any, time: number): (number, number)
 	return Quotidien.day(time) % config.Families + 1, config.DailyToy.rarity
 end

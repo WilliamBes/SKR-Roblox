@@ -7,11 +7,15 @@ local Jouets = require(ReplicatedStorage.Shared.Jouets)
 local Presses = require(ReplicatedStorage.Shared.Presses)
 local UI = require(script.Parent.Composants)
 local Fenetres = require(script.Parent.Fenetres)
+local Vitrine = require(script.Parent.Vitrine)
 
 local Rebirth = {}
 
+local PREVIEW = 104 -- hauteur de l'aperçu des jouets débloqués
+local SHOWN = { 1, 3, 5, 6, 8 } -- raretés montrées ; la dernière reste une silhouette
+
 function Rebirth.start(ctx: any)
-	local window = ctx.fenetres.create("RebirthFenetre", ctx.tr("ui_rebirth"), "rebirth", 560, 490, "purple")
+	local window = ctx.fenetres.create("RebirthFenetre", ctx.tr("ui_rebirth"), "rebirth", 560, 490 + PREVIEW, "purple")
 	local rows = {}
 	for i = 1, 3 do
 		local card = Fenetres.card(window.face, UDim2.fromOffset(20, 14 + (i - 1) * 66), UDim2.fromOffset(520, 58))
@@ -21,6 +25,8 @@ function Rebirth.start(ctx: any)
 			text = UI.text({ Position = UDim2.fromOffset(66, 12), Size = UDim2.new(1, -78, 0, 34), Max = 24, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Parent = card }),
 		}
 	end
+	local preview = Fenetres.card(window.face, UDim2.fromOffset(20, 212), UDim2.fromOffset(520, PREVIEW - 6))
+	local previewed = 0
 	local keeps = UI.note({ Position = UDim2.fromOffset(20, 214), Size = UDim2.fromOffset(520, 26), Max = 17, TextColor3 = UI.Colors.gain, Parent = window.face })
 	local loses = UI.note({ Position = UDim2.fromOffset(20, 240), Size = UDim2.fromOffset(520, 26), Max = 17, TextColor3 = UI.Colors.poor, Parent = window.face })
 	local bar = UI.bar(window.face, UDim2.fromOffset(30, 278), UDim2.fromOffset(500, 28), "sel")
@@ -33,6 +39,19 @@ function Rebirth.start(ctx: any)
 		ctx.buy("rebirth")
 	end, 19)
 
+	-- Sans nouvelle famille à montrer, tout remonte et la fenêtre raccourcit
+	local function layout(shown: boolean)
+		local shift = if shown then PREVIEW else 0
+		preview.Visible = shown
+		window.frame.Size = UDim2.fromOffset(560, 490 + shift)
+		keeps.Position = UDim2.fromOffset(20, 214 + shift)
+		loses.Position = UDim2.fromOffset(20, 240 + shift)
+		bar.frame.Position = UDim2.fromOffset(30, 278 + shift)
+		progress.Position = UDim2.fromOffset(30, 281 + shift)
+		go.button.Position = UDim2.fromOffset(110, 322 + shift)
+		skip.button.Position = UDim2.fromOffset(150, 388 + shift)
+	end
+
 	local function draw()
 		local state = ctx.state
 		if not state or not window.frame.Visible then
@@ -42,9 +61,19 @@ function Rebirth.start(ctx: any)
 		local cost = Economie.rebirthCost(Config, state.rebirths)
 		rows[1].text.Text = ctx.tr("rebirth_gain", { math.floor(Config.Rebirth.bonus * nextCount * 100 + 0.5) })
 		UI.setIcon(rows[1].icon, "cash")
-		local family = Jouets.Families[nextCount + 1]
+		local family = Jouets.Families[Config.FamiliesStart + nextCount]
 		rows[2].card.Visible = family ~= nil
+		layout(family ~= nil)
 		if family then
+			local index = Config.FamiliesStart + nextCount
+			if previewed ~= index then
+				previewed = index
+				preview:ClearAllChildren()
+				UI.corner(14).Parent = preview
+				for i, rarity in SHOWN do
+					Vitrine.show(preview, UDim2.fromOffset(8 + (i - 1) * 102, 2), UDim2.fromOffset(96, PREVIEW - 10), index, rarity, false, i == #SHOWN)
+				end
+			end
 			UI.setIcon(rows[2].icon, family.icon)
 			rows[2].text.Text = ctx.tr("rebirth_family", { #Config.Rarities })
 		end
@@ -61,7 +90,7 @@ function Rebirth.start(ctx: any)
 		end
 		keeps.Text = "✓ " .. ctx.tr("rebirth_keeps")
 		loses.Text = "× " .. ctx.tr("rebirth_loses")
-		bar.set(state.money / cost, if state.money >= cost then "go" else "sel")
+		bar.set(Economie.rebirthProgress(cost, state.money), if state.money >= cost then "go" else "sel")
 		progress.Text = ctx.money(math.min(state.money, cost)) .. " / " .. ctx.money(cost)
 		go.set(ctx.tr("ui_rebirth") .. "!", if state.money >= cost then "red" else "off")
 		skip.button.Visible = ctx.canBuy("rebirth") and state.money < cost

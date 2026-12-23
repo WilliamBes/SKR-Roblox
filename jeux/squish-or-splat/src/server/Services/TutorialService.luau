@@ -1,6 +1,7 @@
 -- Étapes du tutoriel, suivies par le serveur. 0 : terminé. Le client montre où appuyer (client/Tutoriel).
 -- 1 presser un bloc, 2 garder le jouet, 3 améliorer la presse, 4 choisir un 2e bloc, 5 presser encore,
--- 6 jouer librement jusqu'à la visite de la boutique, 7 ouvrir la boutique, 8 prendre l'essai gratuit.
+-- 6 jouer librement jusqu'aux tirages gratuits, 9 ouvrir une capsule, 10 jouer librement jusqu'à la visite de la boutique,
+-- 7 ouvrir la boutique, 8 prendre l'essai gratuit. Les étapes 9, 10, 7 et 8 s'abandonnent toutes seules si le joueur les ignore.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -9,11 +10,19 @@ local StatsService = require(script.Parent.StatsService)
 
 local TutorialService = {}
 
-local STEPS = { "press", "keep", "upgrade", "press", "again", "wait", "shop", "trial" }
+local STEPS = { "press", "keep", "upgrade", "press", "again", "wait", "shop", "trial", "roll", "wait" }
+local ORDER = { 1, 2, 3, 4, 5, 6, 9, 10, 7, 8 } -- dans l'ordre où le joueur les voit
+
+local since: { [Player]: number } = {} -- depuis quand le joueur est à cette étape, en secondes de jeu
+
+local function rank(step: number): number
+	return table.find(ORDER, step) or #ORDER + 1
+end
 
 local function go(player: Player, data: any, step: number)
 	data.tutorial = step
-	StatsService.funnel(player, if step == 0 then #STEPS + 1 else step, if step == 0 then "done" else step .. "_" .. STEPS[step])
+	since[player] = data.playtime
+	StatsService.funnel(player, rank(step), if step == 0 then "done" else rank(step) .. "_" .. STEPS[step])
 	if step == 3 then
 		-- De quoi acheter la première amélioration, quoi qu'il arrive
 		data.money = math.max(data.money, Config.Upgrades.power.cost)
@@ -27,7 +36,7 @@ function TutorialService.advance(player: Player, data: any, action: string)
 	if step == 0 or STEPS[step] ~= action then
 		return
 	end
-	go(player, data, if step == #STEPS then 0 else step + 1)
+	go(player, data, ORDER[rank(step) + 1] or 0)
 end
 
 -- La 2e pression du tutoriel réussit toujours
@@ -44,14 +53,26 @@ function TutorialService.init()
 			data.tutorial = 4
 		end
 		if data.tutorial > 0 then
-			StatsService.funnel(player, data.tutorial, data.tutorial .. "_" .. STEPS[data.tutorial])
+			StatsService.funnel(player, rank(data.tutorial), rank(data.tutorial) .. "_" .. STEPS[data.tutorial])
 		end
+		since[player] = data.playtime
+	end)
+	Session.onLeave(function(player)
+		since[player] = nil
 	end)
 	Session.onTick(1, function(dt)
 		for player, data in Session.all() do
 			data.playtime += dt
-			if data.tutorial == 6 and data.playtime >= Config.Trial.after then
+			local step = data.tutorial
+			local ignored = data.playtime - (since[player] or 0) >= Config.Tutorial.giveUp
+			if step == 6 and data.playtime >= Config.Tutorial.roll then
+				go(player, data, if data.capsules.tickets > 0 then 9 else 10)
+			elseif step == 9 and ignored then
+				go(player, data, 10)
+			elseif step == 10 and data.playtime >= Config.Trial.after then
 				go(player, data, 7)
+			elseif (step == 7 or step == 8) and ignored then
+				go(player, data, 0)
 			end
 		end
 	end)

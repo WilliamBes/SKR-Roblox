@@ -25,6 +25,8 @@ function Tutoriel.start(ctx: any)
 			return ctx.upgradeButtons.power
 		elseif step == 5 then
 			return ctx.againButton
+		elseif step == 9 then
+			return if ctx.fenetres.any() then ctx.bagRoll else ctx.petsButton
 		elseif step == 7 then
 			return ctx.shopButton
 		elseif step == 8 then
@@ -54,7 +56,7 @@ function Tutoriel.start(ctx: any)
 			end
 			local step = state.tutorial
 			local object = target(state)
-			local talking = step >= 1 and step ~= 6 and step <= 8
+			local talking = step >= 1 and step ~= 6 and step ~= 10
 			bubble.Visible = talking and not (ctx.fenetres.any() and step < 7)
 			if talking then
 				text.Text = ctx.tr("tuto_" .. step)

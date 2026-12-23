@@ -15,6 +15,9 @@ function Donnees.new(config: any): any
 		trial = 0, -- secondes d'essai restantes de la presse automatique
 		trialUsed = false,
 		autoTarget = 2, -- pressions visées par la presse automatique
+		gauge = 0, -- crêpes dans la jauge de pression garantie
+		missions = { done = 0, list = {} }, -- voir Missions
+		today = { day = 0, seconds = 0, gifts = 0, f = 0, r = 0, found = false }, -- temps joué, cadeaux pris et jouet à trouver
 		daily = { day = 0, streak = 0 }, -- jour de la dernière récompense, longueur de la série
 		stats = { presses = 0, splats = 0, best = 0, giants = 0, trades = 0 },
 		capsules = { tickets = config.Capsules.start, paid = 0, boost = 0, done = 0, progress = 0, owned = {}, worn = {}, aura = "" }, -- voir Tirages

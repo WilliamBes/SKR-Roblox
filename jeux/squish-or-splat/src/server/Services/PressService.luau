@@ -10,6 +10,7 @@ local Jouets = require(ReplicatedStorage.Shared.Jouets)
 local Tirages = require(ReplicatedStorage.Shared.Tirages)
 local Presse = require(ReplicatedStorage.Shared.Presse)
 local BonusService = require(script.Parent.BonusService)
+local MissionService = require(script.Parent.MissionService)
 local Session = require(script.Parent.Session)
 local StandService = require(script.Parent.StandService)
 local TutorialService = require(script.Parent.TutorialService)
@@ -28,6 +29,7 @@ type Round = {
 	since: number,
 	votes: { [Player]: string },
 	token: number,
+	streak: number, -- pressions risquées réussies d'affilée
 }
 local rounds: { [Player]: Round } = {}
 local autoOn: { [Player]: boolean } = {}
@@ -62,7 +64,9 @@ local function nextOdds(player: Player, data: any, round: Round): number?
 	if TutorialService.freePress(data) and round.press == 1 then
 		return 1
 	end
-	return Presse.odds(Config, round.press + 1, round.toy.r, round.block and round.block.kind, BonusService.lucky(player))
+	local odds = Presse.odds(Config, round.press + 1, round.toy.r, round.block and round.block.kind, BonusService.lucky(player))
+	-- Jauge pleine : la prochaine pression risquée est garantie
+	return if odds and round.press >= 1 and Presse.safe(Config, data) then 1 else odds
 end
 
 local function deal(player: Player, data: any)
@@ -116,6 +120,7 @@ local function keep(player: Player, data: any)
 	round.token += 1
 	local token = round.token
 	PressService.give(player, data, toy)
+	MissionService.kept(player, data, toy)
 	StandService.publish(player, { toy = false, choice = false })
 	TutorialService.advance(player, data, "keep")
 	Session.changed(player)
@@ -147,33 +152,50 @@ local function press(player: Player, data: any)
 	end
 	round.press = number
 	data.stats.presses += 1
+	MissionService.progress(player, data, "press", 1)
 	if Tirages.progress(Config, data) then
 		Session.notify(player, "msg_ticket", { 1 }, "good")
 	end
 	local cash = 0
 	local splat = false
+	local special = false -- le jouet vient de devenir énorme, doré ou arc-en-ciel
 	if number == 1 then
 		local block = round.block :: Presse.Block
 		round.toy = Presse.first(Config, data.upgrades.power, block, rng)
+		special = Presse.variant(Config, round.toy, rng)
 		cash = round.toy.v * Config.Press.pop * (Config.Blocks[block.kind].pop or 1) * multiplier(player, data)
 		data.money += cash
 	elseif rng() < odds then
+		if odds >= 1 and Presse.safe(Config, data) and not TutorialService.freePress(data) then
+			data.gauge = 0
+		end
 		Presse.up(Config, round.toy)
+		special = Presse.variant(Config, round.toy, rng)
+		round.streak += 1
+		MissionService.progress(player, data, "streak", round.streak)
+		cash = round.toy.v * Presse.streakSeconds(Config, round.streak) * multiplier(player, data)
+		data.money += cash
 	else
-		data.lost = { f = round.toy.f, r = round.toy.r, v = round.toy.v }
+		data.lost = { f = round.toy.f, r = round.toy.r, v = round.toy.v, s = round.toy.s }
 		if round.toy.r >= Config.SaveOffer.rarity then
 			Session.send(player, "lost", data.lost)
 		end
 		Presse.flatten(Config, round.toy)
 		data.stats.splats += 1
+		Presse.fill(Config, data)
+		round.streak = 0
+		MissionService.progress(player, data, "splat", 1)
 		splat = true
+	end
+	if special then
+		MissionService.progress(player, data, "variant", 1)
 	end
 	round.votes = {}
 	round.step = "choice"
 	round.since = os.clock()
 	local chance = nextOdds(player, data, round)
 	StandService.publish(player, { toy = round.toy })
-	StandService.animate(player, if splat then "splat" elseif number == 1 then "pop" else "up", { toy = round.toy, cash = cash, block = round.block })
+	StandService.animate(player, if splat then "splat" elseif number == 1 then "pop" else "up", { toy = round.toy, cash = cash, block = round.block, streak = round.streak, special = special })
 	TutorialService.advance(player, data, if number == 1 then "press" else "again")
 	Session.changed(player)
 	-- Aplati ou au maximum : plus rien à choisir, il se range tout seul après un instant
@@ -239,7 +261,7 @@ end
 
 function PressService.init()
 	Session.onJoin(function(player, data)
-		rounds[player] = { step = "blocks", blocks = {}, block = nil, toy = nil, press = 0, since = os.clock(), votes = {}, token = 0 }
+		rounds[player] = { step = "blocks", blocks = {}, block = nil, toy = nil, press = 0, since = os.clock(), votes = {}, token = 0, streak = 0 }
 		deal(player, data)
 	end)
 	Session.onLeave(function(player, data)
@@ -304,6 +326,7 @@ function PressService.init()
 		state.block = round.block
 		state.toy = round.toy
 		state.press = round.press
+		state.streak = round.streak
 		state.odds = nextOdds(player, data, round)
 		state.lucky = BonusService.lucky(player)
 		state.autoOn = autoOn[player] == true

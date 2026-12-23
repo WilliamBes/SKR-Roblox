@@ -45,7 +45,7 @@ La section « Recommended for You » de l'Accueil utilise surtout ces signaux.
 
 - [x] Il y a des objectifs à court, moyen et long terme.
 - [x] La durée du contenu est mesurée (simulation) : un joueur moyen ne voit pas tout en quelques heures.
-- [ ] Récompense quotidienne, quêtes du jour, gains hors ligne.
+- [x] Récompense quotidienne, quêtes du jour, gains hors ligne.
 - [ ] Événements d'expérience : le joueur s'inscrit et Roblox le prévient au début.
 - [ ] Notifications, avec une demande d'autorisation dans le jeu.
 - [ ] Un calendrier de mises à jour existe (une par semaine au début).
@@ -70,7 +70,7 @@ La section « Recommended for You » de l'Accueil utilise surtout ces signaux.
 
 ## 4. Monétisation et conformité
 
-- [ ] Passes et developer products créés, ID dans `Config`, achats testés. Créés hors vente le 23 décembre 2026, reste à tester un achat.
+- [ ] Passes et developer products créés, ID dans `Config`, achats testés. En vente depuis le 23 décembre 2026, reste à tester un achat.
 - [x] Liste des **tirages aléatoires payants** faite. Elle comprend tout tirage payé en Robux ou avec une monnaie achetable en Robux (œufs, roues, coffres), et tout bonus payant qui modifie les chances.
 - [x] Tous les résultats et leurs chances en % (total 100 %) sont visibles avant l'achat, derrière un bouton portant un mot (une icône « i » seule ne suffit pas).
 - [x] Les chances affichées changent quand un bonus payant est actif.

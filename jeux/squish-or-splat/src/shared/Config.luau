@@ -37,6 +37,7 @@ Config.Press = {
 	jellyBonus = 0.10, -- bloc gelée : chances en plus à chaque pression
 	luckBonus = 0.10, -- pass « chance améliorée »
 	maxOdds = 0.95,
+	gauge = 5, -- crêpes pour remplir la jauge : la pression risquée suivante est alors garantie
 	flatFactor = 0.25, -- une crêpe rapporte quatre fois moins que le jouet qu'elle était
 	rarityFactor = 2, -- chaque rareté rapporte deux fois plus que la précédente
 	-- Rareté du jouet qui sort à la 1re pression, selon le nombre de crans de puissance.
@@ -57,6 +58,17 @@ Config.Press = {
 	reach = 45, -- distance maximale à sa presse pour jouer (sans presse automatique)
 	voteReach = 60, -- distance pour voter devant la presse d'un autre
 }
+
+-- Versions rares : chaque pression réussie peut en donner une à un jouet qui n'en a pas. chance : par pression ; value : gain multiplié
+Config.Variants = {
+	big = { chance = 0.06, value = 2, color = { 255, 140, 40 }, size = 1.3 },
+	gold = { chance = 0.035, value = 3, color = { 255, 205, 40 } },
+	rainbow = { chance = 0.01, value = 8, color = { 255, 110, 220 } },
+}
+Config.VariantOrder = { "rainbow", "gold", "big" }
+
+-- Série : réussites risquées d'affilée. Chacune lâche seconds × longueur (max au plus) de gain du jouet.
+Config.Streak = { seconds = 3, max = 10, pitch = 0.07 }
 
 -- Les blocs. weight : fréquence des trois ordinaires (toujours les trois, dans un ordre mélangé) ;
 -- special : chance qu'un des trois soit remplacé.
@@ -85,13 +97,14 @@ Config.ShelfMax = 30 -- places dessinées sur les étagères
 ----------------------------------------------------------------------------------------------------
 -- Rebirth : remet à zéro l'argent, la presse et l'étagère
 Config.Rebirth = {
-	cost = 1000000,
-	growth = { 9, 9, 10, 11, 11 }, -- multiplie le prix à chaque rebirth ; le dernier se répète
+	cost = 600000,
+	growth = { 15, 10, 12, 13, 13 }, -- multiplie le prix à chaque rebirth ; le dernier se répète
 	bonus = 0.75, -- gains en plus par rebirth
 	start = 0, -- argent de départ après un rebirth
 }
 -- Une famille de jouets et une presse de plus par rebirth (voir Jouets et Presses)
 Config.Families = 5
+Config.FamiliesStart = 2 -- familles ouvertes au départ
 
 ----------------------------------------------------------------------------------------------------
 -- Autour des gains
@@ -110,12 +123,40 @@ Config.Daily = {
 	{ minutes = 20, floor = 5000, block = "golden" },
 }
 
+-- Cadeaux selon le temps joué dans la journée (at : minutes), et jouet du jour à trouver soi-même
+Config.Gifts = {
+	{ at = 5, tickets = 1 },
+	{ at = 15, block = "jumbo" },
+	{ at = 30, tickets = 2 },
+	{ at = 50, block = "golden" },
+	{ at = 80, tickets = 3 },
+}
+Config.Hunt = { rarity = 5, tickets = 3 }
+
+----------------------------------------------------------------------------------------------------
+-- Missions : trois à la fois, payées en tickets. goal grandit de growth par mission finie, jusqu'à max.
+-- rarity : rareté minimale du jouet gardé. Les trois premières de la liste sont celles d'un nouveau joueur.
+Config.Missions = {
+	count = 3,
+	tickets = 1,
+	growth = 0.2,
+	pool = {
+		{ key = "press", goal = 15, max = 100 },
+		{ key = "upgrade", goal = 3, max = 6 },
+		{ key = "rare", goal = 2, max = 10, rarity = 3 },
+		{ key = "epic", goal = 1, max = 5, rarity = 4 },
+		{ key = "streak", goal = 3, max = 6 },
+		{ key = "splat", goal = 3, max = 12 },
+		{ key = "variant", goal = 1, max = 4 },
+	},
+}
+
 ----------------------------------------------------------------------------------------------------
 -- Tout le serveur
 Config.Giant = {
 	every = 600, -- secondes entre deux blocs géants
 	first = 240, -- le premier après l'ouverture du serveur
-	warning = 15, -- annonce avant la chute
+	warning = 30, -- annonce avant la chute, avec un bouton pour y aller
 	health = 30, -- coups par joueur présent
 	duration = 60, -- il éclate tout seul après ce délai
 	reach = 40,
@@ -219,6 +260,8 @@ Config.Products = {
 }
 Config.ProductOrder = { "toy", "giant", "rebirth" } -- ceux de la boutique ; les autres se proposent au bon moment
 Config.DailyToy = { rarity = 6, value = 2 } -- jouet du jour : rareté fixe, affiché avant l'achat
+-- Tutoriel : secondes de jeu avant de montrer les tirages gratuits, et durée avant d'abandonner une étape ignorée
+Config.Tutorial = { roll = 50, giveUp = 90 }
 Config.Trial = { seconds = 120, after = 170 } -- essai gratuit de la presse automatique, proposé après 170 s de jeu
 
 ----------------------------------------------------------------------------------------------------
