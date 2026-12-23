@@ -11,7 +11,7 @@ local T = require(ReplicatedStorage.Shared.T)
 local PlayerData = require(ServerScriptService.Commun.PlayerData)
 
 local STATE_INTERVAL = 0.15 -- l'état part au plus quelques fois par seconde
-local HIDDEN = { plots = true, codes = true } -- champs dont l'écran n'a pas besoin
+local HIDDEN = { plots = true, codes = true, purchases = true } -- champs dont l'écran n'a pas besoin
 
 local Session = {}
 
@@ -160,7 +160,7 @@ end
 local function testMode(): boolean
 	local test = Config.Studio
 	return RunService:IsStudio()
-		and (test.money > 0 or test.sales > 0 or test.xp > 0 or test.friends > 0 or test.away > 0 or #test.owned > 0 or next(test.upgrades) ~= nil)
+		and (test.money > 0 or test.sales > 0 or test.xp > 0 or test.friends > 0 or test.away > 0 or #test.owned > 0 or #test.passes > 0 or next(test.upgrades) ~= nil)
 end
 
 -- Allume ou éteint l'argent illimité et la levée des niveaux d'XP. Dès le premier allumage, plus rien n'est sauvegardé pour ce
@@ -234,14 +234,13 @@ end
 -- écrite), seuls ses réglages (son, langue, conduite) sont gardés.
 local function resetProgress(player: Player, data: any)
 	resetAsked[player] = nil
-	local settings = data.settings
+	local fresh = Donnees.restart(Config, data)
 	for key in data do
 		data[key] = nil
 	end
-	for key, value in Donnees.new(Config) do
+	for key, value in fresh do
 		data[key] = value
 	end
-	data.settings = settings
 	data.lastSeen = os.time()
 	Donnees.migrate(Config, data)
 	if testMode() then

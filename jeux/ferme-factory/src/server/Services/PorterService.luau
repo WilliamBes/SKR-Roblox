@@ -52,7 +52,7 @@ local function plan(data: any, porter: Porter, job: any): { Step }
 	local there = Transport.route(places.lane, porter.at, take)
 	local back = Transport.route(places.lane, take, drop)
 	local speed = math.max(worker.minSpeed, (length(porter.at, there) + length(take, back)) / worker.tripSeconds)
-	speed *= Progression.value(Config, data, BUILDING, "speed")
+	speed *= Progression.staffSpeed(Config, data, BUILDING, "speed")
 
 	local steps: { Step } = {}
 	local function walk(path: { { number } }, face: { number }, event: string)

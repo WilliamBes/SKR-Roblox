@@ -37,7 +37,7 @@ local function plan(data: any, building: string, errand: string): { Step }
 	for i = 2, #route do
 		length += distance(route[i - 1], route[i])
 	end
-	local speed = 2 * length / worker.tripSeconds * Progression.value(Config, data, building, "worker")
+	local speed = 2 * length / worker.tripSeconds * Progression.staffSpeed(Config, data, building, "worker")
 	local action = GESTURES[errand] or "take"
 	local front = Config.Farm.buildings[building].at
 	local steps: { Step } = {}

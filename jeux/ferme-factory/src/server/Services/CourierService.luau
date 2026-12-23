@@ -88,7 +88,7 @@ local function advance(player: Player, data: any, farm: PlotService.Farm, courie
 	local point = table.remove(courier.path, 1)
 	if point then
 		local face = courier.path[1] or facing(farm, courier.goal :: string)
-		go(farm, courier, point, face, pace(farm) * Progression.value(Config, data, "barn", "speed"))
+		go(farm, courier, point, face, pace(farm) * Progression.staffSpeed(Config, data, "barn", "speed"))
 		return
 	end
 	if courier.goal then

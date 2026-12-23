@@ -100,7 +100,7 @@ function HorsLigne.run(config: any, data: any, seconds: number, random: () -> nu
 		-- Les porteurs : un voyage chacun toutes les tripSeconds, à leur allure, autant de caisses que la charrette
 		if data.owned.porter and data.owned.barn then
 			local worker = config.Workers.porter
-			local trip = worker.tripSeconds / Progression.value(config, data, "barn", "speed") + 2 * worker.gesture
+			local trip = worker.tripSeconds / Progression.staffSpeed(config, data, "barn", "speed") + 2 * worker.gesture
 			ahead.porter = (ahead.porter or 0) + step * Progression.value(config, data, "barn", "porters")
 			while ready("porter", trip) do
 				local job = Transport.choose(config, data, sent)
@@ -120,7 +120,7 @@ function HorsLigne.run(config: any, data: any, seconds: number, random: () -> nu
 			local employee = config.Keepers[building]
 			if data.owned[building] and data.owned[employee] then
 				local worker = config.Workers[employee]
-				local trip = worker.tripSeconds / Progression.value(config, data, building, "worker") + 2 * worker.gesture
+				local trip = worker.tripSeconds / Progression.staffSpeed(config, data, building, "worker") + 2 * worker.gesture
 				ahead[employee] = (ahead[employee] or 0) + step
 				while ready(employee, trip) do
 					local errand = Atelier.errand(config, data, building)

@@ -1,4 +1,5 @@
 -- Niveaux, améliorations et boutons d'achat. Module pur : config = Config, data = sauvegarde du joueur.
+local Achats = require("./Achats")
 local Caisses = require("./Caisses")
 local Recompenses = require("./Recompenses")
 
@@ -257,8 +258,13 @@ function Progression.farmCycle(config: any, data: any): (number, number)
 		local count = if action == "water" then math.max(0, plots - Progression.value(config, data, "tank", "pipes")) else plots
 		actions += count * math.ceil(size / Progression.farmerZone(config, data, action)) ^ 2
 	end
-	local work = actions * config.Workers.farmer.actionSeconds / Progression.value(config, data, "field", "worker")
+	local work = actions * config.Workers.farmer.actionSeconds / Progression.staffSpeed(config, data, "field", "worker")
 	return plots * size ^ 2, math.max(work, Progression.growSeconds(config, data))
+end
+
+-- Allure d'un employé : son amélioration (branche key du bâtiment), et le pass qui les accélère tous
+function Progression.staffSpeed(config: any, data: any, building: string, key: string): number
+	return Progression.value(config, data, building, key) * Achats.factor(config, data, "staff")
 end
 
 -- Multiplicateur des ventes et de l'XP selon les amis présents sur le serveur
