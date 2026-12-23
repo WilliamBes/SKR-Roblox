@@ -183,6 +183,24 @@ icons["🍞"] = stack(
 	{ "flat", { 42, 19, 13, 8, "tan", 0.5, -28 }, { 24, 45, 11, 6, "tan", 0.5, -28 } }
 )
 
+-- Cadeau : boîte rouge, couvercle, ruban et nœud dorés
+icons["🎁"] = stack(
+	{ { 36, 20, 30, 18, "gold", 0.5, 28 }, { 64, 20, 30, 18, "gold", 0.5, -28 } },
+	{ { 50, 66, 70, 50, "red", 0.14 } },
+	{ { 50, 38, 82, 20, "red", 0.25 } },
+	{ "flat", { 50, 61, 14, 58, "gold", 0 } },
+	{ { 50, 25, 16, 14, "gold", 0.4 } },
+	{ "flat", { 26, 60, 7, 26, "white", 0.5, 0 } }
+)
+
+-- Livre ouvert de l'index : deux pages et leur couverture bleue
+icons["📖"] = stack(
+	{ { 50, 56, 90, 66, "blue", 0.12 } },
+	poly("cream", { 50, 28, 40, 21, 24, 18, 11, 21, 11, 78, 24, 75, 40, 78, 50, 84 }),
+	poly("cream", { 50, 28, 60, 21, 76, 18, 89, 21, 89, 78, 76, 75, 60, 78, 50, 84 }),
+	{ "flat", { 30, 36, 24, 5, "tan", 0.5 }, { 30, 48, 24, 5, "tan", 0.5 }, { 30, 60, 24, 5, "tan", 0.5 }, { 70, 36, 24, 5, "tan", 0.5 }, { 70, 60, 24, 5, "tan", 0.5 }, { 70, 48, 24, 5, "tan", 0.5 } }
+)
+
 -- Vélo : roues en anneau, cadre rouge, selle et guidon
 icons["🚲"] = stack(
 	tube("iron", 4, oval(22, 67, 34, 34), 3),

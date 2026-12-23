@@ -11,7 +11,7 @@ local T = require(ReplicatedStorage.Shared.T)
 local PlayerData = require(ServerScriptService.Commun.PlayerData)
 
 local STATE_INTERVAL = 0.15 -- l'état part au plus quelques fois par seconde
-local HIDDEN = { plots = true } -- champs que le client voit déjà dans le monde
+local HIDDEN = { plots = true, codes = true } -- champs dont l'écran n'a pas besoin
 
 local Session = {}
 
@@ -28,6 +28,7 @@ local dirty: { [Player]: boolean } = {}
 local calls: { [Player]: { second: number, count: number } } = {}
 local hints: { [Player]: { [string]: number } } = {}
 local admins: { [Player]: number } = {} -- mode admin allumé : argent d'avant, rendu à l'extinction
+local cheated: { [Player]: boolean } = {} -- a utilisé l'argent illimité depuis son arrivée
 local resetAsked: { [Player]: number } = {} -- heure de la première demande de remise à zéro (voir resetProgress)
 
 local function remote(name: string): RemoteEvent
@@ -166,6 +167,7 @@ end
 -- joueur : ce qu'il achète avec cet argent ne doit pas finir dans sa vraie sauvegarde.
 local function toggleAdmin(player: Player, data: any)
 	store:skipSave(player)
+	cheated[player] = true
 	if admins[player] then
 		data.money = admins[player]
 		admins[player] = nil
@@ -175,6 +177,12 @@ local function toggleAdmin(player: Player, data: any)
 		data.admin = true -- lu par Progression ; jamais sauvegardé (skipSave ci-dessus)
 	end
 	Session.changed(player)
+end
+
+-- La partie de ce joueur est-elle vraie, et sauvegardée ? Faux en mode test, ou dès que l'argent illimité a servi :
+-- ni badge ni classement pour elle.
+function Session.saved(player: Player): boolean
+	return loaded[player] ~= nil and not cheated[player] and not testMode()
 end
 
 -- Donne au joueur ce que le mode test prévoit
@@ -304,6 +312,7 @@ function Session.start()
 		calls[player] = nil
 		hints[player] = nil
 		admins[player] = nil
+		cheated[player] = nil
 		resetAsked[player] = nil
 	end)
 

@@ -12,7 +12,7 @@ function Admin.start(ctx: any)
 	-- Sous le compteur d'argent
 	local button, face = UI.bubbleButton({
 		Name = "Admin",
-		Position = UDim2.fromOffset(16, 70),
+		Position = UDim2.fromOffset(16, 104),
 		Size = UDim2.fromOffset(110, 34),
 		Parent = ctx.gui,
 	}, "off", 12, function()

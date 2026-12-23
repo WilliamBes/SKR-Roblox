@@ -29,6 +29,14 @@ function Donnees.new(config: any): any
 		barn = {}, -- caisses rangées au stockage
 		flows = {}, -- flows[source][destination] = pourcentage réglé (voir Transport)
 		hauling = {}, -- hauling[porteur] = ce qu'il transporte (voir Transport et Livraison)
+		play = 0, -- secondes passées en jeu
+		made = {} :: { [string]: number }, -- made[bâtiment] = ce qu'il a produit depuis le début, sans les bonus d'XP
+		boosts = {} :: { [string]: number }, -- boosts[sorte] = secondes qui restent (voir Recompenses)
+		missions = {}, -- missions[sorte] = paliers encaissés (voir Missions)
+		today = { day = 0, quests = {}, base = {}, paid = {}, gifts = 0 }, -- la journée : quêtes et cadeaux
+		streak = { last = 0, count = 0 }, -- série quotidienne : dernier jour encaissé et nombre de jours
+		index = {}, -- index[article] = { 1 ou 0 par rareté } : déjà obtenu ? (voir Cadeaux)
+		codes = {}, -- codes déjà utilisés
 		courier = { above = 0 }, -- règle de vente du livreur (voir Livraison)
 		carried = {}, -- caisses portées par le joueur ou son véhicule
 		vehicle = "", -- véhicule conduit ("" : à pied)
@@ -65,6 +73,12 @@ function Donnees.migrate(config: any, data: any)
 			total += data.xp[building] or 0
 		end
 		data.xp.player = total
+	end
+	-- Les compteurs des missions partent de ce que l'XP dit déjà de chaque bâtiment
+	for _, building in config.BuildingOrder do
+		if not data.made[building] then
+			data.made[building] = math.floor(data.xp[building] or 0)
+		end
 	end
 	-- Le vélo était offert : il se débloque maintenant après le gyropode
 	data.owned.bike = nil

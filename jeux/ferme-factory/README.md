@@ -53,8 +53,13 @@ Réglages de la place à faire une fois : 4 joueurs maximum par serveur, et « S
 - Moulin : trois blés donnent une farine, sans eau. Boulangerie : deux farines, un œuf et une unité d'eau donnent une brioche, le produit le plus cher. Chacun a son arbre d'amélioration, et son modèle grandit avec lui.
 - Artisan et boulanger : comme l'éleveur, ils vont chercher ce qui manque à leur bâtiment (blé, farine, œufs, eau) et le font travailler plus vite. Une bulle montre ce qui leur manque.
 - Convoyeurs : trois tapis achetés sur bouton (blé vers le moulin, farine puis œufs vers la boulangerie). Ils portent tout seuls, sans employé, même pendant l'absence. On marche et on roule par-dessus.
+- Récompenses, dans le menu, un onglet chacun : trois missions permanentes à paliers et trois quêtes du jour (minuit UTC), cadeaux selon les minutes jouées dans la journée, série quotidienne de 7 jours (un jour manqué est pardonné), codes (`src/server/Codes.luau`). L'argent offert suit les revenus de la ferme et ne compte pas dans l'argent gagné.
+- Boosts de durée limitée (XP ×2, production ×2) : ils ne s'écoulent qu'en jeu, jamais pendant l'absence.
+- Index : chaque article dans chaque rareté, « ?? » tant que la ferme ne l'a pas obtenu.
+- Classements du village : temps de jeu et argent gagné, tous serveurs confondus, mis à jour toutes les 2 minutes. Une partie d'essai n'y entre pas.
+- Badges Roblox (`Config.Badges`) et rappels du lendemain (`Config.Reminders`) : prêts, mais inactifs tant que leurs numéros Roblox sont vides.
 - Boutons d'achat au sol (moulin, boulangerie…) : ils apparaissent selon la progression.
 
 La boucle complète est jouable à la main : cultiver, vendre, racheter des graines, améliorer, puis nourrir les poules et ramasser les œufs.
 
-Le magasin de véhicules et les classements sont pour l’instant des décors : les véhicules se débloquent dans l’arbre du personnage, et les noms des joueurs viendront plus tard.
+Le magasin de véhicules est pour l’instant un décor : les véhicules se débloquent dans l’arbre du personnage.

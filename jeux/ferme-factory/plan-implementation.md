@@ -125,13 +125,13 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 - Convoyeurs pré-tracés achetés sur bouton.
 - Simulation : vérifier ≈ 4 h pour toute la version 1.
 
-### 12. Rétention (`feat/ferme-retention`)
+### 12. Rétention (`feat/ferme-retention`) — fait
 
 - Missions (3 permanentes) et quêtes du jour (3).
 - Cadeaux selon le temps de jeu, série quotidienne de 7 jours, codes.
 - Index des items par rareté (« ?? »).
 - Invitation d'amis et bonus +10 % ventes et XP par ami (max 3).
-- Production hors ligne et fenêtre de retour. Notifications.
+- Production hors ligne et fenêtre de retour. Notifications : code prêt, en attente des modèles de message et de la clé (`Config.Reminders`).
 - Classements du village : temps de jeu et argent (`OrderedDataStore`, panneaux marqués `Classement`).
 
 ### 13. Ambiance (`feat/ferme-ambiance`)

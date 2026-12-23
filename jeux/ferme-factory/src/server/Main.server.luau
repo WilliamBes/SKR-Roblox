@@ -30,6 +30,10 @@ local PorterService = require(Services.PorterService)
 local CourierService = require(Services.CourierService)
 local FriendService = require(Services.FriendService)
 local SettingsService = require(Services.SettingsService)
+local RewardService = require(Services.RewardService)
+local BadgeAwardService = require(Services.BadgeAwardService)
+local RankingService = require(Services.RankingService)
+local ReminderService = require(Services.ReminderService)
 
 -- Construit à blanc, puis jette, ce qui demande le plus de formes : le village, les routes, et ce qui
 -- n'apparaît qu'en cours de partie (achats, récolte). Leurs formes sont fabriquées toutes ensemble,
@@ -81,6 +85,10 @@ CourierService.init()
 TutorialService.init()
 FriendService.init()
 SettingsService.init()
+RewardService.init()
+BadgeAwardService.init()
+RankingService.init()
+ReminderService.init()
 
 Formes.fermer()
 Session.start()
