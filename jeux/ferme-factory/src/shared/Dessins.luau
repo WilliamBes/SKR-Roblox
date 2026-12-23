@@ -201,6 +201,13 @@ icons["📖"] = stack(
 	{ "flat", { 30, 36, 24, 5, "tan", 0.5 }, { 30, 48, 24, 5, "tan", 0.5 }, { 30, 60, 24, 5, "tan", 0.5 }, { 70, 36, 24, 5, "tan", 0.5 }, { 70, 60, 24, 5, "tan", 0.5 }, { 70, 48, 24, 5, "tan", 0.5 } }
 )
 
+-- Arbre : le curseur du fond sonore
+icons["🌳"] = stack(
+	{ { 50, 76, 16, 36, "brown", 0.2 } },
+	{ { 30, 50, 38, 36, "green", 0.5 }, { 70, 50, 38, 36, "green", 0.5 }, { 50, 32, 48, 44, "green", 0.5 }, { 50, 52, 46, 30, "green", 0.5 } },
+	{ "flat", { 40, 26, 17, 10, "leaf", 0.5, -24 }, { 24, 46, 11, 7, "leaf", 0.5, -24 } }
+)
+
 -- Vélo : roues en anneau, cadre rouge, selle et guidon
 icons["🚲"] = stack(
 	tube("iron", 4, oval(22, 67, 34, 34), 3),

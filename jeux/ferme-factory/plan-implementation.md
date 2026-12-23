@@ -134,7 +134,7 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 - Production hors ligne et fenêtre de retour. Notifications : code prêt, en attente des modèles de message et de la clé (`Config.Reminders`).
 - Classements du village : temps de jeu et argent (`OrderedDataStore`, panneaux marqués `Classement`).
 
-### 13. Ambiance (`feat/ferme-ambiance`)
+### 13. Ambiance (`feat/ferme-ambiance`) — fait
 
 - Réglages : volumes musique, effets, ambiance.
 - Musique, sons d'ambiance, sons d'actions.

@@ -680,12 +680,16 @@ Config.Grass = {
 ----------------------------------------------------------------------------------------------------
 -- Sons et réglages du joueur
 
--- Sons fournis avec Roblox. volume : niveau à 100 % ; pitch : hauteur ; gap : secondes avant de le rejouer
+-- Sons fournis avec Roblox, et du catalogue Pro Sound Effects offert à tous les jeux. volume : niveau à 100 % ; pitch : hauteur ; gap : secondes avant de le rejouer
 Config.Sounds = {
 	click = { id = "rbxasset://sounds/button.wav", volume = 0.35, pitch = 1, gap = 0.05 },
 	harvest = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.12, pitch = 1.3, gap = 0.12 },
 	good = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.4, pitch = 0.8, gap = 0.2 },
 	level = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.6, pitch = 0.6, gap = 0.2 },
+	hoe = { id = "rbxassetid://9114083746", volume = 0.35, pitch = 1, gap = 0.12 },
+	seed = { id = "rbxassetid://9114083746", volume = 0.18, pitch = 1.7, gap = 0.12 },
+	can = { id = "rbxassetid://9117942005", volume = 0.25, pitch = 1.3, gap = 0.2 },
+	crate = { id = "rbxassetid://9117534186", volume = 0.35, pitch = 0.9, gap = 0.15 },
 }
 -- Musique de fond : morceaux gratuits du Creator Store, déjà choisis pour Usine à météores
 Config.Music = {
@@ -693,7 +697,39 @@ Config.Music = {
 	tracks = { 139804134367647, 129834687421968, 90120503702372, 114324848766177 },
 }
 -- Curseurs du menu Réglages, dans l'ordre. « master » règle tout, « effects » comprend les bruits de pas.
-Config.AudioChannels = { "master", "music", "effects" }
+Config.AudioChannels = { "master", "music", "effects", "ambience" }
+-- Fond sonore, en boucle. les oiseaux baissent sous la pluie (hush) ; hens : autour du poulailler, entendu
+-- jusqu'à range studs
+Config.Ambience = {
+	birds = { id = 9112832297, volume = 0.25 },
+	wind = { id = 9112777914, volume = 0.12 },
+	rain = { id = 9112857054, volume = 0.35 },
+	hens = { id = 138824127068640, volume = 0.3, range = 60 },
+	hush = 0.35,
+	fade = 4, -- secondes
+}
+-- Pluie sur tout le serveur : secondes avant la première, durée, pause entre deux (tirée entre les deux nombres),
+-- secondes entre deux arrosages. look : gouttes autour de l'objectif et ciel pendant la pluie
+Config.Rain = {
+	first = 300,
+	seconds = 60,
+	pause = { 600, 1200 },
+	interval = 3,
+	look = {
+		width = 70,
+		height = 26,
+		rate = 700,
+		speed = 70,
+		size = 0.5,
+		squash = -2.6, -- négatif : étirées dans le sens de la chute
+		transparency = 0,
+		color = { 205, 225, 245 },
+		fade = 5, -- secondes pour couvrir le ciel, puis pour l'éclaircir
+		lighting = { Brightness = 1.3, ExposureCompensation = -0.05 },
+		clouds = { Cover = 0.95, Density = 0.7 },
+		atmosphere = { Density = 0.36, Haze = 1.6 },
+	},
+}
 -- Langues proposées. Sans choix du joueur, le jeu suit la langue de son compte Roblox.
 Config.Languages = {
 	{ code = "en", name = "English" },

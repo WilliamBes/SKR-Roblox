@@ -262,4 +262,14 @@ for _, cell in data.plots[1] do
 end
 assert(farm(1) == nil, "tout pousse : il attend")
 
+-- La pluie arrose tout, gratuitement
+for _, cell in data.plots[1] do
+	cell.s, cell.r, cell.t, cell.w = Champ.PLANTED, 1, 100, false
+end
+local tank, xp = data.tankWater, data.xp.tank
+local rained = Travail.rain(Config, data, 0)
+assert(#rained == 1 and #rained[1].cells == #data.plots[1], "toutes les cases")
+assert(data.plots[1][1].t == 100 / Config.Field.drySlowdown and data.tankWater == tank and data.xp.tank == xp, "sans eau ni XP")
+assert(#Travail.rain(Config, data, 0) == 0, "déjà arrosées")
+
 print("Travail OK")

@@ -1,8 +1,10 @@
--- Les sons du jeu : effets (clics, récolte, gains, bruits de pas) et musique de fond. Chaque famille a son
+-- Les sons du jeu : effets (clics, gestes, gains, bruits de pas), musique et ambiance (oiseaux, vent, poules, pluie). Chaque famille a son
 -- groupe, dont le volume suit les curseurs du menu Réglages.
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local UI = require(script.Parent.Composants)
@@ -46,8 +48,59 @@ local function playMusic(music: SoundGroup)
 	end
 end
 
+-- Un fond en boucle, à l'endroit donné
+local function loop(name: string, info: any, target: SoundGroup, parent: Instance): Sound
+	local sound = Instance.new("Sound")
+	sound.Name = name
+	sound.SoundId = "rbxassetid://" .. info.id
+	sound.Volume = info.volume
+	sound.Looped = true
+	sound.SoundGroup = target
+	sound.Parent = parent
+	return sound
+end
+
+-- Oiseaux et vent partout, poules près des poulaillers, et la pluie quand elle tombe
+local function playAmbience(target: SoundGroup)
+	local settings = Config.Ambience
+	local birds = loop("Oiseaux", settings.birds, target, SoundService)
+	local wind = loop("Vent", settings.wind, target, SoundService)
+	local rain = loop("BruitPluie", settings.rain, target, SoundService)
+	rain.Volume = 0
+	birds:Play()
+	wind:Play()
+	local info = TweenInfo.new(settings.fade)
+	local function weather()
+		local wet = workspace:GetAttribute("Pluie") == true
+		if wet then
+			rain:Play()
+		end
+		TweenService:Create(rain, info, { Volume = if wet then settings.rain.volume else 0 }):Play()
+		TweenService:Create(birds, info, { Volume = settings.birds.volume * (if wet then settings.hush else 1) }):Play()
+	end
+	workspace:GetAttributeChangedSignal("Pluie"):Connect(weather)
+	if workspace:GetAttribute("Pluie") then
+		weather()
+	end
+
+	local function cluck(hen: Instance)
+		local part = hen:FindFirstChildWhichIsA("BasePart", true) or hen:WaitForChild("Part", 5)
+		if part then
+			local sound = loop("Poules", settings.hens, target, part)
+			sound.RollOffMode = Enum.RollOffMode.Linear
+			sound.RollOffMinDistance = 8
+			sound.RollOffMaxDistance = settings.hens.range
+			sound:Play()
+		end
+	end
+	CollectionService:GetInstanceAddedSignal("Caquet"):Connect(cluck)
+	for _, hen in CollectionService:GetTagged("Caquet") do
+		task.spawn(cluck, hen)
+	end
+end
+
 function Sons.start(ctx: any)
-	local groups = { music = group("Musique"), effects = group("Effets") }
+	local groups = { music = group("Musique"), effects = group("Effets"), ambience = group("Ambiance") }
 	ctx.onSettings(function(settings)
 		for channel, target in groups do
 			target.Volume = if ctx.settingsReady then settings.master * settings[channel] else 0
@@ -80,6 +133,18 @@ function Sons.start(ctx: any)
 
 	UI.onPress(function()
 		ctx.sound("click")
+	end)
+	-- Bruit de l'outil que le serveur vient d'accepter
+	ctx.onEvent("gesture", function(tool: string)
+		ctx.sound(tool)
+	end)
+	-- Caisse prise ou posée
+	local crates: number? = nil
+	ctx.onState(function(state)
+		if crates and crates ~= #state.carried then
+			ctx.sound("crate")
+		end
+		crates = #state.carried
 	end)
 	ctx.onEvent("harvest", function()
 		ctx.sound("harvest")
@@ -122,6 +187,7 @@ function Sons.start(ctx: any)
 	end
 
 	task.spawn(playMusic, groups.music)
+	task.spawn(playAmbience, groups.ambience)
 end
 
 return Sons
