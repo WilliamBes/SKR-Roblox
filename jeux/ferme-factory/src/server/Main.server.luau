@@ -34,6 +34,7 @@ local RewardService = require(Services.RewardService)
 local BadgeAwardService = require(Services.BadgeAwardService)
 local RankingService = require(Services.RankingService)
 local ReminderService = require(Services.ReminderService)
+local WeatherService = require(Services.WeatherService)
 
 -- Construit à blanc, puis jette, ce qui demande le plus de formes : le village, les routes, et ce qui
 -- n'apparaît qu'en cours de partie (achats, récolte). Leurs formes sont fabriquées toutes ensemble,
@@ -89,6 +90,7 @@ RewardService.init()
 BadgeAwardService.init()
 RankingService.init()
 ReminderService.init()
+WeatherService.init()
 
 Formes.fermer()
 Session.start()

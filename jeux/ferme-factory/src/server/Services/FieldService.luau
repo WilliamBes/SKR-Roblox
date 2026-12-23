@@ -153,6 +153,9 @@ local function build(farm: PlotService.Farm)
 			return
 		end
 		local units, paid, reason = Travail.fillCan(Config, data)
+		if units > 0 then
+			Session.send(player, "gesture", "can")
+		end
 		if units == 0 then
 			Session.hint(player, if reason == "full" then "hint_canFull" else "hint_noMoney")
 			return
@@ -218,6 +221,9 @@ local function work(player: Player, data: any, tool: any, p: any, index: any)
 	end
 	for _, i in result.cells :: { number } do
 		paint(tiles[i], data.plots[p][i])
+	end
+	if #result.harvests == 0 then
+		Session.send(player, "gesture", tool) -- le bruit du geste (voir client/Sons)
 	end
 	if #result.harvests > 0 then
 		showOutput(farm, data)

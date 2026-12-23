@@ -24,7 +24,7 @@ Changelog.upcoming = {
 		"Sell your crates to the village merchant. Prices change every minute, sometimes a lot: check the price board and sell at the right time.",
 		"Buy as many seeds as you like at the seed shop, next to the merchant, and open them to find rare and legendary ones.",
 		"Pick up the crate closest to you. Storage areas add wooden shelves as they grow, to hold more of them.",
-		"New Settings menu: music and effects volume, language, and how you steer your vehicle.",
+		"New Settings menu: music, effects and ambience volume, language, and how you steer your vehicle.",
 		"Want a fresh start? The Settings menu can reset your progress, after two confirmations.",
 		"Play in English, French, Spanish, Portuguese or German.",
 		"Music, and sounds for your clicks, harvests and level ups.",
@@ -69,6 +69,8 @@ Changelog.upcoming = {
 		"Fill your index: find every good in every rarity.",
 		"The village rankings show the most dedicated and the richest farmers of all servers.",
 		"XP and production boosts: they only run while you play.",
+		"Rain! Every now and then it falls on the whole server and waters every field for free.",
+		"Hear the farm: birds, wind, hens near the coop, and a sound for each tool. A new Ambience slider sets their volume.",
 	},
 	visuals = {
 		"A brand new look for every button, menu, message and price tag, with a clearer screen and a fold-out menu.",

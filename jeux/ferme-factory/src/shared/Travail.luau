@@ -309,6 +309,23 @@ function Travail.irrigate(config: any, data: any, now: number): { any }
 	return result
 end
 
+-- La pluie arrose tous les plants encore secs, sans eau du réservoir ni XP. Renvoie { { p, cells } }, comme irrigate.
+function Travail.rain(config: any, data: any, now: number): { any }
+	local result = {}
+	for p, plot in data.plots do
+		local cells = {}
+		for i, cell in plot do
+			if Champ.water(cell, now, config.Field.drySlowdown) then
+				table.insert(cells, i)
+			end
+		end
+		if #cells > 0 then
+			table.insert(result, { p = p, cells = cells })
+		end
+	end
+	return result
+end
+
 -- Remplit le seau au réservoir (l'XP vient quand l'eau sert). L'eau pompée par le forage est gratuite ; quand il n'y en a pas,
 -- l'eau est payante et on prend ce qu'on peut payer.
 -- Renvoie les unités ajoutées, le prix payé, et "full" ou "money" quand rien n'a été ajouté.

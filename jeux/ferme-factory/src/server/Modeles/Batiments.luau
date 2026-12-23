@@ -498,7 +498,10 @@ function builders.coop(model, at, ranks)
 	local random = Random.new(11)
 	for i = 1, 3 + rank(ranks, "hens") do
 		local x = -6.5 + (i * 3.7) % 13
-		Animaux.poule(model, at(x, 0, -3.2 - (i % 3) * 1.4) * CFrame.Angles(0, random:NextNumber(-1.4, 1.4), 0), colors[(i % 3) + 1])
+		local hen = Animaux.poule(model, at(x, 0, -3.2 - (i % 3) * 1.4) * CFrame.Angles(0, random:NextNumber(-1.4, 1.4), 0), colors[(i % 3) + 1])
+		if i == 1 then
+			hen:AddTag("Caquet") -- d'où viennent les bruits de poules (voir client/Sons)
+		end
 	end
 	hopper(model, at(-9.5, 0, 4), rank(ranks, "input"))
 	storage(model, at(10, 0, 4), rank(ranks, "output"), C.creme)

@@ -1,4 +1,4 @@
--- Le menu Réglages, en deux blocs : le son (trois volumes) et le jeu (langue et conduite, expliquée).
+-- Le menu Réglages, en deux blocs : le son (quatre volumes) et le jeu (langue et conduite, expliquée).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -10,7 +10,7 @@ local FenetreReglages = {}
 
 local WIDTH, HEIGHT = 748, 470
 local BLOCK = 345
-local ICONS = { master = "🔊", music = "🎵", effects = "🔔" }
+local ICONS = { master = "🔊", music = "🎵", effects = "🔔", ambience = "🌳" }
 local STEERING_ICONS = { camera = "👷", vehicle = "🚲" }
 
 function FenetreReglages.start(ctx: any)
