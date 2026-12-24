@@ -1759,6 +1759,11 @@ Config.Far = {
 	rhythm = { window = 3, slow = 42, smooth = 54, step = 0.15, nearest = 0.4, patience = 5 },
 }
 
+-- Formes enregistrées sur Roblox (voir server/Registre) : secondes laissées à Roblox pour en rendre une, et refus au bout
+-- desquels le serveur les refabrique toutes. entry : secondes, au plus, que l'écran de chargement attend celles qu'on voit en
+-- arrivant ; far : celles qu'un appareil laisse à une version de loin
+Config.Registered = { patience = 10, refusals = 10, entry = 15, far = 60 }
+
 -- Statistiques du jeu publié (voir server/Services/StatsService et Comptes). every : secondes entre deux envois des
 -- mouvements d'argent ; skus : ce qui rapporte ou coûte sans être un bouton, une amélioration ou un véhicule. Ces noms
 -- servent de repères aux graphiques : les changer coupe leur histoire.

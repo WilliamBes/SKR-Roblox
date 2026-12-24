@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Aisance = require(ReplicatedStorage.Shared.Aisance)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Telechargement = require(ReplicatedStorage.Shared.Telechargement)
 
 local Lointain = {}
 
@@ -146,7 +147,11 @@ function Lointain.start()
 			end
 		end
 	end
+	-- Celle qui se télécharge n'est prise qu'une fois là : sans elle, l'objet disparaîtrait un instant à l'échange
 	local function recevoir(forme: Instance)
+		if not Telechargement.attendre(Telechargement.formes({ forme }, {}), Config.Registered.far) then
+			return
+		end
 		local numero = tonumber(forme.Name) :: number
 		formes[numero] = forme
 		local parts = attendues[numero]
@@ -179,7 +184,7 @@ function Lointain.start()
 		local arrivees = ReplicatedStorage:WaitForChild("FormesLoin", math.huge)
 		arrivees.ChildAdded:Connect(recevoir)
 		for _, forme in arrivees:GetChildren() do
-			recevoir(forme)
+			task.spawn(recevoir, forme)
 		end
 	end)
 
