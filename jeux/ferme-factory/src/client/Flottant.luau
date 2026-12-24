@@ -1,5 +1,5 @@
 -- Textes flottants au-dessus d'une pièce du monde. Ils gardent la même taille à l'écran et n'apparaissent
--- que si le personnage est assez près.
+-- que si le personnage est assez près, une fois l'écran de chargement levé.
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
@@ -123,6 +123,7 @@ function Flottant.start(ctx: any)
 		local character = ctx.player.Character
 		local body = character and character:FindFirstChild("HumanoidRootPart")
 		local eye = workspace.CurrentCamera.CFrame.Position
+		local playing = ctx.gui.Enabled -- pendant le chargement, l'interface est cachée (voir Contexte)
 		for _, entry in entries do
 			if entry.full then
 				entry.zoom = math.clamp(entry.full / math.max(1, (entry.part.Position - eye).Magnitude), SMALLEST, 1)
@@ -139,7 +140,7 @@ function Flottant.start(ctx: any)
 				local offset = entry.part.Position - body.Position
 				distance = Vector2.new(offset.X, offset.Z).Magnitude
 			end
-			local near = distance <= entry.reach and not entry.hidden
+			local near = playing and distance <= entry.reach and not entry.hidden
 			if near ~= entry.near then
 				show(entry, near)
 			end
