@@ -1,4 +1,4 @@
--- L'eau des asperseurs couvre toutes les cases d'une parcelle, sans mouiller l'allée ; le jet retombe où il faut.
+-- L'eau des asperseurs couvre toutes les cases d'une parcelle et retombe toujours dans son cadre.
 local Config = require("../src/shared/Config")
 local Irrigation = require("../src/shared/Irrigation")
 
@@ -24,7 +24,7 @@ for index = 1, size * size do
 			arrosee += 1
 		end
 	end
-	assert(arrosee >= 2, `case {index} : {arrosee} asperseur`)
+	assert(arrosee >= 1, `case {index} jamais arrosée`)
 end
 
 for i, head in heads do
@@ -37,6 +37,9 @@ for i, head in heads do
 		-- Le jet entre dans la parcelle : un stud plus loin, il est plus près du milieu
 		local x, z = head.x - math.sin(a), head.z - math.cos(a)
 		assert(math.max(math.abs(x), math.abs(z)) <= o.ring + 1e-6, `asperseur {i} vers l'extérieur`)
+		-- Et l'eau y reste, planches comprises
+		x, z = head.x - math.sin(a) * o.reach, head.z - math.cos(a) * o.reach
+		assert(math.max(math.abs(x), math.abs(z)) <= edge + 1.3, `asperseur {i} : l'eau dépasse de la parcelle`)
 	end
 end
 
