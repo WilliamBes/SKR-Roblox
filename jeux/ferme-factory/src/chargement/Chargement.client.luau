@@ -13,6 +13,7 @@ local player = Players.LocalPlayer
 local shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(shared:WaitForChild("Config"))
 local T = require(shared:WaitForChild("T"))
+local Telechargement = require(shared:WaitForChild("Telechargement"))
 local settings = Config.Loading
 
 local gui = Instance.new("ScreenGui")
@@ -79,24 +80,24 @@ end)
 GuiService.TouchControlsEnabled = false
 
 -- La ferme du joueur, et son repère. Même calcul que WorldService.farmCFrame.
-local function ownFarm(): CFrame?
+local function ownFarm(): (Instance?, CFrame?)
 	for i = 1, Config.MaxPlayers do
-		local farm = workspace:FindFirstChild("Ferme" .. i)
-		if farm and farm:GetAttribute("Owner") == player.UserId then
+		local model = workspace:FindFirstChild("Ferme" .. i)
+		if model and model:GetAttribute("Owner") == player.UserId then
 			local angle = math.rad(90 * (i - 1))
-			return CFrame.lookAt(Vector3.new(math.cos(angle), 0, math.sin(angle)) * Config.Map.farmDistance, Vector3.zero)
+			return model, CFrame.lookAt(Vector3.new(math.cos(angle), 0, math.sin(angle)) * Config.Map.farmDistance, Vector3.zero)
 		end
 	end
-	return nil
+	return nil, nil
 end
 
 -- La barre avance de moins en moins vite, sans jamais finir avant l'heure
 local camera = workspace.CurrentCamera :: Camera
-local progress = 0.05
+local progress, floor = 0.05, 0 -- floor : ce qui est déjà arrivé, quand on le sait
 local scene: CFrame? = nil -- la vue de la ferme, une fois construite
 local drift = 0
 local sweep = RunService.RenderStepped:Connect(function(dt)
-	progress += (0.93 - progress) * math.min(1, dt * 0.5)
+	progress = math.max(floor, progress + (0.93 - progress) * math.min(1, dt * 0.5))
 	bar.Size = UDim2.fromScale(progress, 1)
 	if scene then
 		drift += dt
@@ -110,16 +111,33 @@ local started = os.clock()
 if not game:IsLoaded() then
 	game.Loaded:Wait()
 end
-workspace:WaitForChild("Monde", settings.timeout)
+local world = workspace:WaitForChild("Monde", settings.timeout)
 local deadline = started + settings.timeout
-local farm: CFrame? = nil
+local model: Instance?, farm: CFrame? = nil, nil
 while os.clock() < deadline do
 	local character = player.Character
-	farm = ownFarm()
+	model, farm = ownFarm()
 	if farm and character and character:FindFirstChild("HumanoidRootPart") and character:IsDescendantOf(workspace) then
 		break
 	end
 	task.wait(0.1)
+end
+-- Les formes de ce qu'on voit en arrivant, la ferme et le paysage, tant qu'il en vient. Le village suivra
+if model and world then
+	local seen: { [string]: boolean } = {}
+	local limit = os.clock() + Config.Registered.entry
+	repeat
+		local seenFirst = { model }
+		for _, child in world:GetChildren() do
+			if child.Name ~= "Village" then
+				table.insert(seenFirst, child)
+			end
+		end
+		local parts = Telechargement.formes(seenFirst, seen)
+		Telechargement.attendre(parts, limit - os.clock(), function(done)
+			floor = math.max(floor, 0.93 * done)
+		end)
+	until #parts == 0 or os.clock() > limit
 end
 local left = settings.minimum - (os.clock() - started)
 if left > 0 then

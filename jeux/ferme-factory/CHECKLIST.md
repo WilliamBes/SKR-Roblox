@@ -89,7 +89,7 @@ La section « Recommended for You » de l'Accueil utilise surtout ces signaux.
 - [ ] Interface testée sur téléphone, tablette et ordinateur. Console seulement si la manette est gérée.
   *Reste : un vrai téléphone. Menus relus hors de Studio en 844×390, 1024×768 et 1180×820, dans plusieurs langues. Manette non gérée : ne pas cocher la console.*
 - [ ] Fluide sur un téléphone modeste.
-  *Reste : un vrai téléphone. Dans Studio, voir « Optimisation finale » du plan.*
+  *Reste : un vrai téléphone. Dans Studio, en vue téléphone : 55 à 60 images par seconde une fois le jeu chargé (« Optimisation finale » du plan).*
 - [x] Tous les textes passent par `Lang`, dans toutes les langues du jeu.
   *15 langues, mêmes clés partout (`tests/Reglages`).*
 - [x] Statistiques branchées : entonnoir, économie, événements.
@@ -152,6 +152,8 @@ Une revue accélérée existe (50 000 R$, ≈ 575 €). Elle ne dispense d'aucun
 
 - [ ] Cinq personnes jouent sans aide. Observer la première minute, puis les trois premières.
 - [ ] Un achat de chaque type testé.
+- [ ] Optimisation : objets 3D enregistrés sur un compte Roblox, pour une entrée dans le jeu plus rapide et moins saccadée (marche à suivre dans `CLAUDE.md`). À refaire avant chaque publication où des modèles ont changé.
+  *Reste : en attente, à la demande de Florian. Poser la question à l'équipe avant de publier.*
 - [ ] Sauvegarde et téléphone retestés sur la version publiée.
 
 ## 8. Lancement

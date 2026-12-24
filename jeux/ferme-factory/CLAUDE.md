@@ -13,6 +13,7 @@ Jeu de ferme et d'usine. Spec : `specifications.md`. Plan : `plan-implementation
 - `src/server/Services/*` : un service par domaine.
 - `src/client/Contexte.luau` : ce que les modules d'interface partagent (`ctx.state`, `ctx.send`, `ctx.tr`).
 - `outils/simulation.sh` : temps jusqu'à chaque jalon.
+- `outils/enregistrer.sh` : enregistre les objets 3D sur Roblox, juste avant de publier (voir plus bas).
 
 ## Direction artistique
 
@@ -32,6 +33,21 @@ Briques obligatoires : `src/shared/Palette.luau` (couleurs), `src/shared/Formes.
 - Animation jouée à chaque image chez le joueur : `Regard.suivre()` au début de l'image, puis `Regard.voit(place, rayon)`. Hors de l'écran, ne rien bouger, ou une image sur `Regard.REPOS` si le mouvement doit garder le fil.
 - Jour et nuit : `shared/Journee` calcule le ciel, `client/Ciel` le peint, `client/Lumieres` allume ce qui porte l'étiquette `Lampe` (couche `lumiere`) ou `Fenetre` (couche `verre`) ; attribut `Toujours` : allumée le jour aussi. Pour voir une heure donnée, reculer l'attribut `Ouverture` de `workspace`, côté serveur, du nombre de secondes voulu (nuit : 1 040).
 - Classements : `RankingService` écrit les lignes dans l'attribut `Lignes` des écrans et place les trois premiers sur les marches (`Podium`) ; `client/Classements` les dessine.
+
+## Avant de publier : proposer l'enregistrement des objets 3D
+
+**Demandé par Florian le 24 décembre 2026 : en attente pour l'instant. Avant de publier, demander à l'équipe (Florian et WilliamBes) si on enregistre les objets 3D sur un compte Roblox, et préciser que c'est pour l'optimisation : une entrée dans le jeu plus rapide et moins saccadée.** Ne pas publier sans avoir posé la question, ne rien envoyer sans leur réponse.
+
+Une forme que le jeu fabrique fige l'image une vingtaine de millisecondes la première fois qu'on la voit : d'où une entrée lente et saccadée. Une forme gardée par Roblox arrive toute faite et ne coûte presque rien. `src/server/Registre.json` donne le numéro de celles-là, reconnues à leurs mesures (`shared/Connues`). Une forme absente du registre, ou changée depuis, se fabrique comme avant : pendant le travail sur les modèles, il n'y a rien à faire.
+
+On finit d'abord les modèles : chacun de ceux qui changent après coup serait à renvoyer. Ensuite, recommencer avant chaque publication où des modèles ont changé.
+
+1. Demander aussi sur quel compte Roblox garder les formes : chaque forme nouvelle (1 300 la première fois, dix minutes environ) y devient un objet pour de bon. C'est gratuit. Par défaut, Roblox laisse ces objets utilisables dans tous les jeux. Un autre compte que SoakerTV : changer `COMPTE` dans `outils/enregistrer.luau`.
+2. Dans Studio, ouvrir le jeu avec ce compte, en édition, Rojo connecté sur la branche de la tâche. L'outil refuse un autre compte.
+3. Lancer `./jeux/ferme-factory/outils/enregistrer.sh` en arrière-plan. Il affiche une ligne à exécuter dans Studio, range le registre au fur et à mesure, et se termine avec le bilan. `enregistrer.sh compter` fait un essai à blanc.
+4. Exécuter la ligne par le MCP (`execute_luau`). Studio exige pour cela une place publiée et une autorisation que seul l'utilisateur peut donner : bouton « MCP » en bas à droite de Studio, onglet « MCP Permissions », « Publish & manage assets ». Sinon, il colle la ligne dans la barre de commande, tout en bas de Studio, et clique sur « Exécuter ».
+5. L'outil envoie deux formes, les relit, et ne continue que si elles sont intactes. Après un arrêt, relancer le script puis la ligne : rien ne part deux fois.
+6. Lancer une partie : aucun objet ne manque, et l'entrée est plus courte que dans le tableau « Optimisation finale » du plan. Livrer `Registre.json`.
 
 ## Tester
 

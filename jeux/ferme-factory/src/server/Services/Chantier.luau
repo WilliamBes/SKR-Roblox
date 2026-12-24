@@ -101,54 +101,39 @@ function Chantier.depart(): Formes.Lot
 	return lot
 end
 
--- Les formes que dessinent les appareils eux-mêmes (employés, cultures, prairie, flèche) : ils les reçoivent toutes faites
-function Chantier.appareils()
+-- Celles que dessinent les appareils eux-mêmes (employés, cultures, prairie, flèche)
+local function appareils(): Formes.Lot
 	local lot: Formes.Lot = {}
 	blanc(lot, function()
 		Formes.prechauffer()
 		FormesAppareil.depart()
 	end)
-	task.spawn(Formes.partager, lot, "Depart", true)
+	return lot
 end
 
--- Les formes du village, demandées derrière les autres, puis celles de ses habitants et des petites bêtes, pour les appareils
-function Chantier.village(): Formes.Lot
+-- Ils les reçoivent toutes faites
+function Chantier.appareils()
+	task.spawn(Formes.partager, appareils(), "Depart", true)
+end
+
+local function village(): Formes.Lot
 	local lot: Formes.Lot = {}
 	for _, etape in Village.ETAPES do
 		task.wait()
 		blanc(lot, etape)
 	end
-	local habitants: Formes.Lot = {}
-	task.wait()
-	blanc(habitants, FormesAppareil.suite)
-	task.spawn(Formes.partager, habitants, "Suite")
 	return lot
 end
 
-function Chantier.init()
-	-- Un joueur qui arrive pendant les travaux attend que sa ferme soit prête, avant tout le reste
-	Session.onPrepare(function(data)
-		if complet then
-			return
-		end
-		local lot: Formes.Lot = {}
-		blanc(lot, function(bin)
-			ferme(bin, data)
-		end, true)
-		Formes.attendre(lot, true)
-		if data.owned.courier then
-			Portage.livraison(Garage.driven(Config, data, "courier"))
-		end
-	end)
+local function habitants(): Formes.Lot
+	local lot: Formes.Lot = {}
+	task.wait()
+	blanc(lot, FormesAppareil.suite)
+	return lot
 end
 
--- Une fois les joueurs admis : le village dès que ses formes sont prêtes, puis ce qui s'achète. Le serveur souffle entre
--- deux constructions.
-function Chantier.suite(village: Formes.Lot)
-	task.spawn(function()
-		Formes.attendre(village)
-		WorldService.village()
-	end)
+-- Tout ce qui s'achète. Le serveur souffle entre deux constructions
+local function achats(): Formes.Lot
 	local lot: Formes.Lot = {}
 	for _, kind in Config.VehicleOrder do
 		task.wait()
@@ -172,7 +157,51 @@ function Chantier.suite(village: Formes.Lot)
 	end)
 	task.wait()
 	blanc(lot, Outils.essai)
-	Formes.attendre(lot)
+	return lot
+end
+
+-- Les formes du village, demandées derrière les autres, puis celles de ses habitants et des petites bêtes, pour les appareils
+function Chantier.village(): Formes.Lot
+	local lot = village()
+	task.spawn(Formes.partager, habitants(), "Suite")
+	return lot
+end
+
+-- Toutes les formes du jeu, pour outils/enregistrer.luau
+function Chantier.tout(): Formes.Lot
+	local tout = Chantier.depart()
+	for _, lot in { appareils(), village(), habitants(), achats() } do
+		for key, demande in lot do
+			tout[key] = demande
+		end
+	end
+	return tout
+end
+
+function Chantier.init()
+	-- Un joueur qui arrive pendant les travaux attend que sa ferme soit prête, avant tout le reste
+	Session.onPrepare(function(data)
+		if complet then
+			return
+		end
+		local lot: Formes.Lot = {}
+		blanc(lot, function(bin)
+			ferme(bin, data)
+		end, true)
+		Formes.attendre(lot, true)
+		if data.owned.courier then
+			Portage.livraison(Garage.driven(Config, data, "courier"))
+		end
+	end)
+end
+
+-- Une fois les joueurs admis : le village dès que ses formes sont prêtes, puis ce qui s'achète
+function Chantier.suite(duVillage: Formes.Lot)
+	task.spawn(function()
+		Formes.attendre(duVillage)
+		WorldService.village()
+	end)
+	Formes.attendre(achats())
 	complet = true
 	for _, kind in Config.VehicleOrder do
 		Portage.livraison(kind)

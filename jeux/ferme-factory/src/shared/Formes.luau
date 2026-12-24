@@ -9,12 +9,17 @@
 -- Le serveur fabrique aussi celles que dessinent les appareils : ils les reçoivent toutes faites (voir Formes.partager). En
 -- dernier et sans se presser, il donne aux objets détaillés une version allégée, que les appareils montrent de loin (voir
 -- Formes.leger).
+-- Celles que Roblox garde déjà se reprennent toutes faites (voir server/Registre) : le moteur n'a rien à fabriquer, et chaque
+-- appareil ne les télécharge qu'une fois. Un modèle qui vient de changer n'y est plus : il se fabrique.
 local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
 
 local Config = require(script.Parent.Config)
+local Connues = require(script.Parent.Connues)
 local Moule = require(script.Parent.Moule)
+local Telechargement = require(script.Parent.Telechargement)
 
 local Formes = {}
 
@@ -61,6 +66,9 @@ type Objet = {
 }
 
 local open = true
+-- Les formes enregistrées sur Roblox, écrites par outils/enregistrer.luau
+local registre: Connues.Registre = if RunService:IsServer() then (require :: any)(ServerScriptService:WaitForChild("Jeu").Registre) else {}
+local refus = 0 -- formes que Roblox n'a pas rendues
 local cache: { [string]: MeshPart } = {}
 -- Les formes faites, par empreinte : le bois de deux caisses, la jambe de deux tenues ne se fabriquent qu'une fois. false : elle
 -- est en train de se faire
@@ -72,7 +80,7 @@ local file: { Demande }, pressees: { Demande } = {}, {} -- à calculer, dans l'o
 local legers: { [string]: Objet } = {} -- par objet moulé
 local alleges: { Objet } = {} -- ceux qui l'attendent encore
 local allegement: Folder? = nil -- où elles arrivent, une fois permises
-local allegeur = false -- quelqu'un s'en occupe
+local allegeurs = 0 -- combien s'en occupent
 local compte = 0 -- de numéros donnés
 local calculees: { { demande: Demande, forme: Geometrie } } = {} -- à fabriquer, avant de calculer la suite
 local lot: Lot? = nil -- construction à blanc en cours : les formes qu'elle emploie
@@ -138,6 +146,34 @@ local function signaler(quand: string, key: string)
 	if RunService:IsStudio() then
 		warn(`Forme fabriquée {quand} : {key}`)
 	end
+end
+
+-- Le numéro de cette forme sur Roblox, si elle y est. Après trop de refus, on ne lui demande plus rien
+local function connue(trace: Trace): number?
+	return if refus < Config.Registered.refusals then Connues.trouver(registre, trace) else nil
+end
+
+-- Une forme enregistrée, ou nil si Roblox la refuse ou tarde trop. Toujours dans tout son détail : de loin, c'est client/Lointain
+-- qui l'allège
+local function reprendre(numero: number, collision: Enum.CollisionFidelity): MeshPart?
+	local part: MeshPart?, fini = nil, false
+	task.spawn(function()
+		local ok, result = pcall(function()
+			return AssetService:CreateMeshPartAsync(Content.fromUri(`rbxassetid://{numero}`), {
+				CollisionFidelity = collision,
+				RenderFidelity = Enum.RenderFidelity.Precise,
+			})
+		end)
+		part, fini = if ok then result else nil, true
+	end)
+	local limite = os.clock() + Config.Registered.patience
+	while not fini and os.clock() < limite do
+		task.wait()
+	end
+	if not part then
+		refus += 1
+	end
+	return part
 end
 
 -- La forme demandée, ou une autre toute pareille, déjà faite
@@ -216,8 +252,11 @@ local function alleger(objet: Objet, dossier: Folder)
 		end
 		local forme: Instance
 		if leger then
-			patienter()
-			local part = Formes._fondre(Formes._tracer(leger.faces), Enum.CollisionFidelity.Box)
+			local trace = Formes._tracer(leger.faces)
+			if not connue(trace) then
+				patienter()
+			end
+			local part = Formes._fondre(trace, Enum.CollisionFidelity.Box)
 			part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
 			part:SetAttribute("Taille", entiere.Size)
 			part:SetAttribute("Centre", leger.centre - couche.centre)
@@ -230,9 +269,9 @@ local function alleger(objet: Objet, dossier: Folder)
 	end
 end
 
--- Allège les objets un par un, d'abord ceux qui pèsent le plus dans le monde. Un seul s'en charge, contrairement aux ouvriers :
--- le moteur s'arrête un instant à chaque forme, et ces instants ne doivent pas se suivre
+-- Allège les objets un par un, d'abord ceux qui pèsent le plus dans le monde
 local function allegerTout()
+	allegeurs += 1
 	local thread = coroutine.running()
 	ouvriers[thread] = true
 	while allegement and #alleges > 0 do
@@ -250,7 +289,15 @@ local function allegerTout()
 		end
 	end
 	ouvriers[thread] = nil
-	allegeur = false
+	allegeurs -= 1
+end
+
+-- Un seul s'en charge, contrairement aux ouvriers : le moteur s'arrête un instant à chaque forme, et ces instants ne doivent pas se
+-- suivre. Reprendre une forme de Roblox ne l'arrête pas
+local function allegerEnsemble()
+	for _ = allegeurs + 1, if next(registre) then 8 else 1 do
+		task.spawn(allegerTout)
+	end
 end
 
 -- Fabrique tout ce qui est demandé, dans l'ordre, jusqu'au dernier
@@ -362,6 +409,7 @@ function Formes.recevoir(livraison: string, limit: number): boolean
 	if #folder:GetChildren() < count then
 		return false
 	end
+	Telechargement.attendre(Telechargement.formes({ folder }, {}), math.min(Config.Registered.entry, start + limit - os.clock()))
 	for _, part in folder:GetChildren() do
 		local key, objet = part.Name, part:GetAttribute("Objet") :: string?
 		cache[key] = part :: MeshPart
@@ -540,9 +588,8 @@ function Formes._empreinte(trace: Trace): string
 	return `{#trace.points}:{#trace.corners}:{a}:{b}`
 end
 
--- Remet une forme au moteur, par paquets : point par point, c'est bien plus long. Une fois figée, elle projette des ombres et se
--- copie du serveur aux joueurs
-function Formes._fondre(trace: Trace, collision: Enum.CollisionFidelity): MeshPart
+-- Remet une forme au moteur, par paquets : point par point, c'est bien plus long
+function Formes._mailler(trace: Trace): EditableMesh
 	local corners, toneOf, normalOf = trace.corners, trace.toneOf, trace.normalOf
 	local mesh = AssetService:CreateEditableMesh()
 	local pointIds = mesh:BatchAdd(Enum.MeshAttribute.Vertex, trace.points)
@@ -562,8 +609,19 @@ function Formes._fondre(trace: Trace, collision: Enum.CollisionFidelity): MeshPa
 	local triangleIds = mesh:BatchAdd(Enum.MeshAttribute.Face, triangles)
 	mesh:BatchSetFaceAttributes(triangleIds, tones)
 	mesh:BatchSetFaceAttributes(triangleIds, normals)
-	local part = AssetService:CreateMeshPartAsync(figer(mesh), { CollisionFidelity = collision })
-	mesh:Destroy()
+	return mesh
+end
+
+-- Une fois figée, une forme projette des ombres et se copie du serveur aux joueurs
+function Formes._fondre(trace: Trace, collision: Enum.CollisionFidelity): MeshPart
+	local numero = connue(trace)
+	local part = if numero then reprendre(numero, collision) else nil
+	if not part then
+		local mesh = Formes._mailler(trace)
+		part = AssetService:CreateMeshPartAsync(figer(mesh), { CollisionFidelity = collision })
+		mesh:Destroy()
+	end
+	assert(part)
 	part.Anchored = true
 	part.Material = Enum.Material.SmoothPlastic
 	return part
@@ -712,9 +770,8 @@ function Formes.leger(key: string, make: (Moule.Moule) -> (), fondre: { string }
 	end
 	if nouveau.poids > 0 then
 		table.insert(alleges, nouveau)
-		if allegement and not allegeur then
-			allegeur = true
-			task.spawn(allegerTout)
+		if allegement then
+			allegerEnsemble()
 		end
 	end
 	return nouveau.numeros
@@ -726,8 +783,12 @@ function Formes.alleger()
 	dossier.Name = LOIN
 	dossier.Parent = ReplicatedStorage
 	allegement = dossier
-	allegeur = true
-	task.spawn(allegerTout)
+	allegerEnsemble()
+end
+
+-- Pour outils/enregistrer.luau : reste-t-il des versions allégées à faire ?
+function Formes._allege(): boolean
+	return allegeurs == 0 and #alleges == 0
 end
 
 -- Prisme couché (axe X), de taille 1 : mêmes conventions qu'une pièce en cylindre
