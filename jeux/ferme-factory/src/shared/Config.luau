@@ -121,6 +121,7 @@ Config.Field = {
 	stages = { 50, 20 }, -- secondes restantes sous lesquelles le plant grandit d'un cran
 	drawDistance = 220, -- au-delà, les plants ne sont pas dessinés (téléphones)
 	detailDistance = 50, -- en deçà, grains, feuilles et cailloux sont dessinés (téléphones)
+	fineDistance = 22, -- en deçà, les grains ont leurs arêtes cassées
 }
 -- Tuyaux : buildings, rang à partir duquel ils abreuvent aussi les bâtiments ; interval, secondes entre deux
 -- arrosages des plants restés secs faute d'eau dans le réservoir
@@ -1067,8 +1068,8 @@ Config.Farm = {
 
 -- Prairie touffue, dessinée par chaque appareil autour de la caméra (voir client/Herbe). Par carré de
 -- cell studs de côté : tufts touffes (de height studs de haut) et, avec la chance flowers, un bouquet.
--- radius : distance dessinée. touch… : valeurs sur téléphone. Toutes les interval secondes, au plus
--- batch carrés nouveaux.
+-- radius : distance dessinée. touch… : valeurs sur téléphone. interval : secondes entre deux choix des
+-- carrés à semer ; ils poussent ensuite un par image.
 Config.Grass = {
 	cell = 16,
 	tufts = 36,
@@ -1078,7 +1079,6 @@ Config.Grass = {
 	height = { 0.55, 1.3 },
 	flowers = 0.5,
 	interval = 0.1,
-	batch = 6,
 }
 
 ----------------------------------------------------------------------------------------------------

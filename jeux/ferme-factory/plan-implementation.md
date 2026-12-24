@@ -252,6 +252,16 @@ Quatre boutons d'achat ont été décalés de quelques pas pour laisser passer l
 
 Simulation relancée : fermier vers 25 min comme avant, tout acheté vers 11 h 15 avec les quêtes, les cadeaux, la série et les nuits.
 
+### Champs plus légers, pour les téléphones
+
+Les cultures étaient le premier poste du jeu chez le joueur : une trentaine de pièces par case.
+
+- [x] Une case ne coûte plus que deux pièces : sa terre, teintée selon qu'elle est arrosée, et ses plants moulés ensemble. Même aspect, avec des feuilles qui se courbent, la terre visible sous le blé mûr et chaque plant à la même place du semis à la récolte.
+- [x] Trois niveaux de détail selon la distance ; en marchant, seules les pièces qui changent sont remplacées.
+- [x] Prairie semée un carré par image, sans à-coup ; une fleur ne compte plus que pour une pièce.
+
+Mesures hors de Studio, six parcelles pleines : 981 pièces au lieu de 10 226, 130 000 triangles au lieu de 434 000, et onze fois moins de pièces remplacées en traversant les champs.
+
 ### Lot 8. Musique
 
 - [ ] Radio de cinq morceaux d'environ deux minutes, l'un après l'autre avec un fondu.

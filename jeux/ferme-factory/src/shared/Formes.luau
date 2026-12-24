@@ -448,39 +448,6 @@ function Formes.tronc(sides: number, top: number): BasePart
 	end) or plain(Enum.PartType.Block)
 end
 
--- Épi de blé d'un seul tenant, debout et centré : trois rangs de grains évasés, de plus en plus clairs, et sa
--- pointe. Le même au champ et dans les caisses. Couleurs comprises : laisser la pièce blanche.
-local GRAINS = { Vector3.new(0.34, 0.34, 0.28), Vector3.new(0.3, 0.34, 0.24), Vector3.new(0.24, 0.34, 0.22) }
-Formes.EPI = Vector3.new(0.44, 1.24, 0.4)
-function Formes.epi(dark: Color3, light: Color3, tip: Color3): BasePart
-	local part: BasePart = obtain(`epi:{dark:ToHex()}:{light:ToHex()}:{tip:ToHex()}`, function()
-		local faces: { Face } = {}
-		local function add(size: Vector3, y: number, turn: number, edge: number, top: { number }, color: Color3)
-			local at = CFrame.new(0, y - Formes.EPI.Y / 2, 0) * CFrame.Angles(0, turn, 0)
-			for _, face in chamfered(size.X, size.Y, size.Z, edge, top) do
-				local points, center = {}, Vector3.zero
-				for i, point in face.points do
-					points[i] = at * point
-					center += point
-				end
-				table.insert(faces, { points = points, out = at:VectorToWorldSpace(center), color = color })
-			end
-		end
-		for i, size in GRAINS do
-			add(size, 0.17 + (i - 1) * 0.3, (i - 1) * 0.4, 0.04, { 1.3, 1.3 }, dark:Lerp(light, (i - 1) / 2))
-		end
-		add(Vector3.new(0.22, 0.32, 0.18), 1.08, 0, 0.02, { 0.2, 0.2 }, tip)
-		return faces, painted
-	end) or plain(Enum.PartType.Block)
-	if part:IsA("Part") then
-		part.Size = Formes.EPI * Vector3.new(0.7, 0.95, 0.7)
-		part.Color = dark
-	else
-		part.Color = WHITE
-	end
-	return part
-end
-
 -- Objet moulé (voir Moule) : une pièce par matière, avec son centre dans le repère de l'objet. make remplit le moule ; il
 -- n'est appelé qu'une fois par key, qui doit donc dire tout ce qui change la forme ou les couleurs. Une matière refusée par
 -- l'appareil revient en pièces simples. fondre : matières rangées avec « lisse » (voir Moule.confondre)

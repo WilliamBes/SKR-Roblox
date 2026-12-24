@@ -727,6 +727,42 @@ function Couche.peau(self: any, sections: { { Vector3 } }, color: Color3, o: any
 	simple(self, "Block", (high - low):Max(V(0.05, 0.05, 0.05)), CF((low + high) / 2), color)
 end
 
+-- Feuille longue et pointue, vue des deux côtés : elle part de cf vers le haut et s'incline vers X. lean : angle au départ,
+-- en radians. o.courbe : de combien elle se penche encore à mi-longueur ; o.simple : un seul triangle, sans pli ni courbe
+-- (de loin) ; o.force
+function Couche.feuille(self: any, length: number, width: number, lean: number, cf: CFrame, color: Color3, o: any?)
+	local options = o or {}
+	local faces: { Face } = {}
+	local function add(out: Vector3, ...: Vector3)
+		for _, s in { -1, 1 } do
+			table.insert(faces, { points = { ... }, out = cf:VectorToWorldSpace(out) * s, color = color })
+		end
+	end
+	-- Bord (side : -1 ou 1) ou nervure (side : 0, un peu en dessous) à la distance along, dans la direction angle
+	local function at(from: Vector2, angle: number, wide: number, side: number): Vector3
+		local below = if side == 0 then wide * 0.2 else 0
+		return cf * V(from.X + math.cos(angle) * below, from.Y - math.sin(angle) * below, side * wide / 2)
+	end
+	local bend = if options.simple then 0 else options.courbe or 0.5
+	local half = length / 2
+	local middle = Vector2.new(math.sin(lean), math.cos(lean)) * half
+	local tip = middle + Vector2.new(math.sin(lean + bend), math.cos(lean + bend)) * half
+	local top = cf * V(tip.X, tip.Y, 0)
+	local out = V(math.cos(lean), -math.sin(lean), 0)
+	if options.simple then
+		add(out, at(Vector2.zero, lean, width, -1), top, at(Vector2.zero, lean, width, 1))
+	else
+		for _, s in { -1, 1 } do
+			local side = out + V(0, 0, s * 0.4)
+			local low, high = width * 0.55, width
+			add(side, at(Vector2.zero, lean, low, s), at(middle, lean + bend / 2, high, s), at(middle, lean + bend / 2, high, 0), at(Vector2.zero, lean, low, 0))
+			add(side, at(middle, lean + bend / 2, high, s), top, at(middle, lean + bend / 2, high, 0))
+		end
+	end
+	pour(self, faces, options.force or 1)
+	simple(self, "Block", V(0.05, length, width * 0.6), cf * CFrame.Angles(0, 0, -lean) * CF(0, half, 0), color)
+end
+
 -- Face libre, plate et convexe : elle regarde vers out. jour : éclairée comme si elle regardait par là (une chute d'eau
 -- reste claire même à l'ombre)
 function Couche.face(self: any, points: { Vector3 }, out: Vector3, color: Color3, jour: Vector3?)
