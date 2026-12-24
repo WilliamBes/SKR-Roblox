@@ -176,11 +176,13 @@ function WorldService.quandVillage(fn: (Model) -> ())
 	end
 end
 
+local PAUSE = 0.3 -- secondes entre deux morceaux du village : les appareils le reçoivent peu à peu
+
 function WorldService.village()
 	local model = Bloc.model(world, "Village")
 	for _, etape in Village.ETAPES do
 		etape(model)
-		task.wait()
+		task.wait(PAUSE)
 	end
 	village = model
 	for _, fn in waiting do
