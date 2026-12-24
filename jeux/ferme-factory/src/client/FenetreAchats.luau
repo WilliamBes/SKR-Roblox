@@ -363,7 +363,7 @@ function FenetreAchats.start(ctx: any)
 		return false
 	end
 
-	local window = fenetres.lazy("Achats", "robux_title", "⚡", WIDTH, HEIGHT, "purple", function(window: Fenetres.Window)
+	local window = fenetres.lazy("Achats", "robux_title", "⚡", WIDTH, HEIGHT, "purple", function(built: Fenetres.Window)
 		local list: { Fenetres.Tab } = {}
 		for _, tab in TABS do
 			for _, shelf in SHELVES do
@@ -379,12 +379,12 @@ function FenetreAchats.start(ctx: any)
 				end
 			end
 		end
-		tabs = Fenetres.tabs(ctx, window, "purple", list, asked)
+		tabs = Fenetres.tabs(ctx, built, "purple", list, asked)
 		-- Les durées qui restent diminuent
 		task.spawn(function()
 			while true do
 				task.wait(0.5)
-				if window.frame.Visible then
+				if built.frame.Visible then
 					refresh()
 				end
 			end

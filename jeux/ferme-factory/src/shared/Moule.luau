@@ -490,9 +490,9 @@ function Couche.tour(self: any, trace: { { any } }, cf: CFrame, color: Color3, o
 			local points = { at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1) }
 			local normals = nil
 			if options.lisse then
-				local low = if i > 1 or options.boucle then (n + slope((i - 2) % count + 1)).Unit else n
-				local high = if i < last or options.boucle then (n + slope(i % count + 1)).Unit else n
-				normals = { normal(low, j), normal(high, j), normal(high, j + 1), normal(low, j + 1) }
+				local before = if i > 1 or options.boucle then (n + slope((i - 2) % count + 1)).Unit else n
+				local after = if i < last or options.boucle then (n + slope(i % count + 1)).Unit else n
+				normals = { normal(before, j), normal(after, j), normal(after, j + 1), normal(before, j + 1) }
 			end
 			-- Sur l'axe, deux coins se confondent (sauf entre les deux moitiés d'une cuve allongée)
 			if a[1] < 1e-4 and (points[1] - points[4]).Magnitude < 1e-4 then
