@@ -245,10 +245,13 @@ function PlotService.init()
 			player:Kick(T:get(player.LocaleId, "kick_full"))
 			return
 		end
+		require(ReplicatedStorage.Shared.Chrono).dire("ferme attribuee") -- ESSAI_CHRONO
 		PlotService.refresh(farm, data)
+		require(ReplicatedStorage.Shared.Chrono).dire("ferme du joueur construite") -- ESSAI_CHRONO
 		-- Le joueur naît directement sur sa ferme (RespawnLocation) : pas de saut depuis le village
 		player.RespawnLocation = farm.spawn
 		local function place(character: Model)
+			require(ReplicatedStorage.Shared.Chrono).dire("personnage cree") -- ESSAI_CHRONO
 			local root = character:WaitForChild("HumanoidRootPart", 10)
 			if root and farm.owner == player and (root :: BasePart).Position.Y > -50 then
 				local wanted = PlotService.spawnCFrame(farm)
