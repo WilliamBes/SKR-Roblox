@@ -254,14 +254,18 @@ local function travail(mode: string)
 			error(result.message or result, 0)
 		end
 		compter("Envoyees")
-		local intacte, bilan = comparer(result, trace)
-		sortie:SetAttribute(`Essai{essai}`, bilan)
-		if not intacte then
+		local relue, intacte, bilan = pcall(comparer, result, trace)
+		sortie:SetAttribute(`Essai{essai}`, if relue then bilan else `{result} pas relue : {intacte}`)
+		if relue and not intacte then
 			error("une forme d'essai est revenue abîmée", 0)
 		end
+		-- Même si Roblox tarde à la rendre : elle est partie, un second lancement ne doit pas la renvoyer
 		Connues.ajouter(registre, result, trace)
+		donner("/", HttpService:JSONEncode(registre))
+		if not relue then
+			error("Roblox n'a pas rendu une forme d'essai : relancer plus tard", 0)
+		end
 	end
-	donner("/", HttpService:JSONEncode(registre))
 	if mode == "essai" then
 		return
 	end
