@@ -206,7 +206,7 @@ local function allee(width: number): (any) -> ()
 		for _, s in { -1, 1 } do
 			for i = 0, 4 do
 				local z = (i - 2) * ALLEE / 5
-				m.pierre:pave(V(0.5, 0.36, ALLEE / 5 - 0.1), CF(s * (half - 0.22), 0.14, z), KERB[(i * 2 + s) % #KERB + 1], { arete = 0.09, force = 0.4 })
+				m.pierre:carreau(V(0.5, ALLEE / 5 - 0.1, 0.32), CF(s * (half - 0.22), 0.16, z) * CFrame.Angles(math.rad(90), 0, 0), KERB[(i * 2 + s) % #KERB + 1], { arete = 0.09, force = 0.4, cotes = true })
 			end
 			-- Plate-bande : terre, herbe et fleurs cubiques
 			m.lisse:face({ V(s * half, 0.05, -ALLEE / 2), V(s * (half + 1.5), 0.05, -ALLEE / 2), V(s * (half + 1.5), 0.05, ALLEE / 2), V(s * half, 0.05, ALLEE / 2) }, UP, sombre(C.terre, 0.05))
@@ -215,7 +215,7 @@ local function allee(width: number): (any) -> ()
 				local petal = ({ C.rose, C.jaune, C.creme, C.violet, C.rouge })[(i * 2 + s + 1) % 5 + 1]
 				local tall = 0.62 + (i * 5 % 3) * 0.14
 				m.lisse:tube({ at, at + V(0, tall, 0) }, 0.09, C.feuille, { pans = 3, uni = true, ouvert = true })
-				m.lisse:tour({ { 0.12, 0 }, { 0.36, 0.09 }, { 0.3, 0.2 }, { 0, 0.24, if petal == C.jaune then C.orange else C.jaune } }, CF(at + V(0, tall - 0.03, 0)) * CFrame.Angles(0, i, 0.15 * s), petal, { pans = 5, uni = true, ouvert = true })
+				m.lisse:tour({ { 0.36, 0.06 }, { 0.14, 0.17 }, { 0, 0.27, if petal == C.jaune then C.orange else C.jaune } }, CF(at + V(0, tall - 0.03, 0)) * CFrame.Angles(0, i, 0.15 * s), petal, { pans = 5, uni = true, ouvert = true })
 				Voirie.touffe(m.lisse, at + V(s * 0.25, 0, 0.55), 0.6, i)
 			end
 		end
@@ -229,6 +229,71 @@ function Place.allee(parent: Instance, from: Vector3, to: Vector3, width: number
 	Voirie.repeter(from, to, ALLEE, function(at, stretch)
 		Bloc.moule(parent, `allee:{width}`, at, allee(width), { etire = stretch, ombre = false })
 	end)
+end
+
+-- Petite place ronde, pavée en cercles et bordée de fleurs. at : son centre, au sol
+function Place.placette(parent: Instance, at: Vector3, radius: number)
+	local y = SOL.path
+	local ground = Bloc.mur(parent, V(1, radius * 2, radius * 2), CF(at.X, y - 0.5, at.Z) * CFrame.Angles(0, 0, math.rad(90)), Enum.Material.Slate)
+	ground.Shape = Enum.PartType.Cylinder
+	for i = 0, 3 do
+		Bloc.moule(parent, `placette:{radius}`, CF(at) * CFrame.Angles(0, math.rad(-i * 90), 0), function(m)
+			for k = 0, 5 do
+				m.pierre:face({ polar(0, 0, y - 0.03), polar(radius, k * 15, y - 0.03), polar(radius, k * 15 + 15, y - 0.03) }, UP, JOINT)
+			end
+			local bounds = { 2.4, 3.6, 4.9, 6.2, 7.4, radius - 0.6 }
+			for r = 1, #bounds - 1 do
+				ring(m, bounds[r], bounds[r + 1], 0, 90, 3 + r * 2, if r == 3 then ACCENT else SETT, r, 0.05, r % 2 == 0, y)
+			end
+			ring(m, radius - 0.6, radius, 0, 90, 11, KERB, 3, 0.03, false, y)
+		end, { ombre = false })
+	end
+end
+
+-- Esplanade rectangulaire : dalles de toutes tailles, quelques briques, bordure de pierre. cf : au sol, au milieu
+local OPUS = { { 0, 0, 2, 2 }, { 2, 0, 1, 2 }, { 3, 0, 1, 1 }, { 3, 1, 1, 1 }, { 0, 2, 1, 1 }, { 0, 3, 2, 1 }, { 1, 2, 2, 1 }, { 2, 3, 1, 1 }, { 3, 2, 1, 2 } }
+local CARREAU, BORD = 8, 0.7
+Place.ESPLANADE = 0.35 -- hauteur de son dessus
+function Place.esplanade(parent: Instance, cf: CFrame, width: number, depth: number)
+	local top = Place.ESPLANADE
+	Bloc.mur(parent, V(width, 1, depth), cf * CF(0, top - 0.5, 0), Enum.Material.Slate)
+	local inside = Vector2.new(width - BORD * 2, depth - BORD * 2)
+	local columns, rows = math.round(inside.X / CARREAU), math.round(inside.Y / CARREAU)
+	local wide, deep = inside.X / columns, inside.Y / rows
+	for c = 0, columns - 1 do
+		for r = 0, rows - 1 do
+			local quarter = (c * 3 + r * 5) % 4
+			local at = cf * CF((c + 0.5) * wide - inside.X / 2, 0, (r + 0.5) * deep - inside.Y / 2) * CFrame.Angles(0, quarter * math.pi / 2, 0)
+			local stretch = if quarter % 2 == 0 then V(wide / CARREAU, 1, deep / CARREAU) else V(deep / CARREAU, 1, wide / CARREAU)
+			Bloc.moule(parent, "esplanade", at, function(m)
+				local half, unit = CARREAU / 2, CARREAU / 4
+				m.pierre:face({ V(-half, top - 0.03, -half), V(half, top - 0.03, -half), V(half, top - 0.03, half), V(-half, top - 0.03, half) }, UP, JOINT)
+				for i, tile in OPUS do
+					local x0, z0 = -half + tile[1] * unit + 0.05, -half + tile[2] * unit + 0.05
+					local x1, z1 = x0 + tile[3] * unit - 0.1, z0 + tile[4] * unit - 0.1
+					local small = tile[3] * tile[4] == 1
+					local color = if small and i % 2 == 0 then ACCENT[i % #ACCENT + 1] else SLAB[(i * 2) % #SLAB + 1]
+					m.pierre:face({ V(x0, top, z0), V(x1, top, z0), V(x1, top, z1), V(x0, top, z1) }, UP, color)
+				end
+			end, { etire = stretch, ombre = false })
+		end
+	end
+	-- Bordure : de grosses pierres, un bouquet d'herbe de temps en temps
+	for side = 0, 3 do
+		local face = cf * CFrame.Angles(0, side * math.pi / 2, 0)
+		local length, away = if side % 2 == 0 then width else depth - BORD * 2, (if side % 2 == 0 then depth else width) / 2 - BORD / 2
+		local count = math.round(length / CARREAU)
+		for i = 0, count - 1 do
+			Bloc.moule(parent, "esplanade:bord", face * CF((i + 0.5) * length / count - length / 2, 0, -away), function(m)
+				for k = 0, 3 do
+					m.pierre:pave(V(CARREAU / 4 - 0.07, top + 0.09, BORD), CF((k - 1.5) * CARREAU / 4, (top + 0.09) / 2, 0), KERB[(k * 3) % #KERB + 1], { arete = 0.09, force = 0.5 })
+				end
+				for k = 0, 2 do
+					Voirie.touffe(m.lisse, V(-3 + k * 2.7, 0.05, -BORD / 2 - 0.3), 0.8, k)
+				end
+			end, { etire = V(length / count / CARREAU, 1, 1), ombre = false })
+		end
+	end
 end
 
 -- Direction d'un point du village, en degrés : 0 vers -Z, 90 vers +X

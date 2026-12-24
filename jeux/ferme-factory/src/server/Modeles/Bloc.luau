@@ -115,12 +115,18 @@ local MATIERES = {
 	terre = Enum.Material.Ground,
 	verre = Enum.Material.Glass,
 	lumiere = Enum.Material.Neon,
+	eau = Enum.Material.Glass,
+	mur = SMOOTH,
+	toit = SMOOTH,
 }
+-- Transparence et reflet des couches qu'on voit à travers
+local CLAIRES = { verre = { 0.15, 0.15 }, eau = { 0.12, 0.1 } }
 type MouleOptions = {
 	solide: { string }?, -- matières qui arrêtent le joueur (enveloppe convexe) ; les autres se traversent
 	ombre: boolean?, -- faux : aucune ombre portée
 	echelle: number?,
 	etire: Vector3?, -- étirement selon chaque axe de l'objet, à la place d'echelle
+	fondre: { string }?, -- matières rangées avec « lisse » : une forme et une pièce de moins pour chacune
 	teinte: { [string]: Color3 }?, -- couleur donnée à une matière moulée en blanc : la même forme sert à toutes les nuances
 }
 
@@ -136,7 +142,7 @@ function Bloc.moule(parent: Instance, key: string, cf: CFrame, make: (Moule.Moul
 		collisions[matiere] = Enum.CollisionFidelity.Hull
 	end
 	local parts: { [string]: BasePart } = {}
-	for _, morceau in Formes.moule(key, make, collisions) do
+	for _, morceau in Formes.moule(key, make, collisions, o.fondre) do
 		local part, matiere = morceau.part, morceau.matiere
 		local centre = if resized then CFrame.new(morceau.centre.Position * scale) * morceau.centre.Rotation else morceau.centre
 		part.Name = matiere
@@ -156,9 +162,10 @@ function Bloc.moule(parent: Instance, key: string, cf: CFrame, make: (Moule.Moul
 		part.CanCollide = solid
 		part.CanTouch = false
 		part.CanQuery = solid
-		part.CastShadow = o.ombre ~= false and matiere ~= "lumiere" and matiere ~= "verre"
-		if matiere == "verre" then
-			part.Transparency, part.Reflectance = 0.15, 0.15
+		local claire = CLAIRES[matiere]
+		part.CastShadow = o.ombre ~= false and matiere ~= "lumiere" and not claire
+		if claire then
+			part.Transparency, part.Reflectance = claire[1], claire[2]
 		end
 		part.Parent = parent
 		parts[matiere] = parts[matiere] or part

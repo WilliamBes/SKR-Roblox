@@ -101,7 +101,7 @@ local function gate(parent: Instance, cf: CFrame, half: number): Part
 				m.metal:anneau(0.17, 0.09, CF(x, 13.15 - i * 0.24, 0) * CFrame.Angles(math.rad(90), 0, (i % 2) * math.rad(90)), C.fer, 6, 3, { uni = true })
 			end
 		end
-	end)
+	end, { fondre = { "metal" } })
 	if parts.lumiere then
 		parts.lumiere:AddTag("Lampe")
 	end

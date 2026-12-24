@@ -277,8 +277,8 @@ function Nature.fence(parent: Instance, from: Vector3, to: Vector3)
 	end)
 end
 
--- Petite palissade fleurie, pour les jardins du village : une travée de 4 studs, sans collision. cf : au sol, au milieu
-function Nature.palissade(parent: Instance, from: Vector3, to: Vector3)
+-- Petite palissade des jardins du village, sans collision. from, to : au sol ; color : sa peinture (crème par défaut)
+function Nature.palissade(parent: Instance, from: Vector3, to: Vector3, color: Color3?)
 	Voirie.repeter(from, to, 6, function(at, stretch)
 		Bloc.moule(parent, "palissade", at * CFrame.Angles(0, math.rad(90), 0), function(m)
 			for i = 0, 7 do
@@ -289,7 +289,7 @@ function Nature.palissade(parent: Instance, from: Vector3, to: Vector3)
 			for _, y in { 0.45, 1.1 } do
 				m.bois:pave(V(6, 0.2, 0.1), CF(0, y, 0.1), sombre(C.creme, 0.1), { uni = true })
 			end
-		end, { etire = V(stretch.Z, 1, 1), ombre = false })
+		end, { etire = V(stretch.Z, 1, 1), ombre = false, teinte = if color then { bois = color } else nil })
 	end)
 end
 

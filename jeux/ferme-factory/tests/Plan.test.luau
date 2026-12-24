@@ -42,10 +42,39 @@ end
 -- De la première ferme, le village est tourné d'un quart de tour
 assert(height(-shop[2] * 0.72, centre + shop[1] * 0.72, true) == ground.road, "la route du magasin de véhicules")
 
--- Les maisons, les bancs et les lampadaires ne sont sur aucune route
+-- Les maisons ne sont sur aucun sol, et leurs jardins n'empiètent ni sur la boucle, ni sur un sentier, ni l'un sur l'autre
+local function corners(i: number, margin: number): { { number } }
+	local house = Plan.maison(Config, i)
+	local fx, fz = house.front[1], house.front[2]
+	local list = {}
+	for _, ahead in { house.lot.front - margin, 0, margin - house.lot.back } do
+		for _, s in { -1, 0, 1 } do
+			local aside = s * (house.lot.width / 2 - margin)
+			table.insert(list, { house.x + fx * ahead - fz * aside, house.z + fz * ahead + fx * aside })
+		end
+	end
+	return list
+end
+for i in map.houses do
+	local house = Plan.maison(Config, i)
+	for _, corner in corners(i, 0.6) do
+		for _, sol in Plan.village(Config) do
+			assert(sol.genre == "pas" or sol.genre == "placette" or not Plan.dans(sol, corner[1], corner[2]), `jardin {i} sur : {sol.genre}`)
+		end
+		assert(math.abs(Plan.boucle(Config, corner[1], corner[2]) - map.ring) > map.roadWidth / 2 + map.sidewalk, `jardin {i} sur la boucle`)
+	end
+	-- Le chemin de la porte mène à un autre chemin
+	local last = house.path[2]
+	local joined = false
+	for _, sol in Plan.village(Config) do
+		joined = joined or ((sol.genre == "sentier" or sol.genre == "placette") and Plan.dans(sol, last[1], last[2], 0.1))
+	end
+	assert(joined, `la porte {i} ne mène nulle part`)
+	assert((last[1] - house.path[1][1]) ^ 2 + (last[2] - house.path[1][2]) ^ 2 > 9, `le chemin de la porte {i} est trop court`)
+end
 for i, house in map.houses do
 	for _, sol in Plan.village(Config) do
-		assert(not Plan.dans(sol, house[1], house[2], map.houseRadius * 0.7), `maison {i} sur : {sol.genre}`)
+		assert(sol.genre == "pas" or not Plan.dans(sol, house[1], house[2], map.houseRadius * 0.7), `maison {i} sur : {sol.genre}`)
 	end
 	assert(math.abs(Plan.boucle(Config, house[1], house[2]) - map.ring) > map.roadWidth / 2 + map.sidewalk + map.houseRadius * 0.7, `maison {i} sur la boucle`)
 	for j = i + 1, #map.houses do
@@ -59,5 +88,6 @@ assert(not Plan.libreFerme(Config, 0, 0, 0.5) and not Plan.libreFerme(Config, la
 assert(not Plan.libreFerme(Config, farm.garageRoad.court[1], farm.garageRoad.court[2], 0.5), "ni devant le garage")
 assert(Plan.libreFerme(Config, 100, 140, 1), "au fond, l'herbe est libre")
 assert(not Plan.libreVillage(Config, 0, 0, 1) and not Plan.libreVillage(Config, map.ring, 0, 1), "ni sur la place, ni sur la boucle")
+assert(not Plan.libreVillage(Config, map.houses[1][1] + 9, map.houses[1][2] - 8, 0.5), "ni dans un jardin")
 
 print("Plan OK")

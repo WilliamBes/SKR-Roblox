@@ -2,29 +2,27 @@
 -- un OrderedDataStore, sous son UserId. L'argent du joueur apparaît aussi dans la liste des joueurs de Roblox.
 local CollectionService = game:GetService("CollectionService")
 local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Commun.Format)
 local Marche = require(ReplicatedStorage.Shared.Marche)
+local Podium = require(script.Parent.Podium)
 local Session = require(script.Parent.Session)
 
 local RankingService = {}
 
-local MEDALS = { "🥇", "🥈", "🥉" }
-
--- Stat du panneau (voir Modeles/Commerces) : sa valeur dans la sauvegarde, et comment l'écrire
-local STATS: { [string]: { icon: string, value: (any) -> number, text: (number) -> string } } = {
+-- Stat du panneau (voir Modeles/Panneaux) : sa valeur dans la sauvegarde, et comment l'écrire
+local STATS: { [string]: { value: (any) -> number, text: (number) -> string } } = {
 	playtime = {
-		icon = "⏱️",
 		value = function(data)
 			return math.floor(data.play)
 		end,
 		text = Format.duration,
 	},
 	money = {
-		icon = "💰",
 		value = function(data)
 			return math.floor(data.earned)
 		end,
@@ -45,14 +43,16 @@ local function nameOf(userId: number): string
 	return names[userId]
 end
 
-local function write(stat: string, lines: { string })
+-- Chaque appareil dessine les lignes rangées dans l'attribut « Lignes » de l'écran (voir client/Classements)
+local function write(stat: string, lines: { Podium.Line })
+	local text = HttpService:JSONEncode(lines)
 	for _, screen in CollectionService:GetTagged("Classement") do
 		if screen:GetAttribute("Stat") == stat then
-			local label = screen:FindFirstChildWhichIsA("TextLabel", true)
-			if label then
-				label.Text = table.concat(lines, "\n")
-			end
+			screen:SetAttribute("Lignes", text)
 		end
+	end
+	if stat == Config.Rankings.podium.stat then
+		Podium.show(lines)
 	end
 end
 
@@ -76,12 +76,10 @@ local function read(store: OrderedDataStore, key: string, stat: any)
 	if not ok then
 		return -- le panneau garde les derniers noms connus
 	end
-	local lines = { stat.icon }
-	for i, entry in (pages :: DataStorePages):GetCurrentPage() do
-		table.insert(lines, (MEDALS[i] or i .. ".") .. " " .. nameOf(tonumber(entry.key) or 0) .. "  " .. stat.text(entry.value))
-	end
-	for i = #lines, #MEDALS do
-		table.insert(lines, MEDALS[i] .. " ———")
+	local lines: { Podium.Line } = {}
+	for _, entry in (pages :: DataStorePages):GetCurrentPage() do
+		local id = tonumber(entry.key) or 0
+		table.insert(lines, { id = id, name = nameOf(id), text = stat.text(entry.value) })
 	end
 	write(key, lines)
 end

@@ -169,6 +169,45 @@ local function rayon(genre: string, spot: { number }, from: number, to: number, 
 	}
 end
 
+-- Bande droite entre deux points { x, z }
+local function bande(genre: string, from: { number }, to: { number }, width: number, top: number): Sol
+	local dx, dz = to[1] - from[1], to[2] - from[2]
+	return { genre = genre, x = (from[1] + to[1]) / 2, z = (from[2] + to[2]) / 2, w = width, d = math.sqrt(dx * dx + dz * dz), top = top, angle = math.deg(math.atan2(dx, dz)) }
+end
+
+export type Maison = {
+	x: number,
+	z: number,
+	front: { number }, -- direction de la façade
+	model: number,
+	lot: any, -- voir Config.Map.lot
+	hamlet: boolean,
+	path: { { number } }, -- de la porte au sentier ou à la placette
+}
+
+-- La maison numéro i du village : son terrain, et le chemin de sa porte
+function Plan.maison(config: any, i: number): Maison
+	local map = config.Map
+	local house = map.houses[i]
+	local hamlet = i >= map.hamlet.first
+	local length = math.sqrt(house[3] ^ 2 + house[4] ^ 2)
+	local fx, fz = house[3] / length, house[4] / length
+	local door = map.doors[house[5]]
+	local x, z = house[1] - fz * door, house[2] + fx * door
+	local from = { x + fx * 6.4, z + fz * 6.4 }
+	local to
+	if hamlet then
+		local at, radius = map.hamlet.at, map.hamlet.radius
+		local dx, dz = from[1] - at[1], from[2] - at[2]
+		local far = math.sqrt(dx * dx + dz * dz)
+		to = { at[1] + dx / far * (radius - 0.4), at[2] + dz / far * (radius - 0.4) }
+	else
+		local reach = math.abs(house[1] * fx + house[2] * fz) - map.lane.at - map.lane.width / 2 + 0.2
+		to = { x + fx * reach, z + fz * reach }
+	end
+	return { x = house[1], z = house[2], front = { fx, fz }, model = house[5], lot = if hamlet then map.hamlet.lot else map.lot, hamlet = hamlet, path = { from, to } }
+end
+
 local villages: { [any]: { Sol } } = {}
 
 -- Sols du village, sans la boucle (voir Plan.boucle)
@@ -200,6 +239,24 @@ function Plan.village(config: any): { Sol }
 			table.insert(list, rayon("allee", spot, plaza - 2, distance + place.from, width, ground.path))
 		end
 		table.insert(list, rayon("dalle", spot, distance + place.from, distance + place.to, place.width, ground.walk))
+	end
+	-- Devant chaque rangée de maisons, un sentier ; à chaque porte, un pas-japonais ; au hameau, une placette et son allée
+	local lane = map.lane
+	for _, axis in { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } } do
+		for _, s in { -1, 1 } do
+			local function at(aside: number): { number }
+				return { axis[1] * lane.at - axis[2] * s * aside, axis[2] * lane.at + axis[1] * s * aside }
+			end
+			table.insert(list, bande("sentier", at(street + walk), at(lane.to), lane.width, ground.path))
+		end
+	end
+	local hamlet = map.hamlet
+	local far = math.sqrt(hamlet.at[1] ^ 2 + hamlet.at[2] ^ 2)
+	table.insert(list, rayon("allee", hamlet.at, plaza - 2, far - hamlet.radius + 0.5, map.alley, ground.path))
+	table.insert(list, disque("placette", hamlet.at[1], hamlet.at[2], hamlet.radius, ground.path))
+	for i = 1, #map.houses do
+		local path = Plan.maison(config, i).path
+		table.insert(list, bande("pas", path[1], path[2], lane.door, ground.path))
 	end
 	villages[config] = list
 	return list
@@ -248,20 +305,32 @@ function Plan.libreFerme(config: any, x: number, z: number, radius: number): boo
 	return true
 end
 
--- Et de ceux du village, maisons comprises ?
-function Plan.libreVillage(config: any, x: number, z: number, radius: number): boolean
+-- Touche-t-il un sol du village, boucle comprise ?
+function Plan.pave(config: any, x: number, z: number, radius: number): boolean
 	local map = config.Map
 	local half = map.roadWidth / 2 + map.sidewalk
 	if math.abs(Plan.boucle(config, x, z) - map.ring) <= half + radius then
-		return false
+		return true
 	end
 	for _, sol in Plan.village(config) do
 		if Plan.dans(sol, x, z, radius) then
-			return false
+			return true
 		end
 	end
-	for _, house in map.houses do
-		if (x - house[1]) ^ 2 + (z - house[2]) ^ 2 < (map.houseRadius + radius) ^ 2 then
+	return false
+end
+
+-- Est-il hors des sols du village, des maisons et de leurs jardins ?
+function Plan.libreVillage(config: any, x: number, z: number, radius: number): boolean
+	if Plan.pave(config, x, z, radius) then
+		return false
+	end
+	for i = 1, #config.Map.houses do
+		local house = Plan.maison(config, i)
+		local dx, dz = x - house.x, z - house.z
+		local ahead = dx * house.front[1] + dz * house.front[2]
+		local aside = math.abs(dz * house.front[1] - dx * house.front[2])
+		if aside < house.lot.width / 2 + radius and ahead < house.lot.front + radius and ahead > -house.lot.back - radius then
 			return false
 		end
 	end

@@ -95,7 +95,9 @@ Construire avec elles : c'est ce qui garantit la famille.
 | `Bloc.planks`, `Bloc.roof`, `Bloc.timber`, `Bloc.window` | mur en planches, toit, ossature, fenêtre |
 | `Bloc.moule` | objet détaillé fondu en une pièce par matière : le moyen normal de faire un modèle riche |
 | `Bloc.mur` | sol ou obstacle invisible et simple, sous un modèle moulé sans collision |
+| `Batir` | éléments de bâtiments à ajouter dans un moule : soubassement, planches, briques, enduit, poutres, toits (tuiles, chaume, croupe, flèche), lucarnes, fenêtres, portes, cheminées, lanternes, auvents, lierre, fanions |
 | `Voirie` | routes, trottoirs, bordures, virages, chemins, cours, dalles, lampadaires, bornes, touffes d'herbe |
+| `Jardins`, `Mobilier` | parterres, pots, bacs, haies, murets, palissades, arches, potager, puits ; bancs, charrettes |
 | `Nature` | arbres (sept espèces), buissons, rochers, clôtures, palissades |
 | `Decor` | fleurs, paille, tonneaux, souches, bordure de champ |
 | `Visage.humain`, `Visage.oeil`, `Visage.pastille` | visage commun |
@@ -109,7 +111,7 @@ Ce que les scripts côté client construisent suit les mêmes règles avec `Form
 - **Réglage du jeu en ligne.** Sur le jeu publié, il faut activer « Allow Mesh / Image APIs » (Experience Settings > Security). Sans lui, les formes sont remplacées par des blocs et cylindres simples.
 - **Démarrage.** `Formes.preparer` fabrique les formes plusieurs à la fois : construire à blanc dedans ce qui en demande beaucoup. La mémoire des maillages modifiables est petite sur l'appareil d'un joueur : `Formes` n'en ouvre que quelques-uns à la fois là-bas, et le client doit fabriquer le moins de formes différentes possible.
 - **Toujours passer par `Formes`** pour un maillage : un `EditableMesh` non figé n'a pas d'ombre et n'est pas vu par les joueurs.
-- **Modèles moulés.** `Bloc.moule(parent, clé, cf, fabrique, options)` : la fabrique reçoit une couche par matière (`m.lisse`, `m.bois`, `m.pierre`, `m.metal`, `m.terre`, `m.verre`, `m.lumiere`) et y ajoute des volumes (`Moule`). La même clé donne la même forme : tout ce qui change (taille, couleur) doit être dans la clé, ou passer par `echelle`, `etire`, `teinte`. Une forme copiée mille fois coûte presque comme une seule ; mille formes différentes font ramer : peu de formes, beaucoup de copies.
+- **Modèles moulés.** `Bloc.moule(parent, clé, cf, fabrique, options)` : la fabrique reçoit une couche par matière (`m.lisse`, `m.bois`, `m.pierre`, `m.metal`, `m.terre`, `m.verre`, `m.lumiere`, `m.eau`, `m.mur`, `m.toit`) et y ajoute des volumes (`Moule`). La même clé donne la même forme : tout ce qui change (taille, couleur) doit être dans la clé, ou passer par `echelle`, `etire`, `teinte`. Une forme copiée mille fois coûte presque comme une seule ; mille formes différentes font ramer : peu de formes, beaucoup de copies. Chaque matière d'un moule est une forme de plus : l'option `fondre = { "metal", "terre" }` range avec le lisse celles qui ne se voient pas de loin.
 - **Budget.** Un petit objet répété : moins de 300 triangles. Un poteau ou une poutre : `pave` avec `axe` (seules les arêtes longues sont cassées), trois fois moins cher. Pas de facettes là où on ne les voit pas (`ouvert`, `bouts = false`).
 - **Sols superposés.** Deux sols à la même hauteur scintillent. Les hauteurs sont dans `Config.Ground` ; une route et son trottoir se touchent sans se recouvrir.
 - **Téléphone.** Ombres coupées et collisions désactivées sur les petites pièces (`Bloc.ghost`). Surveiller le nombre de pièces, surtout ce qui se répète (arbres, cultures, clôtures).

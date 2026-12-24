@@ -17,7 +17,7 @@ Jeu de ferme et d'usine. Spec : `specifications.md`. Plan : `plan-implementation
 
 Tout visuel suit `direction-artistique.md` (formes taillées à arête cassée, couleurs chaudes, veines sur le bois, le reste lisse, visage commun). La lire avant de créer ou retoucher un modèle, un effet ou un écran.
 
-Briques obligatoires : `src/shared/Palette.luau` (couleurs), `src/shared/Formes.luau` (maillages), `src/shared/Visage.luau` (visages), `src/server/Modeles/Bloc.luau` (pièces ; objet détaillé : `Bloc.moule`), `Voirie`, `Nature`, `Decor`, `Animaux`. Images de référence : `references/`.
+Briques obligatoires : `src/shared/Palette.luau` (couleurs), `src/shared/Formes.luau` (maillages), `src/shared/Visage.luau` (visages), `src/server/Modeles/Bloc.luau` (pièces ; objet détaillé : `Bloc.moule`), `Batir` (éléments de bâtiments), `Jardins`, `Mobilier`, `Voirie`, `Nature`, `Decor`, `Animaux`. Images de référence : `references/`.
 
 ## Règles
 
@@ -26,6 +26,8 @@ Briques obligatoires : `src/shared/Palette.luau` (couleurs), `src/shared/Formes.
 - Sauvegarde : pas de tableau à trous ni de clé numérique isolée (limite du DataStore).
 - Aucun achat Robux ne donne d'argent, de graines, ni ne change les chances.
 - Livrer un bâtiment, un employé ou une amélioration : le retirer de `Config.Soon` (sinon il reste « Coming soon »).
+- Nouveau modèle, même construit en cours de partie : le construire aussi à blanc dans `essai()` de `Main.server.luau`. Sinon Studio affiche « Forme fabriquée seule… » (une demi-seconde d'attente par forme) ou « … en cours de partie » (le joueur voit un bloc simple).
+- Classements : `RankingService` écrit les lignes dans l'attribut `Lignes` des écrans et place les trois premiers sur les marches (`Podium`) ; `client/Classements` les dessine.
 
 ## Tester
 

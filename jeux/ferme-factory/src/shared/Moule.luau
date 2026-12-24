@@ -1,8 +1,8 @@
 -- Moule : fond plusieurs volumes en une seule pièce par matière. Un objet très détaillé ne coûte alors qu'une ou deux
 -- pièces au téléphone, au lieu de cinquante. Géométrie pure : les pièces sont fabriquées par Formes, posées par Bloc.moule.
 --
--- m = Moule.new() ; m.bois, m.pierre, m.metal, m.lisse, m.verre, m.lumiere, m.terre : chaque volume ajouté à l'une de ces
--- couches prend sa matière. Repère de l'objet : Y vers le haut, avant vers -Z. Un volume est plus sombre à son pied, comme
+-- m = Moule.new() ; m.bois, m.pierre, m.metal, m.lisse, m.verre, m.lumiere, m.terre, m.eau : chaque volume ajouté à l'une
+-- de ces couches prend sa matière. m.mur et m.toit sont lisses aussi : des pièces à part, pour les teinter à la pose. Repère de l'objet : Y vers le haut, avant vers -Z. Un volume est plus sombre à son pied, comme
 -- toutes les formes du jeu ; uni = true l'en dispense.
 local Moule = {}
 
@@ -22,7 +22,7 @@ local LEAF_LOW, LEAF_HIGH = Color3.fromRGB(150, 176, 160), Color3.fromRGB(255, 2
 local ROCK_LOW = Color3.fromRGB(176, 160, 168)
 -- Matières qui assombrissent la couleur : on l'éclaircit d'autant (voir Bloc)
 local BOOST = { bois = 1.08, pierre = 1.1, terre = 1.7 }
-Moule.MATIERES = { "lisse", "bois", "pierre", "metal", "terre", "verre", "lumiere" }
+Moule.MATIERES = { "lisse", "bois", "pierre", "metal", "terre", "verre", "lumiere", "eau", "mur", "toit" }
 
 local V, CF = Vector3.new, CFrame.new
 local TAU = math.pi * 2
@@ -263,7 +263,8 @@ end
 
 -- Profil tourné autour de l'axe Y de cf. profil : points { rayon, hauteur, couleur? } de bas en haut par l'extérieur ; la
 -- couleur vaut pour la bande qui part du point. o.pans : nombre de côtés ; o.de, o.a : angles en degrés pour ne faire
--- qu'une part ; o.boucle : le profil se referme sur lui-même (pneu, anneau) ; o.lisse : surface lisse au lieu de facettes ;
+-- qu'une part (pans compte alors les côtés de cette part) ; o.tranches : false pour ne pas fermer les deux côtés d'une part ;
+-- o.boucle : le profil se referme sur lui-même (pneu, anneau) ; o.lisse : surface lisse au lieu de facettes ;
 -- o.ouvert : sans disques aux deux bouts ; o.force : ombre au pied
 function Couche.tour(self: any, profil: { { any } }, cf: CFrame, color: Color3, o: any?)
 	local options = o or {}
@@ -292,7 +293,8 @@ function Couche.tour(self: any, profil: { { any } }, cf: CFrame, color: Color3, 
 	local last = if options.boucle then count else count - 1
 	for i = 1, last do
 		local a, b = profil[i], profil[i % count + 1]
-		local tint = a[3] or color
+		-- Couleur du point de départ ; une bande qui se ferme sur l'axe peut prendre celle de sa pointe
+		local tint = (if b[1] < 1e-4 then b[3] else nil) or a[3] or color
 		local n = slope(i)
 		for j = 0, sides - 1 do
 			local points = { at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1) }
@@ -328,7 +330,7 @@ function Couche.tour(self: any, profil: { { any } }, cf: CFrame, color: Color3, 
 		end
 	end
 	-- Une part de tour : on ferme ses deux tranches
-	if not whole then
+	if not whole and options.tranches ~= false then
 		local flat = {}
 		for _, p in profil do
 			table.insert(flat, Vector2.new(p[1], p[2]))
@@ -587,6 +589,38 @@ function Couche.boule(self: any, size: Vector3, cf: CFrame, color: Color3, kind:
 	simple(self, "Ball", size, cf, color)
 end
 
+-- Planche, brique, pierre ou tuile dont on ne voit que le devant, tourné vers -Z de cf : sa face et ses quatre bords cassés.
+-- cf : au centre du volume size. o.arete : largeur du bord ; o.cotes : ajoute les côtés ; o.uni ; o.force
+function Couche.carreau(self: any, size: Vector3, cf: CFrame, color: Color3, o: any?)
+	local options = o or {}
+	local x, y, z = size.X / 2, size.Y / 2, size.Z / 2
+	local e = math.min(options.arete or 0.07, x * 0.4, y * 0.4, size.Z)
+	local faces: { Face } = {}
+	local function add(out: Vector3, ...: Vector3)
+		local points = { ... }
+		for i, point in points do
+			points[i] = cf * point
+		end
+		table.insert(faces, { points = points, out = cf:VectorToWorldSpace(out), color = color })
+	end
+	local f, b = -z, -z + e
+	add(V(0, 0, -1), V(-x + e, -y + e, f), V(x - e, -y + e, f), V(x - e, y - e, f), V(-x + e, y - e, f))
+	add(V(0, 1, -1), V(-x + e, y - e, f), V(x - e, y - e, f), V(x, y, b), V(-x, y, b))
+	add(V(0, -1, -1), V(-x + e, -y + e, f), V(x - e, -y + e, f), V(x, -y, b), V(-x, -y, b))
+	for _, s in { -1, 1 } do
+		add(V(s, 0, -1), V(s * (x - e), -y + e, f), V(s * (x - e), y - e, f), V(s * x, y, b), V(s * x, -y, b))
+	end
+	if options.cotes then
+		add(V(0, 1, 0), V(-x, y, b), V(x, y, b), V(x, y, z), V(-x, y, z))
+		add(V(0, -1, 0), V(-x, -y, b), V(x, -y, b), V(x, -y, z), V(-x, -y, z))
+		for _, s in { -1, 1 } do
+			add(V(s, 0, 0), V(s * x, -y, b), V(s * x, y, b), V(s * x, y, z), V(s * x, -y, z))
+		end
+	end
+	pour(self, faces, if options.uni then 0 else options.force or 0.6)
+	simple(self, "Block", size, cf, color)
+end
+
 -- Petite forme à huit faces : baie, bouton de fleur, cabochon
 function Couche.losange(self: any, size: Vector3, cf: CFrame, color: Color3, o: any?)
 	local options = o or {}
@@ -631,7 +665,8 @@ end
 
 -- Face libre, plate et convexe : elle regarde vers out
 function Couche.face(self: any, points: { Vector3 }, out: Vector3, color: Color3)
-	pour(self, { { points = points, out = out, color = color } }, 0)
+	-- Une copie : la même liste sert souvent aux deux côtés d'une face, et chaque point est ensuite ramené au centre
+	pour(self, { { points = table.clone(points), out = out, color = color } }, 0)
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -652,12 +687,20 @@ function Moule.new(): Moule
 	}) :: any
 end
 
+-- Range des matières dans « lisse » : une forme et une pièce de moins par matière, là où leur grain ne se verrait pas.
+-- À appeler avant d'y ajouter quoi que ce soit.
+function Moule.confondre(m: any, matieres: { string })
+	for _, matiere in matieres do
+		rawset(m, matiere, m.lisse)
+	end
+end
+
 -- Couches remplies, dans un ordre fixe, chacune ramenée autour de son centre (gardé dans centre)
 function Moule.couches(m: Moule): { Couche }
 	local list = {}
 	for _, matiere in Moule.MATIERES do
 		local couche = rawget(m :: any, matiere)
-		if couche and #couche.faces > 0 then
+		if couche and couche.matiere == matiere and #couche.faces > 0 then
 			local low, high = V(math.huge, math.huge, math.huge), V(-math.huge, -math.huge, -math.huge)
 			for _, face in couche.faces do
 				for _, point in face.points do

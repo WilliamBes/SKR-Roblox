@@ -668,7 +668,7 @@ function Voirie.lampadaire(parent: Instance, position: Vector3, bras: Vector3?):
 			local petal = choix({ C.rose, C.jaune, C.creme, C.violet }, i)
 			m.lisse:losange(V(0.4, 0.36, 0.4), basket * CF(math.cos(angle) * 0.52, 0.18 - (i % 3) * 0.2, math.sin(angle) * 0.52), petal, { uni = true })
 		end
-	end)
+	end, { fondre = { "metal" } })
 	local lamp = parts.lumiere
 	if lamp then
 		lamp:AddTag("Lampe")
@@ -683,7 +683,7 @@ function Voirie.borne(parent: Instance, position: Vector3)
 		m.metal:tour({ { 0.3, 0.4 }, { 0.22, 0.6 }, { 0.2, 1.7 }, { 0.32, 1.8 }, { 0.32, 1.92 } }, CFrame.identity, C.fer, { pans = 8, uni = true })
 		m.lumiere:tour({ { 0.27, 1.92 }, { 0.27, 2.36 } }, CFrame.identity, C.lampe, { pans = 8, uni = true })
 		m.metal:tour({ { 0.36, 2.36 }, { 0.42, 2.46 }, { 0.2, 2.68 }, { 0, 2.74 } }, CFrame.identity, C.fer, { pans = 8, uni = true })
-	end, { ombre = false })
+	end, { ombre = false, fondre = { "metal", "pierre" } })
 	if parts.lumiere then
 		parts.lumiere:AddTag("Lampe")
 	end

@@ -168,8 +168,11 @@ Fluidité, mesurée à chaque lot avec 4 fermes complètes (serveur seul) :
 | --- | --- | --- | --- | --- |
 | Départ | 25 144 | 4 839 | 685 000 | 387 |
 | Lot 1 | 15 844 | 5 367 | 902 000 | 468 |
+| Lot 2 | 15 279 | 4 844 | 1 195 000 | 568 |
 
-Repères à tenir : moins de 20 000 pièces, environ 1 000 000 de triangles, 450 formes différentes une fois les anciens modèles refaits (au-delà, la sortie d'un joueur fait ramer le serveur).
+Repères à tenir : moins de 20 000 pièces, environ 1 000 000 de triangles, 450 formes différentes une fois les anciens modèles refaits (au-delà, la sortie d'un joueur fait ramer le serveur). La moitié des formes d'aujourd'hui sont des boîtes d'anciens modèles : elles disparaissent quand les lots 3, 4 et 6 les fondent en moules.
+
+Démarrage : fabriquer une forme prend une vingtaine de millisecondes, quel que soit son nombre de triangles. C'est donc le **nombre de formes** qui fait attendre le premier joueur d'un serveur. Une forme oubliée de l'essai de démarrage (`essai()` dans `Main.server`) est fabriquée seule, une demi-seconde chacune : Studio l'écrit dans la console (« Forme fabriquée seule… »).
 
 ### Lot 1. Carte et circulation
 
@@ -183,12 +186,19 @@ Repères à tenir : moins de 20 000 pièces, environ 1 000 000 de triangles, 450
 
 ### Lot 2. Village
 
-- [ ] Fontaine à plusieurs étages : cascades, bassin travaillé, sculptures, jets, remous, bruit d'eau.
-- [ ] Place des marchands et boutique de graines enrichies.
-- [ ] Bancs et lampadaires refaits, arbres variés (lampadaires et arbres faits au lot 1).
-- [ ] Maisons vraiment différentes : forme, toit, étage, façade, jardin.
-- [ ] Bordures, pots, parterres, petits chemins fleuris.
-- [ ] Coin des classements avec un vrai podium et les trois premiers ; tableau des prix soigné.
+- [x] Fontaine à plusieurs étages : cascades, bassin travaillé, sculptures, jets, remous, bruit d'eau.
+- [x] Place des marchands et boutique de graines enrichies.
+- [x] Bancs et lampadaires refaits, arbres variés (lampadaires et arbres faits au lot 1).
+- [x] Maisons vraiment différentes : sept modèles (forme, toit, étage, façade), un jardin pour chacune, un hameau.
+- [x] Bordures, pots, parterres, petits chemins fleuris.
+- [x] Coin des classements avec un vrai podium et les trois premiers ; tableau des prix soigné.
+
+### Lot 2 bis. Montagnes (demande de Florian du 24 décembre 2026)
+
+- [ ] Haute montagne tout autour de la carte, derrière les fermes : grands sommets enneigés, crêtes et pics proches, falaises.
+- [ ] Canyons, rivières qui les creusent, cascades.
+- [ ] Forêts de sapins sur les pentes, rochers et éboulis.
+- [ ] Fluide sur téléphone, beau de partout (village, fermes, dirigeable).
 
 ### Lot 3. Véhicules, magasin et garage
 

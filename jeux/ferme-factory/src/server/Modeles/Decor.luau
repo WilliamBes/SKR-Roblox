@@ -122,7 +122,7 @@ function Decor.wheelbarrow(parent: Instance, cf: CFrame)
 		end
 		-- Fourche plantée dans la paille
 		m.bois:tube({ V(0.35, 1.6, -0.3), V(0.95, 4.1, 0.9) }, 0.13, C.boisClair, { pans = 5, uni = true })
-	end)
+	end, { fondre = { "metal" } })
 	Bloc.mur(parent, V(2.6, 2.1, 4.6), cf * CF(0, 1.05, -0.3), Enum.Material.Metal)
 end
 
@@ -165,7 +165,7 @@ function Decor.mailbox(parent: Instance, cf: CFrame)
 		end
 		Voirie.touffe(m.lisse, V(0.4, 0, 0.5), 1.1, 3)
 		Voirie.touffe(m.lisse, V(-0.5, 0, 0.35), 0.9, 5)
-	end)
+	end, { fondre = { "metal" } })
 	Bloc.mur(parent, V(1.3, 4.3, 1.6), cf * CF(0, 2.15, 0), Enum.Material.Wood)
 end
 

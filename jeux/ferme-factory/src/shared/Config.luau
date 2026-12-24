@@ -577,33 +577,59 @@ Config.Map = {
 		{ at = "vehicleShop", from = -25, to = 21, width = 52, road = true },
 		{ at = "rankings", from = -15, to = 15, width = 44 },
 	},
-	-- Maisons : { x, z, façade vers x, façade vers z }. houseRadius : place qu'elles prennent
+	-- Maisons : { x, z, façade vers x, façade vers z, modèle (voir Maisons) }. doors : place de la porte de chaque modèle, à
+	-- droite du milieu de la façade. houseRadius : place qu'elles prennent
 	houses = {
-		{ -52, -120, 0, 1 },
-		{ -120, -52, 1, 0 },
-		{ -28, -120, 0, 1 },
-		{ -120, -28, 1, 0 },
-		{ 28, -120, 0, 1 },
-		{ -120, 28, 1, 0 },
-		{ 52, -120, 0, 1 },
-		{ -120, 52, 1, 0 },
-		{ -52, 120, 0, -1 },
-		{ 120, -52, -1, 0 },
-		{ -28, 120, 0, -1 },
-		{ 120, -28, -1, 0 },
-		{ 28, 120, 0, -1 },
-		{ 120, 28, -1, 0 },
-		{ 52, 120, 0, -1 },
-		{ 120, 52, -1, 0 },
-		{ -90, -64, 1, 0 },
-		{ -64, -90, 0, 1 },
-		{ -96, -96, 1, 1 },
+		{ -52, -120, 0, 1, 7 },
+		{ -120, -52, 1, 0, 3 },
+		{ -28, -120, 0, 1, 2 },
+		{ -120, -28, 1, 0, 1 },
+		{ 28, -120, 0, 1, 3 },
+		{ -120, 28, 1, 0, 4 },
+		{ 52, -120, 0, 1, 5 },
+		{ -120, 52, 1, 0, 2 },
+		{ -52, 120, 0, -1, 5 },
+		{ 120, -52, -1, 0, 4 },
+		{ -28, 120, 0, -1, 7 },
+		{ 120, -28, -1, 0, 6 },
+		{ 28, 120, 0, -1, 6 },
+		{ 120, 28, -1, 0, 2 },
+		{ 52, 120, 0, -1, 1 },
+		{ 120, 52, -1, 0, 3 },
+		{ -90, -64, 1, 0, 6 },
+		{ -64, -90, 0, 1, 1 },
+		{ -96, -96, 1, 1, 4 },
 	},
+	doors = { 0, 1.7, 0, 1.1, 0, 0, 0 },
 	houseRadius = 9,
+	-- Jardin de chaque maison : largeur, puis distance de la maison au bout du jardin devant et derrière
+	lot = { width = 24, front = 14, back = 12 },
+	-- Le long de chaque rangée de maisons, un sentier fleuri : distance au centre, largeur, jusqu'où il va de chaque côté de la
+	-- rue ; door : largeur du pas-japonais qui mène à chaque porte
+	lane = { at = 103, width = 4, to = 57, door = 2.6 },
+	-- Hameau : les maisons à partir de first entourent une placette et son puits, reliée à la place par une allée
+	hamlet = { at = { -74, -74 }, radius = 8.5, first = 17, lot = { width = 19, front = 7, back = 9 } },
 	-- Sur la place : bancs { direction, distance au centre }, tournés vers la fontaine, et direction des lampadaires. En
 	-- degrés : 0 vers le nord (-Z), 90 vers l'est (+X)
 	benches = { { 29, 43 }, { 61, 43 }, { 122, 50 }, { 148, 50 }, { 202, 43 }, { 248, 43 }, { 285, 43 }, { 330, 43 } },
 	lamps = { 36, 54, 126, 144, 207, 243, 300, 325 },
+	planters = { 20, 70, 110, 160, 200, 250, 290, 340 },
+}
+
+-- Fontaine de la place : bassin, puis vasques de bas en haut. radius : bord ; height : dessus du bord ; water : niveau de
+-- l'eau ; falls : rubans d'eau qui tombent à l'étage du dessous, reach studs plus loin que le bord. Hauteurs depuis la place.
+-- Chaque appareil anime streaks filets par ruban (phone sur téléphone), à speed chutes par seconde, jusqu'à view studs
+Config.Fountain = {
+	basin = { radius = 9.45, height = 2.48, water = 1.75 },
+	bowls = {
+		{ radius = 5.2, height = 5, water = 4.88, falls = 8, reach = 1.3 },
+		{ radius = 3.2, height = 8.25, water = 8.14, falls = 6, reach = 0.9 },
+		{ radius = 1.68, height = 10.8, water = 10.71, falls = 5, reach = 0.7 },
+	},
+	streaks = 4,
+	phone = 2,
+	speed = 1.15,
+	view = 150,
 }
 
 -- Hauteur du dessus de chaque sol, en studs (voir shared/Plan). paint : épaisseur d'une marque au sol
@@ -769,7 +795,8 @@ Config.Ambience = {
 	birds = { id = 9112832297, volume = 0.25 },
 	wind = { id = 9112777914, volume = 0.12 },
 	rain = { id = 9112857054, volume = 0.35 },
-	hens = { id = 138824127068640, volume = 0.3, range = 60 },
+	hens = { id = 138824127068640, volume = 0.3, near = 8, range = 60 },
+	fountain = { id = 9126198525, volume = 0.4, near = 12, range = 75 },
 	hush = 0.35,
 	fade = 4, -- secondes
 }
@@ -913,8 +940,8 @@ Config.Products = {
 }
 
 -- Classements du village : début du nom de leurs DataStores, joueurs affichés, secondes avant le premier affichage,
--- puis entre deux mises à jour
-Config.Rankings = { store = "FermeTop_", size = 8, first = 12, refresh = 120 }
+-- puis entre deux mises à jour. podium : classement dont les trois premiers montent sur le podium, et leur pose
+Config.Rankings = { store = "FermeTop_", size = 8, first = 12, refresh = 120, podium = { stat = "money", pose = 507766388 } }
 
 -- Rappels Roblox aux joueurs absents (voir server/Services/ReminderService). templates : numéro de chaque message, créé
 -- dans Creator Hub (vide : rien n'est envoyé ni proposé) ; secret : nom de la clé Open Cloud rangée dans les secrets du
