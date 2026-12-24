@@ -17,6 +17,7 @@ local Vehicule = {}
 
 local STEERING = 9 -- vivacité du guidon et des roues qui braquent
 local SLOW = 1.5 -- studs/s : plus lent, on ne devine plus le braquage d'un autre joueur
+local STILL = 1e-4 -- studs ou radians par image : à l'arrêt, la physique tremble d'un rien
 local FOLD = 0.52 -- radians : plus pliée, la remorque toucherait les roues du tracteur
 
 -- Une pièce qui bouge en roulant (voir server/Modeles/Roues) : roll, radians par stud parcouru ; steer, part du braquage
@@ -87,7 +88,7 @@ function Vehicule.roll(train: Train, step: number, turned: number, steer: number
 		trailer.weld.C0 = trailer.rest * CFrame.Angles(0, trailer.angle, 0)
 	end
 	train.steer += (steer - train.steer) * math.min(1, dt * STEERING)
-	if step == 0 and turned == 0 and math.abs(train.steer - train.shown) < 1e-3 then
+	if math.abs(step) < STILL and math.abs(turned) < STILL and math.abs(train.steer - train.shown) < 1e-3 then
 		return
 	end
 	train.shown = train.steer

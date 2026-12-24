@@ -1,6 +1,5 @@
 -- La barre d'inventaire (houe, graines, seau) et les gestes sur le champ : toucher ou cliquer une
 -- case, glisser la souris, ou garder le bouton « travailler » appuyé en marchant.
-local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
@@ -9,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 local Champ = require(ReplicatedStorage.Shared.Champ)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Travail = require(ReplicatedStorage.Shared.Travail)
+local Cases = require(script.Parent.Cases)
 local UI = require(script.Parent.Composants)
 
 local Inventaire = {}
@@ -177,13 +177,10 @@ function Inventaire.start(ctx: any)
 	-- La case à travailler la plus proche, à portée de bras ; ou n'importe laquelle des siennes
 	local function nearest(position: Vector3, radius: number, workable: boolean): BasePart?
 		local best, bestDistance = nil, radius
-		for _, tile in CollectionService:GetTagged("Case") do
-			if tile:IsA("BasePart") then
-				local offset = tile.Position - position
-				local distance = Vector2.new(offset.X, offset.Z).Magnitude
-				if distance <= bestDistance and mine(tile) and (not workable or actionOn(tile)) then
-					best, bestDistance = tile, distance
-				end
+		for tile, place in Cases.miennes() do
+			local distance = Vector2.new(place.X - position.X, place.Z - position.Z).Magnitude
+			if distance <= bestDistance and (not workable or actionOn(tile)) then
+				best, bestDistance = tile, distance
 			end
 		end
 		return best

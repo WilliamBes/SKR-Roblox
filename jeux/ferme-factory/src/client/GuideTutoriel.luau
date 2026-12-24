@@ -1,13 +1,13 @@
 -- Le tutoriel à l'écran : une carte qui dit quoi faire, la flèche et la traînée vers le bon endroit,
 -- et un doigt qui montre l'outil à prendre. Le serveur donne l'objectif (state.guide).
 -- La même flèche mène aussi le joueur à un lieu qu'il a demandé (ctx.showWay), jusqu'à ce qu'il y soit ou qu'il ferme la carte.
-local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Champ = require(ReplicatedStorage.Shared.Champ)
 local Marche = require(ReplicatedStorage.Shared.Marche)
 local Tutoriel = require(ReplicatedStorage.Shared.Tutoriel)
+local Cases = require(script.Parent.Cases)
 local Fenetres = require(script.Parent.Fenetres)
 local Fleche = require(script.Parent.Fleche)
 local UI = require(script.Parent.Composants)
@@ -115,15 +115,10 @@ function GuideTutoriel.start(ctx: any)
 	local function nearestTile(goal: string, position: Vector3): Vector3?
 		local now = workspace:GetServerTimeNow()
 		local best, bestDistance = nil, math.huge
-		for _, tile in CollectionService:GetTagged("Case") do
-			local parcel = tile.Parent
-			local folder = parcel and parcel.Parent
-			local farm = folder and folder.Parent
-			if tile:IsA("BasePart") and farm and farm:GetAttribute("Owner") == player.UserId and suits(goal, tile, now) then
-				local distance = (tile.Position - position).Magnitude
-				if distance < bestDistance then
-					best, bestDistance = tile.Position, distance
-				end
+		for tile, place in Cases.miennes() do
+			local distance = (place - position).Magnitude
+			if distance < bestDistance and suits(goal, tile, now) then
+				best, bestDistance = place, distance
 			end
 		end
 		return best
