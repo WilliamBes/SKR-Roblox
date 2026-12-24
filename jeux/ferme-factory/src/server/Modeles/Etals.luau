@@ -382,7 +382,7 @@ function Etals.etal(parent: Instance, cf: CFrame, kind: string): Part
 	local board = Bloc.part(model, V(8, 2, 0.3), cf * CF(0, 10.55, -4.66), C.creme, Enum.Material.Wood)
 	board.Name = "Enseigne"
 	Bloc.ghost(board)
-	Bloc.paint(board, look.board, Enum.NormalId.Front)
+	Bloc.dessins(model, board, look.board)
 	Personnage.build(model, "Vendeur", look.shirt, look.hat):PivotTo(cf * CF(0, 0.42, 0))
 	Marquage.build(model, cf * CF(0, 0, -7.5), 11, 5).Name = "Zone"
 	return counter

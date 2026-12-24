@@ -23,6 +23,7 @@ local PlotService = {}
 
 local C = Palette.couleurs
 local STAND = 0.15 -- secondes pour se relever d'un banc
+local BREATH = 0.25 -- secondes entre deux fermes refaites d'affilée
 
 export type Farm = {
 	index: number,
@@ -133,13 +134,14 @@ function PlotService.refresh(farm: Farm, data: any)
 	end
 end
 
--- Toutes les formes sont prêtes : refait ce qui a été acheté pendant leur fabrication (voir Chantier)
+-- Toutes les formes sont prêtes : refait ce qui a été acheté pendant leur fabrication (voir Chantier), une ferme après l'autre
 function PlotService.finir()
 	for _, farm in farms do
 		local data = farm.owner and Session.data(farm.owner)
 		if data or not farm.owner then
 			PlotService.refresh(farm, data)
 		end
+		task.wait(BREATH)
 	end
 end
 

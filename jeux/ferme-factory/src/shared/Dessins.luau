@@ -35,6 +35,12 @@ Dessins.colors = {
 local icons: { [string]: { any } } = {}
 Dessins.icons = icons
 
+-- Le tracé des calques faits de bandes ou de barres, pour les tailler d'un seul trait (voir Gravure) : { x1, y1, x2, y2, … }.
+-- full : l'intérieur est plein ; width : épaisseur du trait qui suit les points, fermé (closed) ou non
+export type Trace = { color: string, points: { number }, full: boolean, width: number, closed: boolean }
+local traces: { [any]: Trace } = {}
+Dessins.traces = traces
+
 local BAND = 3.6 -- hauteur d'une bande de remplissage
 local EDGE = 4.5 -- épaisseur du trait d'un bord, comme le contour des autres formes
 
@@ -51,6 +57,7 @@ local function bars(color: string, width: number, points: { number }, closed: bo
 		local angle = math.deg(math.atan2(dy, dx))
 		table.insert(layer, { (x1 + x2) / 2, (y1 + y2) / 2, length + width, width, color, 0.5, angle })
 	end
+	traces[layer] = { color = color, points = points, full = false, width = width, closed = closed == true }
 	return layer
 end
 
@@ -79,6 +86,7 @@ local function fill(color: string, points: { number }): { any }
 			table.insert(layer, { (crossings[i] + crossings[i + 1]) / 2, y, width, height + 0.6, color, 0 })
 		end
 	end
+	traces[layer] = { color = color, points = points, full = true, width = 0, closed = true }
 	return layer
 end
 
@@ -128,6 +136,7 @@ local function smooth(color: string, points: { number }): { any }
 			table.insert(layer, shape)
 		end
 	end
+	traces[layer].width = 4
 	return layer
 end
 

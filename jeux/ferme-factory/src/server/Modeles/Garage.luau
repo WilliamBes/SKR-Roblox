@@ -5,7 +5,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Icone = require(ReplicatedStorage.Shared.Icone)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Batir = require(script.Parent.Batir)
 local Bloc = require(script.Parent.Bloc)
@@ -259,16 +258,7 @@ function Garage.montre(model: Instance, place: string, icon: string)
 	if icon == "" then
 		return
 	end
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Front
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 50
-	gui.LightInfluence = 0.4
-	gui.MaxDistance = 90
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	local side = ECRAN.Y * 0.94 * gui.PixelsPerStud
-	Icone.draw(gui, icon, { position = UDim2.fromScale(0.5, 0.5), size = UDim2.fromOffset(side, side), pixels = side })
-	gui.Parent = screen
+	Bloc.dessin(screen, icon, screen.CFrame * CF(0, 0, -screen.Size.Z / 2), ECRAN.Y * 0.94)
 end
 
 ----------------------------------------------------------------------------------------------------

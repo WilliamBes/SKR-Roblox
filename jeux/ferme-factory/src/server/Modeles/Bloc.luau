@@ -3,7 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Dessins = require(ReplicatedStorage.Shared.Dessins)
 local Formes = require(ReplicatedStorage.Shared.Formes)
-local Icone = require(ReplicatedStorage.Shared.Icone)
+local Gravure = require(ReplicatedStorage.Shared.Gravure)
 local Lang = require(ReplicatedStorage.Shared.Lang)
 local Moule = require(ReplicatedStorage.Shared.Moule)
 local Palette = require(ReplicatedStorage.Shared.Palette)
@@ -174,17 +174,7 @@ function Bloc.folder(parent: Instance, name: string): Folder
 	return folder
 end
 
--- Largeur et hauteur d'une face, en studs
-local function faceSize(size: Vector3, face: Enum.NormalId): (number, number)
-	if face == Enum.NormalId.Left or face == Enum.NormalId.Right then
-		return size.Z, size.Y
-	elseif face == Enum.NormalId.Top or face == Enum.NormalId.Bottom then
-		return size.X, size.Z
-	end
-	return size.X, size.Y
-end
-
--- Texte ou icônes peints sur une face. Un texte fait d'icônes du jeu est dessiné.
+-- Texte peint sur une face
 function Bloc.paint(part: BasePart, text: string, face: Enum.NormalId, color: Color3?): TextLabel
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = face
@@ -200,17 +190,24 @@ function Bloc.paint(part: BasePart, text: string, face: Enum.NormalId, color: Co
 	label.Font = Enum.Font.FredokaOne
 	label.TextColor3 = color or Color3.new(1, 1, 1)
 	label.Parent = gui
-	local keys = Dessins.split(text)
-	if keys then
-		label.Text = ""
-		local width, height = faceSize(part.Size, face)
-		local side = math.min(height, width / #keys) * 0.92 * gui.PixelsPerStud
-		for i, key in keys do
-			Icone.draw(gui, key, { position = UDim2.fromScale((i - 0.5) / #keys, 0.5), size = UDim2.fromOffset(side, side), pixels = side })
-		end
-	end
 	gui.Parent = part
 	return label
+end
+
+-- Icône du jeu (voir shared/Dessins) taillée en relief. cf : son centre, sur une surface qui regarde vers -Z ; size : son côté
+function Bloc.dessin(parent: Instance, key: string, cf: CFrame, size: number)
+	Bloc.moule(parent, "dessin:" .. key, cf, function(m)
+		Gravure.icone(m.lisse, key, CFrame.identity, 1)
+	end, { echelle = size, ombre = false })
+end
+
+-- Des icônes côte à côte sur la face avant d'une planche : « 🌾 🥚 🍞 »
+function Bloc.dessins(parent: Instance, board: BasePart, text: string)
+	local keys = Dessins.split(text) :: { string }
+	local side = math.min(board.Size.Y, board.Size.X / #keys) * 0.92
+	for i, key in keys do
+		Bloc.dessin(parent, key, board.CFrame * CFrame.new(board.Size.X * (0.5 - (i - 0.5) / #keys), 0, -board.Size.Z / 2), side)
+	end
 end
 
 -- Enseigne peinte : le texte de la clé key, en anglais, que le client réécrit dans la langue du joueur (voir client/Panneaux)

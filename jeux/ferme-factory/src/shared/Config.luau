@@ -32,7 +32,8 @@ Config.Notifications = 10
 -- Écran de chargement (client/ReplicatedFirst) : temps minimal affiché, durée du fondu, abandon de l'attente,
 -- settle, view : délai avant de montrer la ferme, puis temps où on la voit, en secondes.
 -- camera, target : vue de la ferme en fond, dans le repère de la ferme (z négatif vers la route), en studs ; tips : nombre d'astuces (tip_1…)
-Config.Loading = { minimum = 1.2, fade = 0.6, timeout = 40, settle = 0.4, view = 1.2, tips = 3, camera = { 75, 48, -215 }, target = { 0, 4, -70 } }
+-- batch : objets du village envoyés aux appareils par image, une fois les joueurs là
+Config.Loading = { minimum = 1.2, fade = 0.6, timeout = 40, settle = 0.4, view = 1.2, tips = 3, camera = { 75, 48, -215 }, target = { 0, 4, -70 }, batch = 60 }
 -- Secondes avant de répéter le même conseil à un joueur (« Seau vide »…)
 Config.HintDelay = 3
 -- Distance maximale pour se servir d'une invite (réservoir, caisses, marchand), en studs
@@ -1710,6 +1711,9 @@ Config.Titles = {
 -- Classements du village : début du nom de leurs DataStores, joueurs affichés, secondes avant le premier affichage,
 -- puis entre deux mises à jour. podium : classement dont les trois premiers montent sur le podium, et leur pose
 Config.Rankings = { store = "FermeTop_", size = 8, first = 12, refresh = 120, podium = { stat = "money", pose = 507766388 } }
+-- Un écran du village n'écrit plus ses textes quand ils font moins de computer pixels de haut (phone : au doigt) : de loin, on
+-- n'en voit que les lignes
+Config.Readable = { computer = 5, phone = 3.5 }
 
 -- Rappels Roblox aux joueurs absents (voir server/Services/ReminderService). templates : numéro de chaque message, créé
 -- dans Creator Hub (vide : rien n'est envoyé ni proposé) ; secret : nom de la clé Open Cloud rangée dans les secrets du

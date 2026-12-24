@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Dessins = require(ReplicatedStorage.Shared.Dessins)
 local Icone = require(ReplicatedStorage.Shared.Icone)
 
@@ -99,6 +100,27 @@ end
 -- Couleur d'un texte posé sur une teinte
 function Composants.onTone(tone: string): Color3
 	return if tone == "card" or tone == "off" then Tones[tone][4] else WHITE
+end
+
+-- Écran posé sur la face avant d'une pièce du monde, d'où l'on écrit en pixels (pixels : par stud). Renvoie le fond, toujours
+-- visible, où poser les lignes, puis ce qui s'écrit dessus, effacé quand un texte de tall pixels devient illisible
+function Composants.screen(part: BasePart, name: string, pixels: number, tall: number): (any, any)
+	local least = if UserInputService.TouchEnabled then Config.Readable.phone else Config.Readable.computer
+	local camera = workspace.CurrentCamera
+	local function gui(which: string, layer: number, reach: number)
+		return make("SurfaceGui", {
+			Name = which,
+			Face = Enum.NormalId.Front,
+			SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
+			PixelsPerStud = pixels,
+			LightInfluence = 0,
+			ZOffset = layer,
+			MaxDistance = reach,
+			Parent = part,
+		})
+	end
+	local reach = tall / pixels * camera.ViewportSize.Y / (2 * math.tan(math.rad(camera.FieldOfView / 2)) * least)
+	return gui("Fond", 0, 0), gui(name, 1, math.max(reach, 30))
 end
 
 -- Change la couleur d'un titre. Clair, il a un contour ; foncé, il n'en a pas.

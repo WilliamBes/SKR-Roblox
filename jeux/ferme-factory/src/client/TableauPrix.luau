@@ -33,25 +33,15 @@ end
 
 -- Une ligne par produit : dessin, nom, courbe, prix et écart
 local function build(ctx: any, screen: BasePart): { [string]: Cell }
-	local gui = UI.make("SurfaceGui", {
-		Name = "Prix",
-		Face = Enum.NormalId.Front,
-		SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
-		PixelsPerStud = PIXELS,
-		LightInfluence = 0,
-		Parent = screen,
-	})
+	local back, gui = UI.screen(screen, "Prix", PIXELS, 40)
 	local labels: { [string]: TextLabel } = {}
 	labels.board_title = UI.text({ Position = UDim2.fromOffset(0, 7), Size = UDim2.new(1, 0, 0, 36), Max = 34, Parent = gui })
 	local cells: { [string]: Cell } = {}
 	local height = (screen.Size.Y * PIXELS - TITLE - GAP) / #Config.ItemOrder - GAP
 	for i, item in Config.ItemOrder do
-		local frame = UI.make("Frame", {
-			Position = UDim2.fromOffset(14, TITLE + (i - 1) * (height + GAP)),
-			Size = UDim2.new(1, -28, 0, height),
-			BackgroundColor3 = UI.Colors.cream,
-			Parent = gui,
-		}, { UI.corner(16), UI.stroke(UI.Colors.line, 2) })
+		local place = { Position = UDim2.fromOffset(14, TITLE + (i - 1) * (height + GAP)), Size = UDim2.new(1, -28, 0, height) }
+		UI.make("Frame", { Position = place.Position, Size = place.Size, BackgroundColor3 = UI.Colors.cream, Parent = back }, { UI.corner(16) })
+		local frame = UI.make("Frame", { Position = place.Position, Size = place.Size, BackgroundTransparency = 1, Parent = gui }, { UI.corner(16), UI.stroke(UI.Colors.line, 2) })
 		UI.emoji(frame, Config.Items[item].icon, UDim2.new(0, 40, 0.5, 0), 60)
 		labels["item_" .. item] = UI.text({ Position = UDim2.new(0, 76, 0.5, -16), Size = UDim2.fromOffset(110, 32), Max = 26, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Parent = frame })
 		local chart = UI.make("Frame", { Position = UDim2.new(0, 192, 0.5, -CHART.Y / 2), Size = UDim2.fromOffset(CHART.X, CHART.Y), BackgroundTransparency = 1, Parent = frame })

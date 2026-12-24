@@ -12,6 +12,7 @@ local Progression = require(ReplicatedStorage.Shared.Progression)
 local Modeles = script.Parent.Parent.Modeles
 local Allee = require(Modeles.Allee)
 local Batiments = require(Modeles.Batiments)
+local Bloc = require(Modeles.Bloc)
 local Caisse = require(Modeles.Caisse)
 local Convoyeur = require(Modeles.Convoyeur)
 local Decor = require(Modeles.Decor)
@@ -48,6 +49,7 @@ end
 local function vehicule(bin: Instance, kind: string)
 	Vehicules.build(kind, bin, ID)
 	Stations.build(bin, ID, kind, 1)
+	Bloc.dessin(bin, Config.Vehicles[kind].icon, ID, 1) -- sur la borne du garage
 end
 
 -- Une ferme telle qu'elle apparaît à l'arrivée de son joueur, d'après sa sauvegarde ; nil : une ferme libre

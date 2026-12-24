@@ -178,13 +178,50 @@ function WorldService.quandVillage(fn: (Model) -> ())
 	end
 end
 
-local PAUSE = 0.3 -- secondes entre deux morceaux du village : les appareils le reçoivent peu à peu
+-- Passe le contenu de from dans to par petits paquets : un appareil qui reçoit des centaines d'objets dans la même image
+-- s'arrête un instant. Un objet étiqueté arrive toujours entier : l'appareil l'anime dès qu'il le voit
+local function verser(from: Instance, to: Instance)
+	local batch = Config.Loading.batch
+	local count = 0
+	local function put(instance: Instance, parent: Instance)
+		local size = #instance:GetDescendants() + 1
+		local whole = #instance:GetTags() > 0 or not (instance:IsA("Model") or instance:IsA("Folder"))
+		if size > batch and not whole then
+			-- Trop gros d'un coup : le contenant d'abord, puis ce qu'il contient
+			local children = instance:GetChildren()
+			local main = if instance:IsA("Model") then instance.PrimaryPart else nil
+			for _, child in children do
+				child.Parent = nil
+			end
+			instance.Parent = parent
+			for _, child in children do
+				put(child, instance)
+			end
+			if main then
+				(instance :: Model).PrimaryPart = main
+			end
+			return
+		end
+		if count > 0 and count + size > batch then
+			count = 0
+			task.wait()
+		end
+		count += size
+		instance.Parent = parent
+	end
+	for _, child in from:GetChildren() do
+		put(child, to)
+	end
+end
 
 function WorldService.village()
 	local model = Bloc.model(world, "Village")
 	for _, etape in Village.ETAPES do
-		etape(model)
-		task.wait(PAUSE)
+		local bin = Instance.new("Folder")
+		etape(bin)
+		task.wait()
+		verser(bin, model)
+		bin:Destroy()
 	end
 	village = model
 	for _, fn in waiting do
