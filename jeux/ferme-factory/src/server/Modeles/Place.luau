@@ -184,7 +184,13 @@ end
 
 -- Petit chemin fleuri : dalles irrégulières entre deux bordures basses, fleurs des deux côtés
 local ALLEE = 8
-local function allee(width: number): (any) -> ()
+-- Place d'une des six fleurs d'un côté, le long du chemin
+local function rang(i: number): number
+	return -ALLEE / 2 + 0.7 + i * ALLEE / 6
+end
+
+-- bare : celles qui manquent, là où un pas-japonais traverse la plate-bande
+local function allee(width: number, bare: { [string]: boolean }): (any) -> ()
 	return function(m)
 		local half = width / 2
 		local y = SOL.path
@@ -211,7 +217,10 @@ local function allee(width: number): (any) -> ()
 			-- Plate-bande : terre, herbe et fleurs cubiques
 			m.lisse:face({ V(s * half, 0.05, -ALLEE / 2), V(s * (half + 1.5), 0.05, -ALLEE / 2), V(s * (half + 1.5), 0.05, ALLEE / 2), V(s * half, 0.05, ALLEE / 2) }, UP, sombre(C.terre, 0.05))
 			for i = 0, 5 do
-				local at = V(s * (half + 0.45 + (i % 2) * 0.6), 0.05, -ALLEE / 2 + 0.7 + i * ALLEE / 6)
+				if bare[s .. "/" .. i] then
+					continue
+				end
+				local at = V(s * (half + 0.45 + (i % 2) * 0.6), 0.05, rang(i))
 				local petal = ({ C.rose, C.jaune, C.creme, C.violet, C.rouge })[(i * 2 + s + 1) % 5 + 1]
 				local tall = 0.62 + (i * 5 % 3) * 0.14
 				m.lisse:tube({ at, at + V(0, tall, 0) }, 0.09, C.feuille, { pans = 3, uni = true, ouvert = true })
@@ -222,12 +231,25 @@ local function allee(width: number): (any) -> ()
 	end
 end
 
--- Chemin fleuri entre deux points au sol
-function Place.allee(parent: Instance, from: Vector3, to: Vector3, width: number)
+-- Chemin fleuri entre deux points au sol. gates : là où d'autres chemins le rejoignent, sans marcher sur les fleurs
+function Place.allee(parent: Instance, from: Vector3, to: Vector3, width: number, gates: { Vector3 }?)
+	local openings: { Vector3 } = gates or {}
 	local cf, length = Voirie.entre(from, to)
 	Bloc.mur(parent, V(width, 1, length), cf * CF(0, SOL.path - 0.5, 0), Enum.Material.Slate)
 	Voirie.repeter(from, to, ALLEE, function(at, stretch)
-		Bloc.moule(parent, `allee:{width}`, at, allee(width), { etire = stretch, ombre = false })
+		local bare: { [string]: boolean } = {}
+		local names = {}
+		for _, gate in openings do
+			local spot = at:PointToObjectSpace(gate)
+			local side = if spot.X > 0 then 1 else -1
+			for i = 0, 5 do
+				if math.abs(math.abs(spot.X) - width / 2) < 2 and math.abs(rang(i) * stretch.Z - spot.Z) < 1.75 then
+					bare[side .. "/" .. i] = true
+					table.insert(names, side .. "/" .. i)
+				end
+			end
+		end
+		Bloc.moule(parent, `allee:{width}:{table.concat(names, " ")}`, at, allee(width, bare), { etire = stretch, ombre = false })
 	end)
 end
 

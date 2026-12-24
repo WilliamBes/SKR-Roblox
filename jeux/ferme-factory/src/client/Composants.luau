@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Dessins = require(ReplicatedStorage.Shared.Dessins)
 local Icone = require(ReplicatedStorage.Shared.Icone)
 
@@ -101,6 +102,34 @@ function Composants.onTone(tone: string): Color3
 	return if tone == "card" or tone == "off" then Tones[tone][4] else WHITE
 end
 
+-- Écran posé sur la face avant d'une pièce du monde, d'où l'on écrit en pixels (pixels : par stud). Renvoie le fond, toujours
+-- visible, où poser les lignes, puis ce qui s'écrit dessus, effacé quand un texte de tall pixels devient illisible
+function Composants.screen(part: BasePart, name: string, pixels: number, tall: number): (any, any)
+	local least = if UserInputService.TouchEnabled then Config.Readable.phone else Config.Readable.computer
+	local camera = workspace.CurrentCamera
+	local function gui(which: string, layer: number, reach: number)
+		return make("SurfaceGui", {
+			Name = which,
+			Face = Enum.NormalId.Front,
+			SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
+			PixelsPerStud = pixels,
+			LightInfluence = 0,
+			ZOffset = layer,
+			MaxDistance = reach,
+			Parent = part,
+		})
+	end
+	local back, front = gui("Fond", 0, 0), gui(name, 1, 30)
+	-- À l'arrivée du joueur, l'écran n'a pas toujours sa vraie taille ; sur ordinateur, elle change avec la fenêtre
+	local function fit()
+		local reach = tall / pixels * camera.ViewportSize.Y / (2 * math.tan(math.rad(camera.FieldOfView / 2)) * least)
+		front.MaxDistance = math.max(reach, 30)
+	end
+	fit()
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	return back, front
+end
+
 -- Change la couleur d'un titre. Clair, il a un contour ; foncé, il n'en a pas.
 function Composants.paint(label: TextLabel, color: Color3, outline: Color3?)
 	label.TextColor3 = color
@@ -165,15 +194,16 @@ end
 -- Icônes
 
 -- Change l'icône d'un cadre posé par Composants.emoji. Les icônes du jeu sont dessinées (voir
--- shared/Dessins) ; les autres restent des émojis écrits.
-function Composants.setEmoji(holder: GuiObject, text: string)
-	if holder:GetAttribute("Key") == text then
+-- shared/Dessins) ; les autres restent des émojis écrits. shadow : seulement la silhouette de l'icône, de cette couleur
+function Composants.setEmoji(holder: GuiObject, text: string, shadow: Color3?)
+	local key = if shadow then text .. shadow:ToHex() else text
+	if holder:GetAttribute("Key") == key then
 		return
 	end
-	holder:SetAttribute("Key", text)
+	holder:SetAttribute("Key", key)
 	holder:ClearAllChildren()
 	if Dessins.icons[text] then
-		Icone.fill(holder, text, holder:GetAttribute("Pixels") :: number)
+		Icone.fill(holder, text, holder:GetAttribute("Pixels") :: number, shadow)
 		return
 	end
 	make("TextLabel", {

@@ -18,6 +18,7 @@ local ICONS = {
 	prompt_take = "📦",
 	prompt_putback = "📦",
 	prompt_store = "📦",
+	prompt_sit = "banc",
 }
 
 -- La touche à presser : lettre du clavier ou bouton de la manette. Rien au doigt. Renvoie sa largeur.
@@ -43,6 +44,21 @@ end
 
 function Invites.start(ctx: any)
 	local holder = UI.make("ScreenGui", { Name = "Invites", ResetOnSpawn = false, Parent = ctx.player:WaitForChild("PlayerGui") })
+
+	-- Assis sur un banc, aucune invite ne gêne la vue
+	local function watch(character: Model)
+		ProximityPromptService.Enabled = true
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if humanoid and humanoid:IsA("Humanoid") then
+			humanoid:GetPropertyChangedSignal("Sit"):Connect(function()
+				ProximityPromptService.Enabled = not humanoid.Sit
+			end)
+		end
+	end
+	ctx.player.CharacterAdded:Connect(watch)
+	if ctx.player.Character then
+		task.spawn(watch, ctx.player.Character)
+	end
 
 	ProximityPromptService.PromptShown:Connect(function(prompt: ProximityPrompt, input: Enum.ProximityPromptInputType)
 		local part = prompt.Parent

@@ -21,14 +21,7 @@ local LABEL = Vector2.new(5.8, 2.3)
 local REACH = 90
 
 local function board(ctx: any, screen: BasePart)
-	local gui = UI.make("SurfaceGui", {
-		Name = "Classement",
-		Face = Enum.NormalId.Front,
-		SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
-		PixelsPerStud = PIXELS,
-		LightInfluence = 0,
-		Parent = screen,
-	})
+	local back, gui = UI.screen(screen, "Classement", PIXELS, 22)
 	local title = UI.text({ Position = UDim2.fromOffset(12, 9), Size = UDim2.new(1, -24, 0, 38), Max = 34, Parent = gui })
 	local function name()
 		title.Text = ctx.tr(`sign_top_{screen:GetAttribute("Stat")}`)
@@ -41,12 +34,9 @@ local function board(ctx: any, screen: BasePart)
 	local rows = {}
 	for i = 1, count do
 		local tone = MEDALS[i] or "card"
-		local row = UI.make("Frame", {
-			Position = UDim2.fromOffset(14, TITLE + (i - 1) * (height + GAP)),
-			Size = UDim2.new(1, -28, 0, height),
-			BackgroundColor3 = UI.Colors.cream,
-			Parent = gui,
-		}, { UI.corner(14), UI.stroke(UI.Colors.line, 2) })
+		local place = { Position = UDim2.fromOffset(14, TITLE + (i - 1) * (height + GAP)), Size = UDim2.new(1, -28, 0, height) }
+		UI.make("Frame", { Position = place.Position, Size = place.Size, BackgroundColor3 = UI.Colors.cream, Parent = back }, { UI.corner(14) })
+		local row = UI.make("Frame", { Position = place.Position, Size = place.Size, BackgroundTransparency = 1, Parent = gui }, { UI.corner(14), UI.stroke(UI.Colors.line, 2) })
 		UI.pill({ Position = UDim2.new(0, 6, 0.5, -16), Size = UDim2.fromOffset(40, 32), Max = 22, Parent = row }, tostring(i), tone)
 		local face = UI.make("ImageLabel", {
 			Position = UDim2.new(0, 54, 0.5, -18),

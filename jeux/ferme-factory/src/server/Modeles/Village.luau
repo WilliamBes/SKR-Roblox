@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Plan = require(ReplicatedStorage.Shared.Plan)
+local Prairie = require(ReplicatedStorage.Shared.Prairie)
 local Bloc = require(script.Parent.Bloc)
 local Concession = require(script.Parent.Concession)
 local Decor = require(script.Parent.Decor)
@@ -18,7 +19,6 @@ local Routes = require(script.Parent.Routes)
 local Voirie = require(script.Parent.Voirie)
 
 local Village = {}
-
 
 -- Deux étals côte à côte : l'un achète les caisses du joueur, l'autre lui vend des sacs de graines
 local function stalls(parent: Instance, sellBase: CFrame, seedBase: CFrame)
@@ -73,10 +73,20 @@ Village.ETAPES = {
 			end
 		end
 		-- Bancs, lampadaires et bacs fleuris de la place, dans les quatre coins entre les rues, hors de l'entrée des chemins
-		for _, spot in MAP.benches do
-			local at = around(spot[1], spot[2], FLOOR)
-			Mobilier.banc(village, CFrame.lookAt(at, Vector3.new(0, FLOOR, 0)))
+		local taken: { [number]: boolean } = {} -- ceux où les habitants viennent s'asseoir
+		for _, who in Config.Villagers.people do
+			for _, step in who.steps :: { any } do
+				if step.bench then
+					taken[step.bench] = true
+				end
+			end
 		end
+		for i, spot in MAP.benches do
+			local at = around(spot[1], spot[2], FLOOR)
+			Mobilier.banc(village, CFrame.lookAt(at, Vector3.new(0, FLOOR, 0)), not taken[i])
+		end
+		-- Des moineaux picorent devant le banc de mamie et papi
+		Bloc.repere(village, "Moineaux", CFrame.new(around(MAP.crumbs[1], MAP.crumbs[2], FLOOR)))
 		for _, t in MAP.lamps do
 			local at = around(t, RADIUS - 2.6, FLOOR)
 			Voirie.lampadaire(village, at, -at)
@@ -91,32 +101,35 @@ Village.ETAPES = {
 		local random = Random.new(7)
 		local edge = MAP.ring - MAP.roadWidth / 2 - MAP.sidewalk
 		local trees: { Vector3 } = {}
-		local function sow(count: number, room: number, place: (Vector3) -> ())
+		local taken: { { number } } = {}
+		-- room : distance aux chemins et aux jardins. radius : place d'une plante basse, à l'écart des autres et des bordures
+		local function sow(count: number, room: number, radius: number?, place: (Vector3) -> ())
 			local placed = 0
 			for _ = 1, count * 12 do
 				if placed >= count then
 					return
 				end
 				local x, z = random:NextNumber(-edge, edge), random:NextNumber(-edge, edge)
-				if Plan.libreVillage(Config, x, z, room) then
+				if Plan.libreVillage(Config, x, z, room, radius ~= nil) and (not radius or Prairie.plante(taken, x, z, radius)) then
 					placed += 1
 					place(Vector3.new(x, 0, z))
 				end
 			end
 		end
-		sow(MAP.trees.village, 5.2, function(position)
+		sow(MAP.trees.village, 5.2, nil, function(position)
 			for _, other in trees do
 				if (other - position).Magnitude < 12 then
 					return
 				end
 			end
 			table.insert(trees, position)
+			table.insert(taken, { position.X, position.Z, 1.2 })
 			Nature.tree(village, position, random, Nature.VILLAGE, random:NextNumber(0.85, 1.15))
 		end)
-		sow(MAP.bushes, 2.6, function(position)
+		sow(MAP.bushes, 1.9, 1.9, function(position)
 			Nature.bush(village, position, random)
 		end)
-		sow(MAP.flowers, 1.8, function(position)
+		sow(MAP.flowers, 1.6, 1.6, function(position)
 			Decor.flowers(village, position, random)
 		end)
 	end,

@@ -3,7 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Dessins = require(ReplicatedStorage.Shared.Dessins)
 local Formes = require(ReplicatedStorage.Shared.Formes)
-local Icone = require(ReplicatedStorage.Shared.Icone)
+local Gravure = require(ReplicatedStorage.Shared.Gravure)
 local Lang = require(ReplicatedStorage.Shared.Lang)
 local Moule = require(ReplicatedStorage.Shared.Moule)
 local Palette = require(ReplicatedStorage.Shared.Palette)
@@ -87,6 +87,7 @@ type MouleOptions = {
 	etire: Vector3?, -- étirement selon chaque axe de l'objet, à la place d'echelle
 	fondre: { string }?, -- matières rangées avec « lisse » : une forme et une pièce de moins pour chacune
 	teinte: { [string]: Color3 }?, -- couleur donnée à une matière moulée en blanc : la même forme sert à toutes les nuances
+	mobile: boolean?, -- il bouge : la version allégée qui le remplace de loin le suivra (voir client/Lointain)
 }
 
 -- Objet détaillé fondu en une pièce par matière : make(m) le décrit volume par volume (voir shared/Moule), une seule fois
@@ -101,7 +102,9 @@ function Bloc.moule(parent: Instance, key: string, cf: CFrame, make: (Moule.Moul
 		collisions[matiere] = Enum.CollisionFidelity.Hull
 	end
 	local parts: { [string]: BasePart } = {}
-	for _, morceau in Formes.moule(key, make, collisions, o.fondre) do
+	local morceaux = Formes.moule(key, make, collisions, o.fondre)
+	local legers = Formes.leger(key, make, o.fondre)
+	for _, morceau in morceaux do
 		local part, matiere = morceau.part, morceau.matiere
 		local centre = if resized then CFrame.new(morceau.centre.Position * scale) * morceau.centre.Rotation else morceau.centre
 		part.Name = matiere
@@ -126,10 +129,23 @@ function Bloc.moule(parent: Instance, key: string, cf: CFrame, make: (Moule.Moul
 		if claire then
 			part.Transparency, part.Reflectance = claire[1], claire[2]
 		end
+		if legers[matiere] and part:IsA("MeshPart") then
+			part:SetAttribute("Loin", legers[matiere])
+			part:SetAttribute("Mobile", o.mobile)
+		end
 		part.Parent = parent
 		parts[matiere] = parts[matiere] or part
 	end
 	return parts
+end
+
+-- Un modèle tout entier qui bougera (voir l'option mobile). À appeler avant de le poser dans le monde
+function Bloc.mobile(model: Instance)
+	for _, part in model:GetDescendants() do
+		if part:GetAttribute("Loin") then
+			part:SetAttribute("Mobile", true)
+		end
+	end
 end
 
 -- Obstacle ou sol invisible : arrête le joueur, les véhicules et les rayons, à la place d'un modèle moulé qu'on traverse.
@@ -152,6 +168,14 @@ function Bloc.ghost<T>(part: T & BasePart): T & BasePart
 	return part
 end
 
+-- Un endroit que les appareils retrouvent par son étiquette : un point invisible (mare, ruches, miettes… : voir client/Faune)
+function Bloc.repere(parent: Instance, tag: string, cf: CFrame)
+	local part = Bloc.ghost(Bloc.part(parent, Vector3.one, cf, Color3.new(1, 1, 1)))
+	part.Name = tag
+	part.Transparency = 1
+	part:AddTag(tag)
+end
+
 function Bloc.model(parent: Instance?, name: string): Model
 	local model = Instance.new("Model")
 	model.Name = name
@@ -166,17 +190,7 @@ function Bloc.folder(parent: Instance, name: string): Folder
 	return folder
 end
 
--- Largeur et hauteur d'une face, en studs
-local function faceSize(size: Vector3, face: Enum.NormalId): (number, number)
-	if face == Enum.NormalId.Left or face == Enum.NormalId.Right then
-		return size.Z, size.Y
-	elseif face == Enum.NormalId.Top or face == Enum.NormalId.Bottom then
-		return size.X, size.Z
-	end
-	return size.X, size.Y
-end
-
--- Texte ou icônes peints sur une face. Un texte fait d'icônes du jeu est dessiné.
+-- Texte peint sur une face
 function Bloc.paint(part: BasePart, text: string, face: Enum.NormalId, color: Color3?): TextLabel
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = face
@@ -192,17 +206,24 @@ function Bloc.paint(part: BasePart, text: string, face: Enum.NormalId, color: Co
 	label.Font = Enum.Font.FredokaOne
 	label.TextColor3 = color or Color3.new(1, 1, 1)
 	label.Parent = gui
-	local keys = Dessins.split(text)
-	if keys then
-		label.Text = ""
-		local width, height = faceSize(part.Size, face)
-		local side = math.min(height, width / #keys) * 0.92 * gui.PixelsPerStud
-		for i, key in keys do
-			Icone.draw(gui, key, { position = UDim2.fromScale((i - 0.5) / #keys, 0.5), size = UDim2.fromOffset(side, side), pixels = side })
-		end
-	end
 	gui.Parent = part
 	return label
+end
+
+-- Icône du jeu (voir shared/Dessins) taillée en relief. cf : son centre, sur une surface qui regarde vers -Z ; size : son côté
+function Bloc.dessin(parent: Instance, key: string, cf: CFrame, size: number)
+	Bloc.moule(parent, "dessin:" .. key, cf, function(m)
+		Gravure.icone(m.lisse, key, CFrame.identity, 1)
+	end, { echelle = size, ombre = false })
+end
+
+-- Des icônes côte à côte sur la face avant d'une planche : « 🌾 🥚 🍞 »
+function Bloc.dessins(parent: Instance, board: BasePart, text: string)
+	local keys = Dessins.split(text) :: { string }
+	local side = math.min(board.Size.Y, board.Size.X / #keys) * 0.92
+	for i, key in keys do
+		Bloc.dessin(parent, key, board.CFrame * CFrame.new(board.Size.X * (0.5 - (i - 0.5) / #keys), 0, -board.Size.Z / 2), side)
+	end
 end
 
 -- Enseigne peinte : le texte de la clé key, en anglais, que le client réécrit dans la langue du joueur (voir client/Panneaux)

@@ -35,6 +35,12 @@ Dessins.colors = {
 local icons: { [string]: { any } } = {}
 Dessins.icons = icons
 
+-- Le tracé des calques faits de bandes ou de barres, pour les tailler d'un seul trait (voir Gravure) : { x1, y1, x2, y2, … }.
+-- full : l'intérieur est plein ; width : épaisseur du trait qui suit les points, fermé (closed) ou non
+export type Trace = { color: string, points: { number }, full: boolean, width: number, closed: boolean }
+local traces: { [any]: Trace } = {}
+Dessins.traces = traces
+
 local BAND = 3.6 -- hauteur d'une bande de remplissage
 local EDGE = 4.5 -- épaisseur du trait d'un bord, comme le contour des autres formes
 
@@ -51,6 +57,7 @@ local function bars(color: string, width: number, points: { number }, closed: bo
 		local angle = math.deg(math.atan2(dy, dx))
 		table.insert(layer, { (x1 + x2) / 2, (y1 + y2) / 2, length + width, width, color, 0.5, angle })
 	end
+	traces[layer] = { color = color, points = points, full = false, width = width, closed = closed == true }
 	return layer
 end
 
@@ -79,6 +86,7 @@ local function fill(color: string, points: { number }): { any }
 			table.insert(layer, { (crossings[i] + crossings[i + 1]) / 2, y, width, height + 0.6, color, 0 })
 		end
 	end
+	traces[layer] = { color = color, points = points, full = true, width = 0, closed = true }
 	return layer
 end
 
@@ -128,6 +136,7 @@ local function smooth(color: string, points: { number }): { any }
 			table.insert(layer, shape)
 		end
 	end
+	traces[layer].width = 4
 	return layer
 end
 
@@ -339,6 +348,22 @@ icons["botte"] = stack(
 icons["💧"] = {
 	{ { 50, 63, 56, 56, "blue", 0.5 }, { 50, 43, 28, 28, "blue", 0.08, 45 } },
 	{ "flat", { 37, 62, 9, 20, "sky", 0.5, 22 }, { 42, 78, 7, 7, "sky", 0.5 } },
+}
+
+-- Pièce d'or : sa tranche, son rebord et un épi au milieu
+icons["piece"] = {
+	{ { 50, 50, 84, 84, "amber", 0.5 } },
+	{ "flat", { 50, 47, 80, 78, "gold", 0.5 }, { 50, 47, 62, 60, "amber", 0.5 }, { 50, 47.5, 56, 54, "gold", 0.5 } },
+	{ "flat", { 50, 50, 6, 36, "amber", 0.5 }, { 42, 40, 9, 17, "amber", 0.5, -32 }, { 58, 40, 9, 17, "amber", 0.5, 32 }, { 42, 53, 9, 17, "amber", 0.5, -32 }, { 58, 53, 9, 17, "amber", 0.5, 32 }, { 50, 30, 9, 16, "amber", 0.5 } },
+	{ "flat", { 30, 31, 8, 20, "white", 0.5, 42 } },
+}
+
+-- Banc public : pieds de fonte, assise et dossier en lattes
+icons["banc"] = {
+	{ { 24, 60, 10, 58, "iron", 0.3, 6 }, { 76, 60, 10, 58, "iron", 0.3, -6 } },
+	{ { 50, 27, 76, 14, "wood", 0.3, 0 }, { 50, 43, 76, 14, "tan", 0.3, 0 } },
+	{ { 50, 63, 88, 15, "wood", 0.3, 0 } },
+	{ "flat", { 50, 59.5, 74, 3.4, "tan", 0.5, 0 }, { 50, 23, 62, 3, "tan", 0.5, 0 } },
 }
 
 -- Seau : anse, corps évasé cerclé et eau au bord

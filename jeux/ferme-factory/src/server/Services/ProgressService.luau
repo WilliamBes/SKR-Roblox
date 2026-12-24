@@ -2,6 +2,7 @@
 -- d'achat au sol. Les textes sont écrits par chaque appareil (voir client/Reperes).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Comptes = require(ReplicatedStorage.Shared.Comptes)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Progression = require(ReplicatedStorage.Shared.Progression)
@@ -9,6 +10,7 @@ local Travail = require(ReplicatedStorage.Shared.Travail)
 local Bloc = require(script.Parent.Parent.Modeles.Bloc)
 local PlotService = require(script.Parent.PlotService)
 local Session = require(script.Parent.Session)
+local StatsService = require(script.Parent.StatsService)
 
 local ProgressService = {}
 
@@ -41,6 +43,7 @@ local function disc(parent: Instance, name: string, cf: CFrame, color: Color3, s
 	end
 	local top = Bloc.cylinder(model, 0.3, 6.4 * s, cf * CFrame.new(0, 0.6, 0), color, Enum.Material.Neon)
 	top.Name = "Dessus"
+	top:AddTag("Eclat") -- moins vif la nuit (voir client/Lumieres)
 	local anchor = Bloc.ghost(Bloc.part(model, Vector3.one, CFrame.new((cf * CFrame.new(0, 0.6, 0)).Position), color))
 	anchor.Name = "Repere_" .. name
 	anchor.Transparency = 1
@@ -161,6 +164,7 @@ local function buttonUnder(player: Player, site: Site): string?
 end
 
 local function buy(player: Player, data: any, farm: PlotService.Farm, key: string)
+	local before = data.money
 	if Config.Soon.buttons[key] then
 		Session.hint(player, "hint_soon")
 	elseif Progression.buttonState(Config, data, Progression.button(Config, key)) == "locked" then
@@ -168,6 +172,7 @@ local function buy(player: Player, data: any, farm: PlotService.Farm, key: strin
 	elseif not Progression.buy(Config, data, key) then
 		Session.hint(player, "hint_noMoney")
 	else
+		StatsService.shop(player, data, before, key)
 		PlotService.refresh(farm, data)
 		Session.send(player, "bought", key)
 		Session.changed(player)
@@ -209,10 +214,12 @@ local function upgrade(player: Player, data: any, building: any, key: any)
 		Session.hint(player, "hint_soon")
 		return
 	end
+	local before = data.money
 	-- L'écran du joueur explique déjà pourquoi une case ne s'achète pas
 	if not Progression.upgrade(Config, data, building, key) then
 		return
 	end
+	StatsService.shop(player, data, before, Comptes.amelioration(building, key))
 	if key == "pipes" then
 		Travail.irrigate(Config, data, workspace:GetServerTimeNow())
 	end

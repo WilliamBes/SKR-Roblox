@@ -34,6 +34,11 @@ for _, language in Config.Languages do
 	end
 end
 
+-- Et chaque langue écrite est proposée au joueur
+for code in languages do
+	assert(Reglages.set(Config, settings, "language", code), "langue pas proposée : " .. code)
+end
+
 -- Changer de langue en jeu retrouve un texte par ce qui est affiché (voir client/Contexte) : deux clés
 -- écrites pareil dans une langue doivent l'être dans toutes
 for _, from in Config.Languages do

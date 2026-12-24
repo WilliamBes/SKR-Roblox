@@ -1,5 +1,5 @@
 -- Le véhicule côté écran : le bouton pour monter et descendre, puis, pour chaque joueur qui conduit, sa position de conduite
--- (voir Conducteur), les roues qui tournent et braquent, et la remorque qui suit.
+-- (voir Conducteur), les roues qui tournent et braquent, la remorque qui suit, le phare et le bruit du moteur.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -8,6 +8,8 @@ local Conduite = require(ReplicatedStorage.Shared.Conduite)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Garage = require(ReplicatedStorage.Shared.Garage)
 local Conducteur = require(script.Parent.Conducteur)
+local Lumieres = require(script.Parent.Lumieres)
+local Moteurs = require(script.Parent.Moteurs)
 local Pilotage = require(script.Parent.Pilotage)
 local UI = require(script.Parent.Composants)
 
@@ -15,6 +17,7 @@ local Vehicule = {}
 
 local STEERING = 9 -- vivacité du guidon et des roues qui braquent
 local SLOW = 1.5 -- studs/s : plus lent, on ne devine plus le braquage d'un autre joueur
+local STILL = 1e-4 -- studs ou radians par image : à l'arrêt, la physique tremble d'un rien
 local FOLD = 0.52 -- radians : plus pliée, la remorque toucherait les roues du tracteur
 
 -- Une pièce qui bouge en roulant (voir server/Modeles/Roues) : roll, radians par stud parcouru ; steer, part du braquage
@@ -85,7 +88,7 @@ function Vehicule.roll(train: Train, step: number, turned: number, steer: number
 		trailer.weld.C0 = trailer.rest * CFrame.Angles(0, trailer.angle, 0)
 	end
 	train.steer += (steer - train.steer) * math.min(1, dt * STEERING)
-	if step == 0 and turned == 0 and math.abs(train.steer - train.shown) < 1e-3 then
+	if math.abs(step) < STILL and math.abs(turned) < STILL and math.abs(train.steer - train.shown) < 1e-3 then
 		return
 	end
 	train.shown = train.steer
@@ -251,6 +254,10 @@ function Vehicule.start(ctx: any)
 			if not rig or rig.joints.Root.Parent == nil then
 				rig = Conducteur.personnage(character, Vehicule.joints(character))
 				rider.rig = rig
+			end
+			if model.PrimaryPart then
+				Lumieres.phare(model.PrimaryPart, rider.kind)
+				Moteurs.tourner(ctx, model.PrimaryPart, rider.kind, speed, dt)
 			end
 			local ground = Vehicule.ground(model)
 			if rig and ground then

@@ -33,7 +33,7 @@ end
 function Decor.flowers(parent: Instance, position: Vector3, random: Random, kind: number?)
 	local look = kind or random:NextInteger(1, #BOUQUETS)
 	local cf = CF(position) * CFrame.Angles(0, random:NextNumber(0, 6.28), 0)
-	Bloc.moule(parent, `fleurs:{look}`, cf, function(m)
+	local parts = Bloc.moule(parent, `fleurs:{look}`, cf, function(m)
 		for i = 0, 4 do
 			local angle, reach = i * 2.4 + look, 0.25 + i * 0.2
 			flower(m, V(math.cos(angle) * reach, 0, math.sin(angle) * reach), 0.62 + (i * 3 % 4) * 0.13, BOUQUETS[look][1], BOUQUETS[look][2], i + look)
@@ -41,6 +41,9 @@ function Decor.flowers(parent: Instance, position: Vector3, random: Random, kind
 		Voirie.touffe(m.lisse, V(0.5, 0, -0.5), 0.75, look)
 		Voirie.touffe(m.lisse, V(-0.55, 0, 0.35), 0.65, look + 1)
 	end, { ombre = false, echelle = random:NextNumber(0.85, 1.2) })
+	if parts.lisse then
+		parts.lisse:AddTag("Bouquet") -- les papillons s'y posent (voir client/Faune)
+	end
 end
 Decor.BOUQUETS = #BOUQUETS
 

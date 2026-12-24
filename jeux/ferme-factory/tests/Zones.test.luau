@@ -86,6 +86,38 @@ for name, spot in edge do
 	end
 end
 
+-- Le fond de la ferme, son verger et sa mare : dans la clôture, hors des chemins, rien qui se touche
+local rest = farm.rest
+local function reach(spot: { number }): (number, number) -- demi-largeur et demi-profondeur, une fois tourné
+	local c, s = math.abs(math.cos(math.rad(spot[5]))), math.abs(math.sin(math.rad(spot[5])))
+	return (c * spot[3] + s * spot[4]) / 2, (s * spot[3] + c * spot[4]) / 2
+end
+for name, spot in rest.spots do
+	local halfX, halfZ = reach(spot)
+	clearOfWays("fond, " .. name, spot[1], spot[2], halfX, halfZ)
+	assert(math.abs(spot[1]) + halfX < Config.Map.farmWidth / 2 - 1 and spot[2] + halfZ < Config.Map.farmDepth / 2 - 1, "dans la clôture : " .. name)
+	for other, at in rest.spots do
+		local otherX, otherZ = reach(at)
+		if other ~= name and name == "pond" then
+			-- La mare est ovale : c'est sa berge qui compte
+			local pond = Config.Wildlife.ducks.pond
+			local dx, dz = math.max(math.abs(at[1] - spot[1]) - otherX, 0), math.max(math.abs(at[2] - spot[2]) - otherZ, 0)
+			assert((dx / (pond[1] * 1.22)) ^ 2 + (dz / (pond[2] * 1.22)) ^ 2 > 1, "dans la mare : " .. other)
+		elseif other ~= name and other ~= "pond" then
+			assert(math.abs(at[1] - spot[1]) >= halfX + otherX or math.abs(at[2] - spot[2]) >= halfZ + otherZ, `fond, se touchent : {name}, {other}`)
+		end
+	end
+	for _, tree in rest.trees do
+		assert(name == "picking" or math.abs(tree[1] - spot[1]) >= halfX + 1.5 or math.abs(tree[2] - spot[2]) >= halfZ + 1.5, "un arbre dans : " .. name)
+	end
+end
+for i, tree in rest.trees do
+	clearOfWays("arbre du verger", tree[1], tree[2], 1.5, 1.5)
+	for j, other in rest.trees do
+		assert(i == j or math.abs(tree[1] - other[1]) + math.abs(tree[2] - other[2]) > 9, "deux arbres l'un dans l'autre")
+	end
+end
+
 -- Le garage : chaque véhicule tient dans chacune des deux places, dans les deux sens, sans toucher la borne ni la cour
 local garage = farm.garage
 clearOfWays("garage", garage.at[1], garage.at[2], garage.size[1] / 2, garage.size[2] / 2)

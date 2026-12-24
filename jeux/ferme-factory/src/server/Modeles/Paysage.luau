@@ -5,6 +5,7 @@
 -- au minimum n'affiche que ce qui commence à moins de 500 studs, et voit donc quand même les montagnes de partout.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Arc = require(ReplicatedStorage.Shared.Arc)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Relief = require(ReplicatedStorage.Shared.Relief)
@@ -78,7 +79,7 @@ function Paysage.build(parent: Instance)
 	for i, chute in Relief.dessiner(Config).chutes do
 		local spot = pied(parent, chute)
 		if LOOK.chutes[i].arc then
-			local parts = Bloc.moule(parent, "paysage:arc", spot.CFrame * CFrame.new(0, 0, -14), Vallee.arc, { ombre = false })
+			local parts = Bloc.moule(parent, Arc.CLE, spot.CFrame * CFrame.new(0, 0, -14), Arc.dessiner, { ombre = false })
 			if parts.lisse then
 				parts.lisse.Transparency = 0.74
 			end
@@ -93,8 +94,8 @@ function Paysage.build(parent: Instance)
 		local out = V(math.cos(a), 0, math.sin(a))
 		local at = out * (Relief.rive(Config, angle) - 15 - Relief.lac(Config, angle) * 5) + V(0, 0.07, 0)
 		local cf = CFrame.lookAt(at, at + out)
-		Mobilier.banc(parent, cf * CFrame.new(-4.4, 0, 0) * CFrame.Angles(0, -0.16, 0))
-		Mobilier.banc(parent, cf * CFrame.new(4.4, 0, 0) * CFrame.Angles(0, 0.16, 0))
+		Mobilier.banc(parent, cf * CFrame.new(-4.4, 0, 0) * CFrame.Angles(0, -0.16, 0), true)
+		Mobilier.banc(parent, cf * CFrame.new(4.4, 0, 0) * CFrame.Angles(0, 0.16, 0), true)
 		Voirie.lampadaire(parent, (cf * CFrame.new(9.5, 0, 0.6)).Position, -cf.RightVector)
 	end
 end

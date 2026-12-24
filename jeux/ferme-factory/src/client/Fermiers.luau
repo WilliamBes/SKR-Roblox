@@ -10,7 +10,12 @@ local Conduite = require(ReplicatedStorage.Shared.Conduite)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Trajets = require(ReplicatedStorage.Shared.Trajets)
 local Conducteur = require(script.Parent.Conducteur)
+local Figurine = require(script.Parent.Figurine)
+local Lumieres = require(script.Parent.Lumieres)
 local ModeleFermier = require(script.Parent.ModeleFermier)
+local Poses = require(script.Parent.Poses)
+local Regard = require(script.Parent.Regard)
+local Tenues = require(script.Parent.Tenues)
 local Vehicule = require(script.Parent.Vehicule)
 local UI = require(script.Parent.Composants)
 
@@ -18,6 +23,9 @@ local Fermiers = {}
 
 local rad = math.rad
 local GESTURE = 0.62 -- durée d'un geste à l'écran, en secondes
+local BITS = 9 -- ce qui vole pendant un geste : gouttes, graines, brins
+local CALM = 90 -- studs : plus loin, un employé ne bouge qu'une image sur deux, sans que cela se voie
+local WIDE = 12 -- un employé, ce qu'il porte ou conduit, et son ombre
 local SWAP = 12 -- studs : le livreur qui change de véhicule au garage se retrouve aussitôt dans l'autre
 local STATUS = { noSeed = "🌱", noWheat = "🌾", noFlour = "🥣", noEgg = "🥚", full = "📦", noWater = "seau", price = "💰" } -- ce qui l'arrête, en bulle
 -- L'outil de chaque geste ; "" : les mains libres. Seul le fermier garde sa houe au repos.
@@ -27,15 +35,18 @@ local WATER = Color3.fromRGB(110, 190, 245)
 local SEED = Color3.fromRGB(245, 205, 90)
 local WHEAT = Color3.fromRGB(240, 200, 80)
 
-type Piece = { part: BasePart, joint: string, offset: CFrame }
 type Rig = {
 	kind: string,
 	model: Model,
-	pieces: { Piece },
+	pieces: { Figurine.Piece },
 	tools: { [string]: { model: Model, parts: { BasePart }, offsets: { CFrame } } },
-	bits: { BasePart }, -- gouttes, graines ou brins qui volent
-	bubble: BillboardGui,
-	bubbleIcon: Frame,
+	bits: { BasePart }, -- gouttes, graines ou brins qui volent ; créés au premier geste qui en a besoin
+	flying: string, -- le geste qui les fait voler ; vide : aucun
+	seen: { boolean }, -- ceux qui se voient à cette image
+	held: string?, -- l'outil qu'il a en main
+	late: number, -- secondes écoulées depuis sa dernière image
+	rank: number, -- pair ou impair : l'image où il bouge, de loin
+	bubble: BillboardGui?, -- ce qui l'arrête, tant que cela dure
 	position: Vector3,
 	yaw: number,
 	clock: number,
@@ -53,167 +64,15 @@ type Rig = {
 	bend: number, -- virage en cours, en radians par stud (positif vers la gauche)
 }
 
-----------------------------------------------------------------------------------------------------
--- Poses : angles en degrés de chaque articulation. Positif vers l'avant pour un bras ou une cuisse,
--- "bend" penche le buste en avant.
-
-local function smooth(t: number): number
-	return t * t * (3 - 2 * t)
-end
-
-local function mix(a: number, b: number, t: number): number
-	return a + (b - a) * t
-end
-
--- Monte lentement puis retombe vite : 0 (levé) → 1 (frappé)
-local function strike(phase: number): number
-	if phase < 0.6 then
-		return 1 - smooth(phase / 0.6)
-	elseif phase < 0.8 then
-		return smooth((phase - 0.6) / 0.2)
-	end
-	return 1
-end
-
-local function pose(action: string, phase: number, clock: number): any
-	local p: any = { bend = 0, turn = 0, drop = 0, headPitch = 0, headYaw = 0, armL = 4, armR = 4, foreL = 8, foreR = 8, rollL = -4, rollR = 4, thighL = 0, thighR = 0, shinL = 0, shinR = 0, tool = 0 }
-	if action == "walk" then
-		local swing = math.sin(phase * math.pi * 2)
-		p.thighL, p.thighR = swing * 36, -swing * 36
-		p.shinL, p.shinR = -math.max(0, -math.cos(phase * math.pi * 2)) * 48, -math.max(0, math.cos(phase * math.pi * 2)) * 48
-		p.armL, p.armR = -swing * 30, swing * 14 + 28
-		p.foreL, p.foreR = 22, 30
-		p.bend = 7
-		p.drop = -math.abs(math.cos(phase * math.pi * 2)) * 0.14 + 0.1
-		p.tool = 52 -- outil sur l'épaule
-	elseif action == "hoe" then
-		local t = strike(phase)
-		p.armR, p.armL = mix(125, 42, t), mix(118, 36, t)
-		p.foreR, p.foreL = mix(28, 8, t), mix(30, 12, t)
-		p.rollL, p.rollR = 20, -14
-		p.bend = mix(-4, 36, t)
-		p.thighL, p.shinL = mix(8, 24, t), mix(-6, -22, t)
-		p.thighR, p.shinR = -10, mix(0, -8, t)
-		p.drop = -t * 0.2
-		p.headPitch = mix(-6, 12, t)
-		p.tool = mix(25, -84, t)
-	elseif action == "plant" then
-		-- La main droite puise dans le sac tenu à gauche, puis sème devant
-		local t = 0.5 - 0.5 * math.cos(phase * math.pi * 2)
-		p.armL, p.foreL, p.rollL = 34, 58, 6
-		p.armR, p.foreR, p.rollR = mix(28, 66, t), mix(70, 6, t), mix(-34, 22, t)
-		p.bend = mix(14, 30, t)
-		p.thighL, p.shinL, p.drop = 22, -34, -0.24
-		p.thighR, p.shinR = -14, -26
-		p.headPitch, p.turn = 18, mix(-12, 10, t)
-	elseif action == "water" then
-		local sway = math.sin(phase * math.pi * 2)
-		p.armR, p.foreR, p.rollR = 62 + sway * 5, 22, -12 + sway * 10
-		p.armL, p.foreL, p.rollL = 40, 34, 16
-		p.bend, p.headPitch, p.turn = 18, 14, sway * 8
-		p.thighL, p.shinL, p.thighR = 14, -16, -8
-		p.tool = -52 + sway * 8
-	elseif action == "take" then
-		-- Accroupi, les deux mains en avant : il prend ou ramasse
-		local t = 0.5 - 0.5 * math.cos(phase * math.pi * 2)
-		p.bend, p.drop = 26 + t * 14, -0.3 - t * 0.2
-		p.thighL, p.shinL = 42, -64
-		p.thighR, p.shinR = 14, -62
-		p.armL, p.armR = mix(46, 66, t), mix(46, 66, t)
-		p.foreL, p.foreR = 28, 28
-		p.headPitch = 16
-	elseif action == "harvest" then
-		-- Accroupi : la faucille balaie de droite à gauche, l'autre main tient les tiges
-		local t = strike(phase)
-		p.bend, p.drop = 40, -0.55
-		p.thighL, p.shinL = 52, -72
-		p.thighR, p.shinR = 8, -70
-		p.armL, p.foreL, p.rollL = 62, 14, 14
-		p.armR, p.foreR, p.rollR = 64, mix(46, 22, t), mix(42, -40, t)
-		p.turn = mix(26, -26, t)
-		p.headPitch = 14
-		p.tool = -74
-	else
-		-- Au repos, appuyé sur sa houe ; de temps en temps il s'essuie le front
-		local breathe = math.sin(clock * 2)
-		p.bend = 3 + breathe * 1.2
-		p.armR, p.foreR, p.rollR = 24, 44, 8
-		p.armL, p.foreL = 4 + breathe * 2, 10
-		p.headYaw = math.sin(clock * 0.45) * 32
-		p.tool = 35
-		local wipe = (clock % 7) - 5
-		if wipe > 0 then
-			local t = smooth(math.clamp(math.min(wipe, 2 - wipe) * 2.5, 0, 1))
-			p.armL, p.foreL, p.rollL = mix(p.armL, 92, t), mix(10, 118, t), mix(-4, 26 + math.sin(clock * 9) * 8, t)
-			p.headPitch, p.headYaw = -8 * t, p.headYaw * (1 - t)
-		end
-	end
-	return p
-end
-
-----------------------------------------------------------------------------------------------------
-
--- Repère de chaque articulation pour une pose, à partir des pieds. seated : ce dont tourne chacune chez qui conduit
-local function solve(base: CFrame, p: any, seated: { [string]: CFrame }?): { [string]: CFrame }
-	local rotation: { [string]: CFrame } = {
-		hips = CFrame.identity,
-		torso = CFrame.Angles(0, rad(p.turn), 0) * CFrame.Angles(rad(-p.bend), 0, 0),
-		head = CFrame.Angles(0, rad(p.headYaw), 0) * CFrame.Angles(rad(-p.headPitch), 0, 0),
-		thighL = CFrame.Angles(rad(p.thighL), 0, 0),
-		thighR = CFrame.Angles(rad(p.thighR), 0, 0),
-		shinL = CFrame.Angles(rad(p.shinL), 0, 0),
-		shinR = CFrame.Angles(rad(p.shinR), 0, 0),
-		armL = CFrame.Angles(rad(p.armL), 0, rad(p.rollL)),
-		armR = CFrame.Angles(rad(p.armR), 0, rad(p.rollR)),
-		foreL = CFrame.Angles(rad(p.foreL), 0, 0),
-		foreR = CFrame.Angles(rad(p.foreR), 0, 0),
-	}
-	local joints: { [string]: CFrame } = {}
-	local bind: { [string]: Vector3 } = {}
-	for _, joint in ModeleFermier.joints do
-		bind[joint.name] = joint.at
-		local from
-		if joint.parent then
-			from = joints[joint.parent] * CFrame.new(joint.at - bind[joint.parent])
-		else
-			from = base * CFrame.new(joint.at + Vector3.new(0, if seated then 0 else p.drop, 0))
-		end
-		local turned = if seated then seated[ModeleFermier.R15[joint.name]] else rotation[joint.name]
-		joints[joint.name] = if turned then from * turned else from
-	end
-	return joints
-end
-
-local function makeRig(parent: Instance, kind: string): Rig
-	local model, pieces = ModeleFermier.build(parent, kind)
-	local tools = {}
-	local templates = ReplicatedStorage:WaitForChild("OutilsFermier")
-	for _, template in templates:GetChildren() do
-		local copy = template:Clone()
-		local parts, offsets = {}, {}
-		for _, part in copy:GetChildren() do
-			if part:IsA("BasePart") then
-				table.insert(parts, part)
-				table.insert(offsets, part.CFrame)
-			end
-		end
-		tools[template.Name] = { model = copy, parts = parts, offsets = offsets }
-	end
-	local bits = {}
-	for i = 1, 9 do
-		local bit = ModeleFermier.part(model, Vector3.one * 0.16, CFrame.identity, WATER)
-		bit.Name = "Eclat" .. i
-		bit.Transparency = 1
-		bits[i] = bit
-	end
-	local top = model:FindFirstChildWhichIsA("BasePart") :: BasePart
+-- La bulle qui dit ce qui l'arrête
+local function speak(model: Model, icon: string): BillboardGui
 	local bubble = UI.make("BillboardGui", {
 		Name = "Bulle",
 		Size = UDim2.fromOffset(78, 88),
 		StudsOffsetWorldSpace = Vector3.new(0, 7.2, 0),
 		MaxDistance = 200,
 		AlwaysOnTop = true,
-		Enabled = false,
+		Adornee = model:FindFirstChildWhichIsA("BasePart"),
 		Parent = model,
 	})
 	UI.make("Frame", {
@@ -231,36 +90,78 @@ local function makeRig(parent: Instance, kind: string): Rig
 		ZIndex = 2,
 		Parent = bubble,
 	}, { UI.corner(20), UI.stroke(UI.Colors.red, 4) })
-	local bubbleIcon = UI.emoji(face, "🌱", UDim2.fromScale(0.5, 0.5), 50)
-	bubble.Adornee = top
-	return { kind = kind, model = model, pieces = pieces, tools = tools, bits = bits, bubble = bubble, bubbleIcon = bubbleIcon, position = Vector3.zero, yaw = 0, clock = 0, stride = 0, status = "", crates = {}, loadKey = "", train = nil, corps = nil, route = nil, routeKey = "", bend = 0 }
+	UI.emoji(face, icon, UDim2.fromScale(0.5, 0.5), 50)
+	return bubble
 end
 
--- Ce qui vole pendant le geste : eau du seau, graines semées, brins coupés
-local function scatter(rig: Rig, action: string, phase: number, base: CFrame, spout: CFrame)
+local function makeRig(parent: Instance, kind: string): Rig
+	local model, pieces = ModeleFermier.build(parent, kind)
+	local tools = {}
+	local templates = ReplicatedStorage:WaitForChild("OutilsFermier")
+	for _, template in templates:GetChildren() do
+		local copy = template:Clone()
+		local parts, offsets = {}, {}
+		for _, part in copy:GetChildren() do
+			if part:IsA("BasePart") then
+				table.insert(parts, part)
+				table.insert(offsets, part.CFrame)
+			end
+		end
+		tools[template.Name] = { model = copy, parts = parts, offsets = offsets }
+	end
+	return { kind = kind, model = model, pieces = pieces, tools = tools, bits = {}, flying = "", seen = {}, held = nil, late = 0, rank = 0, bubble = nil, position = Vector3.zero, yaw = 0, clock = 0, stride = 0, status = "", crates = {}, loadKey = "", train = nil, corps = nil, route = nil, routeKey = "", bend = 0 }
+end
+
+-- Ce qui vole pendant chaque geste : eau du seau, graines semées, brins coupés. Leur couleur et leur taille.
+local FLIES: { [string]: { any } } = {
+	water = { WATER, Vector3.new(0.13, 0.26, 0.13) },
+	plant = { SEED, Vector3.one * 0.13 },
+	harvest = { WHEAT, Vector3.new(0.07, 0.4, 0.07) },
+}
+
+local function scatter(rig: Rig, action: string, phase: number, base: CFrame, spout: CFrame, parts: { BasePart }, frames: { CFrame })
+	local look = FLIES[action]
+	local flying = if look then action else ""
+	if flying ~= rig.flying then
+		rig.flying = flying
+		for i = #rig.bits + 1, if look then BITS else 0 do
+			rig.bits[i] = ModeleFermier.part(rig.model, Vector3.one * 0.16, base, WATER)
+		end
+		for i, bit in rig.bits do
+			if look then
+				bit.Color, bit.Size, bit.Transparency = look[1], look[2], 1
+				rig.seen[i] = false
+			end
+			bit.Parent = if look then rig.model else nil
+		end
+	end
+	if not look then
+		return
+	end
 	for i, bit in rig.bits do
-		local show, cf, color, size = false, base, WATER, Vector3.one * 0.16
+		local cf: CFrame? = nil
 		local t = (phase * 2 + i / #rig.bits) % 1
 		local spread = (i % 3 - 1) * 0.3
 		if action == "water" then
-			show, color, size = true, WATER, Vector3.new(0.13, 0.26, 0.13)
 			local from = spout.Position
 			cf = CFrame.new(from) * base.Rotation * CFrame.new(spread * t, -t * t * math.max(0, from.Y - base.Position.Y), -t * 0.9)
 		elseif action == "plant" and phase > 0.3 then
 			local s = math.clamp((phase - 0.3) * 1.7 + (i % 3) * 0.08, 0, 1)
-			show, color, size = s < 0.98, SEED, Vector3.one * 0.13
-			cf = base * CFrame.new(0.5 + spread * (1 + s * 3), 2.4 - s * s * 2.3, -1.3 - s * 1.2 - (i % 2) * 0.3)
+			if s < 0.98 then
+				cf = base * CFrame.new(0.5 + spread * (1 + s * 3), 2.4 - s * s * 2.3, -1.3 - s * 1.2 - (i % 2) * 0.3)
+			end
 		elseif action == "harvest" and phase > 0.65 then
 			local s = (phase - 0.65) / 0.35
-			show, color, size = true, WHEAT, Vector3.new(0.07, 0.4, 0.07)
 			local angle = i * 2.4
 			cf = base * CFrame.new(math.cos(angle) * s * 1.6, 0.8 + math.sin(s * math.pi) * 1.1, -2 + math.sin(angle) * s) * CFrame.Angles(s * 4 + i, i, 0)
 		end
-		bit.Transparency = if show then 0 else 1
-		if show then
-			bit.Color = color
-			bit.Size = size
-			bit.CFrame = cf
+		if rig.seen[i] ~= (cf ~= nil) then
+			rig.seen[i] = cf ~= nil
+			bit.Transparency = if cf then 0 else 1
+		end
+		if cf then
+			table.insert(parts, bit)
+			table.insert(frames, cf)
 		end
 	end
 end
@@ -357,6 +258,7 @@ local function drive(rig: any, anchor: BasePart, base: CFrame, step: number, tur
 		end
 		rig.vehicleKind = kind
 		rig.train = Vehicule.train(rig.vehicle)
+		Lumieres.phare(rig.vehicle.PrimaryPart, kind)
 		rig.corps = rig.corps or ModeleFermier.corps()
 	end
 	local car, train = Config.Vehicles[kind], rig.train
@@ -419,8 +321,8 @@ function Fermiers.start(ctx: any)
 	local folder = Instance.new("Folder")
 	folder.Name = "Employes"
 	folder.Parent = workspace
-	local camera = workspace.CurrentCamera
 	local rigs: { [BasePart]: Rig } = {}
+	local hired = 0
 
 	local function track(anchor: Instance)
 		if not anchor:IsA("BasePart") or rigs[anchor] then
@@ -435,6 +337,8 @@ function Fermiers.start(ctx: any)
 		rig.position = goal.Position
 		local look = goal.LookVector
 		rig.yaw = math.atan2(-look.X, -look.Z)
+		hired += 1
+		rig.rank = hired
 		rigs[anchor] = rig
 	end
 	local function forget(anchor: Instance)
@@ -455,15 +359,25 @@ function Fermiers.start(ctx: any)
 
 	local parts: { BasePart } = {}
 	local frames: { CFrame } = {}
-	RunService.Heartbeat:Connect(function(dt)
+	local count = 0 -- images affichées
+	RunService.Heartbeat:Connect(function(elapsed)
 		table.clear(parts)
 		table.clear(frames)
-		local eye = camera.CFrame.Position
+		count += 1
+		local eye = Regard.suivre()
 		local now = workspace:GetServerTimeNow()
 		for anchor, rig in rigs do
 			local driving = rig.kind == "courier"
+			local far = (rig.position - eye).Magnitude
+			rig.late += elapsed
+			local rest = if not Regard.voit(rig.position, WIDE) then Regard.REPOS elseif far > CALM and not driving then 2 else 1
+			if (count + rig.rank) % rest ~= 0 then
+				continue
+			end
+			local dt = rig.late
+			rig.late = 0
 			local step, walking, yaw = move(rig, anchor, now, dt)
-			if (rig.position - eye).Magnitude > (if driving then Config.Workers.courier.drawDistance else Config.Workers.farmer.drawDistance) then
+			if far > (if driving then Config.Workers.courier.drawDistance else Config.Workers.farmer.drawDistance) then
 				continue
 			end
 			rig.clock += dt
@@ -478,7 +392,7 @@ function Fermiers.start(ctx: any)
 			local shown = if driving then "idle" elseif walking then "walk" else action
 			local phase = if walking then rig.stride % 1 else (rig.clock / GESTURE) % 1
 			local base = CFrame.new(rig.position) * CFrame.Angles(0, rig.yaw, 0)
-			local p = pose(shown, phase, rig.clock)
+			local p = Poses.pose(shown, phase, rig.clock)
 			local seated: { [string]: CFrame }?
 			if walking and action == "water" then
 				-- Seau porté comme par le joueur : par la poignée, bras le long du corps. Le coude plie
@@ -496,11 +410,8 @@ function Fermiers.start(ctx: any)
 				equip(rig, anchor)
 				seated, base = drive(rig, anchor, base, step, turned, dt, parts, frames)
 			end
-			local joints = solve(base, p, seated)
-			for _, piece in rig.pieces do
-				table.insert(parts, piece.part)
-				table.insert(frames, joints[piece.joint] * piece.offset)
-			end
+			local joints = Poses.solve(base, p, seated)
+			Figurine.poser(rig.pieces, joints, parts, frames)
 
 			-- L'outil du geste en cours ; le sac de graines se tient à gauche
 			local wanted = if rig.kind == "porter" or driving then "" elseif rig.kind ~= "farmer" then KEEPER_TOOL_OF[action] or "" else TOOL_OF[action] or "hoe"
@@ -511,34 +422,40 @@ function Fermiers.start(ctx: any)
 			elseif wanted == "can" and walking then
 				grip *= CFrame.Angles(0, rad(90), 0) -- la poignée d'avant en arrière dans le poing
 			end
-			for kind, tool in rig.tools do
-				tool.model.Parent = if kind == wanted then rig.model else nil
-				if kind == wanted then
-					for i, part in tool.parts do
-						table.insert(parts, part)
-						table.insert(frames, grip * tool.offsets[i])
-					end
+			if wanted ~= rig.held then
+				rig.held = wanted
+				for kind, tool in rig.tools do
+					tool.model.Parent = if kind == wanted then rig.model else nil
+				end
+			end
+			local tool = rig.tools[wanted]
+			if tool then
+				for i, part in tool.parts do
+					table.insert(parts, part)
+					table.insert(frames, grip * tool.offsets[i])
 				end
 			end
 			-- Bord du seau, d'où tombe l'eau
-			scatter(rig, shown, phase, base, grip * CFrame.new(0, -0.6, -0.78))
+			scatter(rig, shown, phase, base, grip * CFrame.new(0, -0.6, -0.78), parts, frames)
 
 			local status = (anchor:GetAttribute("Status") or "") :: string
 			if status ~= rig.status then
 				rig.status = status
-				rig.bubble.Enabled = STATUS[status] ~= nil
-				if STATUS[status] then
-					UI.setEmoji(rig.bubbleIcon, STATUS[status])
+				if rig.bubble then
+					rig.bubble:Destroy()
 				end
+				rig.bubble = if STATUS[status] then speak(rig.model, STATUS[status]) else nil
 			end
-			rig.bubble.StudsOffsetWorldSpace = Vector3.new(0, 7.2 + math.sin(rig.clock * 3) * 0.15, 0)
+			if rig.bubble then
+				rig.bubble.StudsOffsetWorldSpace = Vector3.new(0, 7.2 + math.sin(rig.clock * 3) * 0.15, 0)
+			end
 		end
 		workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 	end)
 
 	-- L'employé qu'on vient d'engager salue dans un message
 	ctx.onEvent("bought", function(key: string)
-		if ModeleFermier.styles[key] then
+		if Tenues.employes[key] then
 			ctx.message(ctx.tr("msg_" .. key .. "Starts"), "build", "👷")
 		end
 	end)

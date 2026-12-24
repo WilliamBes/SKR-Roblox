@@ -13,6 +13,10 @@ local function settle(data: any)
 	Garage.settle(data, "courier")
 end
 
+for key in Config.Vehicles do
+	assert(Config.Engines.kinds[key], "pas de bruit de moteur : " .. key)
+end
+
 -- Au départ : le gyropode, et un vélo de service pour le livreur
 local data = Donnees.new(Config)
 assert(Garage.driven(Config, data, "player") == "gyro" and Garage.driven(Config, data, "courier") == "bike", "départ")

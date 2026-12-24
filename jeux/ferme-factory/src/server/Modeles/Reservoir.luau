@@ -755,7 +755,7 @@ end
 -- oscille plutôt de tant de radians autour de son axe X
 local function mobile(parent: Instance, name: string, cf: CFrame, speed: number, balance: number?)
 	local model = Bloc.model(parent, "Mobile")
-	local parts = poser(model, name, cf)
+	local parts = poser(model, name, cf, { mobile = true })
 	if parts.lisse then
 		model.PrimaryPart = parts.lisse
 	end

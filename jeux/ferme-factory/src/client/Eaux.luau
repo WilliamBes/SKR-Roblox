@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Relief = require(ReplicatedStorage.Shared.Relief)
+local Regard = require(script.Parent.Regard)
 
 local Eaux = {}
 
@@ -77,7 +78,8 @@ local function animate(model: Model)
 			return
 		end
 		wait = 0
-		if (pivot.Position - workspace.CurrentCamera.CFrame.Position).Magnitude > LOOK.view then
+		local eye = Regard.suivre()
+		if (pivot.Position - eye).Magnitude > LOOK.view or not Regard.voit(pivot.Position, BASIN.radius + BOWLS[#BOWLS].height) then
 			return
 		end
 		local parts, places = table.create(#threads), table.create(#threads)
@@ -112,7 +114,9 @@ local BLANC = Palette.couleurs.neige
 
 -- Une cascade : ses bonds de haut en bas (sans les replats, où l'eau s'étale), la longueur tombée avant chacun, et ses filets
 type Bond = { from: Vector3, to: Vector3, long: number, avant: number }
-type Cascade = { spot: BasePart, side: Vector3, large: number, bonds: { Bond }, total: number, filets: { BasePart }?, folder: Folder? }
+type Coulure = { part: BasePart, taille: Vector3 }
+-- middle, reach : la boule qui la contient
+type Cascade = { spot: BasePart, side: Vector3, large: number, bonds: { Bond }, total: number, middle: Vector3, reach: number, filets: { Coulure }?, folder: Folder? }
 
 local function lire(spot: BasePart): Cascade
 	local numbers = string.split(spot:GetAttribute("Trace") :: any, " ")
@@ -130,12 +134,15 @@ local function lire(spot: BasePart): Cascade
 		end
 		last = point
 	end
-	return { spot = spot, side = spot.CFrame.RightVector, large = spot:GetAttribute("Large") :: any, bonds = bonds, total = total }
+	local large = spot:GetAttribute("Large") :: any
+	local top = if bonds[1] then bonds[1].from else spot.Position
+	local foot = last or top
+	return { spot = spot, side = spot.CFrame.RightVector, large = large, bonds = bonds, total = total, middle = (top + foot) / 2, reach = (top - foot).Magnitude / 2 + large }
 end
 
 local function placer(chute: Cascade, elapsed: number, parts: { BasePart }, places: { CFrame })
-	local filets, total = chute.filets :: { BasePart }, chute.total
-	for i, part in filets do
+	local filets, total = chute.filets :: { Coulure }, chute.total
+	for i, filet in filets do
 		-- Chaque filet a sa place et son retard ; il repart d'en haut dès qu'il touche l'eau
 		local seed = i * 0.618 % 1
 		local at = (elapsed * WATERS.falls.speed * (0.85 + seed * 0.3) + i / #filets * total) % total
@@ -145,11 +152,11 @@ local function placer(chute: Cascade, elapsed: number, parts: { BasePart }, plac
 		end
 		-- Il reste tout entier dans son bond et dans la largeur du ruban
 		local bond = chute.bonds[k]
-		local half = math.min(part.Size.Z, bond.long) / 2
+		local half = math.min(filet.taille.Z, bond.long) / 2
 		local spot = bond.from:Lerp(bond.to, math.clamp(at - bond.avant, half, bond.long - half) / bond.long)
-		local wide = chute.large * (0.6 + 0.25 * at / total) - part.Size.Y
+		local wide = chute.large * (0.6 + 0.25 * at / total) - filet.taille.Y
 		spot += chute.side * (i * 0.381966 % 1 - 0.5) * wide
-		table.insert(parts, part)
+		table.insert(parts, filet.part)
 		table.insert(places, CFrame.lookAt(spot, spot + (bond.to - bond.from), chute.side))
 	end
 end
@@ -195,7 +202,7 @@ local function paysage()
 			return
 		end
 		wait = 0
-		local eye = workspace.CurrentCamera.CFrame.Position
+		local eye = Regard.suivre()
 		if since > 0.5 then
 			-- Deux fois par seconde : quelles cascades animer
 			since = 0
@@ -214,7 +221,7 @@ local function paysage()
 				local chute: Cascade = list[i].chute
 				kept[i] = chute
 				if not chute.filets then
-					local folder, filets = Instance.new("Folder"), {}
+					local folder, filets: { Coulure } = Instance.new("Folder"), {}
 					folder.Name = "Filets"
 					for n = 1, (if phone then WATERS.falls.phone else WATERS.falls.streaks) do
 						local seed = n * 0.618 % 1
@@ -222,7 +229,7 @@ local function paysage()
 						part.Color = BLANC
 						part.Material = Enum.Material.Neon -- blancs aussi sur une falaise à l'ombre
 						part.Transparency = 0.35
-						filets[n] = part
+						filets[n] = { part = part, taille = part.Size }
 					end
 					chute.folder, chute.filets = folder, filets
 				end
@@ -243,7 +250,9 @@ local function paysage()
 		end
 		local parts, places = {}, {}
 		for _, chute in near do
-			placer(chute, elapsed, parts, places)
+			if Regard.voit(chute.middle, chute.reach) then
+				placer(chute, elapsed, parts, places)
+			end
 		end
 		if close then
 			local pas = 2 * math.deg(WATERS.river.view / 560) / count

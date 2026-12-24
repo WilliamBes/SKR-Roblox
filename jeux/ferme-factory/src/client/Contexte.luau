@@ -41,6 +41,7 @@ function Contexte.new()
 		gui = gui,
 		scale = scale,
 		state = nil :: any,
+		stateAt = 0, -- quand il est arrivé (os.clock) : les durées diminuent entre deux
 	}
 
 	-- Réglages du joueur : ceux de sa sauvegarde à l'arrivée, puis il les change lui-même
@@ -109,6 +110,21 @@ function Contexte.new()
 		end
 	end
 
+	-- La nuit, de 0, en plein jour, à 1 : la part des lampes allumées (voir client/Ciel). fn(nuit) tout de suite, puis à chaque
+	-- changement
+	local nightListeners: { (number) -> () } = {}
+	ctx.night = 0
+	function ctx.onNight(fn: (number) -> ())
+		table.insert(nightListeners, fn)
+		fn(ctx.night)
+	end
+	function ctx.setNight(level: number)
+		ctx.night = level
+		for _, fn in nightListeners do
+			task.spawn(fn, level)
+		end
+	end
+
 	-- live : pendant un glissement, appliqué ici sans prévenir le serveur
 	function ctx.setSetting(key: string, value: any, live: boolean?)
 		apply({ [key] = value })
@@ -141,7 +157,7 @@ function Contexte.new()
 		local stateRemote = remotes:WaitForChild("State") :: RemoteEvent
 		local eventRemote = remotes:WaitForChild("Event") :: RemoteEvent
 		stateRemote.OnClientEvent:Connect(function(state)
-			ctx.state = state
+			ctx.state, ctx.stateAt = state, os.clock()
 			if not settingsLoaded and state.settings then
 				settingsLoaded = true
 				ctx.settingsReady = true

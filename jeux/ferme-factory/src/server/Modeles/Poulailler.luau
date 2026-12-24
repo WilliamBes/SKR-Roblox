@@ -135,6 +135,11 @@ allures[1] = function(m)
 	Batir.porte(m, sur(faces[4], 0.6, 0), 2.5, 4.4, { bois = C.bois, cadre = C.boisClair })
 	Annexes.echelle(m.bois, at * V(-w / 2 - 1.7, 0, -0.6), at * V(-w / 2 - 0.2, floor, -0.6), 2.2, V(-1, 0, 0), C.boisSombre, 0.26)
 	Batir.lanterne(m, sur(faces[4], -1.7, 4), 0.8)
+	-- Le dos : une fenêtre à volets et deux planches de rechange
+	Batir.fenetre(m, sur(faces[3], 1.6, 3.5), 2, 1.9, { cadre = C.boisClair, volets = C.toitClair, fleurs = 4, bac = C.boisClair })
+	for i, plank in { { -3.7, 4.7, 2.9, 7 }, { -4.6, 1.7, 2.6, -5 } } do
+		m.bois:carreau(V(plank[3], 0.66, 0.2), sur(faces[3], plank[1], plank[2]) * CF(0, 0, -0.14) * tourne(0, 0, plank[4]), choix({ C.boisClair, C.bois }, i), { arete = 0.05, uni = true })
+	end
 	-- Paille sous le plancher
 	m.lisse:boule(V(3.4, 1.4, 2.4), at * CF(3.2, 0.5, -3.2), C.paille, "caillou", { graine = 5, finesse = 0 })
 end
@@ -180,6 +185,11 @@ allures[2] = function(m)
 		m.lisse:cylindre(0.24, 1.2, gable * CF(0, 0, -0.12) * Roues.DEVANT, C.encre, 10, { uni = true })
 	end
 	Batir.lierre(m, { { 5, 1.9, 1.5 }, { 5.2, 3.3, 1.7 }, { 4.6, 4.7, 1.5 }, { 5.3, 6, 1.4 } }, faces[4][1], C.rose)
+	-- Le dos : deux fenêtres fleuries, un rosier entre elles
+	for _, x in { -3.7, 3.7 } do
+		Batir.fenetre(m, sur(faces[3], x, 5), 1.9, 2.1, { volets = C.rouge, fleurs = 3 })
+	end
+	Batir.lierre(m, { { 0.1, 1.9, 1.5 }, { -0.2, 3.3, 1.6 }, { 0.3, 4.8, 1.5 }, { -0.1, 6.2, 1.3 }, { 0.5, 7.3, 1.1 } }, faces[3][1], C.rose)
 end
 
 -- Tourelle à pans d'un poulailler : pierre en bas, enduit et poteaux, trous à pigeons, toit pointu et girouette
@@ -217,6 +227,9 @@ allures[3] = function(m)
 	m.mur:pave(V(w, top - stone, d), at * CF(0, (top + stone) / 2, 0), C.creme, { force = 0.4 })
 	Batir.angles(m, w, d, top - 0.6, at, C.boisSombre, 0.85)
 	local faces = Batir.faces(w, d, at)
+	-- Par face : travées à croix de l'étage, et poteaux du bas qui laissent la place à une porte ou à une fenêtre à volets
+	local crosses = { { 2, 4 }, { 1, 4 }, { 2, 4, 6 }, { 1, 3 } }
+	local open = { { 3 }, {}, { 1, 5 }, { 1 } }
 	for i, face in faces do
 		local cf, half = face[1] :: CFrame, (face[2] :: number) / 2
 		for _, y in { stone + 0.25, 6.1, top - 0.25 } do
@@ -225,17 +238,15 @@ allures[3] = function(m)
 		local bays = if i % 2 == 1 then 6 else 4
 		for k = 1, bays - 1 do
 			local x = -half + k * half * 2 / bays
-			if i ~= 1 or math.abs(x) > 1 then
-				Batir.poutre(m, { x, stone }, { x, top }, 0.42, cf, C.boisSombre)
+			local free = table.find(open[i], k) ~= nil
+			if i ~= 1 or not free then
+				Batir.poutre(m, { x, if free then 6.1 else stone }, { x, top }, 0.42, cf, C.boisSombre)
 			end
 		end
-		-- Croix et écharpes de l'étage
-		for k = 0, bays - 1 do
-			local x0, x1 = -half + k * half * 2 / bays + 0.2, -half + (k + 1) * half * 2 / bays - 0.2
-			if (k + i) % 2 == 0 and not (i == 1 and (k == 0 or k == 5)) then
-				Batir.poutre(m, { x0, 6.3 }, { x1, top - 0.5 }, 0.32, cf, C.boisSombre)
-				Batir.poutre(m, { x1, 6.3 }, { x0, top - 0.5 }, 0.32, cf, C.boisSombre)
-			end
+		for _, k in crosses[i] do
+			local x0, x1 = -half + (k - 1) * half * 2 / bays + 0.2, -half + k * half * 2 / bays - 0.2
+			Batir.poutre(m, { x0, 6.3 }, { x1, top - 0.5 }, 0.32, cf, C.boisSombre)
+			Batir.poutre(m, { x1, 6.3 }, { x0, top - 0.5 }, 0.32, cf, C.boisSombre)
 		end
 	end
 	local ridge = Batir.comble(m, w, d, top, { { 0, 6 }, { d / 2 + 1.3, 0 } }, at, C.bleu, { pignon = { m.mur, C.creme }, rangs = 6, large = 1.6, debord = 1 })
@@ -255,11 +266,13 @@ allures[3] = function(m)
 	Batir.lanterne(m, sur(front, -2.9, 5.4), 1)
 	tourelle(m, at * CF(-w / 2, 0, -d / 2 + 1.2), 2.7, 14.6, C.bleu, C.boisSombre, 1)
 	pondoirs(m, sur(faces[2], 0, 2.6), 5, C.bois, C.bleu)
-	for _, x in { -2.9, 2.9 } do
-		Batir.fenetre(m, sur(faces[2], x, 8.1), 1.7, 1.7, {})
-		Batir.fenetre(m, sur(faces[4], x, 4.3), 1.9, 2.2, { volets = C.bleu, fleurs = 3 })
-		Batir.fenetre(m, sur(faces[3], x * 2, 4.3), 1.9, 2.2, { volets = C.bleu })
+	for _, s in { -1, 1 } do
+		Batir.fenetre(m, sur(faces[2], s * 1.5, 8), 1.6, 1.6, {})
+		-- L'eau des tuyaux arrive sous celle de gauche : pas de fleurs
+		Batir.fenetre(m, sur(faces[3], s * 6.2, 4.4), 1.9, 2.2, { volets = C.bleu, fleurs = if s > 0 then 2 else nil })
 	end
+	Batir.fenetre(m, sur(faces[4], -3, 4.4), 1.9, 2.2, { volets = C.bleu, fleurs = 3 })
+	Batir.lierre(m, { { 0.2, 2.7, 1.5 }, { -0.4, 4.1, 1.7 }, { 0.3, 5.5, 1.5 }, { -0.1, 6.9, 1.3 } }, faces[3][1], C.rose)
 end
 
 -- Palais des poules : deux tourelles, avant-corps à fronton, œuf d'or et oriflammes
@@ -279,7 +292,7 @@ allures[4] = function(m)
 			if i == 1 then
 				continue -- la façade a ses trappes et son avant-corps
 			end
-			m.pierre:pave(V(0.8, top - stone, 0.5), cf * CF(x, (top + stone) / 2, -0.05), clair(C.pierre, 0.35), { arete = 0.08, uni = true })
+			m.pierre:pave(V(0.8, top - 0.9 - stone, 0.5), cf * CF(x, (top - 0.9 + stone) / 2, -0.05), clair(C.pierre, 0.35), { arete = 0.08, uni = true })
 			m.lisse:pave(V(1.1, 0.4, 0.7), cf * CF(x, top - 1.6, -0.12), gold, { arete = 0.08, uni = true })
 		end
 		m.pierre:pave(V(half * 2 + 0.4, 0.45, 0.6), cf * CF(0, 6.7, -0.08), clair(C.pierre, 0.25), { arete = 0.08, uni = true })
@@ -308,7 +321,7 @@ allures[4] = function(m)
 	for _, x in { -3, 3 } do
 		m.bois:pave(V(0.34, 1.75, 0.34), bay * CF(x, 8.1, -1.7), C.creme, { arete = 0.06, uni = true })
 	end
-	Batir.fenetre(m, bay * CF(0, 9.3, 0), 2.2, 2.9, { cintre = true, cadre = gold, appui = false })
+	Batir.fenetre(m, bay * CF(0, 9.3, -0.12), 2.2, 2.9, { cintre = true, cadre = gold, appui = false })
 	local egg = bay * CF(0, 13.4, -0.35)
 	m.lisse:cylindre(0.3, 2.3, egg * CF(0, 0, 0.2) * Roues.DEVANT, C.bleu, 14, { uni = true })
 	m.lisse:boule(V(1.25, 1.65, 0.7), egg, gold, "boule", { finesse = 1 })
@@ -328,13 +341,23 @@ allures[4] = function(m)
 		m.lisse:contour({ P(-0.78, 0), P(0.78, 0), P(0.78, -4.2), P(0, -3.4), P(-0.78, -4.2) }, 0.1, flag, C.rouge, { uni = true })
 		m.lisse:boule(V(0.8, 1.05, 0.2), flag * CF(0, -1.7, -0.06), gold, "boule", { finesse = 0 })
 	end
-	Batir.fenetre(m, sur(front, -5.05, 8.8), 1.8, 2.3, { cintre = true, cadre = gold })
+	Batir.fenetre(m, sur(front, -5.05, 8.5), 1.8, 2.2, { cintre = true, cadre = gold })
 	pondoirs(m, sur(faces[2], 0.6, 2.9), 5, C.creme, C.bleu)
-	for _, x in { -2.9, 2.9 } do
-		Batir.fenetre(m, sur(faces[2], x, 8.9), 1.7, 2.2, { cintre = true, cadre = gold })
-		Batir.fenetre(m, sur(faces[4], x, 4.7), 1.9, 2.4, { cintre = true, fleurs = 3 })
-		Batir.fenetre(m, sur(faces[3], x * 2, 4.7), 1.9, 2.4, { cintre = true })
+	-- Fenêtres au milieu des travées, entre les pilastres ; les tourelles prennent la dernière de chaque côté
+	for _, x in { 0, 4 } do
+		Batir.fenetre(m, sur(faces[2], x, 8.2), 1.7, 1.9, { cintre = true, cadre = gold })
+		Batir.fenetre(m, sur(faces[4], -x, 8.2), 1.7, 1.9, { cintre = true, cadre = gold })
+		Batir.fenetre(m, sur(faces[4], -x, 4.7), 1.9, 2.4, { cintre = true, fleurs = 3 })
 	end
+	for k = -2, 2 do
+		local x = k * w / 5
+		Batir.fenetre(m, sur(faces[3], x, 8.2), 1.7, 1.9, { cintre = true, cadre = gold })
+		if k ~= 0 then
+			-- L'eau des tuyaux arrive sous la première : pas de fleurs
+			Batir.fenetre(m, sur(faces[3], x, 4.7), 1.9, 2.4, { cintre = true, fleurs = if k > -2 then 2 else nil })
+		end
+	end
+	Batir.lierre(m, { { 0.2, 2.9, 1.5 }, { -0.3, 4.2, 1.6 }, { 0.3, 5.5, 1.4 } }, faces[3][1], C.rose)
 end
 
 -- Où se pose la baie des rouages : { x, hauteur du milieu, avancée depuis z = 0, taille }

@@ -195,6 +195,9 @@ local function copy(name: string): { BasePart }
 			part.CanTouch = false
 			part.CastShadow = false
 			part.Material = MATERIALS[morceau.matiere]
+			if morceau.matiere == "lumiere" then
+				part:AddTag("Eclat") -- moins vif la nuit (voir client/Lumieres)
+			end
 			if part:IsA("MeshPart") then
 				part.Color = WHITE -- les couleurs sont dans la forme
 			else

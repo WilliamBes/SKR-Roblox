@@ -17,8 +17,16 @@ local SIDE = 22 -- marge des onglets
 local TABS = 66 -- hauteur prise par les onglets, au-dessus des pages
 local RADIUS = 24
 
-export type Window = { frame: Frame, face: Frame, side: boolean?, onClose: (() -> ())? }
+export type Window = {
+	frame: Frame,
+	face: Frame, -- où dessiner le contenu
+	side: boolean?,
+	onClose: (() -> ())?,
+	draw: ((Window) -> ((any) -> ())?)?, -- pas encore dessinée (voir lazy)
+	update: ((any) -> ())?,
+}
 export type Action = { button: TextButton, set: (string, string, Color3?) -> () }
+export type Tab = { key: string, text: string, draw: (Frame) -> (), hidden: boolean? }
 export type Tabs = {
 	pages: { [string]: Frame }, -- où placer le contenu de chaque onglet
 	dots: { [string]: Frame }, -- pastille de rappel de chaque onglet
@@ -82,27 +90,33 @@ function Fenetres.cross(parent: GuiObject, position: UDim2, onClick: () -> ()): 
 	return b
 end
 
--- Onglets en haut d'une fenêtre, avec une page sous chacun. list : leur clé et la clé de leur texte ; tone : teinte de
--- celui qui est ouvert. Le premier s'ouvre tout seul.
-function Fenetres.tabs(ctx: any, window: Window, tone: string, list: { { key: string, text: string } }): Tabs
+-- Onglets en haut d'une fenêtre, avec une page sous chacun. list : leur clé, la clé de leur texte, ce qui dessine leur page
+-- quand on l'ouvre la première fois, et s'ils sont cachés au départ. tone : teinte de celui qui est ouvert. first : celui
+-- qu'on ouvre ; sans lui, le premier de la liste.
+function Fenetres.tabs(ctx: any, window: Window, tone: string, list: { Tab }, first: string?): Tabs
 	local pages: { [string]: Frame }, dots: { [string]: Frame } = {}, {}
 	local actions: { [string]: Action } = {}
 	local hidden: { [string]: boolean } = {}
-	local shown, chosen = "", false -- chosen : le joueur, ou un bouton, a demandé cet onglet
+	local drawn: { [string]: boolean } = {}
+	local shown, chosen = first or "", first ~= nil -- chosen : le joueur, ou un bouton, a demandé cet onglet
 	local function show(key: string)
 		shown = key
 		for _, tab in list do
+			if tab.key == key and not drawn[key] then
+				drawn[key] = true
+				tab.draw(pages[key])
+			end
 			pages[tab.key].Visible = tab.key == key
 			actions[tab.key].set(ctx.tr(tab.text), if tab.key == key then tone else "card")
 		end
 	end
 	-- Les onglets montrés se partagent la largeur
 	local function arrange()
-		local count, first = 0, nil
+		local count, before = 0, nil
 		for _, tab in list do
 			if not hidden[tab.key] then
 				count += 1
-				first = first or tab.key
+				before = before or tab.key
 			end
 		end
 		local each = (window.frame.Size.X.Offset - 2 * SIDE + 10) / math.max(1, count)
@@ -116,8 +130,8 @@ function Fenetres.tabs(ctx: any, window: Window, tone: string, list: { { key: st
 			end
 		end
 		-- Tant que personne n'a choisi, c'est le premier de la liste, même s'il arrive après les autres
-		if first and (not chosen or hidden[shown]) then
-			show(first)
+		if before and (not chosen or hidden[shown]) then
+			show(before)
 		end
 	end
 	for _, tab in list do
@@ -128,9 +142,13 @@ function Fenetres.tabs(ctx: any, window: Window, tone: string, list: { { key: st
 		action.button.Name = "Onglet_" .. tab.key
 		actions[tab.key] = action
 		dots[tab.key] = UI.dot(action.button)
-		pages[tab.key] = UI.make("Frame", { Name = "Page_" .. tab.key, Position = UDim2.fromOffset(0, TABS), Size = UDim2.new(1, 0, 1, -TABS), BackgroundTransparency = 1, ZIndex = 2, Parent = window.face })
+		pages[tab.key] = UI.make("Frame", { Name = "Page_" .. tab.key, Position = UDim2.fromOffset(0, TABS), Size = UDim2.new(1, 0, 1, -TABS), BackgroundTransparency = 1, Visible = false, ZIndex = 2, Parent = window.face })
+		hidden[tab.key] = tab.hidden == true
 	end
 	arrange()
+	if chosen and not hidden[shown] then
+		show(shown)
+	end
 	return {
 		pages = pages,
 		dots = dots,
@@ -157,7 +175,8 @@ local function fit(gui: ScreenGui, width: number, height: number): number
 	return math.clamp(math.min((screen.X - MARGIN) / width, (screen.Y - MARGIN) / height), 1, ZOOM_MAX)
 end
 
-function Fenetres.new(gui: ScreenGui)
+function Fenetres.new(ctx: any)
+	local gui: ScreenGui = ctx.gui
 	-- Voile, plus grand que l'écran car l'UIScale du ScreenGui le réduit aussi
 	local shade = UI.make("TextButton", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -194,10 +213,9 @@ function Fenetres.new(gui: ScreenGui)
 	end
 	shade.Activated:Connect(close)
 
-	-- icon : dessin du bandeau. side : fenêtre collée à droite, sans voile
-	local function create(name: string, title: string, icon: string, width: number, height: number, tone: string, side: boolean?): Window
-		local dark = UI.Tones[tone][3]
-		local frame = UI.make("Frame", {
+	-- Le cadre vide d'une fenêtre. side : collée à droite, sans voile
+	local function shell(name: string, width: number, height: number, side: boolean?): Frame
+		return UI.make("Frame", {
 			Name = name,
 			AnchorPoint = Vector2.new(if side then 1 else 0.5, 0.5),
 			Position = if side then UDim2.new(1, -18, 0.5, 0) else UDim2.fromScale(0.5, 0.5),
@@ -208,6 +226,10 @@ function Fenetres.new(gui: ScreenGui)
 			ZIndex = 21,
 			Parent = gui,
 		})
+	end
+	-- Habille le cadre : fond, bandeau, titre et croix. Renvoie où dessiner le contenu
+	local function dress(frame: Frame, title: string, icon: string, tone: string, side: boolean?): Frame
+		local dark = UI.Tones[tone][3]
 		local scale = UI.make("UIScale", { Parent = frame })
 		UI.make("Frame", { Position = UDim2.fromOffset(0, 6), Size = UDim2.fromScale(1, 1), BackgroundColor3 = dark, Parent = frame }, { UI.corner(RADIUS), UI.stroke(dark, 2) })
 		local body = UI.make("Frame", { Name = "Corps", Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.Colors.cream, ZIndex = 2, Parent = frame }, { UI.corner(RADIUS), UI.stroke(dark, 2) })
@@ -227,12 +249,30 @@ function Fenetres.new(gui: ScreenGui)
 		local face = UI.make("Frame", { Name = "Contenu", Position = UDim2.fromOffset(0, HEADER), Size = UDim2.new(1, 0, 1, -HEADER), BackgroundTransparency = 1, ZIndex = 3, Parent = body })
 		frame:GetPropertyChangedSignal("Visible"):Connect(function()
 			if frame.Visible then
-				local zoom = if side then 1 else fit(gui, width, height)
+				local zoom = if side then 1 else fit(gui, frame.Size.X.Offset, frame.Size.Y.Offset)
 				scale.Scale = 0.85 * zoom
 				TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = zoom }):Play()
 			end
 		end)
-		return { frame = frame, face = face, side = side }
+		return face
+	end
+
+	-- title : déjà traduit ; icon : dessin du bandeau
+	local function create(name: string, title: string, icon: string, width: number, height: number, tone: string, side: boolean?): Window
+		local frame = shell(name, width, height, side)
+		return { frame = frame, face = dress(frame, title, icon, tone, side), side = side }
+	end
+
+	-- Comme create, mais rien ne se construit avant la première ouverture : un menu jamais ouvert ne coûte rien, et le joueur
+	-- entre plus vite. key : clé du titre. draw(window, ctx) dessine le contenu et renvoie, s'il en dépend, de quoi l'accorder
+	-- à l'état du joueur : appelé à chaque ouverture, puis à chaque nouvel état tant que la fenêtre reste ouverte.
+	local function lazy(name: string, key: string, icon: string, width: number, height: number, tone: string, draw: (Window, any) -> ((any) -> ())?, side: boolean?): Window
+		local frame = shell(name, width, height, side)
+		local function build(window: Window): ((any) -> ())?
+			window.face = dress(frame, ctx.tr(key), icon, tone, side)
+			return draw(window, ctx)
+		end
+		return { frame = frame, face = frame, side = side, draw = build }
 	end
 
 	local function open(window: Window)
@@ -240,7 +280,15 @@ function Fenetres.new(gui: ScreenGui)
 			return
 		end
 		close()
+		local draw = window.draw
+		if draw then
+			window.draw = nil
+			window.update = draw(window)
+		end
 		current = window
+		if window.update and ctx.state then
+			window.update(ctx.state)
+		end
 		shade.Visible = not window.side
 		showPlayers(false)
 		window.frame.Visible = true
@@ -285,8 +333,15 @@ function Fenetres.new(gui: ScreenGui)
 		end
 	end
 
+	ctx.onState(function(state)
+		if current and current.update then
+			current.update(state)
+		end
+	end)
+
 	return {
 		create = create,
+		lazy = lazy,
 		adopt = adopt,
 		open = open,
 		openHere = openHere,

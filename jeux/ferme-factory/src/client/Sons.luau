@@ -6,7 +6,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
-local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Relief = require(ReplicatedStorage.Shared.Relief)
@@ -96,16 +95,26 @@ local function radio(target: SoundGroup): () -> ()
 	end
 end
 
--- Un fond en boucle, à l'endroit donné
-local function loop(name: string, info: any, target: SoundGroup, parent: Instance): Sound
+-- Un son, à l'endroit donné. id : son adresse ; info : voir Config.Sounds
+local function make(name: string, id: string, info: any, target: SoundGroup, parent: Instance): Sound
 	local sound = Instance.new("Sound")
 	sound.Name = name
-	sound.SoundId = "rbxassetid://" .. info.id
+	sound.SoundId = id
 	sound.Volume = info.volume
 	sound.PlaybackSpeed = info.pitch or 1
-	sound.Looped = true
+	if info.span then
+		sound.PlaybackRegionsEnabled = true
+		sound.PlaybackRegion = NumberRange.new(info.span[1], info.span[2])
+	end
 	sound.SoundGroup = target
 	sound.Parent = parent
+	return sound
+end
+
+-- Un fond en boucle, ou un bruit qui n'est joué qu'une fois (once)
+local function loop(name: string, info: any, target: SoundGroup, parent: Instance): Sound
+	local sound = make(name, "rbxassetid://" .. info.id, info, target, parent)
+	sound.Looped = not info.once
 	return sound
 end
 
@@ -118,35 +127,58 @@ local function near(name: string, info: any, target: SoundGroup, part: BasePart)
 	return sound
 end
 
--- Oiseaux et vent partout, poules près des poulaillers, eau près de la fontaine, des cascades et de la rivière, et la pluie
--- quand elle tombe
-local function playAmbience(target: SoundGroup)
+-- Partout : vent, oiseaux le jour, grillons la nuit, la pluie quand elle tombe, la rivière près de sa rive, et le coq au lever
+-- du jour. Autour de leur source : poules, fontaine, cascades, ruches, four de la boulangerie et meule du moulin
+local function playAmbience(ctx: any, target: SoundGroup)
 	local settings = Config.Ambience
-	local birds = loop("Oiseaux", settings.birds, target, SoundService)
-	local wind = loop("Vent", settings.wind, target, SoundService)
-	local rain = loop("BruitPluie", settings.rain, target, SoundService)
-	rain.Volume = 0
-	birds:Play()
-	wind:Play()
-	local info = TweenInfo.new(settings.fade)
-	local function weather()
-		local wet = workspace:GetAttribute("Pluie") == true
-		if wet then
-			rain:Play()
+	loop("Vent", settings.wind, target, SoundService):Play()
+	-- Ceux-ci rejoignent doucement le volume qui convient ; muets, ils s'arrêtent
+	local grounds: { [string]: { sound: Sound, level: number } } = {}
+	for key, name in { birds = "Oiseaux", crickets = "Grillons", rain = "BruitPluie", river = "Riviere" } do
+		grounds[key] = { sound = loop(name, settings[key], target, SoundService), level = 0 }
+	end
+	local dark = false
+	task.spawn(function()
+		while true do
+			local seconds = task.wait(0.1)
+			if ctx.night > 0.9 then
+				dark = true
+			elseif dark and ctx.night < 0.5 then
+				dark = false
+				ctx.sound("rooster")
+			end
+			local wet = workspace:GetAttribute("Pluie") == true
+			local calm = if wet then settings.hush else 1
+			local at = workspace.CurrentCamera.Focus.Position
+			local wanted: { [string]: number } = {
+				birds = calm * (1 + (settings.night - 1) * ctx.night),
+				crickets = calm * ctx.night,
+				rain = if wet then 1 else 0,
+				-- Elle fait le tour de la carte : on l'entend d'autant plus qu'on approche de sa rive
+				river = math.clamp(1 - Relief.terre(Config, at.X, at.Z) / settings.river.range, 0, 1),
+			}
+			for key, ground in grounds do
+				local step = seconds / settings.fade
+				local level = ground.level + math.clamp(wanted[key] - ground.level, -step, step)
+				if level ~= ground.level then
+					ground.level = level
+					ground.sound.Volume = level * settings[key].volume
+					ground.sound.Playing = level > 0
+				end
+			end
 		end
-		TweenService:Create(rain, info, { Volume = if wet then settings.rain.volume else 0 }):Play()
-		TweenService:Create(birds, info, { Volume = settings.birds.volume * (if wet then settings.hush else 1) }):Play()
-	end
-	workspace:GetAttributeChangedSignal("Pluie"):Connect(weather)
-	if workspace:GetAttribute("Pluie") then
-		weather()
-	end
+	end)
 
-	for tag, voice in { Caquet = settings.hens, Fontaine = settings.fountain, Cascade = settings.falls } do
+	for tag, voice in { Caquet = settings.hens, Fontaine = settings.fountain, Cascade = settings.falls, Ruche = settings.bees, Four = settings.oven, Meule = settings.mill } do
 		local function place(source: Instance)
-			local part = if source:IsA("BasePart") then source else source:FindFirstChildWhichIsA("BasePart", true) or source:WaitForChild("Part", 5)
-			if part then
-				near(tag, voice, target, part):Play()
+			-- L'étiquette arrive souvent avant les pièces du modèle : on les attend
+			for _ = 1, 50 do
+				local part = if source:IsA("BasePart") then source else source:FindFirstChildWhichIsA("BasePart", true)
+				if part then
+					near(tag, voice, target, part):Play()
+					return
+				end
+				task.wait(0.1)
 			end
 		end
 		CollectionService:GetInstanceAddedSignal(tag):Connect(place)
@@ -154,23 +186,6 @@ local function playAmbience(target: SoundGroup)
 			task.spawn(place, source)
 		end
 	end
-
-	-- La rivière fait le tour de la carte : elle s'entend d'autant plus qu'on approche de sa rive
-	local river = loop("Riviere", settings.river, target, SoundService)
-	river.Volume = 0
-	river:Play()
-	task.spawn(function()
-		local before = 0
-		while true do
-			local at = workspace.CurrentCamera.Focus.Position
-			local volume = settings.river.volume * math.clamp(1 - Relief.terre(Config, at.X, at.Z) / settings.river.range, 0, 1)
-			if math.abs(volume - before) > 0.003 then
-				before = volume
-				TweenService:Create(river, TweenInfo.new(0.5), { Volume = volume }):Play()
-			end
-			task.wait(0.5)
-		end
-	end)
 end
 
 function Sons.start(ctx: any)
@@ -193,21 +208,16 @@ function Sons.start(ctx: any)
 		last[name] = now
 		local sound = sounds[name]
 		if not sound then
-			sound = Instance.new("Sound")
-			sound.Name = name
-			sound.SoundId = info.id
-			sound.Volume = info.volume
-			sound.PlaybackSpeed = info.pitch
-			sound.SoundGroup = groups.effects
-			sound.Parent = SoundService
+			sound = make(name, info.id, info, groups.effects, SoundService)
 			sounds[name] = sound
 		end
 		sound:Play()
 	end
 
-	-- info : une entrée de Config.Ambience ; part : d'où vient le bruit. Il reste à le lancer
-	function ctx.near(name: string, info: any, part: BasePart): Sound
-		return near(name, info, groups.ambience, part)
+	-- info : comme dans Config.Ambience ; part : d'où vient le bruit ; channel : la famille du son, sinon l'ambiance. Il reste à
+	-- le lancer
+	function ctx.near(name: string, info: any, part: BasePart, channel: string?): Sound
+		return near(name, info, (groups :: any)[channel or "ambience"], part)
 	end
 
 	UI.onPress(function()
@@ -228,8 +238,10 @@ function Sons.start(ctx: any)
 	ctx.onEvent("harvest", function()
 		ctx.sound("harvest")
 	end)
-	ctx.onEvent("notify", function(_, _, tone)
-		if tone == "good" then
+	ctx.onEvent("notify", function(key: string, _, tone)
+		if key == "msg_sold" then
+			ctx.sound("sale")
+		elseif tone == "good" then
 			ctx.sound("good")
 		end
 	end)
@@ -267,7 +279,7 @@ function Sons.start(ctx: any)
 
 	-- Passe au morceau suivant
 	ctx.nextTrack = radio(groups.music)
-	task.spawn(playAmbience, groups.ambience)
+	task.spawn(playAmbience, ctx, groups.ambience)
 end
 
 return Sons

@@ -8,6 +8,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Missions = require(ReplicatedStorage.Shared.Missions)
 local Recompenses = require(ReplicatedStorage.Shared.Recompenses)
 local Session = require(script.Parent.Session)
+local StatsService = require(script.Parent.StatsService)
 
 local RewardService = {}
 
@@ -17,10 +18,14 @@ local function today(): number
 	return os.time() // 86400
 end
 
--- Donne la récompense et l'annonce : le client écrit ce qu'elle contient (évènement « reward »)
-local function give(player: Player, data: any, reward: any)
+-- Donne la récompense et l'annonce : le client écrit ce qu'elle contient (évènement « reward »). origin : d'où elle
+-- vient, pour les statistiques (Config.Analytics.skus)
+local function give(player: Player, data: any, reward: any, origin: string)
 	local money = if reward.money then Recompenses.money(Config, data, reward.money) else nil
+	local before = data.money
 	Recompenses.give(Config, data, reward)
+	StatsService.reward(player, data, before, origin)
+	StatsService.event(player, "Reward", 1, origin)
 	Session.send(player, "reward", { money = money, seeds = reward.seeds, boost = reward.boost })
 	Session.changed(player)
 end
@@ -29,30 +34,30 @@ function RewardService.init()
 	Session.onAction("mission", function(player, data, kind)
 		local reward = Missions.claim(Config, data, kind)
 		if reward then
-			give(player, data, reward)
+			give(player, data, reward, "Mission")
 		end
 	end)
 	Session.onAction("quest", function(player, data, kind)
 		Missions.refresh(Config, data, today())
 		local reward, all = Missions.claimQuest(Config, data, kind)
 		if reward then
-			give(player, data, reward)
+			give(player, data, reward, "Quest")
 		end
 		if all then
-			give(player, data, all)
+			give(player, data, all, "Quest")
 		end
 	end)
 	Session.onAction("gift", function(player, data)
 		Missions.refresh(Config, data, today())
 		local reward = Cadeaux.openGift(Config, data)
 		if reward then
-			give(player, data, reward)
+			give(player, data, reward, "Gift")
 		end
 	end)
 	Session.onAction("streak", function(player, data)
 		local reward = Cadeaux.claimStreak(Config, data, today())
 		if reward then
-			give(player, data, reward)
+			give(player, data, reward, "Streak")
 		end
 	end)
 	Session.onAction("code", function(player, data, text)
@@ -69,7 +74,7 @@ function RewardService.init()
 			Session.notify(player, "msg_codeUsed", nil, "bad")
 		else
 			data.codes[code] = true
-			give(player, data, reward)
+			give(player, data, reward, "Code")
 		end
 	end)
 

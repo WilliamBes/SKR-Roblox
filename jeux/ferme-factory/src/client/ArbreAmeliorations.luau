@@ -420,7 +420,7 @@ function ArbreAmeliorations.start(ctx: any)
 		return holder
 	end
 
-	local refresh: (any) -> ()
+	local refresh: (any, boolean?) -> ()
 
 	-- Une case de la branche : son dessin, ce qu'elle donne, et son prix ou le niveau demandé. Celle des véhicules n'a que
 	-- son dessin.
@@ -462,66 +462,92 @@ function ArbreAmeliorations.start(ctx: any)
 		end)
 	end
 
-	-- Dessine l'arbre et renvoie ses bords : gauche, haut, droite, bas
-	local function render(state: any): (number, number, number, number)
-		tree:ClearAllChildren()
-		local places = Arbre.layout(Config.Trees[building], LAYOUT)
-		-- Au moins la case du centre, avec un peu d'air
-		local minX, minY, maxX, maxY = -HEIGHT, -HEIGHT, HEIGHT, HEIGHT
-		for _, branch in Config.Trees[building] do
-			local at = places[branch.key]
-			local tone = UI.Tones[branch.tone]
-			local rank = Progression.rank(state, building, branch.key)
-			local shown = Progression.shown(state, building, branch)
-			local cells = if branch.shop then { "bought" } else Arbre.cells(rank, #branch.costs, shown)
-			for n, kind in cells do
-				local x, y = Arbre.spot(at, branch.bend, STEP, n)
-				local fromX, fromY = Arbre.spot(at, branch.bend, STEP, n - 1)
-				-- Trait depuis la case d'avant
-				UI.make("Frame", {
-					AnchorPoint = Vector2.new(0.5, 0.5),
-					Position = UDim2.fromOffset((fromX + x) / 2, (fromY + y) / 2),
-					Size = UDim2.fromOffset(math.sqrt((x - fromX) ^ 2 + (y - fromY) ^ 2), 10),
-					Rotation = math.deg(math.atan2(y - fromY, x - fromX)),
-					BackgroundColor3 = if kind == "future" then UI.Tones.future[3] else tone[3],
-					BorderSizePixel = 0,
-					ZIndex = 1,
-					Parent = tree,
-				})
-				if kind == "future" then
-					hex(branch.key .. n, x, y, HEIGHT, "future", "future", false).Interactable = false
-				else
-					cell(state, branch, x, y, n, kind)
-				end
-				minX, minY = math.min(minX, x - HEIGHT / 2), math.min(minY, y - HEIGHT / 2)
-				maxX, maxY = math.max(maxX, x + HEIGHT / 2), math.max(maxY, y + HEIGHT / 2)
+	-- Une branche : ses cases reliées, puis son nom et son effet actuel au bout, écrits vers l'extérieur
+	local function drawBranch(state: any, plan: any)
+		local branch, tone = plan.branch, UI.Tones[plan.branch.tone]
+		for n, kind in plan.cells do
+			local x, y = Arbre.spot(plan.at, branch.bend, STEP, n)
+			local fromX, fromY = Arbre.spot(plan.at, branch.bend, STEP, n - 1)
+			-- Trait depuis la case d'avant
+			UI.make("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromOffset((fromX + x) / 2, (fromY + y) / 2),
+				Size = UDim2.fromOffset(math.sqrt((x - fromX) ^ 2 + (y - fromY) ^ 2), 10),
+				Rotation = math.deg(math.atan2(y - fromY, x - fromX)),
+				BackgroundColor3 = if kind == "future" then UI.Tones.future[3] else tone[3],
+				BorderSizePixel = 0,
+				ZIndex = 1,
+				Parent = tree,
+			})
+			if kind == "future" then
+				hex(branch.key .. n, x, y, HEIGHT, "future", "future", false).Interactable = false
+			else
+				cell(state, branch, x, y, n, kind)
 			end
-
-			if not shown then
-				continue
-			end
-			-- Nom de la branche et effet actuel, au bout, écrits vers l'extérieur
-			local endX, endY, dx, dy = Arbre.spot(at, branch.bend, STEP, #cells)
-			local beyond = HEIGHT / 2 + 8
-			local side = if dx < -0.3 then 1 elseif dx > 0.3 then 0 else 0.5
-			local corner = Vector2.new(endX + dx * beyond, endY + dy * beyond) - Vector2.new(side, 0.5 - dy * 0.5) * LABEL
-			local align = if side == 1 then Enum.TextXAlignment.Right elseif side == 0 then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
-			local words = UI.make("Frame", { Position = UDim2.fromOffset(corner.X, corner.Y), Size = UDim2.fromOffset(LABEL.X, LABEL.Y), BackgroundTransparency = 1, ZIndex = 5, Parent = tree })
-			UI.text({ Size = UDim2.new(1, 0, 0, 24), Max = 18, Text = titleOf(branch), TextColor3 = tone[1]:Lerp(WHITE, 0.4), TextXAlignment = align, Parent = words })
+		end
+		if plan.corner then
+			local words = UI.make("Frame", { Position = UDim2.fromOffset(plan.corner.X, plan.corner.Y), Size = UDim2.fromOffset(LABEL.X, LABEL.Y), BackgroundTransparency = 1, ZIndex = 5, Parent = tree })
+			UI.text({ Size = UDim2.new(1, 0, 0, 24), Max = 18, Text = titleOf(branch), TextColor3 = tone[1]:Lerp(WHITE, 0.4), TextXAlignment = plan.align, Parent = words })
 			UI.note({
 				Position = UDim2.fromOffset(0, 23),
 				Size = UDim2.new(1, 0, 0, 20),
 				Max = 15,
-				Text = ctx.tr("tree_now", { effect(branch, rank) }),
+				Text = ctx.tr("tree_now", { effect(branch, plan.rank) }),
 				TextColor3 = WHITE,
-				TextXAlignment = align,
+				TextXAlignment = plan.align,
 				Parent = words,
 			})
-			minX, minY = math.min(minX, corner.X), math.min(minY, corner.Y)
-			maxX, maxY = math.max(maxX, corner.X + LABEL.X), math.max(maxY, corner.Y + LABEL.Y)
+		end
+	end
+
+	-- Dessine l'arbre et renvoie ses bords : gauche, haut, droite, bas. growing : une branche par image, pour que l'ouverture
+	-- ne fige rien
+	local drawing = 0
+	local function render(state: any, growing: boolean): (number, number, number, number)
+		tree:ClearAllChildren()
+		local places = Arbre.layout(Config.Trees[building], LAYOUT)
+		-- Au moins la case du centre, avec un peu d'air
+		local minX, minY, maxX, maxY = -HEIGHT, -HEIGHT, HEIGHT, HEIGHT
+		local plans = {}
+		for _, branch in Config.Trees[building] do
+			local at = places[branch.key]
+			local rank = Progression.rank(state, building, branch.key)
+			local shown = Progression.shown(state, building, branch)
+			local cells = if branch.shop then { "bought" } else Arbre.cells(rank, #branch.costs, shown)
+			local plan: any = { branch = branch, at = at, rank = rank, cells = cells }
+			table.insert(plans, plan)
+			for n in cells do
+				local x, y = Arbre.spot(at, branch.bend, STEP, n)
+				minX, minY = math.min(minX, x - HEIGHT / 2), math.min(minY, y - HEIGHT / 2)
+				maxX, maxY = math.max(maxX, x + HEIGHT / 2), math.max(maxY, y + HEIGHT / 2)
+			end
+			if shown then
+				local endX, endY, dx, dy = Arbre.spot(at, branch.bend, STEP, #cells)
+				local beyond = HEIGHT / 2 + 8
+				local side = if dx < -0.3 then 1 elseif dx > 0.3 then 0 else 0.5
+				local corner = Vector2.new(endX + dx * beyond, endY + dy * beyond) - Vector2.new(side, 0.5 - dy * 0.5) * LABEL
+				plan.corner = corner
+				plan.align = if side == 1 then Enum.TextXAlignment.Right elseif side == 0 then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
+				minX, minY = math.min(minX, corner.X), math.min(minY, corner.Y)
+				maxX, maxY = math.max(maxX, corner.X + LABEL.X), math.max(maxY, corner.Y + LABEL.Y)
+			end
 		end
 		local center = hex("Centre", 0, 0, HEIGHT + 14, "card", "bought", false)
 		UI.emoji(center, Config.BuildingIcons[building], UDim2.fromScale(0.5, 0.5), 56, 4)
+		drawing += 1
+		local turn = drawing
+		task.spawn(function()
+			for _, plan in plans do
+				if growing then
+					task.wait()
+				end
+				-- Redessiné entre-temps
+				if turn ~= drawing then
+					return
+				end
+				drawBranch(state, plan)
+			end
+		end)
 		return minX, minY, maxX, maxY
 	end
 
@@ -535,7 +561,7 @@ function ArbreAmeliorations.start(ctx: any)
 		place()
 	end
 
-	function refresh(state: any)
+	function refresh(state: any, growing: boolean?)
 		local level, gained, needed = Progression.level(state.xp[building] or 0, Config.Levels[building])
 		title.Text = ctx.tr("name_" .. building) .. " · " .. ctx.tr("ui_level", { level })
 		bar.set(gained / needed)
@@ -550,7 +576,7 @@ function ArbreAmeliorations.start(ctx: any)
 		local wanted = table.concat(summary, ".")
 		if wanted ~= drawn then
 			drawn = wanted
-			local minX, minY, maxX, maxY = render(state)
+			local minX, minY, maxX, maxY = render(state, growing == true)
 			if not moved then
 				fit(minX, minY, maxX, maxY)
 			end
@@ -592,7 +618,7 @@ function ArbreAmeliorations.start(ctx: any)
 		moved = false
 		fenetres.open(window)
 		ProximityPromptService.Enabled = false
-		refresh(ctx.state)
+		refresh(ctx.state, true)
 	end
 
 	----------------------------------------------------------------------------------------------------

@@ -1,6 +1,5 @@
 -- La barre d'inventaire (houe, graines, seau) et les gestes sur le champ : toucher ou cliquer une
 -- case, glisser la souris, ou garder le bouton « travailler » appuyé en marchant.
-local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
@@ -9,13 +8,18 @@ local UserInputService = game:GetService("UserInputService")
 local Champ = require(ReplicatedStorage.Shared.Champ)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Travail = require(ReplicatedStorage.Shared.Travail)
+local Cases = require(script.Parent.Cases)
 local UI = require(script.Parent.Composants)
 
 local Inventaire = {}
 
 local SLOT = 84 -- côté d'une case de la barre
 local GAP = 12
-local PILL = 54 -- largeur d'un compteur de rareté
+-- Compteur de chaque rareté : largeur, hauteur, puis hauteur de la zone à toucher. Plus grand au doigt
+local PILL, TALL, REACH = 54, 27, 40
+if UserInputService.TouchEnabled then
+	PILL, TALL, REACH = 66, 32, 60
+end
 local ICONS = { hoe = "houe", seed = "🌱", can = "seau" }
 local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three }
 local WORK_KEY = Enum.KeyCode.F
@@ -85,12 +89,12 @@ function Inventaire.start(ctx: any)
 			Name = "Rarete" .. rarity,
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.fromOffset(x, -4),
-			Size = UDim2.fromOffset(PILL + 5, 40),
+			Size = UDim2.fromOffset(PILL + 5, REACH),
 			BackgroundTransparency = 1,
 			Text = "",
 			Parent = bar,
 		})
-		local pill = UI.pill({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -5), Size = UDim2.fromOffset(PILL, 27), Parent = touch }, "0", info.tone)
+		local pill = UI.pill({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -5), Size = UDim2.fromOffset(PILL, TALL), Parent = touch }, "0", info.tone)
 		pills[rarity] = { pill = pill, stroke = pill.frame:FindFirstChildOfClass("UIStroke") :: UIStroke }
 		touch.Activated:Connect(function()
 			choose("seed")
@@ -173,13 +177,10 @@ function Inventaire.start(ctx: any)
 	-- La case à travailler la plus proche, à portée de bras ; ou n'importe laquelle des siennes
 	local function nearest(position: Vector3, radius: number, workable: boolean): BasePart?
 		local best, bestDistance = nil, radius
-		for _, tile in CollectionService:GetTagged("Case") do
-			if tile:IsA("BasePart") then
-				local offset = tile.Position - position
-				local distance = Vector2.new(offset.X, offset.Z).Magnitude
-				if distance <= bestDistance and mine(tile) and (not workable or actionOn(tile)) then
-					best, bestDistance = tile, distance
-				end
+		for tile, place in Cases.miennes() do
+			local distance = Vector2.new(place.X - position.X, place.Z - position.Z).Magnitude
+			if distance <= bestDistance and (not workable or actionOn(tile)) then
+				best, bestDistance = tile, distance
 			end
 		end
 		return best

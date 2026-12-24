@@ -547,6 +547,28 @@ function Voirie.chemin(parent: Instance, from: Vector3, to: Vector3, width: numb
 	end)
 end
 
+-- Bout arrondi d'un petit chemin de terre, ou coin entre deux. at : au sol, au bout de son axe
+function Voirie.bout(parent: Instance, at: Vector3, width: number)
+	Bloc.moule(parent, `chemin:bout:{width}`, CF(at), function(m)
+		local random = Random.new(9)
+		local half, count = width / 2, 12
+		local border = C.chemin:Lerp(sombre(C.herbe, 0.25), 0.38)
+		local rows: { { any } } = { {}, {}, {} }
+		for i = 0, count do
+			local a = i / count * math.pi * 2
+			local reach = if i % count == 0 then half + 0.35 else half + random:NextNumber(0.1, 0.65)
+			rows[1][i + 1] = { V(0, 0.1, 0), sombre(C.chemin, 0.12) }
+			rows[2][i + 1] = { V(math.cos(a), 0, math.sin(a)) * half * 0.6 + V(0, 0.115, 0), C.chemin }
+			rows[3][i + 1] = { V(math.cos(a), 0, math.sin(a)) * reach + V(0, 0.02, 0), border }
+		end
+		m.lisse:nappe(rows, CFrame.identity)
+		for i = 0, count - 1 do
+			local from, to = rows[3][i + 1][1], rows[3][i + 2][1]
+			m.lisse:face({ from, to, (from + to) / 2 * 0.72 + V(0, 0.06, 0) }, Vector3.yAxis, choix(HERBES, i))
+		end
+	end, { ombre = false })
+end
+
 -- Cour en terre battue, aux bords irréguliers. cf : au sol, au milieu
 local COUR = { 44, 25 }
 function Voirie.cour(parent: Instance, cf: CFrame, width: number, depth: number): Part

@@ -46,4 +46,13 @@ for _, hole in Convoyeurs.trous(Config) do
 	assert(not free((hole[1] + hole[2]) / 2, (hole[3] + hole[4]) / 2), "pas dans une tranchée")
 end
 
+-- Rien dans un bâtiment à son plus grand : le coin d'un silo de la grange, le bout de la boulangerie, le départ des tuyaux
+assert(not free(-90, -20) and not free(-19, 120) and not free(-14, -109.5), "pas dans une annexe")
+assert(not free(111, -93) and not free(57, -36), "ni dans le silo à graines, ni dans un tuyau")
+
+local taken = {}
+assert(Prairie.plante(taken, 0, 0, 1.6) and #taken == 1, "la première plante a la place")
+assert(not Prairie.plante(taken, 2, 1, 1) and #taken == 1, "pas l'une dans l'autre")
+assert(Prairie.plante(taken, 2, 2, 1) and #taken == 2, "à côté, si")
+
 print("Prairie OK")

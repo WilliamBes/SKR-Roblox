@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Palette = require(ReplicatedStorage.Shared.Palette)
+local Prairie = require(ReplicatedStorage.Shared.Prairie)
 local Relief = require(ReplicatedStorage.Shared.Relief)
 local Modeles = script.Parent.Parent.Modeles
 local Bloc = require(Modeles.Bloc)
@@ -59,22 +60,39 @@ local function forest(parent: Instance)
 	local wanted = Config.Map.trees.forest
 	local planted = 0
 	local tries = 0
+	local taken: { { number } } = {} -- voir Prairie.plante
+	-- À cette distance au moins des trottoirs, de l'eau et des clôtures, et pas devant un point de vue
+	local function open(position: Vector3, road: number, water: number, farm: number): boolean
+		local edge = Config.Map.ring + Config.Map.roadWidth / 2 + Config.Map.sidewalk + road
+		local inVillage = math.max(math.abs(position.X), math.abs(position.Z)) < edge
+		return not inVillage and Relief.herbe(Config, position.X, position.Z, water) and not nearFarm(position, farm) and not devant(position)
+	end
+	-- Un buisson ou un rocher près d'un arbre, jamais dans un tronc
+	local function beside(tree: Vector3, reach: number, radius: number, place: (Instance, Vector3, Random) -> ())
+		for _ = 1, 5 do
+			local position = tree + Vector3.new(random:NextNumber(-reach, reach), 0, random:NextNumber(-reach, reach))
+			if open(position, radius, radius, radius) and Prairie.plante(taken, position.X, position.Z, radius) then
+				place(parent, position, random)
+				return
+			end
+		end
+	end
 	while planted < wanted and tries < wanted * 12 do
 		tries += 1
 		local position = Vector3.new(random:NextNumber(-limit, limit), 0, random:NextNumber(-limit, limit))
-		-- Aucune branche au-dessus des trottoirs ni des clôtures
-		local edge = Config.Map.ring + Config.Map.roadWidth / 2 + Config.Map.sidewalk + 7
-		local inVillage = math.max(math.abs(position.X), math.abs(position.Z)) < edge
-		local free = not inVillage and Relief.herbe(Config, position.X, position.Z, 5) and not nearFarm(position, 10) and not devant(position)
-		-- Des bosquets et des clairières
-		if free and Relief.bruit(position.X * 0.014, position.Z * 0.014, 7) > random:NextNumber(-0.7, 0.25) then
+		-- Aucune branche au-dessus des trottoirs ni des clôtures ; des bosquets et des clairières
+		if
+			open(position, 7, 5, 10)
+			and Relief.bruit(position.X * 0.014, position.Z * 0.014, 7) > random:NextNumber(-0.7, 0.25)
+			and Prairie.plante(taken, position.X, position.Z, 2.6)
+		then
 			planted += 1
 			Nature.tree(parent, position, random, if Relief.terre(Config, position.X, position.Z) < 90 then Nature.MONTAGNE else nil)
 			if planted % 3 == 0 then
-				Nature.bush(parent, position + Vector3.new(random:NextNumber(-7, 7), 0, random:NextNumber(-7, 7)), random)
+				beside(position, 7, 2.2, Nature.bush)
 			end
 			if planted % 7 == 0 then
-				Nature.rock(parent, position + Vector3.new(random:NextNumber(-8, 8), 0, random:NextNumber(-8, 8)), random)
+				beside(position, 8, 2.2, Nature.rock)
 			end
 		end
 	end
@@ -83,10 +101,9 @@ local function forest(parent: Instance)
 		local angle = i * 360 / 70 + random:NextNumber(-2, 2)
 		local r = Relief.rive(Config, angle) - random:NextNumber(1.5, 5) - Relief.lac(Config, angle) * 6
 		local position = Vector3.new(math.cos(math.rad(angle)) * r, -0.1, math.sin(math.rad(angle)) * r)
-		if i % 3 == 0 then
-			Nature.rock(parent, position, random)
-		else
-			Nature.weeds(parent, position, random)
+		if Prairie.plante(taken, position.X, position.Z, 1.6) then
+			local place = if i % 3 == 0 then Nature.rock else Nature.weeds
+			place(parent, position, random)
 		end
 	end
 end
@@ -114,6 +131,8 @@ local function light()
 			child:Destroy()
 		end
 	end
+	-- Le jour et la nuit : chaque appareil suit la même horloge (voir client/Ciel)
+	workspace:SetAttribute("Ouverture", workspace:GetServerTimeNow())
 	-- Le style réaliste (LightingStyle) ne s'écrit pas depuis un script : voir default.project.json
 	Lighting.GlobalShadows = true
 	Lighting.ClockTime = settings.clockTime
@@ -176,13 +195,50 @@ function WorldService.quandVillage(fn: (Model) -> ())
 	end
 end
 
-local PAUSE = 0.3 -- secondes entre deux morceaux du village : les appareils le reçoivent peu à peu
+-- Passe le contenu de from dans to par petits paquets : un appareil qui reçoit des centaines d'objets dans la même image
+-- s'arrête un instant. Un objet étiqueté arrive toujours entier : l'appareil l'anime dès qu'il le voit
+local function verser(from: Instance, to: Instance)
+	local batch = Config.Loading.batch
+	local count = 0
+	local function put(instance: Instance, parent: Instance)
+		local size = #instance:GetDescendants() + 1
+		local whole = #instance:GetTags() > 0 or not (instance:IsA("Model") or instance:IsA("Folder"))
+		if size > batch and not whole then
+			-- Trop gros d'un coup : le contenant d'abord, puis ce qu'il contient
+			local children = instance:GetChildren()
+			local main = if instance:IsA("Model") then instance.PrimaryPart else nil
+			for _, child in children do
+				child.Parent = nil
+			end
+			instance.Parent = parent
+			for _, child in children do
+				put(child, instance)
+			end
+			if main then
+				(instance :: Model).PrimaryPart = main
+			end
+			return
+		end
+		if count > 0 and count + size > batch then
+			count = 0
+			task.wait()
+		end
+		count += size
+		instance.Parent = parent
+	end
+	for _, child in from:GetChildren() do
+		put(child, to)
+	end
+end
 
 function WorldService.village()
 	local model = Bloc.model(world, "Village")
 	for _, etape in Village.ETAPES do
-		etape(model)
-		task.wait(PAUSE)
+		local bin = Instance.new("Folder")
+		etape(bin)
+		task.wait()
+		verser(bin, model)
+		bin:Destroy()
 	end
 	village = model
 	for _, fn in waiting do

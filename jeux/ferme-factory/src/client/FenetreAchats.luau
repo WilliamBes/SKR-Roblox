@@ -1,6 +1,6 @@
 -- La boutique en Robux, dans le menu, en quatre onglets : packs, bonus permanents, boosts du joueur et boosts de serveur.
 -- Elle ne s'ouvre jamais seule. Le prix vient de Roblox ; un article qui n'est pas en vente reste caché, un onglet vide
--- aussi, et le bouton du menu quand il n'y a rien à vendre.
+-- aussi, et le bouton du menu quand il n'y a rien à vendre. Une page se dessine quand on l'ouvre la première fois.
 local MarketplaceService = game:GetService("MarketplaceService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -28,8 +28,24 @@ local TABS = {
 	{ key = "server", text = "shop_server" },
 }
 
--- Un article en vente : sa carte, son prix quand Roblox l'a donné, et de quoi réécrire ce qui change
-type Item = { card: Frame, price: number?, write: (any, number) -> () }
+-- Les articles de chaque onglet, dans l'ordre où leurs prix sont demandés. columns : cartes par ligne ; list et prefix : où
+-- les trouver dans Config
+type Shelf = { tab: string, columns: number, kind: Enum.InfoType, order: { string }, list: any, prefix: string }
+local SHELVES: { Shelf } = {
+	{ tab = "permanent", columns = 2, kind = Enum.InfoType.GamePass, order = Config.PassOrder, list = Config.Passes, prefix = "" },
+	{ tab = "boosts", columns = 2, kind = Enum.InfoType.Product, order = Config.ProductOrder, list = Config.Products, prefix = "" },
+	{ tab = "packs", columns = 3, kind = Enum.InfoType.Product, order = Config.PackOrder, list = Config.Products, prefix = "" },
+	{ tab = "server", columns = 2, kind = Enum.InfoType.Product, order = Config.ServerBoostOrder, list = Config.Products, prefix = "server_" },
+}
+
+-- Un article en vente : sa carte, son prix, et de quoi réécrire ce qui change
+type Item = { card: Frame, price: number, write: (any, number) -> () }
+type Page = { shelf: Shelf, items: { [string]: Item }, fill: () -> () }
+
+-- Sous quel nom on retient le prix d'un article
+local function named(shelf: Shelf, key: string): string
+	return (if shelf.kind == Enum.InfoType.GamePass then "pass_" else "product_") .. shelf.prefix .. key
+end
 
 -- Le prix si l'article est en vente, sinon nil. Dans Studio, un article pas encore créé montre son prix conseillé.
 local function priceOf(info: any, kind: Enum.InfoType): number?
@@ -44,21 +60,10 @@ end
 
 function FenetreAchats.start(ctx: any)
 	local fenetres = ctx.fenetres
-	local window = fenetres.create("Achats", ctx.tr("robux_title"), "⚡", WIDTH, HEIGHT, "purple")
-	local button = ctx.addButton("Achats", "⚡", "robux_title", "purple", function()
-		fenetres.toggle(window)
-	end)
-	button.Visible = false
-	local tabs = Fenetres.tabs(ctx, window, "purple", TABS)
-	local pages = tabs.pages
-	for _, tab in TABS do
-		tabs.allow(tab.key, false)
-		UI.note({ Name = "Phrase", Position = UDim2.fromOffset(24, TOP + AREA + 4), Size = UDim2.new(1, -48, 0, 22), Max = 15, TextColor3 = UI.Colors.ink, Text = ctx.tr(if tab.key == "server" then "shop_server_hint" else "shop_hint"), Parent = pages[tab.key] })
-	end
-
-	local received = os.clock() -- quand le dernier état est arrivé : les durées diminuent entre deux
-	local lists: { [string]: { Item } } = { packs = {}, permanent = {}, boosts = {}, server = {} }
-	local prices: { [string]: number } = {}
+	local prices: { [string]: number } = {} -- les articles en vente
+	local pages: { [string]: Page } = {} -- les pages déjà dessinées
+	local tabs: Fenetres.Tabs? = nil -- une fois la fenêtre dessinée
+	local asked: string? = nil -- l'onglet demandé, si la fenêtre n'est pas encore dessinée
 
 	-- Achète un article. Pas encore créé sur Roblox, il s'essaie gratuitement dans Studio (voir ShopService).
 	local function buy(kind: string, key: string)
@@ -127,11 +132,11 @@ function FenetreAchats.start(ctx: any)
 		return lines
 	end
 
-	local function pack(key: string): Item
+	local function pack(page: Frame, key: string, price: number): Item
 		local product = Config.Products[key]
 		local tone = UI.Tones[product.tone]
 		local wide = (INNER - 2 * GAP) / #Config.PackOrder
-		local card = Fenetres.card(pages.packs, UDim2.new(), UDim2.fromOffset(wide, AREA));
+		local card = Fenetres.card(page, UDim2.new(), UDim2.fromOffset(wide, AREA));
 		(card:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = tone[3]
 		-- L'en-tête dépasse sous le contenu blanc, qui cache ses coins du bas
 		local head = UI.make("Frame", { Name = "Entete", Size = UDim2.new(1, 0, 0, HEAD + 18), BackgroundColor3 = WHITE, ZIndex = 2, Parent = card }, {
@@ -161,15 +166,15 @@ function FenetreAchats.start(ctx: any)
 		end
 		local before = UI.text({ Position = UDim2.new(0, 14, 1, -47), Size = UDim2.fromOffset(98, 38), Max = 20, RichText = true, TextColor3 = UI.Colors.soft, Parent = card })
 		local have = UI.note({ Position = UDim2.new(0, 12, 1, -49), Size = UDim2.fromOffset(108, 40), Max = 13, TextWrapped = true, TextColor3 = UI.Tones.orange[4], Parent = card })
-		local item: Item
 		local buying = buyButton(card, key, UDim2.new(1, -140, 1, -50), UDim2.fromOffset(128, 38), function()
 			local count, total = Achats.owned(ctx.state, product)
 			if count < total then
 				buy("product", key)
 			end
 		end)
-		item = {
+		return {
 			card = card,
+			price = price,
 			write = function(state)
 				local count, total = Achats.owned(state, product)
 				for _, row in rows do
@@ -179,7 +184,6 @@ function FenetreAchats.start(ctx: any)
 				local value = Achats.value(Config, state, product, function(kind, name)
 					return prices[kind .. "_" .. name]
 				end)
-				local price = item.price or 0
 				local cheaper = value ~= nil and value > price and count < total
 				save.frame.Visible = cheaper
 				before.Visible = cheaper and count == 0
@@ -196,7 +200,6 @@ function FenetreAchats.start(ctx: any)
 				end
 			end,
 		}
-		return item
 	end
 
 	----------------------------------------------------------------------------------------------------
@@ -214,56 +217,53 @@ function FenetreAchats.start(ctx: any)
 		return card, title, text, action
 	end
 
-	local function permanent(key: string): Item
-		local item: Item
-		local card, title, text, action = big(pages.permanent, key, Config.Passes[key].icon, "purple", (AREA - GAP) / 2, function()
+	local function permanent(page: Frame, key: string, price: number): Item
+		local card, title, text, action = big(page, key, Config.Passes[key].icon, "purple", (AREA - GAP) / 2, function()
 			if not Achats.has(ctx.state, key) then
 				buy("pass", key)
 			end
 		end)
-		item = {
+		return {
 			card = card,
+			price = price,
 			write = function(state)
 				title.Text = ctx.tr("pass_" .. key)
 				text.Text = ctx.tr("pass_" .. key .. "_text")
 				if Achats.has(state, key) then
 					action.set(ctx.tr("shop_owned"), "card")
 				else
-					action.set(ROBUX .. (item.price or 0), "go")
+					action.set(ROBUX .. price, "go")
 				end
 			end,
 		}
-		return item
 	end
 
-	local function boost(key: string): Item
+	local function boost(page: Frame, key: string, price: number): Item
 		local product = Config.Products[key]
-		local item: Item
-		local card, title, text, action = big(pages.boosts, key, product.icon, "orange", 216, function()
+		local card, title, text, action = big(page, key, product.icon, "orange", 216, function()
 			buy("product", key)
 		end)
 		local left = UI.pill({ Position = UDim2.new(0, 16, 1, -51), Size = UDim2.fromOffset(112, 36), Max = 21, Parent = card }, "", "orange")
-		item = {
+		return {
 			card = card,
+			price = price,
 			write = function(state, since)
 				title.Text = ctx.tr("boost_" .. key)
 				text.Text = ctx.tr("boost_" .. key .. "_text", { product.boosts[key] / 60 })
-				action.set(ROBUX .. (item.price or 0), "go")
+				action.set(ROBUX .. price, "go")
 				local seconds = (state.boosts[key] or 0) - since
 				left.frame.Visible = seconds > 0
 				left.set(Format.time(math.ceil(seconds)))
 			end,
 		}
-		return item
 	end
-	UI.note({ Position = UDim2.fromOffset(24, TOP + 232), Size = UDim2.new(1, -48, 0, 28), Max = 18, TextColor3 = UI.Colors.ink, Text = ctx.tr("boost_time"), Parent = pages.boosts })
 
 	----------------------------------------------------------------------------------------------------
 	-- Boosts de serveur : ce qu'ils font, ou qui offre celui qui est en cours
 
-	local function server(kind: string): Item
+	local function server(page: Frame, kind: string, price: number): Item
 		local tall = (AREA - 3 * 8) / 4
-		local card = Fenetres.card(pages.server, UDim2.new(), UDim2.fromOffset((INNER - GAP) / 2, tall))
+		local card = Fenetres.card(page, UDim2.new(), UDim2.fromOffset((INNER - GAP) / 2, tall))
 		if kind == Config.ServerBoostOrder[1] then -- le plus complet, mis en avant
 			UI.make("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 240, 186), WHITE), Parent = card })
 		end
@@ -272,7 +272,6 @@ function FenetreAchats.start(ctx: any)
 		local time = UI.pill({ Position = UDim2.fromOffset(8, tall - 23), Size = UDim2.fromOffset(64, 20), Max = 15, ZIndex = 5, Parent = card }, "", "card")
 		local title = UI.text({ Position = UDim2.fromOffset(80, 6), Size = UDim2.new(1, -206, 0, 24), Max = 19, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
 		local text = UI.note({ Position = UDim2.fromOffset(80, 29), Size = UDim2.new(1, -206, 0, 34), Max = 14, TextWrapped = true, TextColor3 = UI.Colors.soft, TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
-		local item: Item
 		local action = buyButton(card, "server_" .. kind, UDim2.new(1, -118, 0.5, -23), UDim2.fromOffset(106, 41), function()
 			if ctx.state and ctx.state.waiting[kind] then
 				ctx.send("launchBoost", kind)
@@ -280,8 +279,9 @@ function FenetreAchats.start(ctx: any)
 				buy("product", "server_" .. kind)
 			end
 		end)
-		item = {
+		return {
 			card = card,
+			price = price,
 			write = function(state, since)
 				title.Text = ctx.tr("server_" .. kind)
 				local running = nil
@@ -303,96 +303,129 @@ function FenetreAchats.start(ctx: any)
 				if waiting then
 					action.set(ctx.tr("server_start", { Format.time(waiting) }), "sel")
 				else
-					action.set(ROBUX .. (item.price or 0), "go")
+					action.set(ROBUX .. price, "go")
 				end
 			end,
 		}
-		return item
 	end
 
 	----------------------------------------------------------------------------------------------------
 
+	local BUILD: { [string]: (Frame, string, number) -> Item } = { packs = pack, permanent = permanent, boosts = boost, server = server }
+
 	local function refresh()
-		if not ctx.state or not window.frame.Visible then
+		if not ctx.state then
 			return
 		end
-		for _, list in lists do
-			for _, item in list do
-				if item.price then
-					item.write(ctx.state, os.clock() - received)
+		for _, page in pages do
+			for _, item in page.items do
+				item.write(ctx.state, os.clock() - ctx.stateAt)
+			end
+		end
+	end
+
+	-- Dessine la page d'un onglet. fill : ajoute les articles dont le prix vient d'arriver, et range sans laisser de trou
+	local function draw(shelf: Shelf, frame: Frame)
+		UI.note({ Name = "Phrase", Position = UDim2.fromOffset(24, TOP + AREA + 4), Size = UDim2.new(1, -48, 0, 22), Max = 15, TextColor3 = UI.Colors.ink, Text = ctx.tr(if shelf.tab == "server" then "shop_server_hint" else "shop_hint"), Parent = frame })
+		if shelf.tab == "boosts" then
+			UI.note({ Position = UDim2.fromOffset(24, TOP + 232), Size = UDim2.new(1, -48, 0, 28), Max = 18, TextColor3 = UI.Colors.ink, Text = ctx.tr("boost_time"), Parent = frame })
+		end
+		local items: { [string]: Item } = {}
+		local function fill()
+			local shown = 0
+			for _, key in shelf.order do
+				local price = prices[named(shelf, key)]
+				if price then
+					local item = items[key] or BUILD[shelf.tab](frame, key, price)
+					items[key] = item
+					local size = item.card.Size
+					item.card.Position = UDim2.fromOffset(22 + shown % shelf.columns * (size.X.Offset + GAP), TOP + shown // shelf.columns * (size.Y.Offset + (if shelf.tab == "server" then 8 else GAP)))
+					shown += 1
 				end
 			end
 		end
+		fill()
+		pages[shelf.tab] = { shelf = shelf, items = items, fill = fill }
+		refresh()
 	end
-
-	-- Les cartes en vente se rangent sans laisser de trou, sur autant de colonnes que la page en demande
-	local function arrange(tab: string, columns: number)
-		local shown = 0
-		for _, item in lists[tab] do
-			item.card.Visible = item.price ~= nil
-			if item.price then
-				local size = item.card.Size
-				item.card.Position = UDim2.fromOffset(22 + shown % columns * (size.X.Offset + GAP), TOP + shown // columns * (size.Y.Offset + (if tab == "server" then 8 else GAP)))
-				shown += 1
-			end
-		end
-		tabs.allow(tab, shown > 0)
-		if shown > 0 then
-			button.Visible = true
-		end
-	end
-
-	-- Les prix, demandés l'un après l'autre : Roblox limite le nombre de demandes
-	local asked: { { tab: string, columns: number, item: Item, info: any, kind: Enum.InfoType, name: string } } = {}
-	local function sell(tab: string, columns: number, kind: Enum.InfoType, order: { string }, list: any, prefix: string, build: (string) -> Item)
-		for _, key in order do
-			local item = build(key)
-			item.card.Visible = false
-			table.insert(lists[tab], item)
-			table.insert(asked, { tab = tab, columns = columns, item = item, info = list[prefix .. key], kind = kind, name = (if kind == Enum.InfoType.GamePass then "pass_" else "product_") .. prefix .. key })
-		end
-	end
-	sell("permanent", 2, Enum.InfoType.GamePass, Config.PassOrder, Config.Passes, "", permanent)
-	sell("boosts", 2, Enum.InfoType.Product, Config.ProductOrder, Config.Products, "", boost)
-	sell("packs", 3, Enum.InfoType.Product, Config.PackOrder, Config.Products, "", pack)
-	sell("server", 2, Enum.InfoType.Product, Config.ServerBoostOrder, Config.Products, "server_", server)
-	task.spawn(function()
-		for _, ask in asked do
-			ask.item.price = priceOf(ask.info, ask.kind)
-			prices[ask.name] = ask.item.price
-			arrange(ask.tab, ask.columns)
-			refresh()
-		end
-	end)
 
 	-- Un onglet a-t-il quelque chose à vendre ?
 	function ctx.sells(tab: string): boolean
-		for _, item in lists[tab] do
-			if item.price then
-				return true
+		for _, shelf in SHELVES do
+			if shelf.tab == tab then
+				for _, key in shelf.order do
+					if prices[named(shelf, key)] then
+						return true
+					end
+				end
 			end
 		end
 		return false
 	end
+
+	local window = fenetres.lazy("Achats", "robux_title", "⚡", WIDTH, HEIGHT, "purple", function(window: Fenetres.Window)
+		local list: { Fenetres.Tab } = {}
+		for _, tab in TABS do
+			for _, shelf in SHELVES do
+				if shelf.tab == tab.key then
+					table.insert(list, {
+						key = tab.key,
+						text = tab.text,
+						hidden = not ctx.sells(tab.key),
+						draw = function(frame: Frame)
+							draw(shelf, frame)
+						end,
+					})
+				end
+			end
+		end
+		tabs = Fenetres.tabs(ctx, window, "purple", list, asked)
+		-- Les durées qui restent diminuent
+		task.spawn(function()
+			while true do
+				task.wait(0.5)
+				if window.frame.Visible then
+					refresh()
+				end
+			end
+		end)
+		return refresh
+	end)
+	local button = ctx.addButton("Achats", "⚡", "robux_title", "purple", function()
+		fenetres.toggle(window)
+	end)
+	button.Visible = false
+
+	-- Les prix, demandés l'un après l'autre : Roblox limite le nombre de demandes
+	task.spawn(function()
+		for _, shelf in SHELVES do
+			for _, key in shelf.order do
+				local price = priceOf(shelf.list[shelf.prefix .. key], shelf.kind)
+				if price then
+					prices[named(shelf, key)] = price
+					button.Visible = true
+					if pages[shelf.tab] then
+						pages[shelf.tab].fill()
+						refresh()
+					end
+					if tabs then
+						tabs.allow(shelf.tab, true)
+					end
+				end
+			end
+		end
+	end)
+
 	-- Ouvre la boutique sur un onglet, à la demande du joueur
 	function ctx.openShop(tab: string)
 		if ctx.sells(tab) then
-			tabs.show(tab)
+			asked = tab
 			fenetres.open(window)
+			if tabs then
+				tabs.show(tab)
+			end
 		end
 	end
-
-	window.frame:GetPropertyChangedSignal("Visible"):Connect(refresh)
-	ctx.onState(function()
-		received = os.clock()
-		refresh()
-	end)
-	task.spawn(function()
-		while true do
-			task.wait(0.5)
-			refresh()
-		end
-	end)
 end
 
 return FenetreAchats

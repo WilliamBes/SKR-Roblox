@@ -76,7 +76,7 @@ function Animaux.poule(parent: Instance, cf: CFrame, kind: number): Model
 	local bird = Bloc.model(parent, "Poule")
 	return marquer(bird, Bloc.moule(bird, "animal:poule" .. n, cf, function(m)
 		poule(m, PLUMAGES[n])
-	end, { fondre = TOUT, ombre = false }))
+	end, { fondre = TOUT, ombre = false, mobile = true }))
 end
 
 function Animaux.poussin(parent: Instance, cf: CFrame): Model
@@ -91,7 +91,7 @@ function Animaux.poussin(parent: Instance, cf: CFrame): Model
 			m.lisse:pave(V(0.07, 0.18, 0.07), CF(s * 0.12, 0.1, 0), C.orange, { uni = true })
 			oeil(m, CF(s * 0.205, 0.78, -0.2) * tourne(0, -s * 90, 0), 0.12)
 		end
-	end, { fondre = TOUT, ombre = false }))
+	end, { fondre = TOUT, ombre = false, mobile = true }))
 end
 
 return Animaux

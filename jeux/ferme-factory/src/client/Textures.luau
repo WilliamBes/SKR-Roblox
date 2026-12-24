@@ -1,137 +1,150 @@
--- Textures des vêtements, façon dessin animé (voir direction-artistique.md) : carreaux, surpiqûres.
--- Aucune image à mettre en ligne : tout est fait de cadres, placés en studs sur la face. Les motifs ne
--- tiennent pas sur un MeshPart : ils sont dessinés sur un calque invisible posé sur ses faces plates,
--- rentré de la largeur de l'arête. Chaque fonction renvoie les calques qu'elle a créés.
+-- Motifs des vêtements, façon dessin animé (voir direction-artistique.md) : carreaux, rayures, pois, surpiqûres. Ils sont posés dans
+-- le moule du personnage, à plat sur les faces d'un pavé : ils ne coûtent ni pièce, ni cadre, ni image à mettre en ligne.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Moule = require(ReplicatedStorage.Shared.Moule)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 
 local Textures = {}
 
 local C = Palette.couleurs
-local PPU = 60 -- pixels par stud
-local FAR = 110 -- au-delà, le motif n'est plus dessiné (téléphones)
-local LIFT = 0.012 -- le calque dépasse à peine de la face
-local SIDES = { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right }
+local V, CF = Vector3.new, CFrame.new
+local COUCHE = 0.01 -- écart entre deux motifs superposés, en studs
 
-type Draw = (gui: SurfaceGui, width: number, height: number) -> ()
+-- Le pavé à habiller, comme on l'a donné au moule. edge : largeur de son arête
+export type Pave = { size: Vector3, cf: CFrame, edge: number, color: Color3 }
+-- Une face à plat, vue de l'extérieur : x vers la droite et y vers le bas, depuis son coin haut gauche
+type Toile = { couche: any, cf: CFrame, width: number, height: number, color: Color3, low: Color3, high: Color3 }
 
--- Toile d'une face
-local function canvas(part: BasePart, face: Enum.NormalId): SurfaceGui
-	local gui = Instance.new("SurfaceGui")
-	gui.Name = "Motif" .. face.Name
-	gui.Face = face
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = PPU
-	gui.LightInfluence = 1
-	gui.MaxDistance = FAR
-	gui.Parent = part
-	return gui
+-- Tours, en degrés, pour regarder chaque face
+local FACES = { avant = 0, gauche = 90, arriere = 180, droite = -90 }
+local TOUTES = { "avant", "gauche", "arriere", "droite" }
+
+local function toile(couche: any, pave: Pave, face: string): Toile
+	local size, edge = pave.size, pave.edge
+	local flank = face == "gauche" or face == "droite"
+	return {
+		couche = couche,
+		cf = pave.cf * CFrame.Angles(0, math.rad(FACES[face]), 0) * CF(0, 0, -(if flank then size.X else size.Z) / 2),
+		width = (if flank then size.Z else size.X) - edge * 2,
+		height = size.Y - edge * 2,
+		color = pave.color,
+		-- La même ombre que celle du pavé, du bas vers le haut de la face
+		low = Moule.ombre(edge / size.Y),
+		high = Moule.ombre(1 - edge / size.Y),
+	}
 end
 
--- Un calque pour l'avant et l'arrière, un pour les flancs ; edge : largeur de l'arête de la pièce
-local function layers(part: BasePart, edge: number, faces: { Enum.NormalId }, draw: Draw): { BasePart }
-	local size = part.Size
-	local result: { BasePart } = {}
-	for _, flank in { false, true } do
-		local layer: Part? = nil
-		for _, face in faces do
-			if (face == Enum.NormalId.Left or face == Enum.NormalId.Right) ~= flank then
-				continue
-			end
-			if not layer then
-				local new = Instance.new("Part")
-				new.Anchored = true
-				new.CanCollide = false
-				new.CanQuery = false
-				new.CanTouch = false
-				new.CastShadow = false
-				new.Transparency = 1
-				new.Size = if flank then Vector3.new(size.X + LIFT, size.Y - edge * 2, size.Z - edge * 2) else Vector3.new(size.X - edge * 2, size.Y - edge * 2, size.Z + LIFT)
-				new.CFrame = part.CFrame
-				new.Parent = part.Parent
-				table.insert(result, new)
-				layer = new
-			end
-			local calque = layer :: Part
-			draw(canvas(calque, face), if flank then calque.Size.Z else calque.Size.X, calque.Size.Y)
-		end
+-- Rectangle depuis le coin haut gauche ; rang : 1 contre le tissu, puis 2, 3… par-dessus
+local function rect(t: Toile, x: number, y: number, width: number, height: number, color: Color3, rang: number)
+	local left, right = t.width / 2 - x, t.width / 2 - x - width
+	local top, bottom = t.height / 2 - y, t.height / 2 - y - height
+	local function shade(at: number): Color3
+		local by = t.high:Lerp(t.low, at / t.height)
+		return Color3.new(color.R * by.R, color.G * by.G, color.B * by.B)
 	end
-	return result
-end
-
--- Rectangle en studs depuis le coin haut gauche de la face
-local function rect(gui: SurfaceGui, x: number, y: number, width: number, height: number, color: Color3, transparency: number?): Frame
-	local frame = Instance.new("Frame")
-	frame.BorderSizePixel = 0
-	frame.Position = UDim2.fromOffset(x * PPU, y * PPU)
-	frame.Size = UDim2.fromOffset(math.max(1, width * PPU), math.max(1, height * PPU))
-	frame.BackgroundColor3 = color
-	frame.BackgroundTransparency = transparency or 0
-	frame.Parent = gui
-	return frame
+	local up, down = shade(y), shade(y + height)
+	local z = -rang * COUCHE
+	t.couche:face({ t.cf * V(left, top, z), t.cf * V(right, top, z), t.cf * V(right, bottom, z), t.cf * V(left, bottom, z) }, t.cf.LookVector, color, nil, { up, up, down, down })
 end
 
 -- Gros points de couture le long d'une ligne droite, horizontale ou verticale
-local function stitches(gui: SurfaceGui, x: number, y: number, length: number, vertical: boolean)
+local function points(t: Toile, x: number, y: number, length: number, vertical: boolean)
 	local step = 0.16
 	for i = 0, math.floor(length / step) - 1 do
 		if vertical then
-			rect(gui, x, y + i * step, 0.045, step * 0.6, C.paille)
+			rect(t, x, y + i * step, 0.045, step * 0.6, C.paille, 4)
 		else
-			rect(gui, x + i * step, y, step * 0.6, 0.045, C.paille)
+			rect(t, x + i * step, y, step * 0.6, 0.045, C.paille, 4)
 		end
 	end
 end
 
 -- Larges carreaux : bandes sombres croisées et liserés jaunes
-local function squares(gui: SurfaceGui, width: number, height: number)
+local function carreaux(t: Toile)
 	local dark = Palette.sombre(C.rouge, 0.55)
-	for x = 0.06, width, 0.42 do
-		rect(gui, x, 0, math.min(0.18, width - x), height, dark, 0.5)
-		if x + 0.31 < width then
-			rect(gui, x + 0.27, 0, 0.04, height, C.jaune, 0.25)
+	local band, cross, thread = t.color:Lerp(dark, 0.5), t.color:Lerp(dark, 0.75), t.color:Lerp(C.jaune, 0.75)
+	local columns = {}
+	for x = 0.06, t.width, 0.42 do
+		local wide = math.min(0.18, t.width - x)
+		table.insert(columns, { x, wide })
+		rect(t, x, 0, wide, t.height, band, 1)
+		if x + 0.31 < t.width then
+			rect(t, x + 0.27, 0, 0.04, t.height, thread, 1)
 		end
 	end
-	for y = 0.06, height, 0.42 do
-		rect(gui, 0, y, width, math.min(0.18, height - y), dark, 0.5)
-		if y + 0.31 < height then
-			rect(gui, 0, y + 0.27, width, 0.04, C.jaune, 0.25)
+	for y = 0.06, t.height, 0.42 do
+		local tall = math.min(0.18, t.height - y)
+		rect(t, 0, y, t.width, tall, band, 2)
+		for _, column in columns do
+			rect(t, column[1], y, column[2], tall, cross, 3)
 		end
+		if y + 0.31 < t.height then
+			rect(t, 0, y + 0.27, t.width, 0.04, thread, 2)
+		end
+	end
+end
+
+local function habiller(couche: any, pave: Pave, faces: { string }?, draw: (Toile) -> ())
+	local list: { string } = faces or TOUTES
+	for _, face in list do
+		draw(toile(couche, pave, face))
 	end
 end
 
 -- Chemise à larges carreaux
-function Textures.plaid(part: BasePart, edge: number, faces: { Enum.NormalId }?): { BasePart }
-	return layers(part, edge, faces or SIDES, squares)
+function Textures.plaid(couche: any, pave: Pave, faces: { string }?)
+	habiller(couche, pave, faces, carreaux)
+end
+
+-- Tricot rayé en travers
+function Textures.stripes(couche: any, pave: Pave, color: Color3, faces: { string }?)
+	habiller(couche, pave, faces, function(t)
+		for y = 0.12, t.height - 0.1, 0.4 do
+			rect(t, 0, y, t.width, 0.2, color, 1)
+		end
+	end)
+end
+
+-- Tissu à pois, en quinconce
+function Textures.dots(couche: any, pave: Pave, color: Color3, faces: { string }?)
+	habiller(couche, pave, faces, function(t)
+		local row = 0
+		for y = 0.16, t.height - 0.08, 0.3 do
+			row += 1
+			for x = 0.16 + (row % 2) * 0.19, t.width - 0.06, 0.38 do
+				t.couche:pastille(0.15, 0.15, t.cf * CF(t.width / 2 - x, t.height / 2 - y, -COUCHE), color, 7)
+			end
+		end
+	end)
 end
 
 -- Toile de jean : grosses surpiqûres sur les côtés
-function Textures.denim(part: BasePart, edge: number, faces: { Enum.NormalId }?): { BasePart }
-	return layers(part, edge, faces or SIDES, function(gui, width, height)
-		stitches(gui, 0.04, 0.05, height - 0.05, true)
-		stitches(gui, width - 0.085, 0.05, height - 0.05, true)
+function Textures.denim(couche: any, pave: Pave, faces: { string }?)
+	habiller(couche, pave, faces, function(t)
+		points(t, 0.04, 0.05, t.height - 0.05, true)
+		points(t, t.width - 0.085, 0.05, t.height - 0.05, true)
 	end)
 end
 
 -- Plastron : surpiqûre tout autour
-function Textures.bib(part: BasePart, edge: number): { BasePart }
-	return layers(part, edge, { Enum.NormalId.Front }, function(gui, width, height)
-		stitches(gui, 0.06, 0.05, width - 0.1, false)
-		stitches(gui, 0.06, height - 0.09, width - 0.1, false)
-		stitches(gui, 0.04, 0.1, height - 0.16, true)
-		stitches(gui, width - 0.085, 0.1, height - 0.16, true)
+function Textures.bib(couche: any, pave: Pave)
+	habiller(couche, pave, { "avant" }, function(t)
+		points(t, 0.06, 0.05, t.width - 0.1, false)
+		points(t, 0.06, t.height - 0.09, t.width - 0.1, false)
+		points(t, 0.04, 0.1, t.height - 0.16, true)
+		points(t, t.width - 0.085, 0.1, t.height - 0.16, true)
 	end)
 end
 
 -- Pièce rapportée sur un genou, à carreaux, cousue tout autour
-function Textures.patch(part: BasePart, edge: number): { BasePart }
-	return layers(part, edge, { Enum.NormalId.Front }, function(gui, width, height)
-		squares(gui, width, height)
-		stitches(gui, 0.03, 0.02, width - 0.04, false)
-		stitches(gui, 0.03, height - 0.06, width - 0.04, false)
-		stitches(gui, 0.02, 0.05, height - 0.06, true)
-		stitches(gui, width - 0.06, 0.05, height - 0.06, true)
+function Textures.patch(couche: any, pave: Pave)
+	habiller(couche, pave, { "avant" }, function(t)
+		carreaux(t)
+		points(t, 0.03, 0.02, t.width - 0.04, false)
+		points(t, 0.03, t.height - 0.06, t.width - 0.04, false)
+		points(t, 0.02, 0.05, t.height - 0.06, true)
+		points(t, t.width - 0.06, 0.05, t.height - 0.06, true)
 	end)
 end
 

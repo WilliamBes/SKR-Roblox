@@ -16,9 +16,8 @@ local CARD = 150 -- largeur d'une carte au plus
 
 type Cell = { frame: Frame, count: TextLabel }
 
-function FenetreAbsence.start(ctx: any)
-	local fenetres = ctx.fenetres
-	local window = fenetres.create("Absence", ctx.tr("away_title"), "🌙", WIDTH, HEIGHT, "sel")
+-- Dessine la fenêtre. Renvoie de quoi y écrire la dernière absence
+local function draw(window: Fenetres.Window, ctx: any): (any) -> ()
 	local face = window.face
 	local worked = UI.text({ Position = UDim2.fromOffset(24, 14), Size = UDim2.new(1, -48, 0, 26), Max = 19, TextColor3 = UI.Colors.ink, Text = "", Parent = face })
 
@@ -31,23 +30,16 @@ function FenetreAbsence.start(ctx: any)
 	end
 	local reason = UI.note({ Position = UDim2.fromOffset(24, 160), Size = UDim2.new(1, -48, 0, 56), Max = 17, TextColor3 = UI.Colors.ink, Text = "", Parent = face })
 
-	local seen: number? = nil
 	local ok = Fenetres.action(face, UDim2.new(0.5, -110, 0, 226), UDim2.fromOffset(220, 56), "go", function()
-		fenetres.close()
+		ctx.fenetres.close()
 	end, 22)
 	ok.set(ctx.tr("away_ok"), "go")
-	window.onClose = function()
-		if seen then
-			ctx.send("awaySeen")
-		end
-	end
 
-	ctx.onState(function(state)
+	return function(state)
 		local away = state.away
-		if not away or away.id == seen then
+		if not away then
 			return
 		end
-		seen = away.id
 		worked.Text = ctx.tr("away_worked", { Format.duration(away.seconds) })
 
 		local shown = {}
@@ -73,7 +65,22 @@ function FenetreAbsence.start(ctx: any)
 		else
 			reason.Text = ""
 		end
-		fenetres.open(window)
+	end
+end
+
+function FenetreAbsence.start(ctx: any)
+	local fenetres = ctx.fenetres
+	local window = fenetres.lazy("Absence", "away_title", "🌙", WIDTH, HEIGHT, "sel", draw)
+	window.onClose = function()
+		ctx.send("awaySeen")
+	end
+	local seen: number? = nil
+	ctx.onState(function(state)
+		local away = state.away
+		if away and away.id ~= seen then
+			seen = away.id
+			fenetres.open(window)
+		end
 	end)
 end
 

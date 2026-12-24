@@ -549,7 +549,7 @@ function Convoyeur.build(parent: Instance, base: CFrame, key: string): Model
 		local foot = V(spot.x, 0, spot.z)
 		local cf = base * CFrame.lookAt(foot, foot + V(spot.dx, 0, spot.dz) * spot.side)
 		Bloc.moule(model, "convoyeur:moteur", cf, moteur, { fondre = { "metal", "pierre" } })
-		for _, part in Bloc.moule(model, "convoyeur:poulie", cf * CF(1.95, MOTEUR - 0.2, 0), poulie, { fondre = { "metal" } }) do
+		for _, part in Bloc.moule(model, "convoyeur:poulie", cf * CF(1.95, MOTEUR - 0.2, 0), poulie, { fondre = { "metal" }, mobile = true }) do
 			part.Name = "Poulie"
 			part:SetAttribute("Side", spot.side)
 		end

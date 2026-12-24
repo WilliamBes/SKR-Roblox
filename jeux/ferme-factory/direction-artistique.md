@@ -49,7 +49,7 @@ En cas de doute entre ce texte et une image, l'image montre l'intention.
 
 ### 4. Lumière
 
-Soleil d'après-midi, ombres nettes et chaudes. Les réglages sont dans `Config.Light`. Le style d'éclairage réaliste vient de `default.project.json` (`LightingStyle`, `PrioritizeLightingQuality` **et** `Technology` : sans le troisième, la place s'ouvre en éclairage doux). Roblox n'a pas de ray tracing : c'est cet éclairage qui donne les ombres et les reflets.
+Soleil d'après-midi, ombres nettes et chaudes : c'est la lumière du jeu, la plupart du temps. Les réglages sont dans `Config.Light`. Le soir (`Config.DayNight`), le ciel devient doré puis mauve ; la nuit est bleue et claire, jamais noire, et les lampes, fenêtres et phares s'allument en jaune chaud. Le style d'éclairage réaliste vient de `default.project.json` (`LightingStyle`, `PrioritizeLightingQuality` **et** `Technology` : sans le troisième, la place s'ouvre en éclairage doux). Roblox n'a pas de ray tracing : c'est cet éclairage qui donne les ombres et les reflets.
 
 ### 5. Contour sombre : seulement sur ce qu'on doit toucher
 
@@ -100,10 +100,12 @@ Construire avec elles : c'est ce qui garantit la famille.
 | `Voirie` | routes, trottoirs, bordures, virages, chemins, cours, dalles, lampadaires, bornes, touffes d'herbe |
 | `Roues` | pièces des véhicules : roues et pneus à crampons, ailes, phares, feux, siège, volant, pédalier, épi, et ce qui tourne en roulant (`Tour`) ou avec le guidon (`Direction`) |
 | `Jardins`, `Mobilier` | parterres, pots, bacs, haies, murets, palissades, arches, potager, puits ; bancs, charrettes |
-| `Nature` | arbres (sept espèces), buissons, rochers, clôtures, palissades |
+| `Nature` | arbres (huit espèces), buissons, rochers, clôtures, palissades |
 | `Decor` | fleurs, paille, tonneaux, souches, bordure de champ |
 | `Logos` | logo d'un produit dans son rond : en relief (`pastille`) sur les machines, ou imprimé à plat (`imprime`) sur un emballage |
-| `Visage.humain`, `Visage.oeil`, `Visage.pastille` | visage commun |
+| `Visage.humain`, `Visage.oeil` | visage commun, dessiné dans un moule |
+| `Tenues`, `Textures` (côté client) | garde-robe des personnages qui marchent, employés et villageois : tissu, coiffe, coiffure, objet tenu ; treize pièces par personnage, motifs compris. Leurs gestes sont dans `Poses` |
+| `Figurine`, `Accessoires`, `Chien`, `Bestiaire` (côté client) | tout ce que l'appareil du joueur anime lui-même : une pièce par articulation, dessinée dans un moule ; objets tenus par les villageois, toujours d'aplomb ; le chien ; canards, moineaux, papillons, abeilles et poissons |
 | `Animaux` | les animaux de la ferme |
 
 Ce que les scripts côté client construisent suit les mêmes règles avec `Formes`, `Palette` et `Visage`.
@@ -112,10 +114,11 @@ Ce que les scripts côté client construisent suit les mêmes règles avec `Form
 
 - **Formes fabriquées au démarrage.** `Formes` crée des maillages, ce qui prend quelques millisecondes et fait attendre l'appelant. Après `Formes.fermer()`, une forme encore inconnue est remplacée par une pièce simple. Une forme de `Bloc.box` se fabrique **par taille** : jamais de taille tirée au hasard, et les modèles construits en cours de partie doivent avoir été chauffés au démarrage.
 - **Réglage du jeu en ligne.** Sur le jeu publié, il faut activer « Allow Mesh / Image APIs » (Experience Settings > Security). Sans lui, les formes sont remplacées par des blocs et cylindres simples.
-- **Démarrage.** Le serveur fabrique toutes les formes, dans l'ordre de `Services/Chantier` : ce que voit le premier joueur, puis le village, puis ce qui s'achète, pendant qu'il joue. Un modèle nouveau se construit à blanc à l'un de ces endroits. Les formes que dessinent les appareils (`client/FormesAppareil`) leur arrivent toutes faites : leur mémoire pour en fabriquer est petite.
+- **Démarrage.** Le serveur fabrique toutes les formes, dans l'ordre de `Services/Chantier` : ce que voit le premier joueur, puis le village, puis ce qui s'achète, pendant qu'il joue. Un modèle nouveau se construit à blanc à l'un de ces endroits. Les formes que dessinent les appareils (`client/FormesAppareil`) leur arrivent toutes faites, en deux livraisons : ce qu'il faut pour entrer, puis le reste. Leur mémoire pour en fabriquer est petite. Chaque forme arrête le moteur une vingtaine de millisecondes, petite ou grande : c'est leur **nombre** qui fait attendre. Deux formes toutes pareilles, même dans deux objets, n'en font qu'une.
 - **Toujours passer par `Formes`** pour un maillage : un `EditableMesh` non figé n'a pas d'ombre et n'est pas vu par les joueurs.
 - **Modèles moulés.** `Bloc.moule(parent, clé, cf, fabrique, options)` : la fabrique reçoit une couche par matière (`m.lisse`, `m.bois`, `m.pierre`, `m.metal`, `m.terre`, `m.verre`, `m.lumiere`, `m.eau`, `m.mur`, `m.toit`) et y ajoute des volumes (`Moule`). La même clé donne la même forme : tout ce qui change (taille, couleur) doit être dans la clé, ou passer par `echelle`, `etire`, `teinte`. Une forme copiée mille fois coûte presque comme une seule ; mille formes différentes font ramer : peu de formes, beaucoup de copies. Chaque matière d'un moule est une forme de plus : l'option `fondre = { "metal", "terre" }` range avec le lisse celles qui ne se voient pas de loin.
 - **Budget.** Un petit objet répété : moins de 300 triangles. Un poteau ou une poutre : `pave` avec `axe` (seules les arêtes longues sont cassées), trois fois moins cher. Pas de facettes là où on ne les voit pas (`ouvert`, `bouts = false`).
+- **Vu de loin.** Le serveur tire de chaque objet moulé une version allégée (`Formes.leger` : sans les détails de moins de `Config.Far.grain` studs), et chaque appareil l'échange avec la complète quand la différence ne ferait plus que deux ou trois points à l'écran (`client/Lointain`). Rien à faire pour un modèle nouveau, sauf s'il bouge : `mobile = true` dans les options de `Bloc.moule`, ou `Bloc.mobile(modèle)` avant de le poser, sinon sa version allégée reste en arrière. Une couleur portée par de toutes petites pièces (moins de 0,9 stud) disparaît de loin : la donner aussi au volume qu'elles couvrent.
 - **Sols superposés.** Deux sols à la même hauteur scintillent. Les hauteurs sont dans `Config.Ground` ; une route et son trottoir se touchent sans se recouvrir.
 - **Téléphone.** Ombres coupées et collisions désactivées sur les petites pièces (`Bloc.ghost`). Surveiller le nombre de pièces, surtout ce qui se répète (arbres, cultures, clôtures).
 

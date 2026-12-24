@@ -13,6 +13,7 @@ local Deplacement = require(script.Parent.Deplacement)
 local FieldService = require(script.Parent.FieldService)
 local PlotService = require(script.Parent.PlotService)
 local Session = require(script.Parent.Session)
+local StatsService = require(script.Parent.StatsService)
 
 local KeeperService = {}
 
@@ -56,7 +57,9 @@ end
 local function advance(player: Player, data: any, farm: PlotService.Farm, keeper: Keeper)
 	local building = keeper.building
 	if keeper.delivering then
+		local before = data.money
 		local amount = Atelier.deliver(Config, data, building, keeper.delivering)
+		StatsService.shop(player, data, before, "Water") -- il paie l'eau quand la réserve est vide
 		if amount > 0 then
 			if keeper.delivering == "wheat" then
 				FieldService.refreshOutput(player)

@@ -13,6 +13,7 @@ local Modeles = script.Parent.Parent.Modeles
 local Bloc = require(Modeles.Bloc)
 local Caisse = require(Modeles.Caisse)
 local Vehicules = require(Modeles.Vehicules)
+local BancService = require(script.Parent.BancService)
 local CarryService = require(script.Parent.CarryService)
 local PlotService = require(script.Parent.PlotService)
 local Session = require(script.Parent.Session)
@@ -121,9 +122,10 @@ local function showParked(farm: PlotService.Farm, data: any)
 	local kind = mine(data)
 	local base = VehicleService.parkedCFrame(farm)
 	local model = Vehicules.build(kind, farm.folder, base)
-	-- Les appareils le font rouler jusqu'à sa place (voir client/Vehicule)
+	-- Les appareils le font rouler jusqu'à sa place (voir client/Manoeuvre)
 	if arriving[farm.index] then
 		model:SetAttribute("Depuis", arriving[farm.index])
+		model:SetAttribute("Vers", base)
 		model:AddTag("Rentre")
 		arriving[farm.index] = nil
 	end
@@ -207,7 +209,7 @@ function VehicleService.ride(player: Player, place: CFrame?): boolean
 	end
 	local kind = mine(data)
 	data.vehicle = kind
-	humanoid.Sit = false
+	BancService.lever(humanoid)
 	mount(kind, character, humanoid, root, place or clearing(kind, character, under("", humanoid, root)))
 	changed(player, data)
 	return true

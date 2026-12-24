@@ -339,6 +339,69 @@ function objets.appentis(m)
 	m.lisse:pave(V(1.3, 0.1, 0.9), truck * CF(0, -0.2, -0.45), C.acier, { uni = true })
 end
 
+-- Tas de bûches entre deux piquets. cf : au sol, au milieu, contre le mur
+function Annexes.bucher(couche: any, cf: CFrame, cols: number, rows: number)
+	for r = 0, rows - 1 do
+		for c = 0, cols - 1 - r % 2 do
+			local at = cf * CF(-cols * 0.31 + 0.31 + c * 0.62 + (r % 2) * 0.31, 0.32 + r * 0.54, -0.6) * DEVANT
+			couche:tour({ { 0.3, -0.55, C.tronc }, { 0.3, 0.55, clair(C.boisClair, 0.15) }, { 0, 0.56 } }, at * tourne(0, (r * 3 + c) * 40, 0), C.tronc, { pans = 6, uni = true })
+		end
+	end
+	for _, s in { -1, 1 } do
+		couche:pave(V(0.2, rows * 0.54 + 0.5, 0.2), cf * CF(s * (cols * 0.31 + 0.12), (rows * 0.54 + 0.5) / 2, -0.6), C.boisSombre, { uni = true })
+	end
+end
+
+-- Le dos d'un abri, qu'on voit en venant du fond de la ferme : planches et lisses, un rosier en bac sur son treillage et des
+-- outils pendus. cf : au pied du mur, face vers -Z ; side : côté du rosier (1 ou -1) ; petals : couleur de ses fleurs
+function Annexes.dos(m: any, cf: CFrame, width: number, height: number, color: Color3, side: number, petals: Color3)
+	Batir.planches(m.lisse, width, height, cf, color, { large = 1.1 })
+	for _, y in { 0.2, height * 0.5, height - 0.2 } do
+		m.lisse:pave(V(width, 0.4, 0.24), cf * CF(0, y, -0.1), C.boisSombre, { axe = 1, arete = 0.06, uni = true })
+	end
+	m.lisse:pave(V(0.4, height - 0.7, 0.2), cf * CF(0, height / 2, -0.08), C.boisSombre, { axe = 2, arete = 0.06, uni = true })
+	-- Treillage de lattes et rosier
+	local at = cf * CF(side * width / 4, 0, 0)
+	local half, tall = width * 0.19, height - 1.1
+	for i = 0, 3 do
+		m.lisse:pave(V(0.13, tall, 0.08), at * CF((i / 1.5 - 1) * half, 0.45 + tall / 2, -0.27), C.boisClair, { uni = true })
+	end
+	for i = 0, 4 do
+		m.lisse:pave(V(half * 2 + 0.3, 0.13, 0.08), at * CF(0, 0.8 + i * (tall - 0.7) / 4, -0.33), C.boisClair, { uni = true })
+	end
+	local spots = {}
+	for i, spot in { { -0.1, 0.24, 1.5 }, { 0.55, 0.38, 1.3 }, { -0.5, 0.46, 1.4 }, { 0.2, 0.6, 1.4 }, { -0.45, 0.76, 1.2 }, { 0.6, 0.84, 1.1 } } do
+		spots[i] = { spot[1] * half, 0.4 + spot[2] * tall, spot[3] }
+	end
+	Batir.lierre(m, spots, at * CF(0, 0, -0.15), petals, true)
+	m.lisse:pave(V(half * 2 + 0.4, 0.7, 0.5), at * CF(0, 0.35, -0.42), C.bois, { arete = 0.07, uni = true })
+	m.lisse:pave(V(half * 2 + 0.14, 0.1, 0.3), at * CF(0, 0.7, -0.42), C.terre, { uni = true })
+	-- Tringle à crochets : pelle, fourche et corde enroulée
+	local rail = cf * CF(-side * width / 4, height - 0.95, -0.2)
+	m.lisse:pave(V(width * 0.4, 0.24, 0.16), rail, C.boisClair, { axe = 1, arete = 0.05, uni = true })
+	local gap = width * 0.14
+	for i = -1, 1 do
+		m.lisse:tube({ rail * V(i * gap, 0, -0.05), rail * V(i * gap, -0.06, -0.3), rail * V(i * gap, 0.1, -0.34) }, 0.09, C.fer, { pans = 4, uni = true })
+	end
+	local long = math.min(3.4, height - 2.6)
+	for i = 0, 1 do
+		local tool = rail * CF((i - 1) * gap, 0, -0.26) * tourne(0, 0, 2 - i * 4)
+		m.lisse:tube({ tool * V(0, 0.35, 0), tool * V(0, -long + 1, 0) }, 0.15, choix({ C.boisClair, C.bois }, i), { pans = 5, uni = true })
+		m.lisse:pave(V(0.55, 0.14, 0.14), tool * CF(0, 0.38, 0), C.boisSombre, { arete = 0.04, uni = true })
+		if i == 0 then
+			m.lisse:contour({ P(-0.36, 0), P(0.36, 0), P(0.36, -0.7), P(0, -1.1), P(-0.36, -0.7) }, 0.08, tool * CF(0, -long + 1.05, 0.02), C.acier, { arete = 0.02, uni = true })
+		else
+			m.lisse:pave(V(0.7, 0.12, 0.1), tool * CF(0, -long + 0.95, 0), C.fer, { uni = true })
+			for k = -1, 1 do
+				m.lisse:tube({ tool * V(k * 0.3, -long + 0.95, 0), tool * V(k * 0.3, -long - 0.05, -0.04) }, 0.09, C.fer, { pans = 4, uni = true })
+			end
+		end
+	end
+	for i = 0, 1 do
+		m.lisse:anneau(0.4 - i * 0.05, 0.13, rail * CF(gap, -0.45 - i * 0.06, -0.2 - i * 0.12) * DEVANT, choix({ C.paille, clair(C.paille, 0.15) }, i), 10, 4, { uni = true })
+	end
+end
+
 -- Quai de chargement : une estrade, son toit, une potence et sa charge
 function objets.quai(m)
 	local W, D, DECK = 9, 6.4, 1.5
@@ -362,6 +425,7 @@ function objets.quai(m)
 	end
 	-- Mur du fond et ses rayons pleins
 	Batir.planches(m.lisse, W - 0.8, 6, CF(0, DECK, D / 2 - 0.6), C.creme, { large = 1.15, fond = true })
+	Annexes.dos(m, CF(0, DECK + 0.05, D / 2 - 0.3) * tourne(0, 180, 0), W - 1.6, 5.95, C.creme, 1, C.rose)
 	for level = 0, 1 do
 		m.lisse:pave(V(W - 1.4, 0.2, 1.8), CF(0, DECK + 2.1 * level + 0.24, D / 2 - 1.7), C.bois, { arete = 0.05, uni = true })
 		for i = 0, 2 do
@@ -654,6 +718,7 @@ function Annexes.rouages(parent: Instance, cf: CFrame, level: number, scale: num
 			echelle = gear[3] * scale,
 			teinte = { toit = TEINTES[i] },
 			ombre = false,
+			mobile = true,
 		})
 		if parts.toit then
 			model.PrimaryPart = parts.toit

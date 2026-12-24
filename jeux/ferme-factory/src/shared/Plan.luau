@@ -127,6 +127,12 @@ function Plan.ferme(config: any, paved: boolean): { Sol }
 		local half = slab.width / 2
 		table.insert(list, rect("dalles", math.min(slab.from[1], slab.to[1]), math.max(slab.from[1], slab.to[1]), slab.from[2] - half, slab.from[2] + half, ground.path))
 	end
+	-- Les chemins du fond, vers la mare et le verger
+	for _, path in farm.rest.paths do
+		local half, a, b = farm.rest.pathWidth / 2, path.from, path.to
+		local wide, deep = if a[1] == b[1] then half else 0, if a[2] == b[2] then half else 0
+		table.insert(list, rect("chemin", math.min(a[1], b[1]) - wide, math.max(a[1], b[1]) + wide, math.min(a[2], b[2]) - deep, math.max(a[2], b[2]) + deep, ground.path))
+	end
 	local road, court, garage = farm.garageRoad, farm.garageRoad.court, farm.garage
 	table.insert(list, { genre = "garage", x = garage.at[1], z = garage.at[2], w = garage.size[1], d = garage.size[2], top = ground.road })
 	for _, pad in farm.pads do
@@ -201,8 +207,15 @@ export type Maison = {
 	path: { { number } }, -- de la porte au sentier ou à la placette
 }
 
+local maisons: { [any]: { Maison } } = {}
+
 -- La maison numéro i du village : son terrain, et le chemin de sa porte
 function Plan.maison(config: any, i: number): Maison
+	local known = maisons[config] or {}
+	maisons[config] = known
+	if known[i] then
+		return known[i]
+	end
 	local map = config.Map
 	local house = map.houses[i]
 	local hamlet = i >= map.hamlet.first
@@ -221,7 +234,8 @@ function Plan.maison(config: any, i: number): Maison
 		local reach = math.abs(house[1] * fx + house[2] * fz) - map.lane.at - map.lane.width / 2 + 0.2
 		to = { x + fx * reach, z + fz * reach }
 	end
-	return { x = house[1], z = house[2], front = { fx, fz }, model = house[5], lot = if hamlet then map.hamlet.lot else map.lot, hamlet = hamlet, path = { from, to } }
+	known[i] = { x = house[1], z = house[2], front = { fx, fz }, model = house[5], lot = if hamlet then map.hamlet.lot else map.lot, hamlet = hamlet, path = { from, to } }
+	return known[i]
 end
 
 local villages: { [any]: { Sol } } = {}
@@ -280,35 +294,42 @@ end
 
 ----------------------------------------------------------------------------------------------------
 
--- Hauteur du sol sous (x, z), dans le repère d'une ferme, village compris
-function Plan.hauteur(config: any, x: number, z: number, paved: boolean): number
-	local map, ground = config.Map, config.Ground
-	local list
-	local top = 0
-	if z > -map.farmDepth / 2 then
-		if math.abs(x) <= map.farmWidth / 2 and z <= map.farmDepth / 2 then
-			top = ground.lawn
-		end
-		list = Plan.ferme(config, paved)
-	else
-		-- Hors de la ferme : les quatre rues se valent, on se place dans celle de la première ferme
-		x, z = map.farmDistance + z, -x
-		local ring = Plan.boucle(config, x, z)
-		local half, walk = map.roadWidth / 2, map.sidewalk
-		if math.abs(ring - map.ring) <= half then
-			return ground.road
-		elseif math.abs(ring - map.ring) <= half + walk then
-			top = ground.walk
-		end
-		list = Plan.village(config)
-	end
+-- Le sol qui se voit en (x, z) parmi ceux de list, posé sur un fond : sa hauteur et son genre
+local function dessus(list: { Sol }, x: number, z: number, top: number, genre: string): (number, string)
 	for _, sol in list do
 		if Plan.dans(sol, x, z) then
 			-- Une route coupe le trottoir : elle passe devant, même plus basse
-			top = if sol.genre == "route" or sol.genre == "seuil" then sol.top else math.max(top, sol.top)
+			if sol.genre == "route" or sol.genre == "seuil" or sol.top >= top then
+				top, genre = sol.top, sol.genre
+			end
 		end
 	end
-	return top
+	return top, genre
+end
+
+-- Hauteur et genre du sol sous (x, z), depuis le centre du village
+function Plan.solVillage(config: any, x: number, z: number): (number, string)
+	local map, ground = config.Map, config.Ground
+	local ring = Plan.boucle(config, x, z)
+	local half, walk = map.roadWidth / 2, map.sidewalk
+	local top, genre = 0, "herbe"
+	if math.abs(ring - map.ring) <= half then
+		return ground.road, "route"
+	elseif math.abs(ring - map.ring) <= half + walk then
+		top, genre = ground.walk, "trottoir"
+	end
+	return dessus(Plan.village(config), x, z, top, genre)
+end
+
+-- Hauteur du sol sous (x, z), dans le repère d'une ferme, village compris
+function Plan.hauteur(config: any, x: number, z: number, paved: boolean): number
+	local map = config.Map
+	if z <= -map.farmDepth / 2 then
+		-- Hors de la ferme : les quatre rues se valent, on se place dans celle de la première ferme
+		return (Plan.solVillage(config, map.farmDistance + z, -x))
+	end
+	local inside = math.abs(x) <= map.farmWidth / 2 and z <= map.farmDepth / 2
+	return (dessus(Plan.ferme(config, paved), x, z, if inside then config.Ground.lawn else 0, "herbe"))
 end
 
 -- Un disque de rayon radius autour de (x, z) est-il hors de tous les sols de la ferme ?
@@ -321,32 +342,39 @@ function Plan.libreFerme(config: any, x: number, z: number, radius: number): boo
 	return true
 end
 
--- Touche-t-il un sol du village, boucle comprise ?
-function Plan.pave(config: any, x: number, z: number, radius: number): boolean
+-- Ce qui est planté au bord d'un sol du village, au-delà de sa largeur : plates-bandes des chemins, haies des trois lieux
+local BORDURES: { [string]: number } = { sentier = 1.9, allee = 1.8, placette = 1.8, dalle = 2.5 }
+-- Ce qui dépasse d'un terrain : la clôture des jardins ; au hameau, où ils sont petits et ouverts, leur mobilier
+local CLOTURE, MOBILIER = 0.5, 2.8
+
+-- Touche-t-il un sol du village, boucle comprise ? plante : ses bordures plantées comptent aussi
+function Plan.pave(config: any, x: number, z: number, radius: number, plante: boolean?): boolean
 	local map = config.Map
 	local half = map.roadWidth / 2 + map.sidewalk
 	if math.abs(Plan.boucle(config, x, z) - map.ring) <= half + radius then
 		return true
 	end
 	for _, sol in Plan.village(config) do
-		if Plan.dans(sol, x, z, radius) then
+		if Plan.dans(sol, x, z, radius + (plante and BORDURES[sol.genre] or 0)) then
 			return true
 		end
 	end
 	return false
 end
 
--- Est-il hors des sols du village, des maisons et de leurs jardins ?
-function Plan.libreVillage(config: any, x: number, z: number, radius: number): boolean
-	if Plan.pave(config, x, z, radius) then
+-- Est-il hors des sols du village, des maisons et de leurs jardins ? plante : hors de leurs bordures et de leurs clôtures
+-- aussi. C'est là que poussent l'herbe et les fleurs sauvages : les jardins sont tondus
+function Plan.libreVillage(config: any, x: number, z: number, radius: number, plante: boolean?): boolean
+	if Plan.pave(config, x, z, radius, plante) then
 		return false
 	end
 	for i = 1, #config.Map.houses do
 		local house = Plan.maison(config, i)
+		local room = radius + (if not plante then 0 elseif house.hamlet then MOBILIER else CLOTURE)
 		local dx, dz = x - house.x, z - house.z
 		local ahead = dx * house.front[1] + dz * house.front[2]
 		local aside = math.abs(dz * house.front[1] - dx * house.front[2])
-		if aside < house.lot.width / 2 + radius and ahead < house.lot.front + radius and ahead > -house.lot.back - radius then
+		if aside < house.lot.width / 2 + room and ahead < house.lot.front + room and ahead > -house.lot.back - room then
 			return false
 		end
 	end

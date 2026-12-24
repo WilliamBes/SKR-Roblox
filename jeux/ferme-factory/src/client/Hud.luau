@@ -1,8 +1,10 @@
 -- Affichage permanent : l'argent en haut à gauche et, au bord gauche, les boutons toujours utiles et le
 -- bouton Menu, qui déplie les autres.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TextChatService = game:GetService("TextChatService")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Marche = require(ReplicatedStorage.Shared.Marche)
 local UI = require(script.Parent.Composants)
 
@@ -13,20 +15,46 @@ local BUTTON = 80 -- côté d'un bouton
 local GAP = 12
 local PAD = 14 -- marge du menu déplié
 
--- Compteur d'argent : chiffres jaunes sur prune
+-- Compteur d'argent : chiffres jaunes sur prune, qui défilent quand il change
 function Hud.money(ctx: any, position: UDim2, anchor: Vector2, parent: GuiObject?): Frame
 	local holder = UI.make("Frame", { Name = "Argent", AnchorPoint = anchor, Position = position, Size = UDim2.fromOffset(186, 46), BackgroundTransparency = 1, ZIndex = 5, Parent = parent or ctx.gui })
 	local face = UI.surface(holder, "dark", 23)
 	UI.emoji(face, "💰", UDim2.new(0, 28, 0.5, 0), 36)
 	local label = UI.text({ Name = "Montant", Position = UDim2.fromOffset(52, 7), Size = UDim2.new(1, -68, 1, -14), Max = 27, Text = "0 $", TextColor3 = UI.Colors.cash, Parent = face })
+	-- Le montant défile jusqu'au nouveau, dès que les pièces arrivent s'il y en a (voir Pieces)
+	local shown: number? = nil
+	local goal, speed = 0, 0
+	local rolling: RBXScriptConnection? = nil
 	ctx.onState(function(state)
-		label.Text = Marche.money(state.money)
+		if state.money == goal and shown then
+			return
+		end
+		goal = state.money
+		if not shown then
+			shown = goal
+			label.Text = Marche.money(goal)
+			return
+		end
+		speed = math.abs(goal - shown) / Config.Coins.roll
+		rolling = rolling or RunService.Heartbeat:Connect(function(dt)
+			if os.clock() < (ctx.coinsLand or 0) then
+				return
+			end
+			local now = shown :: number
+			now = if now < goal then math.min(goal, now + speed * dt) else math.max(goal, now - speed * dt)
+			shown = now
+			label.Text = Marche.money(now)
+			if now == goal and rolling then
+				rolling:Disconnect()
+				rolling = nil
+			end
+		end)
 	end)
 	return holder
 end
 
 function Hud.start(ctx: any)
-	Hud.money(ctx, UDim2.fromOffset(MARGIN, 12), Vector2.zero)
+	ctx.counter = Hud.money(ctx, UDim2.fromOffset(MARGIN, 12), Vector2.zero)
 	-- La discussion de Roblox, en haut à gauche par défaut, cacherait l'argent : elle passe en bas
 	local chat = TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
 	if chat then

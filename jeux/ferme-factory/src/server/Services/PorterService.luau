@@ -22,7 +22,8 @@ local BUILDING = "barn"
 -- Une étape : aller à spot par les chemins, puis faire action pendant seconds en regardant vers face. event : ce qui
 -- se passe à la fin de l'étape ("load" ou "drop").
 type Step = { spot: { number }, face: { number }, action: string, seconds: number, speed: number, status: string?, event: string? }
-type Porter = { anchor: Part, key: string, wait: number, steps: { Step }, at: { number }, event: string?, job: any }
+-- post : où il est, ou va, travailler
+type Porter = { anchor: Part, key: string, wait: number, steps: { Step }, at: { number }, event: string?, job: any, post: Transport.Poste? }
 
 local porters: { [number]: { Porter } } = {}
 local folders: { [number]: Folder } = {}
@@ -51,12 +52,32 @@ local function plan(data: any, porter: Porter, job: any): { Step }
 	}
 end
 
+-- Le met en route, une fois libre l'endroit où il va : en attendant son tour, il reste où il est
 local function start(farm: PlotService.Farm, data: any, porter: Porter, step: Step)
+	local paved = Progression.lanePaved(Config, data)
+	local others: { Transport.Poste } = {}
+	for _, other in porters[farm.index] do
+		if other ~= porter and other.post then
+			table.insert(others, other.post)
+		end
+	end
+	local arrival = os.clock() + Trajets.longueur(Config, Trajets.marche(Config, paved, porter.at, step.spot)) / step.speed
+	local late = Transport.patience(others, step.spot, arrival, step.seconds)
+	if late > 0 then
+		table.insert(porter.steps, 1, step)
+		porter.anchor:SetAttribute("Action", "idle")
+		porter.wait += late
+		if porter.post then
+			porter.post.to = os.clock() + late
+		end
+		return
+	end
 	porter.anchor:SetAttribute("Status", step.status or "")
 	porter.anchor:SetAttribute("Action", step.action)
-	porter.wait += Deplacement.marcher(farm, porter.anchor, Progression.lanePaved(Config, data), porter.at, step.spot, step.speed, step.face) + step.seconds
+	porter.wait += Deplacement.marcher(farm, porter.anchor, paved, porter.at, step.spot, step.speed, step.face) + step.seconds
 	porter.at = step.spot
 	porter.event = step.event
+	porter.post = { spot = step.spot, from = arrival, to = arrival + step.seconds }
 end
 
 local function showLoad(porter: Porter, crates: { any })
@@ -125,7 +146,7 @@ local function appear(farm: PlotService.Farm, number: number): Porter
 	anchor:SetAttribute("Load", "")
 	anchor:SetAttribute("Cart", 1)
 	anchor:AddTag("Fermier")
-	return { anchor = anchor, key = "p" .. number, wait = number * 0.7, steps = {}, at = home, event = nil, job = nil }
+	return { anchor = anchor, key = "p" .. number, wait = number * 0.7, steps = {}, at = home, event = nil, job = nil, post = nil }
 end
 
 -- Autant de porteurs que le joueur en a engagé, avec leur charrette

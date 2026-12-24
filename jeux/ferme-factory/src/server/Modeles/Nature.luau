@@ -1,4 +1,4 @@
--- Décor naturel : arbres de sept espèces, buissons, rochers, herbes folles et clôtures. Chaque objet est moulé en une pièce
+-- Décor naturel : arbres de huit espèces, buissons, rochers, herbes folles et clôtures. Chaque objet est moulé en une pièce
 -- par matière ; les feuillages sont moulés en blanc et teintés à la pose, si bien qu'une forme donne toutes les nuances.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -15,7 +15,7 @@ local WHITE = Color3.new(1, 1, 1)
 
 local LEAVES = { C.feuille, clair(C.feuille, 0.16), sombre(C.feuille, 0.12), clair(C.herbe, 0.06), C.feuille:Lerp(C.jaune, 0.22) }
 local NEEDLES = { C.sapin, clair(C.sapin, 0.1), sombre(C.sapin, 0.1) }
-local BLOSSOM = { C.rose, clair(C.rose, 0.12) }
+local BLOSSOM = { C.petale, clair(C.petale, 0.08) }
 local AUTUMN = { C.orange, C.jaune:Lerp(C.orange, 0.4), C.rouge:Lerp(C.orange, 0.35) }
 
 ----------------------------------------------------------------------------------------------------
@@ -94,6 +94,23 @@ local ESPECES: { [string]: Espece } = {
 			crown(m, { { 0, 6.2, 0, 5.8, 4.4, 5.6, 1 }, { 2.1, 5.3, 0.3, 3.4, 2.9, 3.3 }, { -2, 5.4, -0.6, 3.5, 2.9, 3.4 }, { 0.2, 5.2, 2.1, 3.2, 2.6, 3 }, { 0.2, 7.9, -0.2, 3.4, 2.4, 3.3 } }, 31)
 		end,
 	},
+	-- Saule pleureur : large, ses branches retombent en rideau ; on passe dessous
+	saule = {
+		teintes = { clair(C.herbe, 0.08):Lerp(C.jaune, 0.1), clair(C.feuille, 0.2) },
+		make = function(m)
+			trunk(m, 5.4, 0.98, C.tronc, { { 2.3, 7, 0.5 }, { -2.2, 7.2, -0.6 }, { 0.3, 7.2, 2.1 }, { 0.1, 7.4, -2 } })
+			crown(m, { { 0, 9, 0, 7.4, 4, 7.2, 1 }, { 2.5, 8, 0.7, 4.6, 3, 4.4 }, { -2.5, 7.9, -0.6, 4.6, 3, 4.4 }, { 0.3, 10.7, 0.1, 4.2, 2.6, 4 } }, 57)
+			-- Ses mèches, en trois rangs : elles s'écartent, puis tombent. Rang : nombre, rayon, hauteur, longueur, largeur, écart
+			for row, r in { { 11, 2.5, 10.1, 4.4, 2.1, 0.95 }, { 15, 3.1, 8.7, 6.2, 1.7, 0.5 }, { 9, 1.9, 7.6, 4.6, 1.5, 0.3 } } do
+				for i = 0, r[1] - 1 do
+					local turn = CFrame.Angles(0, (i + row * 0.37) / r[1] * math.pi * 2, 0)
+					local long = r[4] + (i * 5 % 4 - 1.5) * 0.45
+					local tone = 0.97 - row * 0.04 - (i * 3 % 4) * 0.035
+					m.lisse:feuille(long, r[5], r[6], turn * CF(r[2], r[3], 0) * CFrame.Angles(math.pi, 0, 0), Color3.new(tone, tone, tone * 0.97), { courbe = -r[6] * 0.9, force = 0.6 })
+				end
+			end
+		end,
+	},
 	-- Sapin : jupes à pans superposées, un peu tournées
 	sapin = {
 		teintes = NEEDLES,
@@ -137,7 +154,7 @@ local function draw(random: Random, list: { { any } }): string
 	return list[1][1]
 end
 
--- Un arbre d'une espèce donnée. style : "pommes" ou "fleurs" pour un fruitier, "automne" pour un érable
+-- Un arbre d'une espèce donnée (le saule n'est jamais tiré au hasard). style : "pommes" ou "fleurs" pour un fruitier, "automne" pour un érable
 function Nature.arbre(parent: Instance, kind: string, position: Vector3, random: Random, scale: number?, style: string?)
 	local espece = ESPECES[kind]
 	local size = scale or random:NextNumber(0.8, 1.3)

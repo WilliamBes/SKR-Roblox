@@ -6,7 +6,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Commun.Format)
-local Icone = require(ReplicatedStorage.Shared.Icone)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Batir = require(script.Parent.Batir)
 local Bloc = require(script.Parent.Bloc)
@@ -677,10 +676,15 @@ local function etiquette(parent: Instance, cf: CFrame, kind: string)
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = 50
 	gui.LightInfluence = 1
-	gui.MaxDistance = 110
+	gui.MaxDistance = 70
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	-- x, y : depuis le coin haut gauche de l'étiquette, en pixels comme ses textes
+	local function draw(icon: string, x: number, y: number, side: number)
+		Bloc.dessin(parent, icon, plate.CFrame * CF(PLAQUE.X / 2 - x / 50, PLAQUE.Y / 2 - y / 50, -0.03), side / 50)
+	end
 	local side = 76
-	Icone.draw(gui, Config.Vehicles[kind].icon, { position = UDim2.fromOffset(side / 2 + 5, PLAQUE.Y * 25), size = UDim2.fromOffset(side, side), pixels = side })
+	draw(Config.Vehicles[kind].icon, side / 2 + 5, PLAQUE.Y * 25, side)
+	draw("📦", side + 58, 62, 34)
 	local function line(y: number, text: string, color: Color3, left: number, width: number)
 		local label = Instance.new("TextLabel")
 		label.BackgroundTransparency = 1
@@ -694,7 +698,6 @@ local function etiquette(parent: Instance, cf: CFrame, kind: string)
 	end
 	line(6, "$" .. Format.number(Config.Vehicles[kind].price), ROUGE, side + 8, 66)
 	line(46, tostring(Config.Vehicles[kind].slots), C.encre, side + 6, 34)
-	Icone.draw(gui, "📦", { position = UDim2.fromOffset(side + 58, 62), size = UDim2.fromOffset(34, 34), pixels = 34 })
 	gui.Parent = plate
 end
 
@@ -762,6 +765,7 @@ function Concession.build(parent: Instance, base: CFrame): Model
 	for _, group in { parts, inside, yard } do
 		if group.lumiere then
 			group.lumiere:AddTag("Lampe")
+			group.lumiere:SetAttribute("Toujours", true) -- le magasin est ouvert
 		end
 	end
 	local counter = obstacles(model, base)
@@ -790,11 +794,11 @@ function Concession.build(parent: Instance, base: CFrame): Model
 	name.Position = UDim2.fromScale(0.5, 0.5)
 	name.Size = UDim2.fromScale(0.62, 0.66)
 	for i, key in { "🚲", "camion" } do
-		Icone.draw(name.Parent :: Instance, key, { position = UDim2.fromScale(if i == 1 then 0.095 else 0.905, 0.5), size = UDim2.fromScale(0.9, 0.86), pixels = 72 })
+		Bloc.dessin(model, key, board.CFrame * CF(board.Size.X * (if i == 1 then 0.405 else -0.405), 0, -0.025), board.Size.Y * 0.86)
 	end
 	local small = Bloc.ghost(Bloc.part(model, V(5, 2.5, 0.05), base * TOTEM * CF(0, 8.9, -0.23), C.rougeSombre))
 	small.Name = "Enseigne"
-	Bloc.paint(small, "🚲 pickup camion", Enum.NormalId.Front)
+	Bloc.dessins(model, small, "🚲 pickup camion")
 
 	Personnage.build(model, "Vendeur", C.bleu, "canotier"):PivotTo(base * CF(0, F, 6.2))
 	Personnage.build(model, "Mecano", ROUGE, "cap"):PivotTo(base * CF(-14.2, F, 6.4) * tourne(0, 22, 0))

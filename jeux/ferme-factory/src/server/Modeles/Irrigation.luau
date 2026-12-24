@@ -289,7 +289,7 @@ function Irrigation.build(model: Instance, base: CFrame, rank: number, count: nu
 			poser(ring, "cote" .. rank, centre * tourne(0, side * 90, 0) * CF(0, 0, R), { fondre = if rank == 1 then DEMI else TOUT, ombre = false })
 		end
 		for i, head in heads do
-			local parts = poser(ring, "tete" .. rank, centre * CF(head.x, TETE, head.z) * tourne(0, head.turn, 0), { ombre = false })
+			local parts = poser(ring, "tete" .. rank, centre * CF(head.x, TETE, head.z) * tourne(0, head.turn, 0), { ombre = false, mobile = true })
 			if parts.lisse then
 				parts.lisse.Name = "Tete" .. i
 			end

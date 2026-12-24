@@ -7,6 +7,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Marche = require(ReplicatedStorage.Shared.Marche)
 local CarryService = require(script.Parent.CarryService)
 local Session = require(script.Parent.Session)
+local StatsService = require(script.Parent.StatsService)
 local WorldService = require(script.Parent.WorldService)
 
 local MarketService = {}
@@ -50,11 +51,13 @@ local function open(village: Model)
 		if not data then
 			return
 		end
+		local before = data.money
 		local amount = Boutique.sell(Config, data, factors)
 		if amount <= 0 then
 			Session.hint(player, "hint_nothingToSell")
 			return
 		end
+		StatsService.sale(player, data, before, "Sale")
 		CarryService.show(player)
 		Session.notify(player, "msg_sold", { Marche.money(amount) }, "good")
 		Session.changed(player)
@@ -97,6 +100,7 @@ function MarketService.init()
 			Session.hint(player, "hint_merchantFar")
 			return
 		end
+		local before = data.money
 		local seeds, reason = Boutique.buyBag(Config, data, count, chance)
 		if not seeds then
 			if reason ~= "bag" then
@@ -104,6 +108,7 @@ function MarketService.init()
 			end
 			return
 		end
+		StatsService.shop(player, data, before, "Seeds")
 		-- Un gros achat n'envoie que le total de chaque rareté
 		local totals = { 0, 0, 0 }
 		for _, rarity in seeds do

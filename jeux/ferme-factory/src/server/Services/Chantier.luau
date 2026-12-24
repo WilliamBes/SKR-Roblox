@@ -12,6 +12,7 @@ local Progression = require(ReplicatedStorage.Shared.Progression)
 local Modeles = script.Parent.Parent.Modeles
 local Allee = require(Modeles.Allee)
 local Batiments = require(Modeles.Batiments)
+local Bloc = require(Modeles.Bloc)
 local Caisse = require(Modeles.Caisse)
 local Convoyeur = require(Modeles.Convoyeur)
 local Decor = require(Modeles.Decor)
@@ -48,6 +49,7 @@ end
 local function vehicule(bin: Instance, kind: string)
 	Vehicules.build(kind, bin, ID)
 	Stations.build(bin, ID, kind, 1)
+	Bloc.dessin(bin, Config.Vehicles[kind].icon, ID, 1) -- sur la borne du garage
 end
 
 -- Une ferme telle qu'elle apparaît à l'arrivée de son joueur, d'après sa sauvegarde ; nil : une ferme libre
@@ -99,23 +101,27 @@ function Chantier.depart(): Formes.Lot
 	return lot
 end
 
--- Les formes que dessinent les appareils eux-mêmes (fermiers, cultures, prairie, flèche) : ils les reçoivent toutes faites
+-- Les formes que dessinent les appareils eux-mêmes (employés, cultures, prairie, flèche) : ils les reçoivent toutes faites
 function Chantier.appareils()
 	local lot: Formes.Lot = {}
 	blanc(lot, function()
 		Formes.prechauffer()
-		FormesAppareil()
+		FormesAppareil.depart()
 	end)
-	task.spawn(Formes.partager, lot)
+	task.spawn(Formes.partager, lot, "Depart", true)
 end
 
--- Les formes du village, demandées derrière les autres
+-- Les formes du village, demandées derrière les autres, puis celles de ses habitants et des petites bêtes, pour les appareils
 function Chantier.village(): Formes.Lot
 	local lot: Formes.Lot = {}
 	for _, etape in Village.ETAPES do
 		task.wait()
 		blanc(lot, etape)
 	end
+	local habitants: Formes.Lot = {}
+	task.wait()
+	blanc(habitants, FormesAppareil.suite)
+	task.spawn(Formes.partager, habitants, "Suite")
 	return lot
 end
 
@@ -173,6 +179,7 @@ function Chantier.suite(village: Formes.Lot)
 		task.wait()
 	end
 	PlotService.finir()
+	Formes.alleger()
 end
 
 return Chantier

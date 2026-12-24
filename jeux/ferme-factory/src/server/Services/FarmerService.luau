@@ -43,6 +43,7 @@ local function toolTemplates()
 	for _, kind in TOOLS do
 		Outils.employe(Bloc.model(folder, kind), kind)
 	end
+	Bloc.mobile(folder)
 	folder.Parent = ReplicatedStorage
 end
 

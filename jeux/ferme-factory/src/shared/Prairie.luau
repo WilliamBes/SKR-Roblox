@@ -1,5 +1,5 @@
 -- Où l'herbe d'une ferme est libre : ni route, ni trottoir, ni chemin, ni parcelle, ni bâtiment, ni abords du champ, ni
--- zone au sol, ni convoyeur.
+-- zone au sol, ni convoyeur, ni verger, ni mare.
 -- Module pur : le décor du serveur et la prairie de chaque appareil s'en servent.
 local Convoyeurs = require("./Convoyeurs")
 local Plan = require("./Plan")
@@ -48,10 +48,7 @@ function Prairie.free(config: any, x: number, z: number, radius: number): boolea
 			return false
 		end
 	end
-	for key, building in farm.buildings do
-		if key ~= "field" and box(building.at[1], building.at[2], 20, 15) then
-			return false
-		end
+	for _, building in farm.buildings do
 		if box(building.panel[1], building.panel[2], 6, 5) then
 			return false
 		end
@@ -78,11 +75,36 @@ function Prairie.free(config: any, x: number, z: number, radius: number): boolea
 			return false
 		end
 	end
-	for _, zone in emprises(config) do
-		if x > zone[1] - radius and x < zone[2] + radius and z > zone[3] - radius and z < zone[4] + radius then
+	for _, spot in farm.rest.spots do
+		-- On marche et l'herbe pousse sous un arbre : seul son tronc compte
+		if box(spot[1], spot[2], spot[3] / 2, spot[4] / 2) then
 			return false
 		end
 	end
+	for _, tree in farm.rest.trees do
+		if box(tree[1], tree[2], 1, 1) then
+			return false
+		end
+	end
+	for _, zones in { farm.bare, emprises(config) } do
+		for _, zone in zones do
+			if x > zone[1] - radius and x < zone[2] + radius and z > zone[3] - radius and z < zone[4] + radius then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+-- Vrai si rien de déjà planté n'est à cet endroit, qui est alors noté : pas de fleurs dans un buisson. taken : { x, z, rayon }
+function Prairie.plante(taken: { { number } }, x: number, z: number, radius: number): boolean
+	for _, other in taken do
+		local dx, dz, room = x - other[1], z - other[2], radius + other[3]
+		if dx * dx + dz * dz < room * room then
+			return false
+		end
+	end
+	table.insert(taken, { x, z, radius })
 	return true
 end
 

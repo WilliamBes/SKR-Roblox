@@ -49,10 +49,34 @@ local function banc(m: any)
 	end
 end
 
-function Mobilier.banc(parent: Instance, cf: CFrame)
+-- De quoi s'asseoir à plusieurs, le dos vers +Z : une place à chaque x de places, à height studs du sol, et leur invite (voir
+-- Services/BancService)
+function Mobilier.assise(parent: Instance, cf: CFrame, height: number, places: { number })
+	local model = Bloc.model(nil, "Assise")
+	for _, x in places do
+		local seat = Instance.new("Seat")
+		seat.Size = V(1.8, 0.2, 1.4)
+		seat.CFrame = cf * CF(x, height - 0.1, 0)
+		seat.Transparency = 1
+		seat.Anchored = true
+		Bloc.ghost(seat) -- on ne s'y assoit pas en passant : seulement par l'invite
+		seat.Parent = model
+	end
+	local spot = Bloc.ghost(Bloc.part(model, V(0.2, 0.2, 0.2), cf * CF(0, height + 1.4, -0.6), C.bois))
+	spot.Transparency = 1
+	Bloc.prompt(spot, "prompt_sit", "Asseoir").MaxActivationDistance = 6.5
+	model:AddTag("Banc")
+	model.Parent = parent
+end
+
+-- free : on peut s'y asseoir ; sinon il est à quelqu'un, ou hors d'atteinte
+function Mobilier.banc(parent: Instance, cf: CFrame, free: boolean?)
 	Bloc.moule(parent, "banc", cf, banc, { fondre = { "metal" } })
 	Bloc.mur(parent, V(5.2, 1.55, 1.9), cf * CF(0, 0.78, -0.05), Enum.Material.Wood)
 	Bloc.mur(parent, V(5.2, 1.9, 0.4), cf * CF(0, 2.5, 0.95), Enum.Material.Wood)
+	if free then
+		Mobilier.assise(parent, cf * CF(0, 0, -0.1), 1.58, { -1.5, 1.5 })
+	end
 end
 
 -- Roue de charrette, debout. cf : son moyeu, l'axe selon X

@@ -41,8 +41,9 @@ local function frame(parent: GuiObject, shape: { any }, z: number): Frame
 	return part
 end
 
--- Efface puis dessine l'icône key dans holder (un carré). pixels : son côté à l'écran, pour le contour.
-function Icone.fill(holder: GuiObject, key: string, pixels: number)
+-- Efface puis dessine l'icône key dans holder (un carré). pixels : son côté à l'écran, pour le contour. shadow : seulement sa
+-- silhouette, de cette couleur
+function Icone.fill(holder: GuiObject, key: string, pixels: number, shadow: Color3?)
 	for _, child in holder:GetChildren() do
 		if child.Name == "Forme" then
 			child:Destroy()
@@ -69,9 +70,9 @@ function Icone.fill(holder: GuiObject, key: string, pixels: number)
 				if type(shape) == "table" then
 					local back = frame(holder, shape, zIndex)
 					back.Name = "Forme"
-					back.BackgroundColor3 = DARK
+					back.BackgroundColor3 = shadow or DARK
 					local stroke = Instance.new("UIStroke")
-					stroke.Color = DARK
+					stroke.Color = shadow or DARK
 					stroke.Thickness = line
 					stroke.Parent = back
 				end
@@ -82,7 +83,10 @@ function Icone.fill(holder: GuiObject, key: string, pixels: number)
 			if type(shape) == "table" then
 				local part = frame(holder, shape, zIndex)
 				part.Name = "Forme"
-				part.BackgroundColor3 = WHITE
+				part.BackgroundColor3 = shadow or WHITE
+				if shadow then
+					continue
+				end
 				local color = rgb(shape[5])
 				-- Le trait des polygones reste uni
 				if shape[5] == "dark" then

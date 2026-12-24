@@ -32,7 +32,8 @@ Config.Notifications = 10
 -- Écran de chargement (client/ReplicatedFirst) : temps minimal affiché, durée du fondu, abandon de l'attente,
 -- settle, view : délai avant de montrer la ferme, puis temps où on la voit, en secondes.
 -- camera, target : vue de la ferme en fond, dans le repère de la ferme (z négatif vers la route), en studs ; tips : nombre d'astuces (tip_1…)
-Config.Loading = { minimum = 1.2, fade = 0.6, timeout = 40, settle = 0.4, view = 1.2, tips = 3, camera = { 75, 48, -215 }, target = { 0, 4, -70 } }
+-- batch : objets du village envoyés aux appareils par image, une fois les joueurs là
+Config.Loading = { minimum = 1.2, fade = 0.6, timeout = 40, settle = 0.4, view = 1.2, tips = 3, camera = { 75, 48, -215 }, target = { 0, 4, -70 }, batch = 60 }
 -- Secondes avant de répéter le même conseil à un joueur (« Seau vide »…)
 Config.HintDelay = 3
 -- Distance maximale pour se servir d'une invite (réservoir, caisses, marchand), en studs
@@ -802,6 +803,7 @@ Config.Map = {
 	-- Sur la place : bancs { direction, distance au centre }, tournés vers la fontaine, et direction des lampadaires. En
 	-- degrés : 0 vers le nord (-Z), 90 vers l'est (+X)
 	benches = { { 29, 43 }, { 61, 43 }, { 122, 50 }, { 148, 50 }, { 202, 43 }, { 248, 43 }, { 285, 43 }, { 330, 43 } },
+	crumbs = { 330, 37 }, -- où les moineaux picorent, devant le dernier banc : même repère
 	lamps = { 36, 54, 126, 144, 207, 243, 300, 325 },
 	planters = { 20, 70, 110, 160, 200, 250, 290, 340 },
 }
@@ -955,6 +957,156 @@ Config.Light = {
 	clouds = { cover = 0.55, density = 0.25 },
 }
 
+-- Le jour et la nuit, un décor : rien ne change dans le jeu. Un tour dure une vingtaine de minutes, le même pour tout le
+-- serveur, qui s'ouvre au début du jour. steps : à la fin de chaque étape, l'heure du ciel (elle continue après 24) et ses
+-- couleurs ; ease : le soleil part et s'arrête en douceur. Le jour, l'heure bouge à peine : c'est l'éclairage choisi pour
+-- le jeu. looks : ce qui change par rapport à Config.Light (« day »). lamps : part des lampes et des fenêtres allumées.
+-- Le soir et le matin, le soleil reste près de l'horizon : au-dessous, le ciel est noir quelles que soient les couleurs.
+-- Avant l'aube, la lune s'éteint : on ne voit pas ses ombres faire demi-tour
+Config.DayNight = {
+	start = 13.4,
+	steps = {
+		{ seconds = 780, hour = 16.4, look = "day" },
+		{ seconds = 70, hour = 17.1, look = "golden" },
+		{ seconds = 50, hour = 17.75, look = "dusk" },
+		-- Passé 17 h 50, Roblox peint un ciel noir : le soleil attend que la nuit ait tendu son voile de nuages
+		{ seconds = 24, hour = 17.84, look = "night" },
+		{ seconds = 22, hour = 20.5, look = "night", ease = true },
+		{ seconds = 164, hour = 23.5, look = "night" },
+		{ seconds = 30, hour = 29.95, look = "darkest" },
+		{ seconds = 45, hour = 30.5, look = "dawn" },
+		{ seconds = 75, hour = 37.4, look = "day", ease = true },
+	},
+	looks = {
+		day = { lamps = 0 },
+		golden = {
+			lamps = 0.35,
+			brightness = 2.7,
+			ambient = { 58, 42, 40 },
+			outdoorAmbient = { 142, 110, 112 },
+			atmosphere = { density = 0.33, haze = 2.6, glare = 0.6, color = { 255, 196, 140 }, decay = { 236, 130, 96 } },
+			sunRays = { intensity = 0.09 },
+			colors = { saturation = 0.14, tint = { 255, 224, 194 } },
+		},
+		dusk = {
+			lamps = 0.8,
+			brightness = 1.3,
+			exposure = 0.2,
+			ambient = { 58, 50, 74 },
+			outdoorAmbient = { 122, 106, 150 },
+			diffuse = 0.7,
+			atmosphere = { density = 0.31, haze = 1.9, glare = 0.2, color = { 224, 166, 182 }, decay = { 132, 94, 142 } },
+			bloom = { intensity = 0.4, threshold = 1.8 },
+			colors = { saturation = 0.12, tint = { 246, 228, 244 } },
+		},
+		night = {
+			lamps = 1,
+			brightness = 1.6,
+			exposure = 0.35,
+			ambient = { 60, 66, 102 },
+			outdoorAmbient = { 98, 110, 160 },
+			diffuse = 0.5,
+			atmosphere = { density = 0.29, haze = 0.6, glare = 0, color = { 122, 142, 200 }, decay = { 54, 64, 112 } },
+			bloom = { intensity = 0.4, threshold = 1.8 },
+			sunRays = { intensity = 0 },
+			colors = { saturation = 0.08, contrast = 0.06, tint = { 218, 226, 255 } },
+			clouds = { cover = 1, density = 0.12 }, -- un voile sans trou : derrière lui, le ciel est tout noir
+		},
+		darkest = {
+			lamps = 1,
+			brightness = 0.1,
+			exposure = 0.4,
+			ambient = { 66, 70, 106 },
+			outdoorAmbient = { 110, 118, 168 },
+			diffuse = 0.5,
+			atmosphere = { density = 0.3, haze = 0.8, glare = 0, color = { 130, 140, 196 }, decay = { 62, 66, 116 } },
+			bloom = { intensity = 0.4, threshold = 1.8 },
+			sunRays = { intensity = 0 },
+			colors = { saturation = 0.08, contrast = 0.06, tint = { 222, 228, 255 } },
+			clouds = { cover = 1, density = 0.12 },
+		},
+		dawn = {
+			lamps = 0.15,
+			brightness = 1.5,
+			exposure = 0.18,
+			ambient = { 58, 50, 60 },
+			outdoorAmbient = { 136, 116, 136 },
+			diffuse = 0.75,
+			atmosphere = { density = 0.3, haze = 2, glare = 0.4, color = { 255, 206, 190 }, decay = { 214, 150, 160 } },
+			bloom = { intensity = 0.4, threshold = 1.8 },
+			sunRays = { intensity = 0.08 },
+			colors = { saturation = 0.12, tint = { 255, 236, 226 } },
+		},
+	},
+	-- Sous la pluie : la lumière est multipliée, l'exposition baisse, le ciel se couvre
+	rain = { brightness = 0.43, exposure = -0.15, clouds = { cover = 0.95, density = 0.7 }, atmosphere = { density = 0.36, haze = 1.6 }, fade = 5 },
+	-- Heures entre deux mouvements du soleil : tant qu'il va lentement, puis quand il va vite, sur téléphone et sur ordinateur
+	move = { still = 0.01, phone = 0.004, computer = 0.0015 },
+}
+-- Ce qui s'allume le soir (voir client/Lumieres). window : couleur donnée au verre des fenêtres ; off : à celui d'une lampe
+-- éteinte. halo : vraie lumière des lampes les plus proches, au plus count (phone : sur téléphone), jusqu'à view studs ;
+-- range : sa portée, un peu plus pour une grande pièce, au plus far ; low : hauteur de la lumière au-dessus du bas d'une
+-- grande pièce ; soft : studs sur lesquels elle s'éteint avant de passer à une autre lampe. dim : part effacée, la nuit, des
+-- pièces au sol qui brillent le jour. headlight : phare d'un véhicule monté, à la hauteur et à l'avancée de places, en studs
+Config.NightLights = {
+	window = { 255, 152, 48 },
+	off = { 214, 219, 224 },
+	halo = { count = 14, phone = 6, view = 110, range = 22, far = 28, low = 6, soft = 14, brightness = 0.75, color = { 255, 196, 120 }, fade = 0.6 },
+	dim = 0.7,
+	headlight = {
+		range = 46,
+		angle = 78,
+		brightness = 2.2,
+		color = { 255, 236, 200 },
+		tilt = 9, -- degrés vers le sol
+		places = {
+			gyro = { 0.9, 1.4 },
+			bike = { 3, 3.7 },
+			trike = { 2.6, 5 },
+			quad = { 2.3, 4 },
+			tractor = { 3.4, 5.6 },
+			pickup = { 3, 6 },
+			truck = { 3.2, 4.8 },
+			airship = { 4, 12 },
+		} :: { [string]: { number } },
+	},
+}
+-- L'arc-en-ciel, quand la pluie cesse en plein jour (voir client/ArcEnCiel). away, radius, low : distance au joueur, rayon et
+-- hauteur de ses pieds ; seconds : combien de temps il reste ; fade : secondes pour paraître, puis pour s'effacer
+Config.Rainbow = { away = 400, radius = 290, low = -22, seconds = 80, fade = { 7, 14 }, transparency = 0.62 }
+-- Les petites bêtes que chaque appareil anime autour du joueur (voir client/Faune) ; la nuit, elles dorment
+Config.Wildlife = {
+	view = { computer = 130, phone = 85 }, -- studs : au-delà, on ne les dessine pas
+	-- La mare de chaque ferme (voir Modeles/Verger), depuis son milieu. pond : demi-largeur et demi-profondeur ; deck :
+	-- demi-largeur du ponton, d'où à où il s'avance ; bob : le bouchon de la canne à pêche ; raft : la maison des canards ;
+	-- loop : leur ronde ; nest : où ils dorment
+	ducks = {
+		pond = { 14.5, 10.2 },
+		deck = { 1.62, -13.4, -6.2 },
+		bob = { 1.2, -3.3 },
+		raft = { 5.6, 3.4 },
+		loop = { { -6, -3 }, { -2.6, -2.7 }, { 1.2, -1.7 }, { 4.8, -2.5 }, { 7.8, -3.6 }, { 9.9, -2.3 }, { 8, -1.1 }, { 4.6, -0.7 }, { 1.7, 1.2 }, { 0.8, 4.4 }, { -0.6, 6.6 }, { -3, 5.2 }, { -6.4, 4.2 }, { -8.6, 2 }, { -8, -0.8 } },
+		nest = { 0.4, 2.6 },
+		-- Ils nagent move secondes, le temps de faire stride studs, puis s'arrêtent pause secondes ; young canetons suivent leur
+		-- mère à gap studs les uns des autres
+		move = 8,
+		pause = 5,
+		stride = 11,
+		young = 3,
+		gap = 1.35,
+	},
+	-- Un poisson saute dans chaque mare toutes les every secondes. spots : d'où, vers quel côté (degrés)
+	fish = { every = 19, seconds = 1.05, height = 2.7, reach = 2.6, spots = { { -5, 1.4, 60 }, { 9.4, -4.6, 200 }, { -3, -5.4, 130 }, { 3.4, 7.4, 280 } } },
+	-- reach : dans quel rayon ils cherchent des fleurs ; rest : secondes sur chacune
+	butterflies = { count = 6, phone = 3, reach = 46, speed = 5.5, rest = { 1.5, 4.5 }, tints = { { 255, 200, 80 }, { 255, 160, 190 }, { 140, 200, 255 }, { 255, 250, 235 }, { 200, 160, 240 } } },
+	bees = { count = 5, near = 60 }, -- par groupe de ruches
+	-- Par endroit où ils picorent, à apart studs les uns des autres. Ils s'envolent à moins de flee studs du joueur et
+	-- reviennent après away secondes
+	sparrows = { count = 5, phone = 3, reach = 2.8, apart = 1.15, flee = 9, away = 14 },
+}
+-- Lucioles, la nuit, autour du joueur : width, height : la boîte où elles volent ; life : secondes de vie
+Config.Fireflies = { rate = 8, phone = 4, width = 80, height = 9, life = { 4, 8 }, size = 0.32, speed = 1.3, color = { 222, 255, 130 } }
+
 -- Positions d'une ferme, { x, z } depuis son centre : z négatif vers la route, z positif vers le fond.
 -- x négatif : les bâtiments ; x positif : les champs. On commence près de la route.
 Config.Farm = {
@@ -1004,6 +1156,20 @@ Config.Farm = {
 		coop = { at = { -36, 40 }, turn = 0, scale = 1.5, input = { -50, 14 }, output = { -21, 10 }, panel = { -36, 14 }, label = { -36, 40 } },
 		mill = { at = { -88, 40 }, turn = 0, scale = 1.5, input = { -102, 14 }, output = { -74, 14 }, panel = { -88, 14 }, label = { -88, 40 } },
 		bakery = { at = { -42, 112 }, turn = 0, scale = 1.7, input = { -58, 86 }, output = { -26, 86 }, panel = { -42, 86 }, label = { -42, 112 } },
+	},
+	-- Où rien ne pousse, en plus des chemins et des zones au sol : { x0, x1, z0, z1 }. La place de chaque bâtiment à son plus
+	-- grand, annexes et silos compris, pour qu'aucune touffe ne se retrouve dedans après une amélioration
+	bare = {
+		{ -58.5, -12, -127, -97 }, -- réservoir, forage et chambre des vannes
+		{ -92.5, -36.5, -49, -16 }, -- grange
+		{ -56.5, -15.5, 25, 58 }, -- poulailler
+		{ -109, -63.5, 25, 55 }, -- moulin
+		{ -65, -18, 97, 127.5 }, -- boulangerie
+		{ 106, 114.5, -96.5, -82.5 }, -- silo à graines et presse
+		{ 105.5, 114.5, -66, -54 }, -- réserve de récolte
+		{ 54, 60, -110.5, -108.5 }, -- tuyaux entre deux parcelles
+		{ 54, 60, -36.5, -34.5 },
+		{ 54, 60, 37.5, 39.5 },
 	},
 	-- Abords du champ, entre les parcelles et la clôture, tournés vers les parcelles : { x, z, étendue le long de la clôture,
 	-- profondeur }. fertilizer : les doseurs d'engrais au bord des parcelles, un par rang
@@ -1064,6 +1230,41 @@ Config.Farm = {
 	-- Le livreur : où il charge près du stockage, tourné vers la route (load), et de combien il roule à droite de l'axe : de
 	-- l'allée et des rues (lane), de la route du garage (side)
 	courier = { load = { -28, -66 }, lane = 4, side = 2.6 },
+	-- Au fond, un coin pour souffler (voir Modeles/Verger) : rien ne s'y achète. paths : ses chemins de terre, d'un bout à
+	-- l'autre, depuis le trottoir de l'allée ; trees : les fruitiers, { x, z, « pommes » ou « fleurs » } ; spots : la place de
+	-- chaque objet, { x, z, largeur, profondeur, degrés } ; blooms : bouquets autour des ruches
+	rest = {
+		paths = {
+			{ from = { 10.2, 108 }, to = { 10.2, 121 } },
+			{ from = { 10.2, 121 }, to = { 101, 121 } },
+			{ from = { 47, 121 }, to = { 47, 126.4 } },
+		},
+		pathWidth = 3.2,
+		trees = {
+			{ 62, 88, "fleurs" },
+			{ 80, 88, "pommes" },
+			{ 98, 88, "pommes" },
+			{ 53, 105, "pommes" },
+			{ 71, 105, "pommes" },
+			{ 89, 105, "fleurs" },
+			{ 107, 105, "pommes" },
+		},
+		spots = {
+			pond = { 47, 141, 36, 25, 0 },
+			willow = { 29, 152.5, 5, 5, 0 },
+			benchLeft = { 38.6, 125.4, 5.6, 2.6, 180 },
+			benchRight = { 55.4, 125.4, 5.6, 2.6, 180 },
+			picnic = { 18, 137, 13, 7, 0 },
+			swing = { 75, 132, 8, 6, 0 },
+			oak = { 77, 146, 6, 6, 0 },
+			hives = { 95, 138, 9, 4, 6 },
+			hivesAside = { 107, 131, 9, 7, -32 },
+			picking = { 80, 88, 14, 9, 0 },
+			barrow = { 91.5, 94, 4, 7, 24 },
+		},
+		crumbs = { 18, 130 }, -- où les moineaux picorent, devant la table
+		blooms = { { 91, 133 }, { 94, 130.5 }, { 98, 133.6 }, { 101, 138 }, { 103, 126.5 }, { 111, 126 }, { 90, 142 }, { 100, 143 }, { 106, 138 }, { 112, 137 } },
+	},
 	-- Petits détails semés au sol sur chaque ferme (à réduire si un téléphone peine)
 	decor = { flowerPatches = 40, pebbles = 26, hedges = 44, wild = 46 },
 }
@@ -1086,16 +1287,20 @@ Config.Grass = {
 ----------------------------------------------------------------------------------------------------
 -- Sons et réglages du joueur
 
--- Sons fournis avec Roblox, et du catalogue Pro Sound Effects offert à tous les jeux. volume : niveau à 100 % ; pitch : hauteur ; gap : secondes avant de le rejouer
+-- Sons fournis avec Roblox, et du catalogue Pro Sound Effects offert à tous les jeux. volume : niveau à 100 % ; pitch : hauteur ;
+-- gap : secondes avant de le rejouer ; span : le morceau qu'on en joue, en secondes
 Config.Sounds = {
 	click = { id = "rbxasset://sounds/button.wav", volume = 0.35, pitch = 1, gap = 0.05 },
 	harvest = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.12, pitch = 1.3, gap = 0.12 },
 	good = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.4, pitch = 0.8, gap = 0.2 },
-	level = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.6, pitch = 0.6, gap = 0.2 },
+	level = { id = "rbxassetid://9119447936", volume = 0.5, pitch = 1, gap = 0.6 }, -- un carillon
+	sale = { id = "rbxassetid://9113728049", volume = 0.3, pitch = 1, gap = 0.5 }, -- un tiroir-caisse
 	hoe = { id = "rbxassetid://9114083746", volume = 0.35, pitch = 1, gap = 0.12 },
 	seed = { id = "rbxassetid://9114083746", volume = 0.18, pitch = 1.7, gap = 0.12 },
 	can = { id = "rbxassetid://9117942005", volume = 0.25, pitch = 1.3, gap = 0.2 },
 	crate = { id = "rbxassetid://9117534186", volume = 0.35, pitch = 0.9, gap = 0.15 },
+	coin = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.1, pitch = 2.1, gap = 0.04 },
+	rooster = { id = "rbxassetid://9114370190", volume = 0.3, pitch = 1, gap = 60, span = { 7.55, 9 } }, -- au lever du jour
 }
 -- Musique de fond : une radio. Les morceaux (gratuits dans le Creator Store, d'APM Music) passent dans cet ordre, puis
 -- recommencent, et chacun s'éteint pendant que le suivant monte. fade : secondes de ce passage ; skip : le même quand le
@@ -1113,12 +1318,136 @@ Config.Music = {
 		{ id = 9043457202, seconds = 125, level = 1.3 }, -- Laid Back Country Cowboy, country calme
 	},
 }
+-- Les habitants du village (voir shared/Promenade, client/Tenues et client/Villageois). Chacun fait sa boucle, times fois par
+-- jour depuis la seconde from du cycle (voir DayNight) : elle part de chez lui (home : numéro dans Map.houses) et y revient ;
+-- le reste du temps, il est à l'intérieur. Une étape : by, les points { x, z } où passer, depuis le centre du village ; act, ce
+-- qu'il fait ensuite, jusqu'à la seconde till de la boucle ou pendant seconds, tourné vers look ou assis au banc bench, du
+-- côté side ; run : en courant. Un trajet nouveau se contrôle avec tests/Promenade.test.luau.
+Config.Villagers = {
+	walk = 5.4, -- studs par seconde
+	run = 11,
+	loop = 252, -- durée d'une boucle, la même pour tous : ils se retrouvent. Cinq fois la même font un jour et une nuit
+	from = 1165, -- au lever du jour
+	times = 4, -- rentrés avant la nuit
+	inside = 3.4, -- studs derrière la porte : on ne les voit plus
+	-- Place de chacun depuis le milieu du banc (la sienne : aside), d'où il s'assoit, hauteur
+	bench = { aside = 1.55, front = 2.4, height = 1.57 },
+	view = { computer = 190, phone = 120 }, -- studs : au-delà, on ne les dessine pas
+	calm = 60, -- plus loin, ils ne bougent qu'une image sur deux
+	-- Le joueur à moins de near studs : on le regarde ; on le salue pendant wave secondes, pas plus d'une fois toutes les again
+	greet = { near = 15, wave = 2.4, again = 40 },
+	-- L'eau de l'arrosoir : vitesses, secondes de vol, taille d'une goutte, gouttes par seconde (phone : sur téléphone)
+	pour = { speed = { 4.8, 6 }, flight = 0.24, size = { 0.2, 0.32 }, rate = 60, phone = 28 },
+	people = {
+		-- Mamie et papi se retrouvent sur leur banc
+		{
+			name = "grandma",
+			home = 18,
+			pace = 0.8,
+			steps = {
+				{ by = { { -67.4, -76 } }, act = "look", seconds = 7, look = { -74, -74 } },
+				{ by = { { -66, -66 }, { -39, -39 }, { -35, -36 }, { -26, -40.6 }, { -17.4, -41 }, { -16.4, -36 } }, act = "chat", bench = 8, side = 1, till = 170 },
+				{ by = { { -16.4, -36 }, { -17.4, -41 }, { -26, -40.6 }, { -35, -36 }, { -39, -39 }, { -66, -66 }, { -67.4, -76 } } },
+			},
+		},
+		{
+			name = "grandpa",
+			home = 17,
+			pace = 0.7,
+			steps = {
+				{ by = { { -78, -67.8 }, { -70.5, -67.2 }, { -66, -66 }, { -39, -39 }, { -35, -36 }, { -26, -40.6 }, { -17.4, -41 }, { -16.4, -36 } }, act = "chat", bench = 8, side = -1, till = 158 },
+				{ by = { { -16.4, -36 }, { -17.4, -41 }, { -26, -40.6 }, { -35, -36 }, { -39, -39 }, { -66, -66 }, { -70.5, -67.2 } }, act = "look", seconds = 6, look = { -74, -74 } },
+				{ by = { { -78, -67.8 } } },
+			},
+		},
+		-- Les enfants se courent après, sautent, vont lever les bras devant le podium et se reposent sur un banc
+		{
+			name = "girl",
+			home = 12,
+			aside = 1.15,
+			steps = {
+				{ by = { { 103, -28 }, { 103, -10.8 }, { 56, -10.8 }, { 44, -11.2 }, { 33, -15 } }, run = true },
+				{ by = { { 30, -20 }, { 32, -26 }, { 28, -31 }, { 22, -31 }, { 20, -26 }, { 24, -20 }, { 30, -20 }, { 32, -26 }, { 28, -31 }, { 22, -31 }, { 20, -26 }, { 24, -20 }, { 30, -20 }, { 32, -26 }, { 28, -31 }, { 22, -31 } }, run = true, act = "jump", till = 48, look = { 27, -26 } },
+				{ by = { { 30, -31.5 }, { 39, -39 }, { 65, -65 } }, run = true, act = "cheer", till = 72, look = { 60, -56 } },
+				{ by = { { 39, -39 }, { 38.8, -33 }, { 40.6, -26.5 }, { 41.9, -18 }, { 40, -14.4 }, { 35, -15.4 } }, act = "sit", bench = 2, side = 1, till = 160 },
+				{ by = { { 35, -15.4 }, { 44, -11.2 }, { 56, -10.8 }, { 103, -10.8 }, { 103, -28 } }, run = true },
+			},
+		},
+		{
+			name = "boy",
+			home = 10,
+			aside = 1.15,
+			steps = {
+				{ by = { { 103, -53 }, { 103, -10.8 }, { 56, -10.8 }, { 44, -11.2 }, { 33, -15 } }, run = true },
+				{ by = { { 30, -20 }, { 32, -26 }, { 28, -31 }, { 22, -31 }, { 20, -26 }, { 24, -20 }, { 30, -20 }, { 32, -26 }, { 28, -31 }, { 22, -31 }, { 20, -26 }, { 24, -20 }, { 30, -20 }, { 32, -26 } }, run = true, act = "jump", till = 49, look = { 22, -31 } },
+				{ by = { { 34, -34 }, { 39, -39 }, { 66, -63 } }, run = true, act = "cheer", till = 73, look = { 58, -58 } },
+				{ by = { { 39, -39 }, { 38.8, -33 }, { 40.6, -26.5 }, { 41.9, -18 }, { 40, -14.4 }, { 35, -15.4 } }, act = "sit", bench = 2, side = -1, till = 156 },
+				{ by = { { 35, -15.4 }, { 44, -11.2 }, { 56, -10.8 }, { 103, -10.8 }, { 103, -53 } }, run = true },
+			},
+		},
+		-- Le facteur glisse une lettre dans chaque boîte et traverse aux passages piétons
+		{
+			name = "postman",
+			home = 15,
+			pace = 1.12,
+			times = 3,
+			steps = {
+				{ by = { { 52, 103.4 }, { 55, 103.6 } }, act = "post", seconds = 3, look = { 55, 107 } },
+				{ by = { { 30, 103.6 } }, act = "post", seconds = 3, look = { 30, 107 } },
+				{ by = { { 10.8, 103 }, { 10.8, 125 }, { -10.8, 125 }, { -10.8, 103 }, { -25, 103.6 } }, act = "post", seconds = 3, look = { -25, 107 } },
+				{ by = { { -49, 103.6 } }, act = "post", seconds = 3, look = { -49, 107 } },
+				{ by = { { -10.8, 103 }, { -10.8, 57 }, { -11, 44 }, { -11, 31.5 }, { -23, 23 }, { -31, 11 }, { -30, -11 }, { -25, -19 }, { -18, -26 }, { -11, -30 }, { -11, -44 }, { -10.8, -57 }, { -10.8, -103 }, { -32, -103.6 } }, act = "post", seconds = 3, look = { -32, -107 } },
+				{ by = { { -55, -103.6 } }, act = "post", seconds = 3, look = { -55, -107 } },
+				{ by = { { -10.8, -103 }, { -10.8, -125 }, { 10.8, -125 }, { 10.8, -103 }, { 25, -103.6 } }, act = "post", seconds = 3, look = { 25, -107 } },
+				{ by = { { 49, -103.6 } }, act = "post", seconds = 3, look = { 49, -107 } },
+				{ by = { { 10.8, -103 }, { 10.8, -57 }, { 11, -44 }, { 11, -31 }, { 22.3, -22.3 }, { 30.5, -12 }, { 36, 0 }, { 42.6, 11 }, { 41.2, 18.5 }, { 37.4, 27 }, { 34.5, 33 }, { 28.3, 36.2 }, { 20.2, 41 }, { 12, 44 }, { 10.8, 57 }, { 10.8, 103 }, { 52, 103.4 } } },
+			},
+		},
+		-- La jardinière arrose les bacs de la place, puis se repose
+		{
+			name = "gardener",
+			home = 14,
+			pace = 0.95,
+			steps = {
+				{ by = { { 103, 26.3 }, { 103, 10.8 }, { 56, 10.8 }, { 45.85, 13 } }, act = "pour", seconds = 9, look = { 47.5, 17.3 } },
+				{ by = { { 45.4, 10 }, { 45.4, -10 }, { 45.85, -13 } }, act = "pour", seconds = 9, look = { 47.5, -17.3 } },
+				{ by = { { 43.4, -13.6 }, { 41.9, -18 }, { 40.6, -26.5 }, { 38.8, -33 }, { 36, -36 }, { 27.8, -39.4 }, { 18, -42 }, { 13, -44 }, { 13.25, -45.5 } }, act = "pour", seconds = 9, look = { 17.3, -47.5 } },
+				{ by = { { 10, -45.5 }, { -10, -45.5 }, { -13.25, -45.5 } }, act = "pour", seconds = 9, look = { -17.3, -47.5 } },
+				{ by = { { -10, -45.5 }, { 10, -44 }, { 13.6, -40.5 }, { 14.6, -36 } }, act = "sit", bench = 1, side = -1, till = 176 },
+				{ by = { { 14.6, -36 }, { 13.8, -31 }, { 22.3, -22.3 }, { 30.5, -12 }, { 36, 0 }, { 43, 10.2 }, { 56, 10.8 }, { 103, 10.8 }, { 103, 26.3 } } },
+			},
+		},
+		-- Le musicien joue le jour et le soir, dos à la fontaine
+		{
+			name = "musician",
+			home = 11,
+			times = 5,
+			steps = {
+				{ by = { { -28, 103 }, { -10.8, 103 }, { -10.8, 57 }, { -11, 44 }, { -11, 33 }, { -13.2, 29.4 } }, act = "guitar", till = 212, look = { -17.4, 41 } },
+				{ by = { { -11, 33 }, { -11, 44 }, { -10.8, 57 }, { -10.8, 103 }, { -28, 103 } } },
+			},
+		},
+		-- La promeneuse fait le tour du quartier avec son chien, de jour comme de nuit
+		{
+			name = "walker",
+			home = 3,
+			times = 5,
+			dog = true,
+			steps = {
+				{ by = { { -29.7, -103 }, { -10.8, -103 }, { -11, -130 }, { -14.6, -135 }, { -127, -135 }, { -132.6, -132.6 }, { -135, -127 }, { -135, -14.6 }, { -130, -11 }, { -57, -10.8 }, { -49, -9 }, { -45, -5.4 }, { -38, -5.4 }, { -36.6, -7 } }, act = "sit", bench = 7, side = 1, till = 168 },
+				{ by = { { -36.6, -7 }, { -30, -11 }, { -25, -19 } }, act = "look", seconds = 9, look = { 0, 0 } },
+				{ by = { { -18, -26 }, { -11, -30 }, { -11, -44 }, { -10.8, -57 }, { -10.8, -103 }, { -29.7, -103 } } },
+			},
+		},
+	},
+}
 -- Curseurs du menu Réglages, dans l'ordre. « master » règle tout, « effects » comprend les bruits de pas.
 Config.AudioChannels = { "master", "music", "effects", "ambience" }
--- Fond sonore, en boucle. les oiseaux baissent sous la pluie (hush) ; hens : autour du poulailler, entendu
--- jusqu'à range studs
+-- Fond sonore, en boucle. Oiseaux le jour, grillons la nuit : ils baissent sous la pluie (hush), et night est ce qui reste
+-- des oiseaux la nuit. hens : autour du poulailler, entendu jusqu'à range studs
 Config.Ambience = {
-	birds = { id = 9112832297, volume = 0.25 },
+	birds = { id = 9112832297, volume = 0.9 },
+	crickets = { id = 9112764040, volume = 0.3 },
 	wind = { id = 9112777914, volume = 0.12 },
 	rain = { id = 9112857054, volume = 0.35 },
 	hens = { id = 138824127068640, volume = 0.3, near = 8, range = 60 },
@@ -1127,11 +1456,38 @@ Config.Ambience = {
 	falls = { id = 9126198525, volume = 0.55, near = 30, range = 230, pitch = 0.55 },
 	sprinklers = { id = 9126200774, volume = 0.22, near = 14, range = 75 }, -- les asperseurs d'une parcelle
 	river = { id = 9126198525, volume = 0.16, range = 55, pitch = 0.8 },
+	bees = { id = 9113414134, volume = 0.12, near = 6, range = 34 },
+	-- Le travail de la ferme, tout bas : un tapis roulant qui tourne, le feu du four, la meule du moulin
+	belt = { id = 9113910422, volume = 0.06, near = 8, range = 45 },
+	oven = { id = 9112780193, volume = 0.9, near = 8, range = 38 },
+	mill = { id = 9113969663, volume = 0.2, near = 9, range = 45 },
+	-- Joués une fois : le chien qui salue, le poisson qui retombe, les moineaux qui s'envolent
+	bark = { id = 9114370190, volume = 0.22, near = 12, range = 90, span = { 9.75, 10.15 }, once = true },
+	splash = { id = 9117947034, volume = 0.3, near = 10, range = 70, once = true },
+	wings = { id = 9113444620, volume = 1.2, near = 10, range = 60, once = true },
 	hush = 0.35,
-	fade = 4, -- secondes
+	night = 0.1,
+	fade = 4, -- secondes pour passer d'un volume à l'autre
+}
+-- Bruit d'un véhicule monté, en boucle (voir client/Moteurs). volume, pitch : à l'arrêt, puis lancé ; span : le morceau du son
+-- qui se répète, en secondes. near, range : studs jusqu'où on l'entend en entier, puis plus du tout
+Config.Engines = {
+	near = 28,
+	range = 110,
+	kinds = {
+		gyro = { id = 9112908919, volume = { 0, 0.2 }, pitch = { 1.5, 2.2 } }, -- électrique : muet à l'arrêt
+		-- Sans moteur : le cliquet de la roue
+		bike = { id = 9118047029, volume = { 0, 0.16 }, pitch = { 0.7, 1.15 }, span = { 1, 8 } },
+		trike = { id = 9118047029, volume = { 0, 0.16 }, pitch = { 0.62, 1 }, span = { 1, 8 } },
+		quad = { id = 9112786418, volume = { 0.16, 0.3 }, pitch = { 0.9, 1.5 }, span = { 0, 14 } },
+		tractor = { id = 9112754989, volume = { 0.4, 0.7 }, pitch = { 0.85, 1.3 } },
+		pickup = { id = 9112919458, volume = { 0.11, 0.21 }, pitch = { 0.9, 1.45 } },
+		truck = { id = 9112971190, volume = { 0.16, 0.3 }, pitch = { 0.85, 1.25 }, span = { 40, 100 } },
+		airship = { id = 9112812234, volume = { 0.05, 0.085 }, pitch = { 0.8, 1.2 } },
+	},
 }
 -- Pluie sur tout le serveur : secondes avant la première, durée, pause entre deux (tirée entre les deux nombres),
--- secondes entre deux arrosages. look : gouttes autour de l'objectif et ciel pendant la pluie
+-- secondes entre deux arrosages. look : gouttes autour de l'objectif (le ciel : voir Config.DayNight.rain)
 Config.Rain = {
 	first = 300,
 	seconds = 60,
@@ -1146,10 +1502,6 @@ Config.Rain = {
 		squash = -2.6, -- négatif : étirées dans le sens de la chute
 		transparency = 0,
 		color = { 205, 225, 245 },
-		fade = 5, -- secondes pour couvrir le ciel, puis pour l'éclaircir
-		lighting = { Brightness = 1.3, ExposureCompensation = -0.05 },
-		clouds = { Cover = 0.95, Density = 0.7 },
-		atmosphere = { Density = 0.36, Haze = 1.6 },
 	},
 }
 -- Langues proposées. Sans choix du joueur, le jeu suit la langue de son compte Roblox.
@@ -1159,6 +1511,16 @@ Config.Languages = {
 	{ code = "es", name = "Español" },
 	{ code = "pt", name = "Português" },
 	{ code = "de", name = "Deutsch" },
+	{ code = "it", name = "Italiano" },
+	{ code = "pl", name = "Polski" },
+	{ code = "tr", name = "Türkçe" },
+	{ code = "ru", name = "Русский" },
+	{ code = "id", name = "Bahasa Indonesia" },
+	{ code = "vi", name = "Tiếng Việt" },
+	{ code = "th", name = "ไทย" },
+	{ code = "ja", name = "日本語" },
+	{ code = "ko", name = "한국어" },
+	{ code = "zh", name = "简体中文" },
 }
 
 ----------------------------------------------------------------------------------------------------
@@ -1197,20 +1559,37 @@ Config.ServerBoostOrder = { "party", "sales", "production", "xp", "staff", "grow
 
 -- Feux d'artifice pendant le jour de fête (boost), dans le ciel devant le joueur : pause, secondes entre deux ; away, height :
 -- où ils éclatent, en studs ; rise : secondes de montée ; sparks : étincelles de chacun (phone : sur téléphone) ; size,
--- reach : leur taille et leur portée, en studs ; glow : 0, des couleurs franches sur un ciel clair, à 1, de la lumière
+-- reach : leur taille et leur portée, en studs ; double : chances qu'un second parte aussitôt ; glow : 0, des couleurs franches
+-- sur un ciel clair, à 1, de la lumière ; whistle : chances qu'une fusée siffle en montant ; sounds : voir Config.Ambience (les
+-- morceaux choisis viennent d'une mesure du son dans Studio)
 Config.Fireworks = {
 	boost = "party",
 	pause = { 1.1, 2.8 },
-	away = { 65, 115 },
-	height = { 44, 72 },
-	rise = 0.9,
-	sparks = 64,
-	phone = 36,
-	size = 3.8,
-	reach = 25,
+	away = { 75, 125 },
+	height = { 52, 84 },
+	rise = 0.95,
+	sparks = 128,
+	phone = 60,
+	size = 5.4,
+	reach = 42,
+	double = 0.45,
 	glow = 0.25,
+	whistle = 0.5,
+	sounds = {
+		rise = { id = 9114447104, volume = 0.1, near = 60, range = 320, span = { 0, 1 }, once = true },
+		burst = { id = 9114361763, volume = 0.16, near = 60, range = 320, span = { 0, 1.2 }, once = true },
+		crackle = { id = 9114447505, volume = 0.22, near = 60, range = 320, span = { 0.5, 2.6 }, once = true },
+	},
 	colors = { { 255, 92, 120 }, { 255, 190, 60 }, { 120, 230, 110 }, { 90, 200, 255 }, { 190, 130, 255 }, { 255, 130, 210 } },
 }
+
+-- Les pièces d'une vente filent du comptoir au compteur d'argent (voir client/Pieces). count : leur nombre ; burst : secondes
+-- où elles jaillissent, jusqu'à spread pixels ; travel : secondes de vol ; gap : écart entre deux arrivées ; roll : secondes
+-- que met le compteur à défiler
+Config.Coins = { count = 9, burst = 0.22, spread = 74, travel = 0.5, gap = 0.05, size = 30, roll = 0.7 }
+-- Le nuage de poussière et les étoiles d'un bâtiment construit ou agrandi (voir client/Etoiles). dust, stars : grains, moitié
+-- moins sur téléphone ; small : part qui reste pour une amélioration qui ne change pas de niveau
+Config.Sparkle = { dust = 34, stars = 46, small = 0.45, colors = { { 255, 236, 150 }, { 255, 255, 240 }, { 255, 206, 90 } } }
 
 -- Dessin de chaque sorte de mission
 Config.MissionIcons = { field = "🌾", tank = "💧", coop = "🥚", mill = "🥣", bakery = "🍞", earned = "💰", sales = "🛒", upgrades = "🔨", play = "🌙" }
@@ -1354,6 +1733,39 @@ Config.Titles = {
 -- Classements du village : début du nom de leurs DataStores, joueurs affichés, secondes avant le premier affichage,
 -- puis entre deux mises à jour. podium : classement dont les trois premiers montent sur le podium, et leur pose
 Config.Rankings = { store = "FermeTop_", size = 8, first = 12, refresh = 120, podium = { stat = "money", pose = 507766388 } }
+-- Un écran du village n'écrit plus ses textes quand ils font moins de computer pixels de haut (phone : au doigt) : de loin, on
+-- n'en voit que les lignes
+Config.Readable = { computer = 5, phone = 3.5 }
+-- De loin, chaque objet détaillé laisse la place à une version allégée (voir Formes.leger et client/Lointain), à qui il manque
+-- les détails de moins de grain studs. L'échange se fait quand ces détails ne font plus que pixels points à l'écran ; margin :
+-- le retour attend un peu plus loin, pour ne pas hésiter. side : côté des carrés du monde qui changent d'un coup, en studs.
+-- cells : ceux qu'on regarde à chaque image, puis les objets mobiles ; swaps : pièces changées à chaque image. Un objet n'a de
+-- version allégée que s'il y gagne au moins least triangles, worth en comptant tous ses exemplaires, et n'en garde que la part
+-- share : chacune se fabrique, s'envoie et se charge. rest : secondes entre deux versions que fabrique le serveur.
+-- rhythm : sous slow images par seconde pendant window secondes, les distances raccourcissent de step, jusqu'à la part nearest ;
+-- elles se rallongent après patience mesures au-dessus de smooth, plus longtemps à chaque nouvelle rechute.
+Config.Far = {
+	grain = 0.9,
+	pixels = { computer = 3.5, phone = 1.9 },
+	margin = 1.08,
+	side = 24,
+	cells = { still = 300, moving = 30 },
+	swaps = { computer = 80, phone = 30 },
+	least = 75,
+	worth = 750,
+	share = 0.65,
+	rest = 0.1,
+	rhythm = { window = 3, slow = 42, smooth = 54, step = 0.15, nearest = 0.4, patience = 5 },
+}
+
+-- Statistiques du jeu publié (voir server/Services/StatsService et Comptes). every : secondes entre deux envois des
+-- mouvements d'argent ; skus : ce qui rapporte ou coûte sans être un bouton, une amélioration ou un véhicule. Ces noms
+-- servent de repères aux graphiques : les changer coupe leur histoire.
+Config.Analytics = {
+	currency = "Cash",
+	every = 60,
+	skus = { "Sale", "CourierSale", "Seeds", "CourierSeeds", "Water", "Mission", "Quest", "Gift", "Streak", "Code" },
+}
 
 -- Rappels Roblox aux joueurs absents (voir server/Services/ReminderService). templates : numéro de chaque message, créé
 -- dans Creator Hub (vide : rien n'est envoyé ni proposé) ; secret : nom de la clé Open Cloud rangée dans les secrets du

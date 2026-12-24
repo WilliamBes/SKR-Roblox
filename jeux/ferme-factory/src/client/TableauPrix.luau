@@ -12,7 +12,7 @@ local TableauPrix = {}
 local PIXELS = 40 -- pixels par stud sur l'écran du tableau
 local GAP = 8
 local TITLE = 48
-local CHART = Vector2.new(196, 50)
+local CHART = Vector2.new(120, 50)
 local NORMAL = UI.Colors.trackEdge
 
 type Cell = { price: UI.Pill, change: UI.Pill, chart: Frame }
@@ -33,30 +33,21 @@ end
 
 -- Une ligne par produit : dessin, nom, courbe, prix et écart
 local function build(ctx: any, screen: BasePart): { [string]: Cell }
-	local gui = UI.make("SurfaceGui", {
-		Name = "Prix",
-		Face = Enum.NormalId.Front,
-		SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
-		PixelsPerStud = PIXELS,
-		LightInfluence = 0,
-		Parent = screen,
-	})
+	local back, gui = UI.screen(screen, "Prix", PIXELS, 40)
 	local labels: { [string]: TextLabel } = {}
 	labels.board_title = UI.text({ Position = UDim2.fromOffset(0, 7), Size = UDim2.new(1, 0, 0, 36), Max = 34, Parent = gui })
 	local cells: { [string]: Cell } = {}
 	local height = (screen.Size.Y * PIXELS - TITLE - GAP) / #Config.ItemOrder - GAP
 	for i, item in Config.ItemOrder do
-		local frame = UI.make("Frame", {
-			Position = UDim2.fromOffset(14, TITLE + (i - 1) * (height + GAP)),
-			Size = UDim2.new(1, -28, 0, height),
-			BackgroundColor3 = UI.Colors.cream,
-			Parent = gui,
-		}, { UI.corner(16), UI.stroke(UI.Colors.line, 2) })
-		UI.emoji(frame, Config.Items[item].icon, UDim2.new(0, 36, 0.5, 0), 52)
-		labels["item_" .. item] = UI.text({ Position = UDim2.new(0, 70, 0.5, -15), Size = UDim2.fromOffset(112, 30), Max = 24, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Parent = frame })
-		local chart = UI.make("Frame", { Position = UDim2.new(0, 188, 0.5, -CHART.Y / 2), Size = UDim2.fromOffset(CHART.X, CHART.Y), BackgroundTransparency = 1, Parent = frame })
-		local price = UI.pill({ Position = UDim2.new(0, 396, 0.5, -18), Size = UDim2.fromOffset(112, 36), Max = 22, Parent = frame }, "", "dark", UI.Colors.cash)
-		local change = UI.pill({ Position = UDim2.new(0, 518, 0.5, -15), Size = UDim2.fromOffset(98, 30), Max = 18, Parent = frame }, "", "go")
+		local place = { Position = UDim2.fromOffset(14, TITLE + (i - 1) * (height + GAP)), Size = UDim2.new(1, -28, 0, height) }
+		UI.make("Frame", { Position = place.Position, Size = place.Size, BackgroundColor3 = UI.Colors.cream, Parent = back }, { UI.corner(16) })
+		local frame = UI.make("Frame", { Position = place.Position, Size = place.Size, BackgroundTransparency = 1, Parent = gui }, { UI.corner(16), UI.stroke(UI.Colors.line, 2) })
+		UI.emoji(frame, Config.Items[item].icon, UDim2.new(0, 40, 0.5, 0), 60)
+		labels["item_" .. item] = UI.text({ Position = UDim2.new(0, 76, 0.5, -16), Size = UDim2.fromOffset(110, 32), Max = 26, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Parent = frame })
+		local chart = UI.make("Frame", { Position = UDim2.new(0, 192, 0.5, -CHART.Y / 2), Size = UDim2.fromOffset(CHART.X, CHART.Y), BackgroundTransparency = 1, Parent = frame })
+		-- Le prix et son écart, en grand : on les lit du milieu de la place
+		local price = UI.pill({ Position = UDim2.new(0, 324, 0.5, -28), Size = UDim2.fromOffset(158, 56), Max = 40, Parent = frame }, "", "dark", UI.Colors.cash)
+		local change = UI.pill({ Position = UDim2.new(0, 490, 0.5, -24), Size = UDim2.fromOffset(130, 48), Max = 30, Parent = frame }, "", "go")
 		cells[item] = { price = price, change = change, chart = chart }
 	end
 	local function write()

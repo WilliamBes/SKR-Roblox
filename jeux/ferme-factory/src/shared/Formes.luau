@@ -4,13 +4,16 @@
 -- Chaque forme est fabriquée une fois, puis copiée. Le moteur n'en fait qu'une quarantaine par seconde : on les lui
 -- demande d'avance, toutes ensemble, par des constructions à blanc (voir Formes.demander). Après Formes.fermer(), des
 -- joueurs sont là : une forme pas encore prête est remplacée par une pièce simple de même taille, le temps de la
--- fabriquer, et les calculs s'étalent sur plusieurs images pour que le jeu reste fluide.
+-- fabriquer, les calculs s'étalent sur plusieurs images et le moteur ne reçoit que deux formes à la fois.
 -- Même repli si l'appareil ou le réglage du jeu (« Mesh / Image APIs ») refuse la fabrication.
--- Le serveur fabrique aussi celles que dessinent les appareils : ils les reçoivent toutes faites (voir Formes.partager).
+-- Le serveur fabrique aussi celles que dessinent les appareils : ils les reçoivent toutes faites (voir Formes.partager). En
+-- dernier et sans se presser, il donne aux objets détaillés une version allégée, que les appareils montrent de loin (voir
+-- Formes.leger).
 local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Config = require(script.Parent.Config)
 local Moule = require(script.Parent.Moule)
 
 local Formes = {}
@@ -36,13 +39,41 @@ local SEEDS = 5 -- variantes de caillou
 type Geometrie = { name: string, faces: { Face }, simples: { any }?, tint: Tint?, collision: Enum.CollisionFidelity? }
 type Demande = { key: string, objet: string?, calculer: () -> { Geometrie }, formes: { string }, prise: boolean, reste: number, finie: boolean }
 export type Lot = { [string]: Demande } -- par nom de demande
+-- Une forme prête à remettre au moteur. tones et normals : chaque nuance et chaque direction une seule fois ; toneOf, normalOf :
+-- leur rang pour chaque point ; corners : les trois points de chaque triangle, à la suite
+type Trace = {
+	points: { Vector3 },
+	tones: { Color3 },
+	normals: { Vector3 },
+	toneOf: { number },
+	normalOf: { number },
+	corners: { number },
+}
+-- Un objet posé, à alléger. numeros : celui de la version allégée de chaque matière ; poids : ses triangles ; poses : combien de
+-- fois il est posé
+type Objet = {
+	key: string,
+	make: (Moule.Moule) -> (),
+	fondre: { string }?,
+	numeros: { [string]: number },
+	poids: number,
+	poses: number,
+}
 
 local open = true
 local cache: { [string]: MeshPart } = {}
+-- Les formes faites, par empreinte : le bois de deux caisses, la jambe de deux tenues ne se fabriquent qu'une fois. false : elle
+-- est en train de se faire
+local jumelles: { [string]: MeshPart | false } = {}
 local moules: { [string]: { Moule.Couche } } = {} -- les couches de chaque objet moulé
 local demandes: { [string]: Demande } = {}
 local failed: { [string]: boolean } = {}
 local file: { Demande }, pressees: { Demande } = {}, {} -- à calculer, dans l'ordre ; les pressées passent devant
+local legers: { [string]: Objet } = {} -- par objet moulé
+local alleges: { Objet } = {} -- ceux qui l'attendent encore
+local allegement: Folder? = nil -- où elles arrivent, une fois permises
+local allegeur = false -- quelqu'un s'en occupe
+local compte = 0 -- de numéros donnés
 local calculees: { { demande: Demande, forme: Geometrie } } = {} -- à fabriquer, avant de calculer la suite
 local lot: Lot? = nil -- construction à blanc en cours : les formes qu'elle emploie
 local presse = false -- ce que demande cette construction est pressé
@@ -52,7 +83,8 @@ local nombre = 0 -- d'ouvriers
 -- La mémoire des maillages modifiables est comptée et petite sur l'appareil d'un joueur : on n'en
 -- ouvre que quelques-uns à la fois. Le serveur n'a pas cette limite.
 local LIMIT = if RunService:IsServer() then 40 else 3
-local PARTAGE = "FormesPretes" -- dossier des formes données aux appareils
+local PARTAGE = "FormesPretes" -- dossiers des formes données aux appareils : ce nom, puis celui de la livraison
+local LOIN = "FormesLoin" -- dossier des versions allégées
 local TRANCHE = 0.006 -- secondes de calcul par image, au plus, pour tous les ouvriers ensemble, une fois les joueurs là
 
 -- Les ouvriers se partagent une tranche de calcul par image. Appelée souvent, aussi pendant la fonte (voir Moule) : elle
@@ -75,6 +107,32 @@ local function souffler()
 end
 Moule.souffler = souffler
 
+-- Le moteur prend une image pour figer un maillage, petit ou grand. Il en fait deux à la fois sans peine ; au-delà, il va moins
+-- vite, et s'arrête un long moment s'il en a trop. Quand des joueurs jouent, on les lui remet donc deux par deux, chacun dès
+-- qu'un autre est prêt (mesuré dans Studio : 8 ms par maillage, contre 17 un par un).
+local ENSEMBLE = 2
+local chezLui = 0 -- maillages remis au moteur
+local suivants: { thread } = {} -- ceux qui attendent leur tour, dans l'ordre
+local function permis(): boolean
+	return open or attentes > 0 or chezLui < ENSEMBLE
+end
+local function figer(mesh: EditableMesh): Content
+	if not permis() then
+		table.insert(suivants, coroutine.running())
+		coroutine.yield()
+	end
+	chezLui += 1
+	local ok, result, content = pcall(AssetService.CreateDataModelContentAsync, AssetService, Content.fromObject(mesh))
+	chezLui -= 1
+	while suivants[1] and permis() do
+		task.spawn(table.remove(suivants, 1) :: thread)
+	end
+	if not ok then
+		error(result, 0)
+	end
+	return content
+end
+
 -- Dans Studio : une forme à ajouter à celles que les constructions à blanc demandent d'avance
 local function signaler(quand: string, key: string)
 	if RunService:IsStudio() then
@@ -82,14 +140,37 @@ local function signaler(quand: string, key: string)
 	end
 end
 
+-- La forme demandée, ou une autre toute pareille, déjà faite
+local function forger(forme: Geometrie): MeshPart
+	local trace = Formes._tracer(forme.faces, forme.tint)
+	local collision = forme.collision or Enum.CollisionFidelity.Hull
+	local key = `{Formes._empreinte(trace)}:{collision.Name}`
+	while jumelles[key] == false do
+		task.wait()
+	end
+	local jumelle = jumelles[key]
+	if jumelle then
+		return jumelle
+	end
+	jumelles[key] = false
+	local ok, result = pcall(Formes._fondre, trace, collision)
+	jumelles[key] = if ok then result else nil
+	if not ok then
+		error(result, 0)
+	end
+	return result
+end
+
 -- Fabrique une forme et la range, si l'appareil ne la refuse pas ; sa géométrie ne sert alors plus
 local function fabriquer(forme: Geometrie)
 	if not cache[forme.name] then
-		local ok, part = pcall(Formes._assemble, forme.faces, forme.tint, forme.collision)
+		local ok, result = pcall(forger, forme)
 		if ok then
-			cache[forme.name] = part
+			cache[forme.name] = result
 			table.clear(forme.faces)
 			table.clear(forme.simples or {})
+		elseif RunService:IsStudio() then
+			warn(`Forme refusée : {forme.name} ({result})`)
 		end
 	end
 end
@@ -103,6 +184,73 @@ local function finir(demande: Demande)
 		end
 	end
 	demande.finie = true
+end
+
+-- Une version allégée peut attendre : elle passe après tout ce qui est demandé, et laisse le jeu tourner entre deux
+local function patienter()
+	repeat
+		task.wait(Config.Far.rest)
+	until #pressees + #file + #calculees == 0
+end
+
+-- Calcule et range la version allégée de chaque matière d'un objet, là où elle en vaut la peine. Une matière dont plus rien ne
+-- se voit laisse un dossier vide
+local function alleger(objet: Objet, dossier: Folder)
+	local FAR = Config.Far
+	local moule = Moule.new(FAR.grain)
+	Moule.confondre(moule, objet.fondre or {})
+	objet.make(moule)
+	local legeres = {}
+	for _, couche in Moule.couches(moule) do
+		legeres[couche.matiere] = couche
+	end
+	for _, couche in moules[objet.key] do
+		local numero, leger = objet.numeros[couche.matiere], legeres[couche.matiere]
+		local entiere = cache[`moule:{objet.key}:{couche.matiere}`]
+		local poids = if leger then leger.poids else 0
+		local gain = couche.poids - poids
+		if not numero or not entiere or gain < FAR.least or poids > couche.poids * FAR.share then
+			continue
+		elseif leger and gain * objet.poses < FAR.worth then
+			continue
+		end
+		local forme: Instance
+		if leger then
+			patienter()
+			local part = Formes._fondre(Formes._tracer(leger.faces), Enum.CollisionFidelity.Box)
+			part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
+			part:SetAttribute("Taille", entiere.Size)
+			part:SetAttribute("Centre", leger.centre - couche.centre)
+			forme = part
+		else
+			forme = Instance.new("Folder")
+		end
+		forme.Name = tostring(numero)
+		forme.Parent = dossier
+	end
+end
+
+-- Allège les objets un par un, d'abord ceux qui pèsent le plus dans le monde. Un seul s'en charge, contrairement aux ouvriers :
+-- le moteur s'arrête un instant à chaque forme, et ces instants ne doivent pas se suivre
+local function allegerTout()
+	local thread = coroutine.running()
+	ouvriers[thread] = true
+	while allegement and #alleges > 0 do
+		local best = 1
+		for i, objet in alleges do
+			local premier = alleges[best]
+			if objet.poids * objet.poses > premier.poids * premier.poses then
+				best = i
+			end
+		end
+		local objet = table.remove(alleges, best) :: Objet
+		local ok, result = pcall(alleger, objet, allegement)
+		if not ok then
+			task.spawn(error, `{objet.key}, allégé : {result}`, 0)
+		end
+	end
+	ouvriers[thread] = nil
+	allegeur = false
 end
 
 -- Fabrique tout ce qui est demandé, dans l'ordre, jusqu'au dernier
@@ -165,18 +313,20 @@ local function rien(): { Geometrie }
 end
 
 -- Sur le serveur : donne ces formes à tous les appareils, une fois prêtes. Celles d'un objet moulé disent d'où elles
--- viennent : l'appareil n'a rien à recalculer
-function Formes.partager(demandees: Lot)
-	Formes.attendre(demandees)
+-- viennent : l'appareil n'a rien à recalculer. livraison : son nom, le même que pour Formes.recevoir ; joueur : voir
+-- Formes.attendre
+function Formes.partager(demandees: Lot, livraison: string, joueur: boolean?)
+	Formes.attendre(demandees, joueur)
 	local folder = Instance.new("Folder")
-	folder.Name = PARTAGE
-	local count = 0
+	folder.Name = PARTAGE .. livraison
+	local count, complete = 0, true
 	for _, demande in demandees do
 		local entiere = true
 		for _, name in demande.formes do
 			entiere = entiere and cache[name] ~= nil
 		end
 		if not entiere then
+			complete = false
 			continue
 		end
 		for i, name in demande.formes do
@@ -193,22 +343,24 @@ function Formes.partager(demandees: Lot)
 		end
 	end
 	folder:SetAttribute("Nombre", count)
+	folder:SetAttribute("Complete", complete)
 	folder.Parent = ReplicatedStorage
 end
 
--- Sur un appareil : les prend, dès qu'elles arrivent. limit : secondes d'attente, au plus ; il fabrique ensuite les autres
-function Formes.recevoir(limit: number)
+-- Sur un appareil : les prend, dès qu'elles arrivent. limit : secondes d'attente, au plus. Renvoie false s'il en manque : à
+-- l'appareil de les fabriquer
+function Formes.recevoir(livraison: string, limit: number): boolean
 	local start = os.clock()
-	local folder = ReplicatedStorage:WaitForChild(PARTAGE, limit)
+	local folder = ReplicatedStorage:WaitForChild(PARTAGE .. livraison, limit)
 	if not folder then
-		return
+		return false
 	end
 	local count = folder:GetAttribute("Nombre") :: number
 	while #folder:GetChildren() < count and os.clock() - start < limit do
 		task.wait()
 	end
 	if #folder:GetChildren() < count then
-		return
+		return false
 	end
 	for _, part in folder:GetChildren() do
 		local key, objet = part.Name, part:GetAttribute("Objet") :: string?
@@ -224,6 +376,7 @@ function Formes.recevoir(limit: number)
 		demandes[key] = { key = key, objet = objet, calculer = rien, formes = {}, prise = true, reste = 0, finie = true }
 		part.Name = "Forme"
 	end
+	return folder:GetAttribute("Complete") == true
 end
 
 -- La demande de ce nom, mise dans la file si elle est nouvelle. Hors d'une construction à blanc, on l'attend tant que le
@@ -265,8 +418,17 @@ local function obtain(key: string, make: () -> ({ Face }, Tint?)): MeshPart?
 	return if found then found:Clone() else nil
 end
 
--- Maillage à facettes plates. Une fois figé, il projette des ombres et se copie du serveur aux joueurs.
-function Formes._assemble(faces: { Face }, tint: Tint?, collision: Enum.CollisionFidelity?): MeshPart
+-- Un seul nombre par nuance, et par direction : au 255e et au 500e près
+local function cleNuance(color: Color3): number
+	return math.round(color.R * 255) * 65536 + math.round(color.G * 255) * 256 + math.round(color.B * 255)
+end
+
+local function cleDirection(normal: Vector3): number
+	return (math.round(normal.X * 500) * 4001 + math.round(normal.Y * 500)) * 4001 + math.round(normal.Z * 500)
+end
+
+-- Facettes plates, prêtes à remettre au moteur
+function Formes._tracer(faces: { Face }, tint: Tint?): Trace
 	local low, high = math.huge, -math.huge
 	for _, face in faces do
 		for _, point in face.points do
@@ -275,75 +437,132 @@ function Formes._assemble(faces: { Face }, tint: Tint?, collision: Enum.Collisio
 		end
 	end
 	local span = math.max(high - low, 1e-3)
-	local mesh = AssetService:CreateEditableMesh()
-	-- Couleurs et directions déjà données au maillage : la plupart servent à beaucoup de facettes
-	local colorIds: { [string]: number }, normalIds: { [string]: number } = {}, {}
-	local function colorId(tone: Color3): number
-		-- Une nuance éclaircie peut dépasser le blanc
-		local color = Color3.new(math.min(tone.R, 1), math.min(tone.G, 1), math.min(tone.B, 1))
-		local key = color:ToHex()
-		local id = colorIds[key]
-		if not id then
-			id = mesh:AddColor(color, 1)
-			colorIds[key] = id
+	local points: { Vector3 }, corners: { number } = {}, {}
+	local tones: { Color3 }, normals: { Vector3 } = {}, {}
+	local toneOf: { number }, normalOf: { number } = {}, {}
+	-- Rang de chaque nuance : par objet, le plus souvent le même pour bien des points, sinon par valeur
+	local known: { [Color3]: number }, toneRanks: { [number]: number } = {}, {}
+	local normalRanks: { [number]: number } = {}
+	local function toneRank(tone: Color3): number
+		local rank = known[tone]
+		if not rank then
+			-- Une nuance éclaircie peut dépasser le blanc
+			local color = Color3.new(math.min(tone.R, 1), math.min(tone.G, 1), math.min(tone.B, 1))
+			local key = cleNuance(color)
+			rank = toneRanks[key]
+			if not rank then
+				table.insert(tones, color)
+				rank = #tones
+				toneRanks[key] = rank
+			end
+			known[tone] = rank
 		end
-		return id
+		return rank
 	end
-	local function normalId(normal: Vector3): number
-		local key = string.format("%d,%d,%d", math.round(normal.X * 500), math.round(normal.Y * 500), math.round(normal.Z * 500))
-		local id = normalIds[key]
-		if not id then
-			id = mesh:AddNormal(normal)
-			normalIds[key] = id
+	local function normalRank(normal: Vector3): number
+		local key = cleDirection(normal)
+		local rank = normalRanks[key]
+		if not rank then
+			table.insert(normals, normal)
+			rank = #normals
+			normalRanks[key] = rank
 		end
-		return id
+		return rank
 	end
 	for f, face in faces do
 		if f % 40 == 0 then
 			souffler()
 		end
-		local points = face.points
+		local own = face.points
 		local normal: Vector3? = nil
 		local center = Vector3.zero
-		for i = 2, #points - 1 do
-			local cross = (points[i] - points[1]):Cross(points[i + 1] - points[1])
-			if cross.Magnitude > 1e-7 and not normal then
+		for i = 2, #own - 1 do
+			local cross = (own[i] - own[1]):Cross(own[i + 1] - own[1])
+			if cross.Magnitude > 1e-7 then
 				normal = cross.Unit
+				break
 			end
 		end
-		for _, point in points do
-			center += point / #points
+		for _, point in own do
+			center += point / #own
 		end
 		if normal then
 			local flip = normal:Dot(face.out or center) < 0
 			local out = if flip then -normal else normal
-			local vertices, colors, normals = {}, {}, {}
-			local own = face.color or WHITE
-			for i, point in points do
-				vertices[i] = mesh:AddVertex(point)
+			local start = #points
+			local flat = if face.normals then 0 else normalRank(out)
+			local color = face.color or WHITE
+			for i, point in own do
+				points[start + i] = point
 				if face.colors then
-					colors[i] = colorId(face.colors[i])
+					toneOf[start + i] = toneRank(face.colors[i])
 				else
 					local shade = if tint then tint(center, out, (point.Y - low) / span) else WHITE
-					colors[i] = colorId(Color3.new(shade.R * own.R, shade.G * own.G, shade.B * own.B))
+					toneOf[start + i] = toneRank(Color3.new(shade.R * color.R, shade.G * color.G, shade.B * color.B))
 				end
-				normals[i] = normalId(if face.normals then face.normals[i] else out)
+				normalOf[start + i] = if face.normals then normalRank(face.normals[i]) else flat
 			end
-			for i = 2, #points - 1 do
-				if (points[i] - points[1]):Cross(points[i + 1] - points[1]).Magnitude > 1e-7 then
-					local b, c = i, i + 1
-					if flip then
-						b, c = c, b
-					end
-					local triangle = mesh:AddTriangle(vertices[1], vertices[b], vertices[c])
-					mesh:SetFaceNormals(triangle, { normals[1], normals[b], normals[c] })
-					mesh:SetFaceColors(triangle, { colors[1], colors[b], colors[c] })
+			for i = 2, #own - 1 do
+				if (own[i] - own[1]):Cross(own[i + 1] - own[1]).Magnitude > 1e-7 then
+					local at = #corners
+					corners[at + 1] = start + 1
+					corners[at + 2] = start + (if flip then i + 1 else i)
+					corners[at + 3] = start + (if flip then i else i + 1)
 				end
 			end
 		end
 	end
-	local _, content = AssetService:CreateDataModelContentAsync(Content.fromObject(mesh))
-	local part = AssetService:CreateMeshPartAsync(content, { CollisionFidelity = collision or Enum.CollisionFidelity.Hull })
+	return { points = points, tones = tones, normals = normals, toneOf = toneOf, normalOf = normalOf, corners = corners }
+end
+
+-- Résumé d'une forme : le même pour deux formes pareilles au millième de stud et à la nuance près
+function Formes._empreinte(trace: Trace): string
+	local a, b = 0, 0
+	local function add(value: number)
+		a = (a * 31 + value) % 4294967291
+		b = (b * 65599 + value) % 4294967279
+	end
+	for i, point in trace.points do
+		if i % 400 == 0 then
+			souffler()
+		end
+		add(math.round(point.X * 1000))
+		add(math.round(point.Y * 1000))
+		add(math.round(point.Z * 1000))
+		add(trace.toneOf[i] * 65536 + trace.normalOf[i])
+	end
+	for _, tone in trace.tones do
+		add(cleNuance(tone))
+	end
+	for _, normal in trace.normals do
+		add(cleDirection(normal))
+	end
+	return `{#trace.points}:{#trace.corners}:{a}:{b}`
+end
+
+-- Remet une forme au moteur, par paquets : point par point, c'est bien plus long. Une fois figée, elle projette des ombres et se
+-- copie du serveur aux joueurs
+function Formes._fondre(trace: Trace, collision: Enum.CollisionFidelity): MeshPart
+	local corners, toneOf, normalOf = trace.corners, trace.toneOf, trace.normalOf
+	local mesh = AssetService:CreateEditableMesh()
+	local pointIds = mesh:BatchAdd(Enum.MeshAttribute.Vertex, trace.points)
+	local toneIds = (mesh :: any):BatchAdd(Enum.MeshAttribute.Color, trace.tones, table.create(#trace.tones, 1))
+	local normalIds = mesh:BatchAdd(Enum.MeshAttribute.Normal, trace.normals)
+	local count = #corners / 3
+	local triangles, tones, normals = table.create(count), table.create(count), table.create(count)
+	for t = 1, count do
+		if t % 200 == 0 then
+			souffler()
+		end
+		local i, j, k = corners[t * 3 - 2], corners[t * 3 - 1], corners[t * 3]
+		triangles[t] = { pointIds[i], pointIds[j], pointIds[k] }
+		tones[t] = { toneIds[toneOf[i]], toneIds[toneOf[j]], toneIds[toneOf[k]] }
+		normals[t] = { normalIds[normalOf[i]], normalIds[normalOf[j]], normalIds[normalOf[k]] }
+	end
+	local triangleIds = mesh:BatchAdd(Enum.MeshAttribute.Face, triangles)
+	mesh:BatchSetFaceAttributes(triangleIds, tones)
+	mesh:BatchSetFaceAttributes(triangleIds, normals)
+	local part = AssetService:CreateMeshPartAsync(figer(mesh), { CollisionFidelity = collision })
 	mesh:Destroy()
 	part.Anchored = true
 	part.Material = Enum.Material.SmoothPlastic
@@ -419,35 +638,6 @@ function Formes.boite(size: Vector3, options: BoiteOptions?): BasePart
 	return part
 end
 
--- Tronc de cône à pans plats, debout (axe Y), de taille 1 : à étirer avec Size.
--- top : diamètre du haut par rapport au bas (1 : prisme, 0 : pointe, plus de 1 : évasé)
-function Formes.tronc(sides: number, top: number): BasePart
-	local ratio = math.round(top * 20) / 20
-	local widest = math.max(1, ratio)
-	return obtain(`tronc:{sides}:{ratio}`, function()
-		local low, high = 0.5 / widest, 0.5 * ratio / widest
-		local faces: { Face } = {}
-		local bottomRing, topRing = {}, {}
-		for i = 1, sides do
-			local a, b = (i - 0.5) / sides * math.pi * 2, (i + 0.5) / sides * math.pi * 2
-			local from, to = Vector3.new(math.cos(a), 0, math.sin(a)), Vector3.new(math.cos(b), 0, math.sin(b))
-			local down, up = Vector3.new(0, -0.5, 0), Vector3.new(0, 0.5, 0)
-			local points = { from * low + down, from * high + up, to * high + up, to * low + down }
-			if high < 1e-3 then
-				points = { from * low + down, up, to * low + down }
-			end
-			table.insert(faces, { points = points, out = (from + to).Unit + Vector3.new(0, low - high, 0) })
-			table.insert(bottomRing, from * low + down)
-			table.insert(topRing, from * high + up)
-		end
-		table.insert(faces, { points = bottomRing, out = Vector3.new(0, -1, 0) })
-		if high >= 1e-3 then
-			table.insert(faces, { points = topRing, out = Vector3.new(0, 1, 0) })
-		end
-		return faces, painted
-	end) or plain(Enum.PartType.Block)
-end
-
 -- Objet moulé (voir Moule) : une pièce par matière, avec son centre dans le repère de l'objet. make remplit le moule ; il
 -- n'est appelé qu'une fois par key, qui doit donc dire tout ce qui change la forme ou les couleurs. Une matière refusée par
 -- l'appareil revient en pièces simples. fondre : matières rangées avec « lisse » (voir Moule.confondre)
@@ -498,6 +688,48 @@ function Formes.moule(key: string, make: (Moule.Moule) -> (), collisions: { [str
 	return result
 end
 
+-- Sur le serveur, pour un objet moulé qu'on pose : le numéro de la version allégée de chaque matière. Les appareils la trouvent
+-- sous ce nom dans FormesLoin, si elle en vaut la peine, avec la taille et le centre de celle qu'elle remplace (voir
+-- client/Lointain). Elle se fabrique après tout le reste
+local PLEINES = { "lisse", "bois", "pierre", "metal", "terre", "mur", "toit" } -- on ne voit pas au travers
+function Formes.leger(key: string, make: (Moule.Moule) -> (), fondre: { string }?): { [string]: number }
+	local objet = legers[key]
+	local couches = moules[key]
+	if lot or not couches then
+		return if objet then objet.numeros else {}
+	elseif objet then
+		objet.poses += 1
+		return objet.numeros
+	end
+	local nouveau: Objet = { key = key, make = make, fondre = fondre, numeros = {}, poids = 0, poses = 1 }
+	legers[key] = nouveau
+	for _, couche in couches do
+		if couche.poids > Config.Far.least and table.find(PLEINES, couche.matiere) then
+			compte += 1
+			nouveau.numeros[couche.matiere] = compte
+			nouveau.poids += couche.poids
+		end
+	end
+	if nouveau.poids > 0 then
+		table.insert(alleges, nouveau)
+		if allegement and not allegeur then
+			allegeur = true
+			task.spawn(allegerTout)
+		end
+	end
+	return nouveau.numeros
+end
+
+-- Le jeu est en place : les versions allégées peuvent se fabriquer
+function Formes.alleger()
+	local dossier = Instance.new("Folder")
+	dossier.Name = LOIN
+	dossier.Parent = ReplicatedStorage
+	allegement = dossier
+	allegeur = true
+	task.spawn(allegerTout)
+end
+
 -- Prisme couché (axe X), de taille 1 : mêmes conventions qu'une pièce en cylindre
 function Formes.prisme(sides: number): BasePart
 	return obtain(`prisme:{sides}`, function()
@@ -538,26 +770,6 @@ function Formes.touffe(variant: number): BasePart
 			table.insert(faces, { points = { c, a, tip }, out = out - side })
 		end
 		return faces, painted
-	end) or plain(Enum.PartType.Block)
-end
-
--- Disque plat de taille 1, face vers -Z, sans ombre peinte : yeux, joues, bouches (voir Visage).
--- Size : largeur, hauteur, épaisseur.
-function Formes.pastille(): BasePart
-	return obtain("pastille", function()
-		local faces: { Face } = {}
-		local front, back = {}, {}
-		local f, b = Vector3.new(0, 0, -0.5), Vector3.new(0, 0, 0.5)
-		for i = 1, 24 do
-			local a, c = i / 24 * math.pi * 2, (i + 1) / 24 * math.pi * 2
-			local from, to = Vector3.new(math.cos(a), math.sin(a), 0) / 2, Vector3.new(math.cos(c), math.sin(c), 0) / 2
-			table.insert(faces, { points = { from + f, from + b, to + b, to + f }, out = from + to })
-			table.insert(front, from + f)
-			table.insert(back, from + b)
-		end
-		table.insert(faces, { points = front, out = Vector3.new(0, 0, -1) })
-		table.insert(faces, { points = back, out = Vector3.new(0, 0, 1) })
-		return faces, nil
 	end) or plain(Enum.PartType.Block)
 end
 
@@ -630,7 +842,6 @@ end
 
 -- Fabrique d'avance toutes les formes étirables. À appeler au tout début du démarrage.
 function Formes.prechauffer()
-	Formes.pastille()
 	for _, sides in { 6, 8, 12 } do
 		Formes.prisme(sides)
 	end

@@ -156,7 +156,7 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 
 ### 16. Jour/nuit (`feat/ferme-jour-nuit`)
 
-- Cycle décoratif, lumières le soir. Dernière priorité, après la publication si besoin.
+- Cycle décoratif, lumières le soir : fait avec le lot 10 de la grande amélioration (`Config.DayNight`, `shared/Journee`, `client/Ciel`, `client/Lumieres`).
 
 ## Grande amélioration (à partir du 23 décembre 2026)
 
@@ -277,22 +277,45 @@ Mesures hors de Studio, six parcelles pleines : 981 pièces au lieu de 10 226, 1
 
 ### Lot 10. Fin du plan
 
-- [ ] Jour et nuit (étape 16).
-- [ ] Badges et rappels : ce qui dépend du compte Roblox est listé pour Florian.
-- [ ] Dix langues de plus.
-- [ ] Essais complets, `CHECKLIST.md`.
+- [x] Jour et nuit (étape 16) : un tour en 21 minutes, lampes, fenêtres et phares allumés le soir, nuit bleue où l'on voit clair.
+- [x] Badges et rappels : ce qui dépend du compte Roblox est listé pour Florian.
+- [x] Dix langues de plus : italien, polonais, turc, russe, indonésien, vietnamien, thaï, japonais, coréen et chinois. Un fichier par langue, et une liste dans les Réglages.
+- [x] Essais complets hors de Studio (parcours, sauvegarde, un achat de chaque type), `CHECKLIST.md` remplie. Restent un vrai téléphone et de vrais achats, avec Florian.
 
 ### Lot 11. Autres améliorations
 
-- [ ] Idées de finition, relevées en parcourant le jeu.
+Idées de finition, relevées en parcourant le jeu :
+
+- [x] Village habité : huit habitants et un chien, chacun avec sa tenue, ses gestes et son emploi du temps.
+- [x] Fond de chaque ferme : verger, ruches, mare aux canards, coin pique-nique.
+- [x] Oiseaux qui picorent et s'envolent, papillons le jour, abeilles, poisson qui saute.
+- [x] S'asseoir sur les bancs.
+- [x] Argent qui défile et pièces qui volent à la vente ; étoiles quand un bâtiment s'améliore.
+- [x] Arc-en-ciel après la pluie.
+- [x] Fresques peintes au dos des trois grands panneaux du village, qu'on voit en arrivant des fermes : matin, soir et nuit.
+- [x] Arrière des bâtiments de la ferme, qu'on voit depuis le verger et la mare : rosiers en bac, outils pendus, bois des fours, fenêtres fleuries.
+- [x] Herbe, fleurs, buissons, arbres et rochers de toute la carte, comparés à tous les objets : plus rien ne pousse dans un bâtiment (même à son plus grand), une plate-bande, une clôture ou une autre plante ; les jardins du village sont tondus.
+- [x] Fenêtres et toits de tout le jeu, vérifiés un par un : 276 fenêtres dégagées des planches, des poteaux et des cheminées, plus de haut de mur entre les tuiles.
+- [x] Sons : caisse, carillon des améliorations, éclaboussures, moteurs des véhicules, coq à l'aube, abeilles, chien.
+- [x] Confort des menus, relus un par un sur un écran de téléphone : index avec la silhouette des objets à découvrir, tableau des prix lisible de loin, liste des langues.
 
 ### Optimisation finale
 
 Demandée par Florian le 24 décembre 2026 : fluide sur ordinateur et téléphone, à qualité égale.
 
-- [ ] Mesurer dans Studio, ferme complète : images par seconde, triangles, ombres, lumières, scripts, mémoire.
-- [ ] Alléger dans l'ordre de ce qui coûte le plus, en comparant une capture avant et après.
-- [ ] Mesurer de nouveau, aux mêmes endroits.
+- [x] Mesurer dans Studio, ferme complète : démarrage, scripts, mémoire. Triangles, ombres et ordres de dessin comptés hors de Studio, depuis sept endroits.
+- [x] Alléger dans l'ordre de ce qui coûte le plus : objets remplacés de loin par une version allégée, rien ne bouge hors de l'écran, formes envoyées triées et fabriquées deux par deux.
+- [x] Mesurer de nouveau, aux mêmes endroits (tableau ci-dessous).
+- [ ] Images par seconde sur ordinateur et téléphone, avec une image à l'écran.
+
+| Ferme complète | Avant | Après |
+| --- | --- | --- |
+| Scripts du joueur à la ferme (Studio) | 82 à 97 ms par seconde | 54 à 56 |
+| Calcul par image, quatre fermes : à la ferme | 9,6 ms | 4,1 ms |
+| Calcul par image, quatre fermes : au village | 13,7 ms | 7,6 ms |
+| Village complet après Play (Studio, ferme neuve) | 13,4 s | 12,4 s |
+| Tout est arrivé chez le joueur (Studio, ferme neuve) | 63 s | 47 s |
+| Pire endroit : ordres de dessin, triangles | | 838 et 652 000 (Roblox conseille 1 000 et 1 000 000 au plus) |
 
 ## Contrôles à chaque étape
 

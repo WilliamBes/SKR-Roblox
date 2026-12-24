@@ -11,10 +11,18 @@ local Fete = {}
 local look = Config.Fireworks
 local TEXTURE = "rbxasset://textures/particles/sparkles_main.dds"
 local DRAG = 1.9 -- l'air qui freine les étincelles
-local FUSES = 4 -- fusées réutilisées tour à tour, une seule à la fois dans le ciel ou presque
+local FUSES = 6 -- fusées réutilisées tour à tour
 local GOLD = Color3.fromRGB(255, 226, 150)
 
-type Fuse = { part: Part, trail: ParticleEmitter, bursts: { ParticleEmitter }, flash: ParticleEmitter }
+type Fuse = {
+	part: Part,
+	sky: Part,
+	trail: ParticleEmitter,
+	bursts: { ParticleEmitter },
+	flash: ParticleEmitter,
+	glitter: ParticleEmitter,
+	sounds: { [string]: Sound },
+}
 
 local function emitter(parent: Instance, props: { [string]: any }): ParticleEmitter
 	local made: any = Instance.new("ParticleEmitter")
@@ -29,13 +37,22 @@ local function emitter(parent: Instance, props: { [string]: any }): ParticleEmit
 	return made
 end
 
-local function fuse(): Fuse
+local function ghost(name: string, size: number): Part
 	local part = Instance.new("Part")
-	part.Name = "Fusee"
+	part.Name = name
 	part.Anchored = true
 	part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
 	part.Transparency = 1
-	part.Size = Vector3.one * 0.4
+	part.Size = Vector3.one * size
+	return part
+end
+
+local function fuse(ctx: any): Fuse
+	local part, sky = ghost("Fusee", 0.4), ghost("Crepite", look.reach * 1.5)
+	local sounds = {}
+	for name, info in look.sounds do
+		sounds[name] = ctx.near(name, info, part, "effects")
+	end
 	local bursts = {}
 	-- Une grande corolle, et une plus petite d'une autre couleur au milieu
 	for i, size in { 1, 0.55 } do
@@ -50,9 +67,23 @@ local function fuse(): Fuse
 		})
 	end
 	part.Parent = workspace
+	sky.Parent = workspace
 	return {
 		part = part,
+		sky = sky,
 		bursts = bursts,
+		sounds = sounds,
+		-- Ce qui crépite dans toute la corolle quand elle s'éteint
+		glitter = emitter(sky, {
+			Color = ColorSequence.new(Color3.fromRGB(255, 246, 220)),
+			Shape = Enum.ParticleEmitterShape.Sphere,
+			ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
+			Speed = NumberRange.new(0, 2),
+			Acceleration = Vector3.new(0, -6, 0),
+			Lifetime = NumberRange.new(0.25, 0.8),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, look.size * 0.42), NumberSequenceKeypoint.new(1, 0) }),
+			LightEmission = 1,
+		}),
 		-- L'éclair du départ
 		flash = emitter(part, { Speed = NumberRange.new(0), Lifetime = NumberRange.new(0.3), Size = NumberSequence.new(look.reach * 1.1, 0), LightEmission = 1 }),
 		trail = emitter(part, {
@@ -77,8 +108,8 @@ local function color(): Color3
 	return Color3.fromRGB(pick[1], pick[2], pick[3])
 end
 
--- Monte en ralentissant, puis éclate
-local function launch(one: Fuse, sparks: number)
+-- Monte en ralentissant, éclate, puis crépite. glow : de la lumière la nuit, des couleurs franches le jour
+local function launch(one: Fuse, sparks: number, glow: number)
 	local camera = workspace.CurrentCamera
 	local _, yaw = camera.CFrame:ToOrientation()
 	local turn = yaw + (math.random() - 0.5) * 1.5
@@ -86,6 +117,13 @@ local function launch(one: Fuse, sparks: number)
 	local height = between(look.height)
 	one.part.CFrame = CFrame.new(ground)
 	one.trail.Enabled = true
+	-- Jamais tout à fait le même bruit
+	for _, sound in one.sounds do
+		sound.PlaybackSpeed = 0.88 + math.random() * 0.24
+	end
+	if math.random() < look.whistle then
+		one.sounds.rise:Play()
+	end
 	local start = os.clock()
 	while true do
 		local t = math.min(1, (os.clock() - start) / look.rise)
@@ -96,10 +134,19 @@ local function launch(one: Fuse, sparks: number)
 		RunService.Heartbeat:Wait()
 	end
 	one.trail.Enabled = false
+	one.sounds.rise:Stop()
+	one.sounds.burst:Play()
+	one.sounds.crackle:Play()
 	one.flash:Emit(1)
 	for i, burst in one.bursts do
 		burst.Color = ColorSequence.new(color())
+		burst.LightEmission = glow
 		burst:Emit(if i == 1 then sparks else sparks // 2)
+	end
+	one.sky.CFrame = one.part.CFrame
+	for _ = 1, 3 do
+		task.wait(0.3)
+		one.glitter:Emit(sparks // 6)
 	end
 end
 
@@ -111,9 +158,9 @@ function Fete.start(ctx: any)
 		local turn = 0
 		while party do
 			turn = turn % FUSES + 1
-			fuses[turn] = fuses[turn] or fuse()
-			task.spawn(launch, fuses[turn], sparks)
-			task.wait(between(look.pause))
+			fuses[turn] = fuses[turn] or fuse(ctx)
+			task.spawn(launch, fuses[turn], sparks, look.glow + (1 - look.glow) * ctx.night)
+			task.wait(if math.random() < look.double then 0.25 else between(look.pause))
 		end
 		celebrating = false
 	end
