@@ -11,6 +11,7 @@ Jeu de ferme et d'usine. Spec : `specifications.md`. Plan : `plan-implementation
 - `src/shared/Relief.luau` : tracé de la rivière, des falaises, des gorges et des cascades, calculé depuis `Config.Relief` ; les chaînes de montagnes sont dans `Sommets`, les tirages et bruits rejouables dans `Hasard`. Dessiné par `Modeles/Paysage` (`Vallee` et `Montagnes`), animé par `client/Eaux`. Les facettes n'ont qu'une face : une maille retournée laisse voir le ciel (testé). La limite où marche le joueur est la rive (`Relief.rive`).
 - `src/server/Services/Session.luau` : données, remotes, boucle. Les autres services s'y branchent.
 - `src/server/Services/*` : un service par domaine.
+- `src/server/Services/Chantier.luau` : l'ordre de construction du jeu, zone par zone (voir « Chargement par zone »).
 - `src/client/Contexte.luau` : ce que les modules d'interface partagent (`ctx.state`, `ctx.send`, `ctx.tr`).
 - `outils/simulation.sh` : temps jusqu'à chaque jalon.
 - `outils/enregistrer.sh` : enregistre les objets 3D sur Roblox, juste avant de publier (voir plus bas).
@@ -28,11 +29,21 @@ Briques obligatoires : `src/shared/Palette.luau` (couleurs), `src/shared/Formes.
 - Sauvegarde : pas de tableau à trous ni de clé numérique isolée (limite du DataStore).
 - Aucun achat Robux ne donne d'argent, de graines, ni ne change les chances.
 - Livrer un bâtiment, un employé ou une amélioration : le retirer de `Config.Soon` (sinon il reste « Coming soon »).
-- Nouveau modèle, même construit en cours de partie : le construire aussi à blanc dans `Services/Chantier.luau` (dans `depart` s'il est visible dès l'arrivée, sinon plus tard). La géométrie (`make`) se calcule après coup : rien d'autre ne doit en dépendre, et une couche peut manquer pendant l'essai (`if parts.bois then`). Sinon Studio affiche « Forme fabriquée seule… » (une demi-seconde d'attente par forme) ou « … en cours de partie » (le joueur voit un bloc simple).
+- Nouveau modèle, même construit en cours de partie : il doit se construire une fois à blanc avant de se construire pour de bon (voir « Chargement par zone »). La géométrie (`make`) se calcule après coup : rien d'autre ne doit en dépendre, et une couche peut manquer pendant l'essai (`if parts.bois then`). Sinon Studio affiche « Forme fabriquée seule… » (une demi-seconde d'attente par forme) ou « … en cours de partie » (le joueur voit un bloc simple).
 - Objet moulé qui bouge (roue, animal, véhicule, caisse portée) : `mobile = true` dans `Bloc.moule` ou `Bloc.mobile(modèle)`. De loin, `client/Lointain` remplace chaque objet par sa version allégée et cache le vrai (`LocalTransparencyModifier`) : ne pas toucher à cette propriété sans demander à `Lointain.remplace`.
 - Animation jouée à chaque image chez le joueur : `Regard.suivre()` au début de l'image, puis `Regard.voit(place, rayon)`. Hors de l'écran, ne rien bouger, ou une image sur `Regard.REPOS` si le mouvement doit garder le fil.
 - Jour et nuit : `shared/Journee` calcule le ciel, `client/Ciel` le peint, `client/Lumieres` allume ce qui porte l'étiquette `Lampe` (couche `lumiere`) ou `Fenetre` (couche `verre`) ; attribut `Toujours` : allumée le jour aussi. Pour voir une heure donnée, reculer l'attribut `Ouverture` de `workspace`, côté serveur, du nombre de secondes voulu (nuit : 1 040).
 - Classements : `RankingService` écrit les lignes dans l'attribut `Lignes` des écrans et place les trois premiers sur les marches (`Podium`) ; `client/Classements` les dessine.
+
+## Chargement par zone
+
+**Demandé par Florian le 24 décembre 2026 : pendant l'écran de chargement, seul ce qui entoure le joueur se charge ; l'écran s'en va, il joue, et le reste arrive de plus en plus loin.** Le moteur fabrique une quarantaine de formes par seconde au plus : chaque forme ajoutée à l'entrée allonge l'attente de tous les joueurs.
+
+- `shared/Arrivage` donne l'ordre : `ENTREE` (attendu derrière l'écran), `UTILE` (cultures et reste de l'horizon, juste après), `DECOR` (du plus proche des joueurs au plus loin), `VIE`, `ACHATS`. `Services/Chantier` fait la liste des étapes et les lance ; tant qu'un joueur attend, il fabrique à plein régime, sinon doucement (`Config.Shapes.rest`), une étape par image au plus.
+- Décor de la carte : une zone par morceau (`Village.zones`, `Quartiers.zones`, `Paysage.zones`, `WorldService.zones`), rangée dans `workspace.Monde` à son nom. Un nouvel objet va dans la zone où il se trouve ; un nouveau quartier est une nouvelle zone. Sa fonction `batir` ne garde rien d'un appel à l'autre (elle tourne à blanc, puis pour de bon) et tire ses hasards de sa propre graine. Un service qui a besoin d'un objet du décor l'attend avec `WorldService.quand(zone, fn)`.
+- Ferme : une vingtaine de morceaux dans `PlotService` (`morceau(…)`), triés par leur distance à l'arrivée ; ceux à moins de `Config.Loading.near` sont attendus à l'entrée.
+- Objet qui dépend d'un achat ou d'un état (caisse, véhicule, outil, tapis) : `Formes.prete(aspect, essai)` avant de le construire ; s'il manque des formes, ne rien poser et recommencer au prochain `PlotService.onRefresh`. Tout ce qui s'achète a aussi son étape dans `Chantier`.
+- Ce que l'appareil taille lui-même : une livraison par étape dans `client/FormesAppareil`, reçue dans `client/Main`. Le module démarre quand elle arrive, souvent en pleine partie.
 
 ## Avant de publier : proposer l'enregistrement des objets 3D
 
