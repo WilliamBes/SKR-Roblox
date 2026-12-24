@@ -1793,8 +1793,9 @@ Config.Titles = {
 } :: { any }
 
 -- Classements du village : début du nom de leurs DataStores, joueurs affichés, secondes avant le premier affichage,
--- puis entre deux mises à jour. podium : classement dont les trois premiers montent sur le podium, et leur pose
-Config.Rankings = { store = "FermeTop_", size = 8, first = 12, refresh = 120, podium = { stat = "money", pose = 507766388 } }
+-- puis entre deux mises à jour. reach : distance où leurs titres apparaissent, en studs (de plus loin, ils se chevauchent) ; podium :
+-- classement dont les trois premiers montent sur le podium, et leur pose
+Config.Rankings = { store = "FermeTop_", size = 8, first = 12, refresh = 120, reach = 55, podium = { stat = "money", pose = 507766388 } }
 -- Un écran du village n'écrit plus ses textes quand ils font moins de computer pixels de haut (phone : au doigt) : de loin, on
 -- n'en voit que les lignes
 Config.Readable = { computer = 5, phone = 3.5 }
