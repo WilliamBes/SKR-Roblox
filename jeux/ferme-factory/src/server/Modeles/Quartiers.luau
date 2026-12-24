@@ -104,7 +104,8 @@ local function jardin(parent: Instance, i: number, house: Plan.Maison, cf: CFram
 	end
 	if style.tree then
 		local s = if i % 2 == 0 then 1 else -1
-		local at = cf * V(s * (side - 1.7), 0, 1)
+		-- Contre la clôture ; au hameau, sans clôture, un peu plus loin du mur
+		local at = cf * V(s * (if house.hamlet then side - 0.2 else side - 1.7), 0, 1)
 		Nature.arbre(parent, style.tree, at, random, random:NextNumber(0.56, 0.68), if style.tree == "fruitier" then (if i % 4 < 2 then "pommes" else "fleurs") else nil)
 	end
 	-- Un petit rien de plus

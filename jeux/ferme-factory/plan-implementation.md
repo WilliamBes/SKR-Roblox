@@ -294,6 +294,7 @@ Idées de finition, relevées en parcourant le jeu :
 - [x] Arc-en-ciel après la pluie.
 - [x] Fresques peintes au dos des trois grands panneaux du village, qu'on voit en arrivant des fermes : matin, soir et nuit.
 - [x] Arrière des bâtiments de la ferme, qu'on voit depuis le verger et la mare : rosiers en bac, outils pendus, bois des fours, fenêtres fleuries.
+- [x] Herbe, fleurs, buissons, arbres et rochers de toute la carte, comparés à tous les objets : plus rien ne pousse dans un bâtiment (même à son plus grand), une plate-bande, une clôture ou une autre plante ; les jardins du village sont tondus.
 - [x] Fenêtres et toits de tout le jeu, vérifiés un par un : 276 fenêtres dégagées des planches, des poteaux et des cheminées, plus de haut de mur entre les tuiles.
 - [x] Sons : caisse, carillon des améliorations, éclaboussures, moteurs des véhicules, coq à l'aube, abeilles, chien.
 - [x] Confort des menus, relus un par un sur un écran de téléphone : index avec la silhouette des objets à découvrir, tableau des prix lisible de loin, liste des langues.

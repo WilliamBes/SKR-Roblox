@@ -19,7 +19,8 @@ local V, CF = Vector3.new, CFrame.new
 local clair, sombre = Palette.clair, Palette.sombre
 local WOOD = Enum.Material.Wood
 
-local function sow(cf: CFrame, random: Random, count: number, radius: number, place: (Vector3, number) -> ())
+-- Sème des plantes de ce rayon là où l'herbe est libre, à l'écart de celles déjà plantées (taken : voir Prairie.plante)
+local function sow(cf: CFrame, random: Random, taken: { { number } }, count: number, radius: number, place: (Vector3, number) -> ())
 	local halfWidth, halfDepth = Config.Map.farmWidth / 2, Config.Map.farmDepth / 2
 	local placed = 0
 	for _ = 1, count * 5 do
@@ -28,7 +29,7 @@ local function sow(cf: CFrame, random: Random, count: number, radius: number, pl
 		end
 		local x = random:NextNumber(-halfWidth, halfWidth)
 		local z = random:NextNumber(-halfDepth, halfDepth)
-		if Prairie.free(Config, x, z, radius) then
+		if Prairie.free(Config, x, z, radius) and Prairie.plante(taken, x, z, radius) then
 			placed += 1
 			place((cf * CF(x, Config.Ground.lawn, z)).Position, placed)
 		end
@@ -183,15 +184,17 @@ function Jardin.build(parent: Instance, cf: CFrame, seed: number, halfGate: numb
 	Nature.fence(garden, corner(-halfWidth, -halfDepth), corner(-halfWidth, halfDepth))
 	Nature.fence(garden, corner(halfWidth, -halfDepth), corner(halfWidth, halfDepth))
 	Nature.fence(garden, corner(-halfWidth, halfDepth), corner(halfWidth, halfDepth))
+	local taken: { { number } } = {}
 	for i = 1, settings.hedges do
 		local side = if i % 2 == 0 then -1 else 1
 		local z = -halfDepth + 5 + (i - 0.5 + random:NextNumber(-0.7, 0.7)) * (map.farmDepth - 10) / settings.hedges
-		Nature.bush(garden, corner(side * (halfWidth - 2.7), z), random)
+		Nature.bush(garden, corner(side * (halfWidth - 2.9), z), random, random:NextNumber(0.75, 1.05))
+		table.insert(taken, { side * (halfWidth - 2.9), z, 1.9 })
 	end
 	-- Le fond, encore sauvage par endroits
 	for i = 1, settings.wild do
 		local x, z = random:NextNumber(-halfWidth + 6, halfWidth - 6), random:NextNumber(halfDepth - 24, halfDepth - 4)
-		if Prairie.free(Config, x, z, 1) then
+		if Prairie.free(Config, x, z, 1) and Prairie.plante(taken, x, z, 1) then
 			if i % 2 == 0 then
 				Nature.weeds(garden, corner(x, z), random)
 			else
@@ -199,10 +202,10 @@ function Jardin.build(parent: Instance, cf: CFrame, seed: number, halfGate: numb
 			end
 		end
 	end
-	sow(cf, random, settings.flowerPatches, 1.6, function(position)
+	sow(cf, random, taken, settings.flowerPatches, 1.6, function(position)
 		Decor.flowers(garden, position, random)
 	end)
-	sow(cf, random, settings.pebbles, 1, function(position)
+	sow(cf, random, taken, settings.pebbles, 1, function(position)
 		Decor.pebble(garden, position, random)
 	end)
 

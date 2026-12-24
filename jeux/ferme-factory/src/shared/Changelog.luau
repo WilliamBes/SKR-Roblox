@@ -85,7 +85,7 @@ Changelog.upcoming = {
 		"A brand new look for every button, menu, message and price tag, with a clearer screen and a fold-out menu.",
 		"Clearer, redrawn icons, starting with a proper egg.",
 		"A loading screen shows your farm while the game starts, and you appear right on your farm instead of being whisked there.",
-		"The meadow is now thick with grass tufts and little flowers.",
+		"The meadow is now thick with grass tufts and little flowers, around neatly mown village gardens.",
 		"Meet your cartoon farmer: straw hat, checkered shirt, big boots and lively moves.",
 		"Realistic lighting with long shadows, soft clouds and a warm sun.",
 		"Smoother on phones and computers, with every little detail still there when you walk up.",

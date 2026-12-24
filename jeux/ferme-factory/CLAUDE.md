@@ -7,7 +7,7 @@ Jeu de ferme et d'usine. Spec : `specifications.md`. Plan : `plan-implementation
 - `src/shared/Config.luau` : TOUS les réglages. Sans API Roblox (tests et simulation le chargent) : couleurs en `{ r, g, b }`.
 - `src/shared/Langues/<code>.luau` : textes, un fichier par langue (un script Roblox ne dépasse pas 200 000 caractères), réunis par `src/shared/Lang.luau`. Ne pas les lire en entier : utiliser l'agent `traducteur`.
 - `src/shared/*` : le reste est de la logique pure, testée dans `tests/` et réutilisée par la simulation.
-- `src/shared/Plan.luau` : routes, trottoirs et chemins calculés depuis `Config` ; `src/shared/Trajets.luau` : parcours des employés. Un nouvel objet au sol doit passer `tests/Zones.test.luau`.
+- `src/shared/Plan.luau` : routes, trottoirs et chemins calculés depuis `Config` ; `src/shared/Trajets.luau` : parcours des employés. Un nouvel objet au sol doit passer `tests/Zones.test.luau`. Où rien ne pousse : `Config.Farm.bare` (à élargir si un bâtiment grandit) et `Plan.libreVillage` ; une plante semée passe par `Prairie.plante`.
 - `src/shared/Relief.luau` : tracé de la rivière, des falaises, des gorges, des sommets et des cascades, calculé depuis `Config.Relief` ; dessiné par `Modeles/Paysage` (`Vallee` et `Montagnes`), animé par `client/Eaux`. La limite où marche le joueur est la rive (`Relief.rive`).
 - `src/server/Services/Session.luau` : données, remotes, boucle. Les autres services s'y branchent.
 - `src/server/Services/*` : un service par domaine.

@@ -1157,6 +1157,20 @@ Config.Farm = {
 		mill = { at = { -88, 40 }, turn = 0, scale = 1.5, input = { -102, 14 }, output = { -74, 14 }, panel = { -88, 14 }, label = { -88, 40 } },
 		bakery = { at = { -42, 112 }, turn = 0, scale = 1.7, input = { -58, 86 }, output = { -26, 86 }, panel = { -42, 86 }, label = { -42, 112 } },
 	},
+	-- Où rien ne pousse, en plus des chemins et des zones au sol : { x0, x1, z0, z1 }. La place de chaque bâtiment à son plus
+	-- grand, annexes et silos compris, pour qu'aucune touffe ne se retrouve dedans après une amélioration
+	bare = {
+		{ -58.5, -12, -127, -97 }, -- réservoir, forage et chambre des vannes
+		{ -92.5, -36.5, -49, -16 }, -- grange
+		{ -56.5, -15.5, 25, 58 }, -- poulailler
+		{ -109, -63.5, 25, 55 }, -- moulin
+		{ -65, -18, 97, 127.5 }, -- boulangerie
+		{ 106, 114.5, -96.5, -82.5 }, -- silo à graines et presse
+		{ 105.5, 114.5, -66, -54 }, -- réserve de récolte
+		{ 54, 60, -110.5, -108.5 }, -- tuyaux entre deux parcelles
+		{ 54, 60, -36.5, -34.5 },
+		{ 54, 60, 37.5, 39.5 },
+	},
 	-- Abords du champ, entre les parcelles et la clôture, tournés vers les parcelles : { x, z, étendue le long de la clôture,
 	-- profondeur }. fertilizer : les doseurs d'engrais au bord des parcelles, un par rang
 	edge = {

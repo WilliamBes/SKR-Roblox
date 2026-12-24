@@ -59,8 +59,8 @@ local function lawn(x: number, z: number, params: RaycastParams): Vector3?
 		if not Prairie.free(Config, spot.X, spot.Z, 0.5) then
 			return nil
 		end
-	elseif math.max(math.abs(x), math.abs(z)) < Config.Map.ring and Plan.pave(Config, x, z, 0.4) then
-		return nil -- les chemins du village ont des bords fleuris, plus larges que ce qui porte le joueur
+	elseif math.max(math.abs(x), math.abs(z)) < Config.Map.ring and not Plan.libreVillage(Config, x, z, 0.4, true) then
+		return nil -- les plates-bandes, les haies et les jardins du village, tondus, que le rayon traverse aussi
 	elseif not Relief.herbe(Config, x, z) then
 		return nil -- la rivière et ses berges
 	end

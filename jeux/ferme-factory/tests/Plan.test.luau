@@ -90,4 +90,13 @@ assert(Plan.libreFerme(Config, 100, 140, 1), "au fond, l'herbe est libre")
 assert(not Plan.libreVillage(Config, 0, 0, 1) and not Plan.libreVillage(Config, map.ring, 0, 1), "ni sur la place, ni sur la boucle")
 assert(not Plan.libreVillage(Config, map.houses[1][1] + 9, map.houses[1][2] - 8, 0.5), "ni dans un jardin")
 
+-- L'herbe sauvage s'arrête avant les plates-bandes, les haies et le mobilier des jardins
+local sentier = map.lane.at - map.lane.width / 2
+assert(Plan.libreVillage(Config, sentier - 1.5, 45, 0.4) and not Plan.libreVillage(Config, sentier - 1.5, 45, 0.4, true), "ni dans une plate-bande")
+assert(Plan.libreVillage(Config, sentier - 3, 45, 0.4, true), "plus loin, l'herbe pousse")
+for i, house in map.houses do
+	assert(not Plan.libreVillage(Config, house[1], house[2], 0.4, true), `ni dans la maison {i}`)
+	assert(Plan.maison(Config, i) == Plan.maison(Config, i), "une maison ne se calcule qu'une fois")
+end
+
 print("Plan OK")
