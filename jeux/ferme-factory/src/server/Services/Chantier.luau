@@ -311,9 +311,10 @@ local function occupe(): boolean
 	return attendus > 0
 end
 
--- Le reste, étape par étape, pendant que les joueurs jouent
+-- Le reste, étape par étape, pendant que les joueurs jouent. Les versions de loin passent avant ce qui peut s'acheter : elles
+-- soulagent les téléphones
 function Chantier.poursuivre()
-	local enRoute = 0
+	local enRoute, loin = 0, false
 	while true do
 		while enRoute >= AVANCE or occupe() do
 			task.wait()
@@ -327,6 +328,13 @@ function Chantier.poursuivre()
 		local i = Arrivage.suivante(restantes :: any, WorldService.joueurs())
 		if not i then
 			break
+		elseif restantes[i].rang == Arrivage.ACHATS and not loin then
+			loin = true
+			Formes.alleger()
+			while not Formes.allege() do
+				task.wait()
+			end
+			continue
 		end
 		enRoute += 1
 		task.spawn(function()
@@ -343,7 +351,6 @@ function Chantier.poursuivre()
 		Portage.livraison(kind)
 		task.wait()
 	end
-	Formes.alleger()
 end
 
 return Chantier

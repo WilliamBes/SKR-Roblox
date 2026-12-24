@@ -73,7 +73,7 @@ local function calculer(): { any }
 	Formes.alleger()
 	repeat
 		task.wait()
-	until Formes._allege()
+	until Formes.allege()
 	ReplicatedStorage.FormesLoin:Destroy()
 	Formes._toutes = formes
 	return formes

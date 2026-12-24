@@ -931,7 +931,7 @@ function Formes.leger(key: string, make: (Moule.Moule) -> (), fondre: { string }
 	return nouveau.numeros
 end
 
--- Le jeu est en place : les versions allégées peuvent se fabriquer
+-- Le décor est en place : les versions allégées peuvent se fabriquer
 function Formes.alleger()
 	local dossier = Instance.new("Folder")
 	dossier.Name = LOIN
@@ -940,8 +940,8 @@ function Formes.alleger()
 	allegerEnsemble()
 end
 
--- Pour outils/enregistrer.luau : reste-t-il des versions allégées à faire ?
-function Formes._allege(): boolean
+-- Toutes les versions allégées sont-elles faites ?
+function Formes.allege(): boolean
 	return allegeurs == 0 and #alleges == 0
 end
 
