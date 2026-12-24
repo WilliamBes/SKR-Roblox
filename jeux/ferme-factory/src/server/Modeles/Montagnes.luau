@@ -19,7 +19,7 @@ local EAU = LOOK.eau
 local bruit, doux = Relief.bruit, Relief.doux
 
 local GRIS = { C.roche, clair(C.roche, 0.13), sombre(C.roche, 0.07), C.roche:Lerp(C.chemin, 0.14), clair(C.roche, 0.05), sombre(C.roche, 0.12), C.roche:Lerp(C.creme, 0.26) }
-local OCRE = { C.brique:Lerp(C.chemin, 0.55), C.creme:Lerp(C.chemin, 0.45), C.brique:Lerp(C.chemin, 0.25), C.orange:Lerp(C.creme, 0.5), C.brique:Lerp(C.creme, 0.4), C.chemin, C.creme:Lerp(C.orange, 0.22) }
+local OCRE = { C.brique:Lerp(C.chemin, 0.55), C.creme:Lerp(C.chemin, 0.45), C.brique:Lerp(C.chemin, 0.4), C.orange:Lerp(C.creme, 0.5), C.brique:Lerp(C.creme, 0.4), C.chemin, C.creme:Lerp(C.orange, 0.22) }
 local GLACE = { C.neige:Lerp(C.eau, 0.42), C.neige:Lerp(C.eau, 0.16), C.neige:Lerp(C.eau, 0.55), C.neige:Lerp(C.eau, 0.28), C.neige:Lerp(C.eau, 0.1), C.neige:Lerp(C.eau, 0.36), C.neige }
 local MOUSSE = { C.herbe:Lerp(C.sapin, 0.38), C.herbe:Lerp(C.sapin, 0.16), C.herbe:Lerp(C.sapin, 0.56) }
 local GREVE = { C.creme:Lerp(C.pierre, 0.55), C.pierre, clair(C.pierre, 0.2), C.creme:Lerp(C.chemin, 0.3) }
@@ -81,6 +81,7 @@ local function falaises(m: any, quart: number)
 		end
 		local j = i % #list + 1
 		local teintes = if p.glace then GLACE else GRIS
+		local moraine = list[j].glace ~= p.glace -- au bord de la glace, rien ne pousse
 		for k, couche in Relief.COUCHES do
 			-- Chaque bloc de roche a sa teinte, voisine de celle de son étage
 			local etage = k // 2
@@ -90,7 +91,7 @@ local function falaises(m: any, quart: number)
 				if couche == "greve" then
 					return ton(GREVE[1 + math.floor(tirage() * #GREVE)], by * (if center.Y < EAU + 0.4 then 0.74 else 1)), true
 				elseif couche == "paroi" then
-					if up > 0.6 and not p.glace and tirage() > p.ocre * 0.8 then
+					if up > 0.6 and not p.glace and not moraine and tirage() > p.ocre * 0.8 then
 						-- Une pente douce : de l'herbe, et des bois dessus (voir forets)
 						return ton(MOUSSE[1 + math.floor(tirage() * #MOUSSE)], by), false
 					end
@@ -98,12 +99,12 @@ local function falaises(m: any, quart: number)
 					if p.ocre > 0 then
 						color = color:Lerp(OCRE[layer % 7 + 1], p.ocre)
 					end
-					-- Plus sombre au pied
+					-- Plus sombre au pied, sauf au canyon, déjà haut en couleur
 					local low = doux(center.Y / math.max(p.haut, 1) * 2.2)
-					return ton(color, by * (0.8 + 0.2 * low)), not p.glace
+					return ton(color, by * (1 - (0.2 - 0.12 * p.ocre) * (1 - low))), not p.glace
 				elseif p.glace then
 					return ton(C.neige, by), false
-				elseif p.bonds or up < 0.6 or couche == "replat" and tirage() < 0.22 + p.ocre * 0.5 then
+				elseif p.bonds or moraine or up < 0.6 or couche == "replat" and tirage() < 0.22 + p.ocre * 0.5 then
 					return ton((if p.ocre > 0.4 then OCRE[7] else GRIS[7]), by), true
 				end
 				return ton(MOUSSE[1 + math.floor(tirage() * #MOUSSE)], by), false
@@ -265,10 +266,11 @@ local function chaine(m: any, grid: any, quart: number, tirage: () -> number, pa
 	end
 end
 
-local function glacier(center: Vector3): boolean
+-- Ce point est-il sur le glacier ? part : au-delà de ses bords
+local function glacier(center: Vector3, part: number?): boolean
 	local angle = math.deg(math.atan2(center.Z, center.X))
 	for _, g in LOOK.glaciers do
-		if math.abs((angle - g.angle + 180) % 360 - 180) < g.demi * 1.05 then
+		if math.abs((angle - g.angle + 180) % 360 - 180) < g.demi * (part or 1.05) then
 			return true
 		end
 	end
@@ -294,15 +296,16 @@ local function massif(m: any, quart: number)
 		local line = NEIGE.de + bruit(center.X * 0.006, center.Z * 0.006, 2) * NEIGE.ecart + bruit(center.X * 0.021, center.Z * 0.021, 7) * NEIGE.ecart * 0.5
 		if center.Y + math.min((up - 0.6) * 55, 10) > line then
 			return voile(C.neige, center), false
-		elseif up > 0.6 and center.Y < NEIGE.bois + (tirage() - 0.5) * 40 then
+		elseif up > 0.6 and center.Y < NEIGE.bois + (tirage() - 0.5) * 40 and not glacier(center, 1.7) then
 			return voile(if bois(center) then C.sapin:Lerp(C.herbe, 0.4) else C.herbe:Lerp(C.sapin, 0.12), center), false
 		end
 		local band = GRIS[math.floor(center.Y / 24) % #GRIS + 1]
 		return voile(ton(band:Lerp(C.acier, 0.25), 0.95), center), true
 	end)
 	chaine(m, Relief.dessiner(Config).lointain, quart, tirage, function(center, up)
-		-- La neige tient sur ce qui n'est pas trop raide : la roche perce jusque près des cimes
-		if center.Y + math.min((up - 0.6) * 700, 40) + bruit(center.X * 0.009, center.Z * 0.009, 4) * 110 > NEIGE.loin then
+		-- La neige tient sur ce qui n'est pas trop raide : la roche perce par plaques jusque près des cimes
+		local nue = up < NEIGE.raide + bruit(center.X * 0.008, center.Z * 0.008, 9) * 0.16
+		if not nue and center.Y + math.min((up - 0.6) * 700, 40) + bruit(center.X * 0.009, center.Z * 0.009, 4) * 110 > NEIGE.loin then
 			return C.neige:Lerp(AIR, 0.14), false
 		end
 		return C.roche:Lerp(AIR, 0.4), false

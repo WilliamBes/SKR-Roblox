@@ -579,7 +579,11 @@ local function torrent(massif: Grille, x: number, y: number, z: number, nx: numb
 		local mx, mz, tx, tz = a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + b[3], a[4] + b[4]
 		local length = math.sqrt(tx * tx + tz * tz)
 		local part = n / math.max(count, 1)
-		local wide = large * 0.8 + (math.min(large, 9) * (1 - 0.65 * part) - large * 0.8) * doux(n / 4)
+		-- Il naît d'un filet et s'élargit jusqu'à la chute, même quand il est court
+		local wide = large * 0.8 + (math.min(large, 9) * (1 - 0.65 * part) - large * 0.8) * doux(n / math.min(4, math.max(count, 1)))
+		if n == count then
+			wide *= 0.25
+		end
 		local row, bas = {}, math.huge
 		for s = -1, 1 do
 			local bx, bz = mx - tz / length * wide / 2 * s, mz + tx / length * wide / 2 * s
@@ -589,6 +593,10 @@ local function torrent(massif: Grille, x: number, y: number, z: number, nx: numb
 			end
 			row[s + 2] = { bx, if n == 0 then y else h + 0.8, bz }
 			bas = math.min(bas, h)
+		end
+		-- Au pied d'une pente raide, l'eau passe sous la berge au lieu d'y grimper
+		for _, bord in row do
+			bord[2] = math.min(bord[2], row[2][2] + 1.5)
 		end
 		-- L'eau ne remonte jamais vers la chute, et se creuse dans les bosses de travers
 		eau = math.max(eau, bas)

@@ -845,17 +845,17 @@ Config.Relief = {
 	glaciers = { { angle = 315, demi = 7.5, front = 27, fond = 1010, profil = { { 0, 0 }, { 0.26, 12 }, { 0.5, 66 }, { 0.72, 82 }, { 1, 168 } } } },
 	-- Cascades : large de large, en tant de bonds ; gorge : au fond de celle de cet angle ; arc : son arc-en-ciel
 	chutes = {
-		{ angle = 356, large = 14, bonds = 2 },
+		{ angle = 355, large = 14, bonds = 2 },
 		{ angle = 4, large = 9, bonds = 1 },
-		{ angle = 93, large = 18, bonds = 1 },
+		{ angle = 88, large = 18, bonds = 1 },
 		{ angle = 116, large = 9, bonds = 3 },
 		{ angle = 135, large = 38, bonds = 2, arc = true },
 		{ angle = 150, large = 10, bonds = 1 },
-		{ angle = 184, large = 14, bonds = 3 },
+		{ angle = 186, large = 14, bonds = 3 },
 		{ angle = 225, large = 19, bonds = 2, gorge = true },
-		{ angle = 266, large = 17, bonds = 1 },
-		{ angle = 275, large = 8, bonds = 2 },
-		{ angle = 338, large = 11, bonds = 2 },
+		{ angle = 264, large = 17, bonds = 1 },
+		{ angle = 272, large = 9, bonds = 2 },
+		{ angle = 339, large = 11, bonds = 2 },
 	},
 	-- Points de vue sur la rive, où l'on s'assoit : le canyon, la grande cascade, la gorge et le glacier. Chalets au bord des
 	-- falaises. Tous se donnent par leur angle
@@ -868,7 +868,7 @@ Config.Relief = {
 	-- falaises ; revers : ce qu'on voit derrière la crête ; contreforts : hauteur et rayon des collines devant
 	massif = {
 		sommets = {
-			{ 9, 930, 306 }, { 24, 985, 384 }, { 37, 940, 262 }, { 56, 955, 338 }, { 72, 930, 276 }, { 87, 1000, 402, 0.1 }, { 102, 930, 288 },
+			{ 9, 930, 306 }, { 24, 985, 384, 0.5 }, { 37, 940, 262 }, { 56, 955, 338 }, { 72, 930, 276 }, { 87, 1000, 402, 0.1 }, { 102, 930, 288 },
 			{ 118, 960, 336 }, { 135, 990, 468 }, { 152, 950, 332 }, { 168, 930, 284 }, { 184, 1000, 410 }, { 200, 935, 300 }, { 214, 965, 340 },
 			{ 237, 950, 328 }, { 252, 930, 274 }, { 267, 995, 420 }, { 284, 930, 302 }, { 300, 955, 376 }, { 330, 965, 392 }, { 346, 930, 296 },
 		},
@@ -883,8 +883,9 @@ Config.Relief = {
 		},
 		colonnes = 126, rangs = 10, pied = 0, pente = 0.8, assise = 70, montee = 0.2, bosses = 30, lisiere = 280, revers = 90, de = 1130, bas = 150,
 	},
-	-- La neige commence à la hauteur de, à écart près ; les bois s'arrêtent à bois ; loin : la neige de la seconde chaîne
-	neige = { de = 215, ecart = 34, bois = 178, loin = 330 },
+	-- La neige commence à la hauteur de, à écart près ; les bois s'arrêtent à bois. Sur la seconde chaîne, elle commence à loin, et la
+	-- roche la perce là où la pente dépasse raide (1 : à plat, 0 : à pic)
+	neige = { de = 215, ecart = 34, bois = 178, loin = 330, raide = 0.5 },
 	-- Sapins : un bouquet de tant d'arbres pour tant de studs carrés de bois, sur la montagne, sur les pentes des falaises et sur
 	-- leurs terrasses. clairiere : plus haut, moins de bois ; torrent, chalet : studs dégagés autour
 	bois = {
