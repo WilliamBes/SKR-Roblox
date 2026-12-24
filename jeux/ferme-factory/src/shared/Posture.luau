@@ -2,7 +2,7 @@
 -- bonne distance. Les mesures viennent du personnage lui-même : toutes les tailles d'avatar tombent juste.
 local Posture = {}
 
-export type Point = { X: number, Y: number, Z: number } -- un Vector3 convient
+type Point = any -- un Vector3 ; dans les tests, une table { X, Y, Z }
 
 local function square(point: Point): number
 	return point.X * point.X + point.Y * point.Y + point.Z * point.Z

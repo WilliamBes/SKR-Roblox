@@ -568,7 +568,7 @@ Config.Vehicles = {
 		park = 2.4,
 		zoom = 27,
 		reach = 5,
-		rider = { seat = { 3.85, 0.5 }, lean = 3, steer = { 5.3, -0.62, 46 }, ratio = 1.7, grip = { 0.8, 5.4, -0.74 }, foot = { 0.66, 2.82, -0.62, 12 } },
+		rider = { seat = { 3.72, 0.5 }, lean = 3, steer = { 5.3, -0.62, 46 }, ratio = 1.7, grip = { 0.8, 5.4, -0.74 }, foot = { 0.66, 2.82, -0.62, 12 } },
 	}),
 	airship = fourWheels({
 		slots = 40,

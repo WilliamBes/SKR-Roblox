@@ -696,7 +696,8 @@ function Couche.peau(self: any, sections: { { Vector3 } }, color: Color3, o: any
 		-- Deux triangles : les quatre coins sont rarement dans le même plan. Le pli est du côté bombé
 		local out = q[5] * sign
 		local fold = out:Dot(q[1] + q[3] - q[2] - q[4]) >= 0
-		for _, t in if fold then { { q[1], q[2], q[3] }, { q[1], q[3], q[4] } } else { { q[1], q[2], q[4] }, { q[2], q[3], q[4] } } do
+		local halves: { { Vector3 } } = { { q[1], q[2], if fold then q[3] else q[4] }, { if fold then q[1] else q[2], q[3], q[4] } }
+		for _, t in halves do
 			local normal = (t[2] - t[1]):Cross(t[3] - t[1])
 			if normal.Magnitude > 1e-5 then
 				table.insert(faces, { points = t, out = normal * sign, color = q[6] })

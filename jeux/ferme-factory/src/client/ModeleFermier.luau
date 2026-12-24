@@ -228,10 +228,10 @@ function ModeleFermier.build(parent: Instance?, kind: string?): (Model, { { part
 		-- Casquette de livreur, à visière et à écusson : un chapeau de paille ne tiendrait pas dans une cabine
 		local cap = head * at(0, 0.82, 0.08) * CFrame.Angles(math.rad(5), 0, 0)
 		block(1.96, 0.28, 1.86, cap * at(0, 0.02, 0), style.band, 0.06)
-		block(1.9, 0.5, 1.8, cap * at(0, 0.34, 0), style.shirt, 0.14, { 0.78, 0.78 })
+		block(1.9, 0.38, 1.8, cap * at(0, 0.28, 0), style.shirt, 0.12, { 0.8, 0.8 })
 		block(1.5, 0.12, 0.9, cap * at(0, -0.02, -1.2) * CFrame.Angles(math.rad(-10), 0, 0), style.band, 0.05, { 0.9, 0.9 })
-		block(0.5, 0.44, 0.06, cap * at(0, 0.3, -0.88) * CFrame.Angles(math.rad(14), 0, 0), C.creme, 0.02)
-		block(0.2, 0.26, 0.24, cap * at(0, 0.3, -0.84) * CFrame.Angles(math.rad(14), 0, 0), C.ble, 0.04, { 1.3, 1.3 })
+		block(0.5, 0.44, 0.06, cap * at(0, 0.22, -0.9) * CFrame.Angles(math.rad(14), 0, 0), C.creme, 0.02)
+		block(0.2, 0.26, 0.24, cap * at(0, 0.22, -0.86) * CFrame.Angles(math.rad(14), 0, 0), C.ble, 0.04, { 1.3, 1.3 })
 		model.Parent = parent
 		return model, pieces
 	end
