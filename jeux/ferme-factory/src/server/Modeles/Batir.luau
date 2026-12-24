@@ -140,11 +140,6 @@ function Batir.tympans(m: any, width: number, depth: number, top: number, profil
 	end
 end
 
--- Mur plein (enduit). Une seule face, avec son ombre peinte au pied
-function Batir.enduit(couche: any, width: number, height: number, cf: CFrame, color: Color3, y: number?)
-	couche:pave(V(width, height, 0.4), cf * CF(0, height / 2 + (y or 0), 0.2), color, { force = 0.45 })
-end
-
 -- Quelques briques ou pierres apparentes, éparpillées sur un mur : { x, y } depuis le pied du mur
 function Batir.briques(couche: any, spots: { { number } }, cf: CFrame, color: Color3, size: Vector2?)
 	local brick = size or Vector2.new(0.95, 0.42)

@@ -195,38 +195,4 @@ function Decor.fieldBorder(parent: Instance, cf: CFrame, width: number)
 	end
 end
 
--- Souche : cernes, racines, champignons et mousse. position : au sol
-function Decor.stump(parent: Instance, position: Vector3, random: Random)
-	Bloc.moule(parent, "souche", CF(position) * CFrame.Angles(0, random:NextNumber(0, 6.28), 0), function(m)
-		m.bois:tour({ { 1.45, 0 }, { 1.15, 0.35 }, { 1.05, 1.3, CUT_WOOD }, { 0.72, 1.32, C.boisClair }, { 0.66, 1.33, CUT_WOOD }, { 0.34, 1.34, C.boisClair }, { 0, 1.35 } }, CFrame.identity, C.tronc, { pans = 9, force = 0.5 })
-		for i = 0, 4 do
-			local turn = CFrame.Angles(0, i * 1.3, 0)
-			m.bois:tronc(1.7, 0.62, 0.2, turn * CF(0, 0.2, -1.6) * CFrame.Angles(math.rad(-78), 0, 0), sombre(C.tronc, 0.06), 5, { uni = true })
-		end
-		for i = 0, 2 do
-			local at = CF(1.05 + (i % 2) * 0.22, 0.2 + i * 0.05, -0.5 + i * 0.42)
-			m.lisse:tour({ { 0.08, 0 }, { 0.07, 0.3 + i * 0.08 } }, at, C.creme, { pans = 5, uni = true })
-			m.lisse:tour({ { 0.27, 0.28 + i * 0.08 }, { 0.2, 0.42 + i * 0.08 }, { 0, 0.5 + i * 0.08 } }, at, C.rouge, { pans = 6, uni = true })
-		end
-		m.lisse:boule(V(0.9, 0.35, 0.8), CF(-0.7, 1.28, 0.3), C.feuille, "feuillage", { graine = 2, finesse = 0 })
-	end, { echelle = random:NextNumber(0.85, 1.1) })
-end
-
--- Tronc couché, moussu, une branche cassée et des champignons
-function Decor.log(parent: Instance, position: Vector3, random: Random)
-	Bloc.moule(parent, "tronc-couche", CF(position) * CFrame.Angles(0, random:NextNumber(0, 6.28), 0), function(m)
-		local flat = CF(0, 0.66, 0) * CFrame.Angles(0, 0, math.rad(90))
-		m.bois:tour({ { 0.62, -2.6, CUT_WOOD }, { 0.7, -2.55 }, { 0.72, 0 }, { 0.6, 2.55, CUT_WOOD }, { 0.52, 2.6 } }, flat, C.tronc, { pans = 9, force = 0.5 })
-		m.bois:tube({ V(1, 1.1, 0), V(1.4, 1.7, 0.2) }, 0.36, C.tronc, { pans = 5, uni = true, bout = 0.26 })
-		for i = -1, 1 do
-			m.lisse:boule(V(1.5, 0.45, 1), CF(i * 1.5 - 0.4, 1.28, i * 0.15), C.feuille, "feuillage", { graine = i + 2, finesse = 0 })
-		end
-		for i = 0, 2 do
-			m.lisse:tour({ { 0.1, 0 }, { 0.3, 0.08 }, { 0, 0.2 } }, CF(-0.6 + i * 0.42, 0.72 + (i % 2) * 0.16, -0.72), if i == 1 then clair(C.orange, 0.2) else C.orange, { pans = 6, uni = true })
-		end
-		Voirie.touffe(m.lisse, V(1.9, 0, 0.8), 1.2, 1)
-		Voirie.touffe(m.lisse, V(-1.8, 0, -0.8), 1.1, 2)
-	end)
-end
-
 return Decor

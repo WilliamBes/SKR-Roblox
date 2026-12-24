@@ -127,7 +127,7 @@ local function coiffe(m: any, t: Tour, over: number, height: number, roof: Color
 		m.bois:pave(V(0.3, 2.6, 0.3), house * CF(s * 1.42, 1.3, 0), trim, { uni = true })
 	end
 	m.lisse:cylindre(0.3, 1.9, house * CF(0, 1.65, -0.1) * DEVANT, C.fer, 10, { uni = true })
-	m.bois:cylindre(4.6, 0.95, house * CF(0, 1.65, 0) * DEVANT, C.boisSombre, 8, { uni = true })
+	m.bois:cylindre(6, 0.95, house * CF(0, 1.65, -0.7) * DEVANT, C.boisSombre, 8, { uni = true })
 	return axle
 end
 
@@ -279,7 +279,7 @@ allures[4] = function(m, t)
 	m.pierre:pave(V(3.4, 3, 4.4), house * CF(0, 1.5, 2.2), white, { force = 0.3 })
 	Batir.comble(m, 4.4, 3.4, 3, { { 0, 1.8 }, { 2.2, 0 } }, house * CF(0, 0, 2.2) * tourne(0, 90, 0), C.bleu, { debord = 0.4, rangs = 2, large = 1.1, rive = 0.4, rives = gold, pignon = { m.pierre, white }, faite = gold })
 	m.lisse:cylindre(0.4, 2.2, house * CF(0, 1.65, -0.1) * DEVANT, gold, 12, { uni = true })
-	m.bois:cylindre(4.6, 1, house * CF(0, 1.65, 0) * DEVANT, C.boisSombre, 8, { uni = true })
+	m.bois:cylindre(6, 1, house * CF(0, 1.65, -0.7) * DEVANT, C.boisSombre, 8, { uni = true })
 	-- Portail sous un fronton, épi d'or
 	Batir.porte(m, t.sur(0, 0), 3.3, 5.6, { couleur = C.bleu, cintre = true, marche = true, vitre = false, double = true, saillie = 1.3, cadre = white })
 	local seal = t.sur(0, 11.6) * CF(0, 0, -0.3)
@@ -302,8 +302,9 @@ allures[4] = function(m, t)
 		Batir.lanterne(m, t.sur(0, 5.4, s * 2.6) * CF(0, 0, -0.1), 1.1)
 	end
 	-- Guirlande de fanions sous la grande galerie
+	local edge = V(0, 8.3, -t.rayon(8.6) - 2.3)
 	for i = -1, 0 do
-		local a, b = AXE * tourne(0, i * 45 + 22.5, 0) * V(0, 8.1, -9.4), AXE * tourne(0, i * 45 + 67.5, 0) * V(0, 8.1, -9.4)
+		local a, b = AXE * tourne(0, i * 45 + 22.5, 0) * edge, AXE * tourne(0, i * 45 + 67.5, 0) * edge
 		Batir.fanions(m, a, b, 0.5, { C.rouge, gold, C.bleu, C.creme }, 7)
 	end
 end

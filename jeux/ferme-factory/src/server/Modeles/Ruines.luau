@@ -232,7 +232,7 @@ function objets.coop(m)
 		m.bois:pave(V(3, 0.75 + (s + 1) * 0.3, 0.2), nest * CF(0, 0.5 + (s + 1) * 0.15, s * 0.9), BOIS[3], { arete = 0.05 })
 	end
 	m.lisse:tour({ { 1.25, 0.2 }, { 1.2, 0.55 }, { 0.5, 0.42 }, { 0, 0.4 } }, nest, C.paille, { pans = 9 })
-	for i, s in { { 0, 0.62, 0, 14, 0 }, { 2.4, 0.3, -1.1, 70, 40 } } do
+	for i, s in { { 0, 0.62, 0, 14, 0 }, { 2.4, -0.16, -1.1, 70, 40 } } do
 		local egg = nest * CF(s[1], s[2], s[3]) * tourne(s[4], s[5], 0)
 		m.lisse:tour({ { 0, -0.42 }, { 0.3, -0.32 }, { 0.42, 0 }, { 0.4, 0.14 } }, egg, C.creme, { pans = 8, ouvert = true })
 		m.lisse:tour({ { 0.36, 0.14 }, { 0.36, 0 }, { 0.24, -0.26 }, { 0, -0.34 } }, egg, sombre(C.creme, 0.16), { pans = 8, ouvert = true })

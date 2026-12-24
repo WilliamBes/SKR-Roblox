@@ -37,6 +37,7 @@ local SEUIL = -2.6 -- devant du porche
 local MURS = 9.8 -- haut des murs
 local BAIE = 8.4 -- haut des ouvertures
 local FOND = 9.6 -- mur derrière le vendeur
+local TOITURE = { 5.8, 9.6 } -- hauteur du faîte au-dessus des murs, et distance du faîte au bord du toit
 
 local BOIS = C.boisSombre -- charpente
 local PLANCHES = C.creme:Lerp(C.jaune, 0.1) -- bardage peint
@@ -54,6 +55,12 @@ end
 
 local function choix<T>(list: { T }, i: number): T
 	return list[i % #list + 1]
+end
+
+-- Lampe pendue au toit, toutes à la même hauteur
+local function lampe(m: any, x: number, z: number, color: Color3)
+	local top = MURS + TOITURE[1] * (1 - math.abs(z - MILIEU) / TOITURE[2]) - 0.15
+	Outillage.suspension(m, V(x, top, z), top - MURS + 1.2, color)
 end
 
 -- Contour rond ou ovale, à n côtés
@@ -213,7 +220,7 @@ local function ossature(m: any)
 end
 
 local function toiture(m: any)
-	Batir.comble(m, COTE * 2, DOS - AVANT, MURS, { { 0, 5.8 }, { 9.6, 0 } }, CF(0, 0, MILIEU), Batir.BLANC, { debord = 1, large = 1.8, rangs = 6, noue = { 10, 1.3 }, pignon = { m.mur, PLANCHES }, planche = 1.4 })
+	Batir.comble(m, COTE * 2, DOS - AVANT, MURS, { { 0, TOITURE[1] }, { TOITURE[2], 0 } }, CF(0, 0, MILIEU), Batir.BLANC, { debord = 1, large = 1.8, rangs = 6, noue = { 10, 1.3 }, pignon = { m.mur, PLANCHES }, planche = 1.4 })
 	Batir.comble(m, 13.4, 17, MURS + 0.8, { { 0, 7.4 }, { 9.9, 0 } }, CF(0, 0, SEUIL + 6.9) * tourne(0, 90, 0), Batir.BLANC, { debord = 0.9, large = 1.7, rangs = 6, rive = 0.8, pignon = { m.mur, PLANCHES }, planche = 1.4 })
 	-- Lucarnes de l'étage, une par aile
 	for _, x in { -16.4, 16.4 } do
@@ -357,7 +364,7 @@ local function accueil(m: any)
 	m.lisse:tour({ { 0.2, 0 }, { 0, 0.05 } }, wall * CF(-5.2, 4.32, -0.25) * DEVANT, ROUGE, { pans = 8, uni = true, ouvert = true })
 
 	for _, x in { -3.1, 3.1 } do
-		Outillage.suspension(m, V(x, MURS, z - 0.4), 1.6, C.sapin)
+		Outillage.suspension(m, V(x, MURS + 0.2, z - 0.4), 1.8, C.sapin)
 	end
 end
 
@@ -466,7 +473,7 @@ local function hall(m: any)
 		m.lisse:losange(V(0.6, 1.3, 0.24), CF(tip) * tourne(0, -math.deg(a), 0) * tourne(0, 0, -34), if i % 2 == 0 then C.feuille else C.sapin, { uni = true })
 	end
 	for _, spot in { { 12.4, 8 }, { 20.4, 8 }, { 16.3, 14.5 } } do
-		Outillage.suspension(m, V(spot[1], MURS + 0.8, spot[2]), 2, ROUGE)
+		lampe(m, spot[1], spot[2], ROUGE)
 	end
 end
 
@@ -539,7 +546,7 @@ local function atelier(m: any)
 	Outillage.compresseur(m, CF(-22.2, F, 11.8) * tourne(0, -90, 0))
 	Outillage.grue(m, CF(-21.2, F, 7.4) * tourne(0, -36, 0))
 	for _, spot in { { -12.6, 7 }, { -20.4, 15.6 } } do
-		Outillage.suspension(m, V(spot[1], MURS + 0.8, spot[2]), 2, C.sapin)
+		lampe(m, spot[1], spot[2], C.sapin)
 	end
 end
 

@@ -1,10 +1,12 @@
--- Petits mouvements du décor, calculés sur chaque appareil : ailes du moulin et poules qui picorent.
+-- Petits mouvements du décor, calculés sur chaque appareil : ailes du moulin, rouages, balancier de la pompe et
+-- poules qui picorent.
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 
 local Animations = {}
 
-local MAX_DISTANCE = 220 -- au-delà, on ne les anime pas
+-- Au-delà, on ne les anime pas : un petit objet s'arrête à SEEN fois sa taille, le plus grand à MAX_DISTANCE
+local SEEN, MAX_DISTANCE = 30, 220
 
 function Animations.start(_ctx: any)
 	local camera = workspace.CurrentCamera
@@ -50,22 +52,33 @@ function Animations.start(_ctx: any)
 		end
 	end
 
+	-- Assez près de l'œil pour qu'on le voie bouger ; renvoie alors sa place d'origine
+	local function seen(model: Model, eye: Vector3): CFrame?
+		local cf = base(model)
+		if cf and (cf.Position - eye).Magnitude < math.min(MAX_DISTANCE, (model.PrimaryPart :: BasePart).Size.Magnitude * SEEN) then
+			return cf
+		end
+		return nil
+	end
+
 	local elapsed = 0
 	RunService.RenderStepped:Connect(function(dt)
 		elapsed += dt
 		local eye = camera.CFrame.Position
 		for _, sails in CollectionService:GetTagged("Helice") do
 			if sails:IsA("Model") then
-				local cf = base(sails)
-				if cf and (cf.Position - eye).Magnitude < MAX_DISTANCE then
-					move(sails, cf, cf * CFrame.Angles(0, 0, elapsed * (sails:GetAttribute("Speed") or 0.5)))
+				local cf = seen(sails, eye)
+				if cf then
+					-- Balance : l'objet oscille d'autant de radians autour de son axe X, au lieu de tourner
+					local angle, swing = elapsed * (sails:GetAttribute("Speed") or 0.5), sails:GetAttribute("Balance")
+					move(sails, cf, cf * if swing then CFrame.Angles(swing * math.sin(angle), 0, 0) else CFrame.Angles(0, 0, angle))
 				end
 			end
 		end
 		for i, bird in CollectionService:GetTagged("Poule") do
 			if bird:IsA("Model") then
-				local cf = base(bird)
-				if cf and (cf.Position - eye).Magnitude < MAX_DISTANCE * 0.5 then
+				local cf = seen(bird, eye)
+				if cf then
 					-- Un coup de bec de temps en temps
 					local phase = (elapsed * 0.7 + i * 0.37) % 2
 					local dip = if phase < 0.35 then math.sin(phase / 0.35 * math.pi) * 0.5 else 0

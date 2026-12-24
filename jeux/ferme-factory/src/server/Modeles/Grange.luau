@@ -142,7 +142,14 @@ local function palan(m: any, cf: CFrame, reach: number, drop: number)
 	m.lisse:cylindre(0.36, 0.3, pulley * COUCHE, C.fer, 6, { uni = true })
 	m.lisse:tube({ pulley * V(0, -0.1, -0.46), pulley * V(0, -drop, -0.46) }, 0.13, C.paille, { pans = 4, uni = true })
 	m.lisse:tube({ pulley * V(0, -0.1, 0.46), cf * V(0, -2.6, -0.4) }, 0.1, C.paille, { pans = 4, uni = true })
-	botte(m, pulley * CF(0, -drop - 1.7, -0.46) * tourne(0, 24, 0), V(2.4, 1.4, 1.5))
+	local bale = pulley * CF(0, -drop - 1.7, -0.46) * tourne(0, 24, 0)
+	botte(m, bale, V(2.4, 1.4, 1.5))
+	-- Crochet et élingues, passées sous la botte
+	m.lisse:losange(V(0.4, 0.5, 0.4), pulley * CF(0, -drop, -0.46), C.fer, { uni = true })
+	for _, s in { -1, 1 } do
+		m.lisse:tube({ pulley * V(0, -drop - 0.1, -0.46), bale * V(s * 0.7, 0.74, -0.78), bale * V(s * 0.7, -0.74, -0.78) }, 0.1, C.cuir, { pans = 3, uni = true })
+		m.lisse:tube({ pulley * V(0, -drop - 0.1, -0.46), bale * V(s * 0.7, 0.74, 0.78), bale * V(s * 0.7, -0.74, 0.78) }, 0.1, C.cuir, { pans = 3, uni = true })
+	end
 end
 
 -- Écusson à étoile, comme sur les granges d'autrefois. cf : son milieu, sur le mur

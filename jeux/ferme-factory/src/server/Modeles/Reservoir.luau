@@ -522,9 +522,10 @@ end
 function objets.puits(m)
 	margelle(m, 2.1, 2.3)
 	for _, x in { -1.95, 1.95 } do
-		m.bois:pave(V(0.46, 5.6, 0.46), CF(x, 2.8, 0), C.boisSombre, { axe = 2, arete = 0.08, force = 0.4 })
-		m.bois:tube({ V(x, 4.2, 0), V(x, 5.5, -1.3) }, 0.26, C.boisSombre, { pans = 4, uni = true })
-		m.bois:tube({ V(x, 4.2, 0), V(x, 5.5, 1.3) }, 0.26, C.boisSombre, { pans = 4, uni = true })
+		m.bois:pave(V(0.46, 6.8, 0.46), CF(x, 3.4, 0), C.boisSombre, { axe = 2, arete = 0.08, force = 0.4 })
+		for _, s in { -1, 1 } do
+			m.bois:tube({ V(x, 4.4, 0), V(x, 6.1, s * 1.3) }, 0.26, C.boisSombre, { pans = 4, uni = true })
+		end
 	end
 	m.bois:pave(V(4.8, 0.36, 0.36), CF(0, 5.5, 0), C.bois, { uni = true })
 	Batir.toit(m, 5.4, { { 0, 1.7 }, { 2.4, 0 } }, CF(0, 5.4, 0), C.toitClair, { rangs = 3, large = 1.2, rive = 0.4, rives = C.boisClair })
@@ -592,6 +593,7 @@ function objets.moulinBois(m)
 	m.bois:pave(V(3.4, 0.3, 3.4), CF(0, BOIS.height, 0), C.boisClair, { uni = true })
 	-- Tête et gouvernail
 	local head = CF(0, BOIS.height + 1.3, 0)
+	m.bois:cylindre(0.9, 0.8, CF(0, BOIS.height + 0.4, 0), C.fer, 8, { uni = true }) -- pivot de la tête
 	m.bois:pave(V(1.2, 1.2, 2.6), head, C.bois, { arete = 0.1, uni = true })
 	m.bois:cylindre(1.3, 0.5, head * CF(0, 0, -1.6) * DEVANT, C.fer, 7, { uni = true })
 	m.bois:pave(V(0.26, 0.26, 4.4), head * CF(0, 0, 3.2), C.boisSombre, { uni = true })

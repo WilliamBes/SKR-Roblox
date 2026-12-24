@@ -2,6 +2,7 @@
 -- marqués en jaune.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Bloc = require(script.Parent.Bloc)
 
@@ -45,10 +46,12 @@ function Marquage.build(parent: Instance, cf: CFrame, width: number, depth: numb
 	return pad
 end
 
--- Zone marquée avec son panneau et son invite, réservée au propriétaire de la ferme.
--- size : { largeur, profondeur }
+-- Zone marquée avec son panneau et son invite, réservée au propriétaire de la ferme. De loin, le panneau
+-- n'est qu'un dessin (voir client/Panneaux). size : { largeur, profondeur }
 function Marquage.zone(parent: Instance, cf: CFrame, size: { number }, sign: string, icon: string, prompt: string): (Part, ProximityPrompt)
 	local pad = Marquage.build(parent, cf, size[1], size[2])
+	pad:SetAttribute("SignReach", Config.Storage.hint)
+	pad:SetAttribute("SignNear", Config.Storage.detail)
 	Bloc.sign(pad, sign, 5.5, icon)
 	local press = Bloc.prompt(pad, prompt, "Action")
 	press.MaxActivationDistance = 10

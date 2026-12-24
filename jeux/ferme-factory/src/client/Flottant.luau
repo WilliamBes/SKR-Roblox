@@ -10,13 +10,14 @@ local Flottant = {}
 local CHECK = 0.15 -- secondes entre deux mesures de distance
 local SCALE_MIN, SCALE_MAX = 0.7, 1.1
 local POP = TweenInfo.new(0.2, Enum.EasingStyle.Back)
+local GONE = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 
 export type Label = {
 	root: Frame, -- où placer le contenu
 	resize: (number, number) -> (),
 	onNear: ((number) -> ())?, -- appelée à chaque mesure, avec la distance
 }
-type Entry = { part: BasePart, gui: BillboardGui, root: Frame, scale: UIScale, size: Vector2, reach: number, label: Label }
+type Entry = { part: BasePart, gui: BillboardGui, root: Frame, scale: UIScale, size: Vector2, reach: number, near: boolean, label: Label }
 
 local entries: { [BillboardGui]: Entry } = {}
 local factor = 1
@@ -24,6 +25,24 @@ local factor = 1
 local function apply(entry: Entry)
 	entry.gui.Size = UDim2.fromOffset(entry.size.X * factor, entry.size.Y * factor)
 	entry.root.Size = UDim2.fromOffset(entry.size.X, entry.size.Y)
+end
+
+-- Le texte grandit en apparaissant et rétrécit avant de disparaître
+local function show(entry: Entry, near: boolean)
+	entry.near = near
+	if near then
+		entry.gui.Enabled = true
+		entry.scale.Scale = factor * 0.6
+		TweenService:Create(entry.scale, POP, { Scale = factor }):Play()
+		return
+	end
+	local tween = TweenService:Create(entry.scale, GONE, { Scale = factor * 0.3 })
+	tween.Completed:Once(function()
+		if not entry.near then
+			entry.gui.Enabled = false
+		end
+	end)
+	tween:Play()
 end
 
 -- above : hauteur du bas du texte au-dessus de la pièce, en studs ; reach : distance d'apparition, en studs
@@ -39,7 +58,7 @@ function Flottant.new(part: BasePart, name: string, width: number, height: numbe
 	local root = UI.make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), BackgroundTransparency = 1, Parent = gui })
 	local scale = UI.make("UIScale", { Scale = factor, Parent = root })
 	local label: Label = { root = root, resize = nil :: any, onNear = nil }
-	local entry: Entry = { part = part, gui = gui, root = root, scale = scale, size = Vector2.new(width, height), reach = reach, label = label }
+	local entry: Entry = { part = part, gui = gui, root = root, scale = scale, size = Vector2.new(width, height), reach = reach, near = false, label = label }
 	function label.resize(newWidth: number, newHeight: number)
 		entry.size = Vector2.new(newWidth, newHeight)
 		apply(entry)
@@ -66,7 +85,7 @@ function Flottant.start(ctx: any)
 		factor = wanted
 		local character = ctx.player.Character
 		local body = character and character:FindFirstChild("HumanoidRootPart")
-		for gui, entry in entries do
+		for _, entry in entries do
 			if changed then
 				entry.scale.Scale = factor
 				apply(entry)
@@ -78,12 +97,8 @@ function Flottant.start(ctx: any)
 				distance = Vector2.new(offset.X, offset.Z).Magnitude
 			end
 			local near = distance <= entry.reach
-			if near ~= gui.Enabled then
-				gui.Enabled = near
-				if near then
-					entry.scale.Scale = factor * 0.6
-					TweenService:Create(entry.scale, POP, { Scale = factor }):Play()
-				end
+			if near ~= entry.near then
+				show(entry, near)
 			end
 			if near and entry.label.onNear then
 				entry.label.onNear(distance)

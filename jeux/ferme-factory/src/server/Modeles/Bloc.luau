@@ -71,14 +71,6 @@ function Bloc.cylinder(parent: Instance, height: number, diameter: number, cf: C
 	return part
 end
 
--- Tronc de cône à pans plats, debout, cf au centre. diameter : le plus large des deux bouts.
--- top : diamètre du haut divisé par celui du bas (0 : pointe, plus de 1 : évasé)
-function Bloc.taper(parent: Instance, height: number, diameter: number, top: number, cf: CFrame, color: Color3, material: Enum.Material?, sides: number?): BasePart
-	local part = Formes.tronc(sides or sidesFor(diameter), top)
-	setup(part, Vector3.new(diameter, height, diameter), cf, color, material, parent)
-	return part
-end
-
 -- Boule à facettes
 function Bloc.ball(parent: Instance, diameter: number, cf: CFrame, color: Color3, material: Enum.Material?): BasePart
 	local part = Formes.facettes("boule")
@@ -97,13 +89,6 @@ end
 function Bloc.ear(parent: Instance, cf: CFrame, scale: number): BasePart
 	local part = Formes.epi(C.ble, Palette.clair(C.ble, 0.2), Palette.clair(C.ble, 0.4))
 	setup(part, part.Size * scale, cf * CFrame.new(0, Formes.EPI.Y / 2 * scale, 0), part.Color, nil, parent)
-	return part
-end
-
--- Forme irrégulière à facettes. kind : "caillou", "rocher", "feuillage" ou "colline" ; seed : variante
-function Bloc.facets(parent: Instance, kind: string, size: Vector3, cf: CFrame, color: Color3, seed: number, material: Enum.Material?): BasePart
-	local part = Formes.facettes(kind, seed)
-	setup(part, size, cf, color, material, parent)
 	return part
 end
 
@@ -194,32 +179,6 @@ function Bloc.ghost<T>(part: T & BasePart): T & BasePart
 	return part
 end
 
--- Mur en planches : le pavé size est découpé en planches de teintes voisines, un peu décalées.
--- flat : planches couchées, au lieu de debout
-function Bloc.planks(parent: Instance, size: Vector3, cf: CFrame, color: Color3, flat: boolean?)
-	local alongX = size.X >= size.Z
-	local length = if flat then size.Y elseif alongX then size.X else size.Z
-	local count = math.clamp(math.round(length / 1.4), 2, 12)
-	local dark = Palette.sombre(color, 0.16)
-	for i = 1, count do
-		local at = ((i - 0.5) / count - 0.5) * length
-		local bump = (i * 7 % 3) * 0.05
-		local tint = color:Lerp(dark, (i * 5 % 4) / 3)
-		local plank, offset
-		if flat then
-			plank = Vector3.new(if alongX then size.X else size.X + bump, size.Y / count, if alongX then size.Z + bump else size.Z)
-			offset = CFrame.new(0, at, 0)
-		elseif alongX then
-			plank = Vector3.new(size.X / count, size.Y, size.Z + bump)
-			offset = CFrame.new(at, 0, 0)
-		else
-			plank = Vector3.new(size.X + bump, size.Y, size.Z / count)
-			offset = CFrame.new(0, 0, at)
-		end
-		Bloc.part(parent, plank, cf * offset, tint, WOOD)
-	end
-end
-
 -- Toit à deux pentes, faîtage le long de X, posé sur cf (centre de sa base) : rangées de bardeaux
 -- de deux teintes, qui se chevauchent, et planches de rive crème.
 function Bloc.roof(parent: Instance, width: number, height: number, depth: number, cf: CFrame, color: Color3)
@@ -244,21 +203,6 @@ function Bloc.roof(parent: Instance, width: number, height: number, depth: numbe
 		end
 	end
 	Bloc.ghost(Bloc.part(parent, Vector3.new(width + 0.5, 0.45, 0.9), cf * CFrame.new(0, height + 0.25, 0), Palette.sombre(color, 0.15), WOOD))
-end
-
--- Habillage d'un mur rectangulaire : soubassement en pierre, poteaux d'angle et poutre haute.
--- cf : au sol, au centre du bâtiment.
-function Bloc.timber(parent: Instance, width: number, height: number, depth: number, cf: CFrame, wood: Color3)
-	Bloc.part(parent, Vector3.new(width + 0.3, 1.2, depth + 0.3), cf * CFrame.new(0, 0.6, 0), C.pierre, Enum.Material.Slate)
-	for _, x in { -width / 2, width / 2 } do
-		for _, z in { -depth / 2, depth / 2 } do
-			Bloc.part(parent, Vector3.new(0.7, height, 0.7), cf * CFrame.new(x, height / 2, z), wood, WOOD)
-		end
-		Bloc.part(parent, Vector3.new(0.45, 0.45, depth), cf * CFrame.new(x, height - 0.25, 0), wood, WOOD)
-	end
-	for _, z in { -depth / 2, depth / 2 } do
-		Bloc.part(parent, Vector3.new(width, 0.45, 0.45), cf * CFrame.new(0, height - 0.25, z), wood, WOOD)
-	end
 end
 
 -- Fenêtre avec cadre. cf : centre de la vitre, face avant vers -Z.

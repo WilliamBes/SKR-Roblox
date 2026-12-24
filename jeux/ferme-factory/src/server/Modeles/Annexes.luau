@@ -425,7 +425,6 @@ function objets.presse2(m)
 	local body = C.turquoise
 	m.lisse:pave(V(4.8, 0.5, 3.8), CF(0, 0.25, 0), C.pierre, { arete = 0.12 })
 	-- Bâti en col de cygne
-	m.lisse:contour({ P(-1.6, 0), P(1.7, 0), P(1.7, 1.2), P(0.3, 1.4), P(0.3, 4.2), P(-1.7, 4.2), P(-1.9, 6.6), P(1.2, 7), P(1.7, 6), P(1.7, 1.2), P(1.7, 0) }, 0.1, CF(0, 90, 0), body, { uni = true })
 	for _, x in { -1.05, 1.05 } do
 		m.lisse:contour({ P(-1.7, 0), P(1.7, 0), P(1.7, 7), P(1.1, 7.6), P(-1.2, 7.4), P(-1.8, 6.6), P(-1.8, 5), P(0.6, 4.6), P(0.6, 1.5), P(-1.7, 1.2) }, 0.7, CF(x, 0.5, 0) * tourne(0, -90, 0), body, { arete = 0.1, force = 0.45 })
 	end

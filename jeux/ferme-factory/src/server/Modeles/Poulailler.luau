@@ -310,7 +310,8 @@ allures[4] = function(m)
 	m.lisse:cylindre(0.3, 2.3, egg * CF(0, 0, 0.2) * Roues.DEVANT, C.bleu, 14, { uni = true })
 	m.lisse:boule(V(1.25, 1.65, 0.7), egg, gold, "boule", { finesse = 1 })
 	-- Couronne au sommet
-	local crown = bay * CF(0, 16.4, 0.3)
+	local crown = bay * CF(0, 16.55, 0.3)
+	m.lisse:tour({ { 0.62, -0.75 }, { 0.62, -0.5 }, { 0.36, -0.36 }, { 0.36, 0 }, { 0, 0 } }, crown, gold, { pans = 8, uni = true }) -- son pied, sur le faîte
 	m.lisse:tour({ { 0.62, 0 }, { 0.72, 0.5 }, { 0.5, 0.5 }, { 0.5, 0.1 } }, crown, gold, { pans = 10, uni = true })
 	for i = 0, 4 do
 		m.lisse:losange(V(0.34, 0.8, 0.34), crown * tourne(0, i * 72, 0) * CF(0, 0.72, -0.58), if i % 2 == 0 then gold else C.rouge, { uni = true })
