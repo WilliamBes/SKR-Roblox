@@ -115,6 +115,32 @@ local function souffler()
 end
 Moule.souffler = souffler
 
+-- Ce que rend le moteur, ou la raison de son refus. Il peut aussi ne jamais répondre (voir garer) : on ne l'attend pas toujours
+local function interroger(demande: () -> any): (boolean, any)
+	local thread = coroutine.running()
+	local ok, rendu, finie, attend = false, "sans réponse" :: any, false, false
+	local function conclure()
+		finie = true
+		if attend then
+			task.spawn(thread)
+		end
+	end
+	local limite = task.delay(Config.Shapes.patience, conclure)
+	task.spawn(function()
+		local reussie, result = pcall(demande)
+		if not finie then
+			ok, rendu = reussie, result
+			task.cancel(limite)
+			conclure()
+		end
+	end)
+	if not finie then
+		attend = true
+		coroutine.yield()
+	end
+	return ok, rendu
+end
+
 -- Le moteur prend une image pour figer un maillage, petit ou grand. Il en fait deux à la fois sans peine ; au-delà, il va moins
 -- vite, et s'arrête un long moment s'il en a trop. Quand des joueurs jouent, on les lui remet donc deux par deux, chacun dès
 -- qu'un autre est prêt (mesuré dans Studio : 8 ms par maillage, contre 17 un par un).
@@ -130,15 +156,43 @@ local function figer(mesh: EditableMesh): Content
 		coroutine.yield()
 	end
 	chezLui += 1
-	local ok, result, content = pcall(AssetService.CreateDataModelContentAsync, AssetService, Content.fromObject(mesh))
+	local ok, content = interroger(function()
+		local _, content = AssetService:CreateDataModelContentAsync(Content.fromObject(mesh))
+		return content
+	end)
 	chezLui -= 1
 	while suivants[1] and permis() do
 		task.spawn(table.remove(suivants, 1) :: thread)
 	end
 	if not ok then
-		error(result, 0)
+		error(content, 0)
 	end
 	return content
+end
+
+-- Une forme fabriquée n'est gardée que sur le disque, dans le dossier de la partie. Dans Studio, l'application Roblox l'efface si
+-- elle s'ouvre à ce moment-là : seules restent visibles les formes déjà posées dans le monde, tout ce qui se construit ensuite
+-- manque. Une copie de chacune attend donc sous la carte, hors de vue. En ligne, un appareil n'ouvre qu'un jeu à la fois
+local EN_ESSAI = RunService:IsStudio() and RunService:IsServer() and RunService:IsRunning()
+local reserve: Folder? = nil
+local garees = 0
+local function garer(part: MeshPart)
+	if not EN_ESSAI then
+		return
+	end
+	local SHAPES = Config.Shapes
+	local folder = reserve
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = "ReserveStudio"
+		folder.Parent = workspace
+		reserve = folder
+	end
+	local copie = part:Clone()
+	copie.CanCollide, copie.CanQuery, copie.CanTouch, copie.CastShadow = false, false, false, false
+	copie.Position = Vector3.new(Config.Map.farmDistance + (garees % SHAPES.row - SHAPES.row / 2) * SHAPES.step, -SHAPES.depth, (garees // SHAPES.row - SHAPES.row / 2) * SHAPES.step)
+	copie.Parent = folder
+	garees += 1
 end
 
 -- Dans Studio : une forme à ajouter à celles que les constructions à blanc demandent d'avance
@@ -615,15 +669,30 @@ end
 -- Une fois figée, une forme projette des ombres et se copie du serveur aux joueurs
 function Formes._fondre(trace: Trace, collision: Enum.CollisionFidelity): MeshPart
 	local numero = connue(trace)
-	local part = if numero then reprendre(numero, collision) else nil
-	if not part then
+	local prise = if numero then reprendre(numero, collision) else nil
+	local part: MeshPart
+	if prise then
+		part = prise
+	else
 		local mesh = Formes._mailler(trace)
-		part = AssetService:CreateMeshPartAsync(figer(mesh), { CollisionFidelity = collision })
+		local ok, result = pcall(figer, mesh)
+		if ok then
+			local content = result
+			ok, result = interroger(function()
+				return AssetService:CreateMeshPartAsync(content, { CollisionFidelity = collision })
+			end)
+		end
 		mesh:Destroy()
+		if not ok then
+			error(result, 0)
+		end
+		part = result
 	end
-	assert(part)
 	part.Anchored = true
 	part.Material = Enum.Material.SmoothPlastic
+	if not prise then
+		garer(part)
+	end
 	return part
 end
 
