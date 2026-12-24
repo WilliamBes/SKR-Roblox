@@ -16,6 +16,7 @@ local SCALE = LOOK.radius / Arc.RAYON
 function ArcEnCiel.start(ctx: any)
 	local pieces: { { part: BasePart, centre: CFrame } } = {}
 	local shown: RBXScriptConnection? = nil
+	local since, leaving = 0, 0 -- secondes depuis qu'il paraît ; de 0 à 1 quand il s'efface
 
 	local function build()
 		for _, morceau in Formes.moule(Arc.CLE, Arc.dessiner) do
@@ -30,13 +31,17 @@ function ArcEnCiel.start(ctx: any)
 	end
 
 	local function rise()
-		if shown or ctx.night > 0.2 then
+		if ctx.night > 0.2 then
+			return
+		elseif shown then
+			-- L'ancien s'efface encore : il reprend ses couleurs
+			since, leaving = math.min(since, LOOK.fade[1]) * (1 - leaving), 0
 			return
 		end
 		if #pieces == 0 then
 			build()
 		end
-		local since, leaving = 0, 0
+		since, leaving = 0, 0
 		shown = RunService.RenderStepped:Connect(function(dt)
 			since += dt
 			-- Il s'efface à son heure, ou plus tôt si la pluie ou la nuit revient

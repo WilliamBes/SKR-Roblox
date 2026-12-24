@@ -128,7 +128,7 @@ local function near(name: string, info: any, target: SoundGroup, part: BasePart)
 end
 
 -- Partout : vent, oiseaux le jour, grillons la nuit, la pluie quand elle tombe, la rivière près de sa rive, et le coq au lever
--- du jour. Autour de leur source : poules, fontaine, cascades et ruches
+-- du jour. Autour de leur source : poules, fontaine, cascades, ruches, four de la boulangerie et meule du moulin
 local function playAmbience(ctx: any, target: SoundGroup)
 	local settings = Config.Ambience
 	loop("Vent", settings.wind, target, SoundService):Play()
@@ -169,7 +169,7 @@ local function playAmbience(ctx: any, target: SoundGroup)
 		end
 	end)
 
-	for tag, info in { Caquet = settings.hens, Fontaine = settings.fountain, Cascade = settings.falls, Ruche = settings.bees } do
+	for tag, info in { Caquet = settings.hens, Fontaine = settings.fountain, Cascade = settings.falls, Ruche = settings.bees, Four = settings.oven, Meule = settings.mill } do
 		local function place(source: Instance)
 			local part = if source:IsA("BasePart") then source else source:FindFirstChildWhichIsA("BasePart", true) or source:WaitForChild("Part", 5)
 			if part then

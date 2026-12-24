@@ -536,6 +536,7 @@ function Boulangerie.build(model: Instance, base: CFrame, ranks: { [string]: num
 		Bloc.moule(model, "boulangerie:cheminee", stack, souche, { fondre = TOUT })
 		Bloc.fumee(model, stack * CF(0, 9.5, 0), 0.9)
 	end
+	Bloc.repere(model, "Four", base * CF(four(0), 1.6, -0.2)) -- d'où vient le bruit du feu (voir client/Sons)
 	Bloc.moule(model, "boulangerie:echelle", base * CF(-13.1, 0, -1.6) * tourne(0, -16, 0), echelle, { fondre = TOUT })
 	Bloc.mur(model, V(2.4, 4.6, 2), base * CF(-13.1, 2.3, -1.6), Enum.Material.Metal)
 

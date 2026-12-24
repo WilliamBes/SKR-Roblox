@@ -13,6 +13,7 @@ local Palette = {
 	turquoise = rgb(36, 168, 160), -- corps des machines
 	violet = rgb(150, 92, 210), -- accent rare
 	rose = rgb(250, 164, 156), -- museaux, joues, fleurs
+	petale = rgb(255, 142, 186), -- arbres en fleurs
 	creme = rgb(255, 240, 212), -- encadrements, blancs chauds (jamais de blanc pur)
 
 	-- Nature

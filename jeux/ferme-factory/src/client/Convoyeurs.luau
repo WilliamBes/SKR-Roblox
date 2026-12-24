@@ -17,6 +17,7 @@ local SIDEWAYS = CFrame.Angles(0, math.rad(90), 0) -- une caisse avance de côt�
 local REST = 6 -- au loin, une image sur six
 local TUNNEL = 3.6 -- d'aussi loin dans la bouche du tunnel, on devine encore ce qui passe
 local INSIDE = 1.35 -- à chaque bout, une caisse n'apparaît qu'une fois tout entière dans son carter
+local HUM = Config.Ambience.belt -- son ronron
 local PULLEY = 0.9 -- rayon d'une poulie, plus grand que nature : l'œil suit ses rayons
 
 -- Un objet du tapis, en quelques pièces. far : il est loin, on le bouge moins souvent ; away : il est rangé
@@ -36,6 +37,7 @@ type Belt = {
 	way: number?, -- le chemin fait par le tapis, tel qu'on le montre
 	newest: number,
 	turned: number, -- et là où en sont les poulies
+	noise: Sound?, -- son ronron, une fois qu'on l'a entendu
 }
 
 local function thing(template: Model, parent: Instance): Thing
@@ -80,7 +82,7 @@ local function follow(way: number?, target: number, active: boolean, dt: number)
 	return math.max(way, math.min(target, way + dt * look.speed))
 end
 
-function Convoyeurs.start(_ctx: any)
+function Convoyeurs.start(ctx: any)
 	local look = Config.BeltLook
 	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	local near, far = table.unpack(if phone then look.phone else look.view)
@@ -123,6 +125,7 @@ function Convoyeurs.start(_ctx: any)
 			way = nil,
 			newest = -1,
 			turned = 0,
+			noise = nil,
 		}
 	end
 	local function forget(model: Instance)
@@ -164,6 +167,45 @@ function Convoyeurs.start(_ctx: any)
 	local parts: { BasePart } = {}
 	local frames: { CFrame } = {}
 	local eye = Vector3.zero
+
+	-- Un tapis qui tourne ronronne, de l'endroit le plus proche de l'œil
+	local function hum(belt: Belt, active: boolean)
+		local heard = active and (eye - eye:Max(belt.low):Min(belt.high)).Magnitude < HUM.range
+		local noise = belt.noise
+		if not noise then
+			if not heard then
+				return
+			end
+			local spot = Instance.new("Part")
+			spot.Name = "Ronron"
+			spot.Size = Vector3.one
+			spot.Transparency = 1
+			spot.Anchored = true
+			spot.CanCollide, spot.CanQuery, spot.CanTouch, spot.CastShadow = false, false, false, false
+			spot.Parent = belt.folder
+			noise = ctx.near("Tapis", HUM, spot) :: Sound
+			belt.noise = noise
+		end
+		if heard then
+			local best, least = eye, math.huge
+			local from: Vector3? = nil
+			for _, point in belt.trace.points do
+				local to = belt.base * Vector3.new(point[1], point[2], point[3])
+				local start = from or to
+				local along = to - start
+				local at = start + along * math.clamp((eye - start):Dot(along) / math.max(along:Dot(along), 1e-6), 0, 1)
+				if (at - eye).Magnitude < least then
+					best, least = at, (at - eye).Magnitude
+				end
+				from = to
+			end
+			(noise.Parent :: BasePart).Position = best
+		end
+		if noise.Playing ~= heard then
+			noise.Playing = heard
+		end
+	end
+
 	-- Pose un objet à cette distance du départ ; aside : comment il est tourné sur le tapis
 	local function place(belt: Belt, object: Thing, distance: number, aside: CFrame, turn: boolean)
 		if object.far and not turn then
@@ -205,6 +247,9 @@ function Convoyeurs.start(_ctx: any)
 			local before = belt.way
 			local way = follow(before, target, active, dt)
 			belt.way = way
+			if count % REST == 0 then
+				hum(belt, active)
+			end
 			local gone = (eye - eye:Max(belt.low):Min(belt.high)).Magnitude > far
 			if gone and #belt.crates == 0 or not fill(belt) then
 				continue

@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Promenade = require(ReplicatedStorage.Shared.Promenade)
 local Accessoires = require(script.Parent.Accessoires)
+local Arrosage = require(script.Parent.Arrosage)
 local Chien = require(script.Parent.Chien)
 local Figurine = require(script.Parent.Figurine)
 local ModeleFermier = require(script.Parent.ModeleFermier)
@@ -37,6 +38,7 @@ type Rig = {
 	model: Model,
 	pieces: { Figurine.Piece },
 	prop: { Figurine.Piece }, -- ce qu'il a en main
+	drops: ParticleEmitter?, -- l'eau de son arrosoir
 	canopy: Model?, -- son parapluie, dès la première averse
 	umbrella: { Figurine.Piece },
 	unfurl: ((number) -> ())?,
@@ -113,6 +115,9 @@ local function show(rig: Rig, folder: Instance, shown: boolean)
 	end
 	rig.shown = shown
 	rig.model.Parent = if shown then folder else nil
+	if rig.drops then
+		rig.drops.Enabled = false
+	end
 	if rig.dog then
 		rig.dog.model.Parent = if shown then folder else nil
 	end
@@ -168,6 +173,15 @@ function Villageois.start(ctx: any)
 		local model, pieces = ModeleFermier.build(nil, who.name)
 		model.Name = "Villageois"
 		local _, prop = Accessoires.build(model, tenue.holds, nil, tenue.size or 1)
+		local drops
+		if tenue.holds == "can" and prop[1] then
+			local spot = Instance.new("Attachment")
+			spot.CFrame = prop[1].offset:Inverse() * Accessoires.POMME
+			spot.Parent = prop[1].part
+			local pour = SET.pour
+			drops = Arrosage.gouttes(spot, Enum.NormalId.Front, pour.speed * 0.75, pour.speed, pour.flight, pour.size)
+			drops.Rate = if UserInputService.TouchEnabled then pour.phone else pour.rate
+		end
 		local dog
 		if who.dog then
 			local body, parts = Chien.build(nil)
@@ -182,6 +196,7 @@ function Villageois.start(ctx: any)
 			model = model,
 			pieces = pieces,
 			prop = prop,
+			drops = drops,
 			umbrella = {},
 			canopy = nil,
 			unfurl = nil,
@@ -333,6 +348,9 @@ function Villageois.start(ctx: any)
 		Figurine.poser(rig.pieces, joints, parts, frames)
 		if holds and #rig.prop > 0 then
 			Figurine.poser(rig.prop, { main = carry(holds, base, joints, rig.scale, act, moment.y, moment.side or 1) }, parts, frames)
+		end
+		if rig.drops then
+			rig.drops.Enabled = act == "pour" and rig.blend > 0.7
 		end
 		if arm and rig.shelter > 0.02 then
 			if not rig.canopy and rig.tenue.umbrella then

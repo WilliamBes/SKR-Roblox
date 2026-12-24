@@ -493,6 +493,7 @@ function Moulin.build(model: Instance, base: CFrame, ranks: { [string]: number }
 	end
 	stone:SetAttribute("Speed", 0.9 + speed * 0.35)
 	stone:AddTag("Helice")
+	stone:AddTag("Meule") -- elle grince (voir client/Sons)
 
 	-- Sacs de farine : la pile monte avec la sortie, chaque sac posé sur ceux du dessous
 	local pile = base * CF(2.9, 0, -6.4) * tourne(0, -12, 0)

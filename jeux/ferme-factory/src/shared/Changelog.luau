@@ -79,7 +79,7 @@ Changelog.upcoming = {
 		"Wear a title above your head: earn eight free ones with your farming feats, or a Big Heart that gets fancier with every server boost you offer.",
 		"A tidy Premium shop, with packs that show exactly what you already own. It never opens by itself.",
 		"Rain! Every now and then it falls on the whole server and waters every field for free.",
-		"Hear the farm: a rooster at dawn, birds by day, crickets by night, wind, hens and bees, a sound for each tool and an engine for each ride. A new Ambience slider sets the volume of nature.",
+		"Hear the farm: a rooster at dawn, birds by day, crickets by night, wind, hens and bees, humming conveyor belts, the bakery oven, a sound for each tool and an engine for each ride. A new Ambience slider sets the volume of nature.",
 	},
 	visuals = {
 		"A brand new look for every button, menu, message and price tag, with a clearer screen and a fold-out menu.",

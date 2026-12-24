@@ -95,7 +95,7 @@ VILLAGE = {
 	-- Verse son arrosoir devant lui
 	pour = function(p, _phase, clock)
 		local sway = math.sin(clock * 2.6)
-		p.armR, p.foreR, p.rollR = 66 + sway * 4, 22, -8 + sway * 7
+		p.armR, p.foreR, p.rollR = 88 + sway * 4, 24, -8 + sway * 7
 		p.armL, p.foreL, p.rollL = 12, 26, -16
 		p.bend, p.headPitch, p.turn = 17, 14, sway * 6
 		p.thighL, p.shinL, p.thighR = 12, -14, -8

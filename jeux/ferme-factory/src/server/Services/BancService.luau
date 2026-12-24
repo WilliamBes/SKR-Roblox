@@ -8,14 +8,15 @@ local BancService = {}
 
 local TAG = "Banc"
 
--- Relève tout de suite un personnage assis, pour pouvoir le déplacer
-function BancService.lever(humanoid: Humanoid)
+-- Relève tout de suite un personnage. Renvoie s'il était assis : déplacé dans le même instant, il resterait au banc
+function BancService.lever(humanoid: Humanoid): boolean
 	local seat = humanoid.SeatPart
 	local weld = seat and seat:FindFirstChild("SeatWeld")
 	if weld then
 		weld:Destroy()
 	end
 	humanoid.Sit = false
+	return seat ~= nil
 end
 
 local function sit(player: Player, bench: Instance)

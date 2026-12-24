@@ -126,8 +126,9 @@ local function ponton(m: any)
 	end
 	-- Canne calée sur le bord, son fil et son bouchon ; le seau et sa prise
 	m.bois:tube({ V(0.7, 1.05, DECK[2] - 1.9), V(0.95, 2.1, DECK[2] + 0.6), V(1.15, 2.7, DECK[2] + 2.6) }, 0.13, C.boisClair, { pans = 5, uni = true, bout = 0.05 })
-	m.lisse:tube({ V(1.15, 2.7, DECK[2] + 2.6), V(1.2, EAU, DECK[2] + 2.9) }, 0.035, C.creme, { pans = 3, uni = true, ouvert = true })
-	m.lisse:tronc(0.3, 0.26, 0.4, CF(1.2, EAU + 0.12, DECK[2] + 2.9), C.rouge, 6, { uni = true })
+	local bob = V(MARE.bob[1], EAU, MARE.bob[2])
+	m.lisse:tube({ V(1.15, 2.7, DECK[2] + 2.6), bob }, 0.035, C.creme, { pans = 3, uni = true, ouvert = true })
+	m.lisse:tronc(0.3, 0.26, 0.4, CF(bob) * CF(0, 0.12, 0), C.rouge, 6, { uni = true })
 	m.lisse:tour({ { 0.36, 0 }, { 0.48, 0.8 }, { 0.42, 0.8 }, { 0.36, 0.56 }, { 0, 0.56, C.eau } }, CF(-0.85, 1, DECK[2] - 1.2), C.bleuClair, { pans = 9, uni = true, ouvert = true })
 	m.lisse:contour({ Vector2.new(-0.2, 0), Vector2.new(0.2, 0), Vector2.new(0.16, 0.5), Vector2.new(0.34, 0.86), Vector2.new(0, 0.7), Vector2.new(-0.34, 0.86), Vector2.new(-0.16, 0.5) }, 0.1, CF(-0.85, 1.42, DECK[2] - 1.2) * tourne(0, 30, 8), C.orange, { uni = true })
 end

@@ -23,8 +23,8 @@ local CHECK = 0.3 -- secondes entre deux choix des parcelles à animer
 type Tete = { part: BasePart, pied: CFrame, pose: CFrame, drops: ParticleEmitter }
 type Parcelle = { heads: { Tete }, elapsed: number, sound: Sound }
 
--- Des gouttes étirées dans leur chute, à l'arrêt. face : par où elles partent
-local function gouttes(parent: Instance, face: Enum.NormalId, slowest: number, fastest: number, flight: number, size: { number }): ParticleEmitter
+-- Des gouttes étirées dans leur chute, à l'arrêt. face : par où elles partent ; flight : secondes de vol
+function Arrosage.gouttes(parent: Instance, face: Enum.NormalId, slowest: number, fastest: number, flight: number, size: { number }): ParticleEmitter
 	local drops = Instance.new("ParticleEmitter")
 	drops.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	drops.EmissionDirection = face
@@ -48,7 +48,7 @@ local function jet(part: BasePart, buse: CFrame, rate: number): ParticleEmitter
 	local spot = Instance.new("Attachment")
 	spot.Parent = part
 	spot.WorldCFrame = buse
-	local drops = gouttes(spot, Enum.NormalId.Front, SPEED * WATER.slowest, SPEED, OPTIONS.flight, WATER.size)
+	local drops = Arrosage.gouttes(spot, Enum.NormalId.Front, SPEED * WATER.slowest, SPEED, OPTIONS.flight, WATER.size)
 	drops.Rate = rate
 	return drops
 end
@@ -67,7 +67,7 @@ local function verser(ctx: any, phone: boolean)
 	cloud.Transparency = 1
 	-- Le temps d'arriver au sol
 	local flight = (math.sqrt(pour.speed ^ 2 + 2 * OPTIONS.gravity * pour.height) - pour.speed) / OPTIONS.gravity
-	local shower = gouttes(cloud, Enum.NormalId.Bottom, pour.speed * 0.6, pour.speed, flight, pour.size)
+	local shower = Arrosage.gouttes(cloud, Enum.NormalId.Bottom, pour.speed * 0.6, pour.speed, flight, pour.size)
 	cloud.Parent = workspace
 	ctx.onEvent("pour", function(center: Vector3, spread: Vector3, count: number)
 		local tile = Config.Farm.tile * 0.8

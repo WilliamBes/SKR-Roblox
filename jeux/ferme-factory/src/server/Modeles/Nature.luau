@@ -15,7 +15,7 @@ local WHITE = Color3.new(1, 1, 1)
 
 local LEAVES = { C.feuille, clair(C.feuille, 0.16), sombre(C.feuille, 0.12), clair(C.herbe, 0.06), C.feuille:Lerp(C.jaune, 0.22) }
 local NEEDLES = { C.sapin, clair(C.sapin, 0.1), sombre(C.sapin, 0.1) }
-local BLOSSOM = { C.rose, clair(C.rose, 0.12) }
+local BLOSSOM = { C.petale, clair(C.petale, 0.08) }
 local AUTUMN = { C.orange, C.jaune:Lerp(C.orange, 0.4), C.rouge:Lerp(C.orange, 0.35) }
 
 ----------------------------------------------------------------------------------------------------

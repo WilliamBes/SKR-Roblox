@@ -50,7 +50,7 @@ end
 local LOOP = Ronde.new(SET.ducks.loop)
 local SWIM = 2.6 -- studs par seconde, au plus : quand ils rejoignent leur ronde ou leur nid
 
-type Canard = { bete: Bestiaire.Bete, small: boolean, behind: number, nest: Vector3, rank: number, at: Vector3?, yaw: number, speed: number, sleep: number }
+type Canard = { bete: Bestiaire.Bete, small: boolean, behind: number, nest: Vector3, rank: number, at: Vector3?, yaw: number, speed: number, sleep: number, dip: number }
 
 local function mare(folder: Instance, mark: BasePart, ctx: any): (Instant) -> ()
 	local ducks = SET.ducks
@@ -58,13 +58,14 @@ local function mare(folder: Instance, mark: BasePart, ctx: any): (Instant) -> ()
 	local flock: { Canard } = {}
 	local nest = V(ducks.nest[1], 0, ducks.nest[2])
 	local function add(name: string, behind: number, place: Vector3)
-		table.insert(flock, { bete = Bestiaire.canard(nil, name), small = name == "caneton", behind = behind, nest = nest + place, rank = #flock, at = nil, yaw = 0, speed = 0, sleep = 0 })
+		table.insert(flock, { bete = Bestiaire.canard(nil, name), small = name == "caneton", behind = behind, nest = nest + place, rank = #flock, at = nil, yaw = 0, speed = 0, sleep = 0, dip = 0 })
 	end
+	-- La nuit : les petits contre le flanc de leur mère, le père de l'autre côté
 	add("cane", 0, V(0, 0, 0))
 	for i = 1, ducks.young do
-		add("caneton", 0.5 + i * ducks.gap, V(-0.3 + (i - 2) * 0.7, 0, 1.25 + (i % 2) * 0.3))
+		add("caneton", 0.5 + i * ducks.gap, V(1.3 + (i % 2) * 0.15, 0, (i - 2) * 1.05 + 0.1))
 	end
-	add("canard", LOOP.length * 0.45, V(-1.7, 0, -0.5))
+	add("canard", LOOP.length * 0.45, V(-2.6, 0, -0.5))
 	local fish = Bestiaire.seul(nil, "poisson")
 	local splash = Instance.new("Part")
 	splash.Name = "Gerbe"
@@ -120,9 +121,11 @@ local function mare(folder: Instance, mark: BasePart, ctx: any): (Instant) -> ()
 			duck.speed = approach(duck.speed, math.clamp(speed / 1.6, 0, 1), 6, now.dt)
 			duck.sleep = approach(duck.sleep, if now.night and speed < 0.25 then 1 else 0, 1.5, now.dt)
 			-- Arrêté, il plonge la tête, chacun à son tour
-			local rest = (now.seconds + duck.rank * 0.55) % (ducks.move + ducks.pause) - ducks.move
+			local rest = now.seconds % (ducks.move + ducks.pause) - ducks.move - duck.rank * 0.5
 			local turnOf = (now.seconds // (ducks.move + ducks.pause) + duck.rank) % 2 == 0
-			local dip = if now.night or not turnOf or push > 0.05 then 0 else math.clamp(math.min(rest, 2.8 - rest) * 2.4, 0, 1)
+			local dive = rest > 0 and rest < 2.4 and turnOf and push < 0.05 and not now.night
+			duck.dip = math.clamp(duck.dip + (if dive then now.dt else -now.dt) * 2.2, 0, 1)
+			local dip = duck.dip
 			local clock = now.seconds + duck.rank * 2.3
 			local base = origin * CF(at) * CFrame.Angles(0, duck.yaw, 0)
 			local look = math.sin(clock * 0.7) * 24 * (1 - duck.speed)
@@ -191,21 +194,36 @@ end
 ----------------------------------------------------------------------------------------------------
 -- Des moineaux qui picorent, sautillent, et s'envolent quand on approche
 
-type Oiseau = { bete: Bestiaire.Bete, at: Vector3, from: Vector3, to: Vector3, hop: number, next: number, peck: number, yaw: number, clock: number, sky: Vector3 }
+type Oiseau = { bete: Bestiaire.Bete, at: Vector3, from: Vector3, to: Vector3, hop: number, next: number, peck: number, yaw: number, face: number, clock: number, sky: Vector3 }
 
-local function moineaux(folder: Instance, mark: BasePart): (Instant) -> ()
+local function moineaux(folder: Instance, mark: BasePart, ctx: any): (Instant) -> ()
 	local set = SET.sparrows
 	local random = Random.new()
 	local origin = mark.Position
 	local birds: { Oiseau } = {}
-	local function spot(): Vector3
-		local a, r = random:NextNumber(0, 6.28), math.sqrt(random:NextNumber()) * set.reach
-		return origin + V(math.cos(a) * r, 0, math.sin(a) * r)
+	-- Un point du sol, à most studs de from au plus, où il ne gêne aucun autre ; nil s'il n'en trouve pas
+	local function spot(me: Oiseau?, from: Vector3?, most: number): Vector3?
+		for _ = 1, 8 do
+			local a, r = random:NextNumber(0, 6.28), math.sqrt(random:NextNumber()) * set.reach
+			local at = origin + V(math.cos(a) * r, 0, math.sin(a) * r)
+			if from then
+				at = toward(V(from.X, origin.Y, from.Z), at, most)
+			end
+			local free = true
+			for _, other in birds do
+				free = free and (other == me or (other.to - at).Magnitude > set.apart)
+			end
+			if free then
+				return at
+			end
+		end
+		return nil
 	end
 	for i = 1, if PHONE then set.phone else set.count do
-		local at = spot()
-		birds[i] = { bete = Bestiaire.moineau(nil), at = at, from = at, to = at, hop = 1, next = i * 0.4, peck = 0, yaw = i * 1.7, clock = i * 5.1, sky = Vector3.zero }
+		local at = spot(nil, nil, 0) or origin
+		birds[i] = { bete = Bestiaire.moineau(nil), at = at, from = at, to = at, hop = 1, next = i * 0.4, peck = 0, yaw = i * 1.7, face = i * 1.7, clock = i * 5.1, sky = Vector3.zero }
 	end
+	local wings = ctx.near("Envol", Config.Ambience.wings, mark, "effects")
 	local shown = false
 	local fly, gone = 0, 0 -- fly : de 0, au sol, à 1, au loin ; gone : secondes avant leur retour
 	return function(now)
@@ -213,6 +231,9 @@ local function moineaux(folder: Instance, mark: BasePart): (Instant) -> ()
 		-- Le joueur, à pied ou au volant, ou la nuit : tous s'envolent
 		if not now.awake or ((now.me - origin) * FLAT).Magnitude < set.flee then
 			if gone <= 0 then
+				if fly == 0 and shown then
+					wings:Play()
+				end
 				for _, bird in birds do
 					local out = (bird.at - now.me) * FLAT
 					local angle = math.atan2(out.Z, out.X) + random:NextNumber(-0.7, 0.7)
@@ -229,6 +250,11 @@ local function moineaux(folder: Instance, mark: BasePart): (Instant) -> ()
 			shown = visible
 			for _, bird in birds do
 				bird.bete.model.Parent = if visible then folder else nil
+				-- Partis : ils se poseront ailleurs, bien au sol
+				if fly == 1 then
+					bird.to = spot(bird, nil, 0) or bird.to
+					bird.from = bird.to
+				end
 			end
 		end
 		if not visible then
@@ -246,6 +272,7 @@ local function moineaux(folder: Instance, mark: BasePart): (Instant) -> ()
 				local yaw = heading(if gone > 0 then bird.sky else -bird.sky)
 				bird.at, bird.to, bird.hop = bird.from, bird.from, 1
 				bird.yaw = turn(bird.yaw, yaw, 12, now.dt)
+				bird.face = bird.yaw
 				base = CF(at) * CFrame.Angles(0, bird.yaw, 0) * CFrame.Angles(rad((if gone > 0 then 24 else -10) * lift), 0, 0)
 			else
 				if bird.hop < 1 then
@@ -254,11 +281,13 @@ local function moineaux(folder: Instance, mark: BasePart): (Instant) -> ()
 				elseif bird.clock > bird.next then
 					-- Un petit saut, puis deux ou trois coups de bec
 					bird.next = bird.clock + random:NextNumber(0.9, 2.6)
-					local goal = spot()
-					bird.from, bird.hop = bird.at, 0
-					bird.to = toward(bird.at, goal, random:NextNumber(0.4, 0.9))
-					bird.yaw = heading(bird.to - bird.from)
+					local goal = spot(bird, bird.at, random:NextNumber(0.4, 0.9))
+					if goal then
+						bird.from, bird.to, bird.hop = bird.at, goal, 0
+						bird.face = heading(goal - bird.from)
+					end
 				end
+				bird.yaw = turn(bird.yaw, bird.face, 14, now.dt)
 				local since = bird.next - bird.clock
 				bird.peck = approach(bird.peck, if bird.hop == 1 and since > 0.35 and since < 1.5 then math.abs(math.sin(bird.clock * 9)) else 0, 22, now.dt)
 				look = math.sin(bird.clock * 1.7) * 34 * (1 - bird.peck)

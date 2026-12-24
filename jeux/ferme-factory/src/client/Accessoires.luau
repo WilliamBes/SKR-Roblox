@@ -13,6 +13,7 @@ local V, CF = Vector3.new, CFrame.new
 local rad = math.rad
 
 Accessoires.CANNE = 1.9 -- de la main au bout ferré, en studs
+Accessoires.POMME = CF(0, -0.3, -1.35) * CFrame.Angles(rad(42), 0, 0) -- la pomme de l'arrosoir : l'eau en part vers -Z
 
 -- La toile du parapluie, du bord à la pointe : rayon, hauteur
 local PANS = 8

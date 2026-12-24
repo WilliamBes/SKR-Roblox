@@ -994,7 +994,7 @@ Config.DayNight = {
 			ambient = { 58, 50, 74 },
 			outdoorAmbient = { 122, 106, 150 },
 			diffuse = 0.7,
-			atmosphere = { density = 0.31, haze = 1.2, glare = 0.2, color = { 224, 166, 182 }, decay = { 132, 94, 142 } },
+			atmosphere = { density = 0.31, haze = 1.9, glare = 0.2, color = { 224, 166, 182 }, decay = { 132, 94, 142 } },
 			bloom = { intensity = 0.4, threshold = 1.8 },
 			colors = { saturation = 0.12, tint = { 246, 228, 244 } },
 		},
@@ -1009,7 +1009,7 @@ Config.DayNight = {
 			bloom = { intensity = 0.4, threshold = 1.8 },
 			sunRays = { intensity = 0 },
 			colors = { saturation = 0.08, contrast = 0.06, tint = { 218, 226, 255 } },
-			clouds = { cover = 0.95, density = 0.12 }, -- un voile : sans lui, le ciel est tout noir
+			clouds = { cover = 1, density = 0.12 }, -- un voile sans trou : derrière lui, le ciel est tout noir
 		},
 		darkest = {
 			lamps = 1,
@@ -1022,7 +1022,7 @@ Config.DayNight = {
 			bloom = { intensity = 0.4, threshold = 1.8 },
 			sunRays = { intensity = 0 },
 			colors = { saturation = 0.08, contrast = 0.06, tint = { 222, 228, 255 } },
-			clouds = { cover = 0.95, density = 0.12 },
+			clouds = { cover = 1, density = 0.12 },
 		},
 		dawn = {
 			lamps = 0.15,
@@ -1077,12 +1077,14 @@ Config.Rainbow = { away = 400, radius = 290, low = -22, seconds = 80, fade = { 7
 Config.Wildlife = {
 	view = { computer = 130, phone = 85 }, -- studs : au-delà, on ne les dessine pas
 	-- La mare de chaque ferme (voir Modeles/Verger), depuis son milieu. pond : demi-largeur et demi-profondeur ; deck :
-	-- demi-largeur du ponton, d'où à où il s'avance ; raft : la maison des canards ; loop : leur ronde ; nest : où ils dorment
+	-- demi-largeur du ponton, d'où à où il s'avance ; bob : le bouchon de la canne à pêche ; raft : la maison des canards ;
+	-- loop : leur ronde ; nest : où ils dorment
 	ducks = {
 		pond = { 14.5, 10.2 },
 		deck = { 1.62, -13.4, -6.2 },
+		bob = { 1.2, -3.3 },
 		raft = { 5.6, 3.4 },
-		loop = { { -6, -3.2 }, { -2, -3.6 }, { 3, -3.6 }, { 7.6, -3.4 }, { 9.6, -1.4 }, { 6.6, -0.6 }, { 2.4, 0.8 }, { 1, 4 }, { 0, 6.8 }, { -2.6, 5 }, { -6.4, 4.2 }, { -8.6, 2 }, { -8, -0.8 } },
+		loop = { { -6, -3 }, { -2.6, -2.7 }, { 1.2, -1.7 }, { 4.8, -2.5 }, { 7.8, -3.6 }, { 9.9, -2.3 }, { 8, -1.1 }, { 4.6, -0.7 }, { 1.7, 1.2 }, { 0.8, 4.4 }, { -0.6, 6.6 }, { -3, 5.2 }, { -6.4, 4.2 }, { -8.6, 2 }, { -8, -0.8 } },
 		nest = { 0.4, 2.6 },
 		-- Ils nagent move secondes, le temps de faire stride studs, puis s'arrêtent pause secondes ; young canetons suivent leur
 		-- mère à gap studs les uns des autres
@@ -1097,8 +1099,9 @@ Config.Wildlife = {
 	-- reach : dans quel rayon ils cherchent des fleurs ; rest : secondes sur chacune
 	butterflies = { count = 6, phone = 3, reach = 46, speed = 5.5, rest = { 1.5, 4.5 }, tints = { { 255, 200, 80 }, { 255, 160, 190 }, { 140, 200, 255 }, { 255, 250, 235 }, { 200, 160, 240 } } },
 	bees = { count = 5, near = 60 }, -- par groupe de ruches
-	-- Par endroit où ils picorent. Ils s'envolent à moins de flee studs du joueur et reviennent après away secondes
-	sparrows = { count = 5, phone = 3, reach = 2.8, flee = 9, away = 14 },
+	-- Par endroit où ils picorent, à apart studs les uns des autres. Ils s'envolent à moins de flee studs du joueur et
+	-- reviennent après away secondes
+	sparrows = { count = 5, phone = 3, reach = 2.8, apart = 1.15, flee = 9, away = 14 },
 }
 -- Lucioles, la nuit, autour du joueur : width, height : la boîte où elles volent ; life : secondes de vie
 Config.Fireflies = { rate = 8, phone = 4, width = 80, height = 9, life = { 4, 8 }, size = 0.32, speed = 1.3, color = { 222, 255, 130 } }
@@ -1318,6 +1321,8 @@ Config.Villagers = {
 	calm = 60, -- plus loin, ils ne bougent qu'une image sur deux
 	-- Le joueur à moins de near studs : on le regarde ; on le salue pendant wave secondes, pas plus d'une fois toutes les again
 	greet = { near = 15, wave = 2.4, again = 40 },
+	-- L'eau de l'arrosoir : vitesse, secondes de vol, taille d'une goutte, gouttes par seconde (phone : sur téléphone)
+	pour = { speed = 4.2, flight = 0.24, size = { 0.2, 0.32 }, rate = 60, phone = 28 },
 	people = {
 		-- Mamie et papi se retrouvent sur leur banc
 		{
@@ -1426,7 +1431,7 @@ Config.AudioChannels = { "master", "music", "effects", "ambience" }
 -- Fond sonore, en boucle. Oiseaux le jour, grillons la nuit : ils baissent sous la pluie (hush), et night est ce qui reste
 -- des oiseaux la nuit. hens : autour du poulailler, entendu jusqu'à range studs
 Config.Ambience = {
-	birds = { id = 9112832297, volume = 0.25 },
+	birds = { id = 9112832297, volume = 0.9 },
 	crickets = { id = 9112764040, volume = 0.3 },
 	wind = { id = 9112777914, volume = 0.12 },
 	rain = { id = 9112857054, volume = 0.35 },
@@ -1437,9 +1442,14 @@ Config.Ambience = {
 	sprinklers = { id = 9126200774, volume = 0.22, near = 14, range = 75 }, -- les asperseurs d'une parcelle
 	river = { id = 9126198525, volume = 0.16, range = 55, pitch = 0.8 },
 	bees = { id = 9113414134, volume = 0.12, near = 6, range = 34 },
-	-- Joués une fois : le chien qui salue, le poisson qui retombe
+	-- Le travail de la ferme, tout bas : un tapis roulant qui tourne, le feu du four, la meule du moulin
+	belt = { id = 9113910422, volume = 0.06, near = 8, range = 45 },
+	oven = { id = 9112780193, volume = 0.9, near = 8, range = 38 },
+	mill = { id = 9113969663, volume = 0.2, near = 9, range = 45 },
+	-- Joués une fois : le chien qui salue, le poisson qui retombe, les moineaux qui s'envolent
 	bark = { id = 9114370190, volume = 0.22, near = 12, range = 90, span = { 9.75, 10.15 }, once = true },
 	splash = { id = 9117947034, volume = 0.3, near = 10, range = 70, once = true },
+	wings = { id = 9113444620, volume = 1.2, near = 10, range = 60, once = true },
 	hush = 0.35,
 	night = 0.1,
 	fade = 4, -- secondes pour passer d'un volume à l'autre
@@ -1454,7 +1464,7 @@ Config.Engines = {
 		-- Sans moteur : le cliquet de la roue
 		bike = { id = 9118047029, volume = { 0, 0.16 }, pitch = { 0.7, 1.15 }, span = { 1, 8 } },
 		trike = { id = 9118047029, volume = { 0, 0.16 }, pitch = { 0.62, 1 }, span = { 1, 8 } },
-		quad = { id = 9112786418, volume = { 0.2, 0.4 }, pitch = { 0.9, 1.5 }, span = { 0, 14 } },
+		quad = { id = 9112786418, volume = { 0.16, 0.3 }, pitch = { 0.9, 1.5 }, span = { 0, 14 } },
 		tractor = { id = 9112754989, volume = { 0.4, 0.7 }, pitch = { 0.85, 1.3 } },
 		pickup = { id = 9112919458, volume = { 0.11, 0.21 }, pitch = { 0.9, 1.45 } },
 		truck = { id = 9112971190, volume = { 0.16, 0.3 }, pitch = { 0.85, 1.25 }, span = { 40, 100 } },
@@ -1541,10 +1551,10 @@ Config.Fireworks = {
 	away = { 75, 125 },
 	height = { 52, 84 },
 	rise = 0.95,
-	sparks = 104,
-	phone = 52,
-	size = 4.4,
-	reach = 33,
+	sparks = 128,
+	phone = 60,
+	size = 5.4,
+	reach = 42,
 	double = 0.45,
 	glow = 0.25,
 	colors = { { 255, 92, 120 }, { 255, 190, 60 }, { 120, 230, 110 }, { 90, 200, 255 }, { 190, 130, 255 }, { 255, 130, 210 } },

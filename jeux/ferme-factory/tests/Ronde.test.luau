@@ -23,12 +23,13 @@ for d = 0, loop.length * 2, 0.1 do
 	px, pz, pdx, pdz = x, z, dx, dz
 end
 
--- Dans l'eau, loin du bord, du ponton et de la maison des canards
-local deck, raft = ducks.deck, ducks.raft
+-- Dans l'eau, loin du bord, du ponton, du bouchon de pêche et de la maison des canards
+local deck, raft, bob = ducks.deck, ducks.raft, ducks.bob
 local function clear(where: string, x: number, z: number, room: number)
 	assert((x / (ducks.pond[1] * 0.92)) ^ 2 + (z / (ducks.pond[2] * 0.92)) ^ 2 < 1, where .. " : trop près du bord")
 	assert(math.abs(x) > deck[1] + room or z > deck[3] + room, where .. " : sur le ponton")
 	assert(math.abs(x - raft[1]) > 1.7 + room or math.abs(z - raft[2]) > 2 + room, where .. " : sur la maison")
+	assert((x - bob[1]) ^ 2 + (z - bob[2]) ^ 2 > (0.6 + room) ^ 2, where .. " : sur le bouchon")
 end
 for d = 0, loop.length, 0.25 do
 	local x, z = Ronde.at(loop, d)

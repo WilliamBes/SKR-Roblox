@@ -22,6 +22,7 @@ local WorldService = require(script.Parent.WorldService)
 local PlotService = {}
 
 local C = Palette.couleurs
+local STAND = 0.15 -- secondes pour se relever d'un banc
 
 export type Farm = {
 	index: number,
@@ -227,7 +228,12 @@ function PlotService.home(player: Player)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if farm and character and humanoid and humanoid.Health > 0 then
-		BancService.lever(humanoid)
+		if BancService.lever(humanoid) then
+			task.wait(STAND)
+			if owners[player] ~= farm or player.Character ~= character then
+				return
+			end
+		end
 		character:PivotTo(PlotService.spawnCFrame(farm))
 	end
 end
