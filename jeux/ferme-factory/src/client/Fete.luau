@@ -1,0 +1,127 @@
+-- Le jour de fête : tant que ce boost de serveur dure, des feux d'artifice éclatent dans le ciel, devant le joueur. Chaque
+-- appareil tire les siens.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local Fete = {}
+
+local look = Config.Fireworks
+local TEXTURE = "rbxasset://textures/particles/sparkles_main.dds"
+local DRAG = 1.9 -- l'air qui freine les étincelles
+local FUSES = 4 -- fusées réutilisées tour à tour, une seule à la fois dans le ciel ou presque
+local GOLD = Color3.fromRGB(255, 226, 150)
+
+type Fuse = { part: Part, trail: ParticleEmitter, bursts: { ParticleEmitter } }
+
+local function emitter(parent: Instance, props: { [string]: any }): ParticleEmitter
+	local made: any = Instance.new("ParticleEmitter")
+	made.Texture = TEXTURE
+	made.LightEmission = 1
+	made.LightInfluence = 0
+	for key, value in props do
+		made[key] = value
+	end
+	made.Parent = parent
+	return made
+end
+
+local function fuse(): Fuse
+	local part = Instance.new("Part")
+	part.Name = "Fusee"
+	part.Anchored = true
+	part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
+	part.Transparency = 1
+	part.Size = Vector3.one * 0.4
+	local bursts = {}
+	-- Une grande corolle, et une plus petite d'une autre couleur au milieu
+	for i, size in { 1, 0.55 } do
+		bursts[i] = emitter(part, {
+			Speed = NumberRange.new(look.reach * DRAG * size * 0.85, look.reach * DRAG * size),
+			Drag = DRAG,
+			Acceleration = Vector3.new(0, -5, 0),
+			SpreadAngle = Vector2.new(180, 180),
+			Lifetime = NumberRange.new(1.1, 1.7),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.4), NumberSequenceKeypoint.new(0.6, 1.5), NumberSequenceKeypoint.new(1, 0) }),
+			Rotation = NumberRange.new(0, 360),
+			Rate = 0,
+		})
+	end
+	part.Parent = workspace
+	return {
+		part = part,
+		bursts = bursts,
+		trail = emitter(part, {
+			Color = ColorSequence.new(GOLD),
+			Speed = NumberRange.new(1, 3),
+			SpreadAngle = Vector2.new(25, 25),
+			EmissionDirection = Enum.NormalId.Bottom,
+			Lifetime = NumberRange.new(0.35, 0.6),
+			Size = NumberSequence.new(1.1, 0),
+			Rate = 50,
+			Enabled = false,
+		}),
+	}
+end
+
+local function between(range: { number }): number
+	return range[1] + math.random() * (range[2] - range[1])
+end
+
+local function color(): Color3
+	local pick = look.colors[math.random(#look.colors)]
+	return Color3.fromRGB(pick[1], pick[2], pick[3])
+end
+
+-- Monte en ralentissant, puis éclate
+local function launch(one: Fuse)
+	local camera = workspace.CurrentCamera
+	local _, yaw = camera.CFrame:ToOrientation()
+	local turn = yaw + (math.random() - 0.5) * 1.5
+	local ground = camera.Focus.Position + Vector3.new(-math.sin(turn), 0, -math.cos(turn)) * between(look.away)
+	local height = between(look.height)
+	one.part.CFrame = CFrame.new(ground)
+	one.trail.Enabled = true
+	local start = os.clock()
+	while true do
+		local t = math.min(1, (os.clock() - start) / look.rise)
+		one.part.CFrame = CFrame.new(ground + Vector3.new(0, height * (1 - (1 - t) ^ 2), 0))
+		if t == 1 then
+			break
+		end
+		RunService.Heartbeat:Wait()
+	end
+	one.trail.Enabled = false
+	for i, burst in one.bursts do
+		burst.Color = ColorSequence.new(Color3.new(1, 1, 1), color())
+		burst:Emit(if i == 1 then look.sparks else look.sparks // 2)
+	end
+end
+
+function Fete.start(ctx: any)
+	local party, celebrating = false, false
+	local fuses: { Fuse } = {}
+	local function celebrate()
+		local turn = 0
+		while party do
+			turn = turn % FUSES + 1
+			fuses[turn] = fuses[turn] or fuse()
+			task.spawn(launch, fuses[turn])
+			task.wait(between(look.pause))
+		end
+		celebrating = false
+	end
+	ctx.onState(function(state)
+		party = false
+		for _, one in state.running do
+			party = party or one.kind == look.boost
+		end
+		if party and not celebrating then
+			celebrating = true
+			task.spawn(celebrate)
+		end
+	end)
+end
+
+return Fete

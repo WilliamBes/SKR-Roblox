@@ -60,12 +60,15 @@ local function deliver(player: Player, data: any, key: string, id: string): bool
 		return Session.saveNow(player)
 	end)
 	if new then
-		Session.notify(player, "msg_thanks", nil, "good")
+		local product = Config.Products[key]
+		-- L'annonce d'un boost de serveur remercie déjà
+		if product.boosts or product.passes then
+			Session.notify(player, "msg_thanks", nil, "good")
+		end
 		TitleService.show(player, data)
 		Session.changed(player)
-		local boost = Config.Products[key].server
-		if boost then
-			BienfaitService.launch(player, data, boost)
+		if product.server then
+			BienfaitService.launch(player, data, product.server)
 		end
 	end
 	return done

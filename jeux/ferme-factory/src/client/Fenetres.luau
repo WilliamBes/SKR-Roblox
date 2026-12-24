@@ -13,10 +13,18 @@ local ZOOM_BELOW = 0.8 -- échelle de l'interface sous laquelle une fenêtre s'a
 local ZOOM_MAX = 1.5
 local MARGIN = 14 -- place gardée autour d'une fenêtre agrandie
 local CROSS = 52
+local SIDE = 22 -- marge des onglets
+local TABS = 66 -- hauteur prise par les onglets, au-dessus des pages
 local RADIUS = 24
 
 export type Window = { frame: Frame, face: Frame, side: boolean?, onClose: (() -> ())? }
 export type Action = { button: TextButton, set: (string, string, Color3?) -> () }
+export type Tabs = {
+	pages: { [string]: Frame }, -- où placer le contenu de chaque onglet
+	dots: { [string]: Frame }, -- pastille de rappel de chaque onglet
+	show: (string) -> (),
+	allow: (string, boolean) -> (), -- cache un onglet qui n'a rien à montrer
+}
 
 -- Bouton avec un texte, dont on peut changer le texte et la teinte. max : taille de texte maximale
 function Fenetres.action(parent: GuiObject, position: UDim2, size: UDim2, tone: string, onClick: () -> (), max: number?): Action
@@ -72,6 +80,64 @@ function Fenetres.cross(parent: GuiObject, position: UDim2, onClick: () -> ()): 
 	local b, face = UI.bubbleButton({ Name = "Fermer", AnchorPoint = Vector2.new(1, 0), Position = position, Size = UDim2.fromOffset(CROSS, CROSS - 2), ZIndex = 6, Parent = parent }, "red", 13, onClick)
 	UI.glyph(face, "cross", UDim2.fromScale(0.5, 0.5), 22, Color3.new(1, 1, 1))
 	return b
+end
+
+-- Onglets en haut d'une fenêtre, avec une page sous chacun. list : leur clé et la clé de leur texte ; tone : teinte de
+-- celui qui est ouvert. Le premier s'ouvre tout seul.
+function Fenetres.tabs(ctx: any, window: Window, tone: string, list: { { key: string, text: string } }): Tabs
+	local pages: { [string]: Frame }, dots: { [string]: Frame } = {}, {}
+	local actions: { [string]: Action } = {}
+	local hidden: { [string]: boolean } = {}
+	local shown = ""
+	local function show(key: string)
+		shown = key
+		for _, tab in list do
+			pages[tab.key].Visible = tab.key == key
+			actions[tab.key].set(ctx.tr(tab.text), if tab.key == key then tone else "card")
+		end
+	end
+	-- Les onglets montrés se partagent la largeur
+	local function arrange()
+		local count, first = 0, nil
+		for _, tab in list do
+			if not hidden[tab.key] then
+				count += 1
+				first = first or tab.key
+			end
+		end
+		local each = (window.frame.Size.X.Offset - 2 * SIDE + 10) / math.max(1, count)
+		local i = 0
+		for _, tab in list do
+			local button = actions[tab.key].button
+			button.Visible = not hidden[tab.key]
+			if button.Visible then
+				button.Position, button.Size = UDim2.fromOffset(SIDE + i * each, 12), UDim2.fromOffset(each - 10, 44)
+				i += 1
+			end
+		end
+		if first and (shown == "" or hidden[shown]) then
+			show(first)
+		end
+	end
+	for _, tab in list do
+		local action = Fenetres.action(window.face, UDim2.new(), UDim2.new(), "card", function()
+			show(tab.key)
+		end, 18)
+		action.button.Name = "Onglet_" .. tab.key
+		actions[tab.key] = action
+		dots[tab.key] = UI.dot(action.button)
+		pages[tab.key] = UI.make("Frame", { Name = "Page_" .. tab.key, Position = UDim2.fromOffset(0, TABS), Size = UDim2.new(1, 0, 1, -TABS), BackgroundTransparency = 1, ZIndex = 2, Parent = window.face })
+	end
+	arrange()
+	return {
+		pages = pages,
+		dots = dots,
+		show = show,
+		allow = function(key: string, allowed: boolean)
+			hidden[key] = not allowed
+			arrange()
+		end,
+	}
 end
 
 -- Agrandissement d'une fenêtre centrée sur un petit écran : elle occupe la place libre, pour que ses boutons restent

@@ -35,7 +35,7 @@ function Donnees.new(config: any): any
 		boosts = {} :: { [string]: number }, -- boosts[sorte] = secondes qui restent (voir Recompenses)
 		missions = {}, -- missions[sorte] = paliers encaissés (voir Missions)
 		today = { day = 0, quests = {}, base = {}, paid = {}, gifts = 0 }, -- la journée : quêtes et cadeaux
-		streak = { last = 0, count = 0 }, -- série quotidienne : dernier jour encaissé et nombre de jours
+		streak = { last = 0, count = 0, best = 0 }, -- série quotidienne : dernier jour encaissé, nombre de jours, et le plus long
 		index = {}, -- index[article] = { 1 ou 0 par rareté } : déjà obtenu ? (voir Cadeaux)
 		codes = {}, -- codes déjà utilisés
 		purchases = {}, -- reçus des produits payés en Robux : numéro du reçu = date
@@ -72,6 +72,8 @@ function Donnees.restart(config: any, old: any): any
 	for _, key in KEPT do
 		data[key] = old[key]
 	end
+	-- Les titres gratuits se regagnent ; celui des boosts offerts reste au joueur
+	data.title = if old.title == config.GiverTitle then old.title else ""
 	return data
 end
 

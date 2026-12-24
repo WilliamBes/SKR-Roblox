@@ -90,16 +90,18 @@ assert(Achats.owned(data, Config.Products.starter) == 1, "une partie déjà à l
 local function advised(kind: string, name: string): number?
 	return if kind == "pass" then Config.Passes[name].price else Config.Products[name].price
 end
+local nobody = { passes = {} } -- un joueur qui n'a rien
 local last, before = 0, 0
 for _, pack in Config.PackOrder do
 	local item = Config.Products[pack]
-	local value = Achats.value(Config, item, advised) :: number
+	local value = Achats.value(Config, nobody, item, advised) :: number
 	local saved = 1 - item.price / value
 	assert(saved > last and item.price > before, "pack pas assez avantageux : " .. pack)
 	last, before = saved, item.price
 end
-assert(Achats.value(Config, tycoon, advised) == 1437, "valeur du plus gros pack")
-assert(Achats.value(Config, tycoon, function(kind: string)
+assert(Achats.value(Config, nobody, tycoon, advised) == 1437, "valeur du plus gros pack")
+assert(Achats.value(Config, { passes = { sales = true } }, tycoon, advised) == 1437 - 399, "un bonus déjà possédé ne compte plus")
+assert(Achats.value(Config, nobody, tycoon, function(kind: string)
 	return if kind == "pass" then 10 else nil
 end) == nil, "un article pas en vente : pas de comparaison")
 

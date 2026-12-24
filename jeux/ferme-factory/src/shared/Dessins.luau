@@ -22,6 +22,7 @@ Dessins.colors = {
 	amber = { 226, 148, 34 },
 	orange = { 248, 132, 40 },
 	red = { 224, 72, 62 },
+	pink = { 255, 104, 150 },
 	green = { 98, 178, 72 },
 	leaf = { 150, 208, 78 },
 	blue = { 62, 150, 232 },
@@ -568,6 +569,22 @@ icons["👑"] = stack(
 	{ { 50, 82, 66, 13, "amber", 0.4 } },
 	{ "flat", { 27, 56, 6, 22, "cream", 0.5, -10 } },
 	{ { 50, 60, 15, 15, "red", 0.5 }, { 69, 64, 11, 11, "blue", 0.5 }, { 33, 64, 11, 11, "blue", 0.5 } }
+)
+
+-- Cœur bien rond, avec un reflet
+local function heart(): { number }
+	local points = {}
+	for i = 0, 27 do
+		local t = i / 28 * 2 * math.pi
+		table.insert(points, 50 + 42 * math.sin(t) ^ 3)
+		table.insert(points, 45 - 2.7 * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)))
+	end
+	return points
+end
+icons["❤️"] = stack(
+	{ "flat", { 30, 35, 38, 38, "pink", 0.5 }, { 70, 35, 38, 38, "pink", 0.5 }, { 50, 50, 44, 44, "pink", 0.1, 45 } }, -- sous les bandes, pour qu'aucun jour ne se voie
+	poly("pink", heart()),
+	{ "flat", { 23, 31, 9, 20, "white", 0.5, 28 }, { 19, 46, 7, 7, "white", 0.5 } }
 )
 
 -- Coup de vent : trois souffles enroulés au bout

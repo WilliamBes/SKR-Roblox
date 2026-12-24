@@ -1,3 +1,4 @@
+local Cadeaux = require("../src/shared/Cadeaux")
 local Config = require("../src/shared/Config")
 local Donnees = require("../src/shared/Donnees")
 local Titres = require("../src/shared/Titres")
@@ -69,5 +70,42 @@ rank, after = Titres.tier(benefactor, 7)
 assert(rank == 3 and after == 10, "×7 : troisième palier")
 rank, after = Titres.tier(benefactor, 250)
 assert(rank == 7 and after == nil, "dernier palier")
+
+
+-- Une série perdue garde son titre ; recommencer la ferme garde celui des boosts offerts, pas les autres
+local old = new()
+for day = 1, 7 do
+	assert(Cadeaux.claimStreak(Config, old, 100 + day), "jour " .. day)
+end
+Cadeaux.claimStreak(Config, old, 200)
+local loyal = Titres.find(Config, "loyal")
+assert(old.streak.count == 1 and Titres.earned(old, loyal), "série perdue, titre gardé")
+old.title = "loyal"
+assert(Donnees.restart(Config, old).title == "", "titre gratuit à regagner")
+old.title, old.given = "benefactor", 3
+local again = Donnees.restart(Config, old)
+assert(again.title == "benefactor" and again.given == 3, "titre des boosts offerts gardé")
+
+-- Un style par palier, de vraies couleurs, et rien qui clignote
+assert(#benefactor.styles == #tiers, "un style par palier")
+local function check(style: any, name: string)
+	assert(#style.colors >= 1, name .. " : sans couleur")
+	for _, color in { style.edge, table.unpack(style.colors) } :: { any } do
+		assert(#color == 3, name .. " : couleur incomplète")
+		for _, value in color do
+			assert(value >= 0 and value <= 255, name .. " : couleur fausse")
+		end
+	end
+	assert(not style.loop or (style.loop >= 0.5 and style.span > 0), name .. " : trop rapide")
+end
+for i, style in benefactor.styles do
+	check(style, "palier " .. i)
+end
+assert(Titres.style(benefactor, 1) == benefactor.styles[1] and Titres.style(benefactor, 7) == benefactor.styles[3], "style du palier")
+for _, title in Config.Titles do
+	if not title.tiers then
+		check(Titres.style(title, 0), title.key)
+	end
+end
 
 print("Titres OK")

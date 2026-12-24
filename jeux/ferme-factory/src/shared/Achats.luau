@@ -46,9 +46,9 @@ function Achats.receipt(config: any, data: any, key: string, id: string, time: n
 	return save()
 end
 
--- Ce que coûterait le contenu d'un pack, acheté article par article. price(sorte, clé) : prix d'un article, nil s'il n'est pas
--- en vente, et la comparaison ne vaut alors plus rien (nil).
-function Achats.value(config: any, product: any, price: (string, string) -> number?): number?
+-- Ce que coûterait le contenu d'un pack, acheté article par article, sans les bonus permanents que le joueur a déjà.
+-- price(sorte, clé) : prix d'un article, nil s'il n'est pas en vente, et la comparaison ne vaut alors plus rien (nil).
+function Achats.value(config: any, data: any, product: any, price: (string, string) -> number?): number?
 	local total = 0
 	local function add(kind: string, key: string, times: number): boolean
 		local one = price(kind, key)
@@ -56,7 +56,7 @@ function Achats.value(config: any, product: any, price: (string, string) -> numb
 		return one ~= nil
 	end
 	for _, pass in product.passes or {} do
-		if not add("pass", pass, 1) then
+		if not Achats.has(data, pass) and not add("pass", pass, 1) then
 			return nil
 		end
 	end

@@ -1195,6 +1195,19 @@ Config.ServerBoosts = {
 }
 Config.ServerBoostOrder = { "party", "sales", "production", "xp", "staff", "growth", "speed", "rain" }
 
+-- Feux d'artifice pendant le jour de fête (boost), dans le ciel devant le joueur : pause, secondes entre deux ; away, height :
+-- où ils éclatent, en studs ; rise : secondes de montée ; sparks : étincelles de chacun ; reach : leur portée, en studs
+Config.Fireworks = {
+	boost = "party",
+	pause = { 1.1, 2.8 },
+	away = { 70, 130 },
+	height = { 44, 76 },
+	rise = 0.9,
+	sparks = 46,
+	reach = 17,
+	colors = { { 255, 92, 120 }, { 255, 190, 60 }, { 120, 230, 110 }, { 90, 200, 255 }, { 190, 130, 255 }, { 255, 130, 210 } },
+}
+
 -- Dessin de chaque sorte de mission
 Config.MissionIcons = { field = "🌾", tank = "💧", coop = "🥚", mill = "🥣", bakery = "🍞", earned = "💰", sales = "🛒", upgrades = "🔨", play = "🌙" }
 -- Trois missions permanentes en parallèle : les paliers de chacune, et la récompense de chaque palier
@@ -1302,20 +1315,37 @@ for kind, boost in Config.ServerBoosts do
 end
 
 -- Titres au-dessus du personnage (voir Titres). Celui de bienfaiteur se gagne en offrant un boost de serveur : il porte leur
--- nombre et change de style à chaque palier de tiers. Les autres sont gratuits, un exploit chacun, avec les mêmes critères que
--- les badges ; vehicle : ce véhicule acheté
-Config.Titles = {
-	{ key = "benefactor", icon = "🎁", tiers = { 1, 3, 5, 10, 25, 50, 100 } },
-	{ key = "sprout", icon = "🌱", counter = "sales", target = 10 },
-	{ key = "greenThumb", icon = "🌾", counter = "field", target = 5000 },
-	{ key = "baker", icon = "🍞", counter = "bakery", target = 1000 },
-	{ key = "pilot", icon = "dirigeable", vehicle = "airship" },
-	{ key = "legend", icon = "⭐", rarity = 3 },
-	{ key = "loyal", icon = "🔥", streak = 7 },
-	{ key = "tycoon", icon = "💰", counter = "earned", target = 25000 },
-	{ key = "master", icon = "👑", counter = "upgrades", target = 150 },
-} :: { any }
+-- nombre et prend le style suivant à chaque palier de tiers. Les autres sont gratuits, un exploit chacun, avec les mêmes
+-- critères que les badges ; vehicle : ce véhicule acheté.
+-- Un style (voir client/DessinTitre) : colors, ses couleurs ; across, de gauche à droite et non de haut en bas ; edge, le
+-- contour des lettres ; glow, la force de sa lueur ; loop, secondes que mettent les couleurs à faire le tour, dont on voit
+-- la part span ; stars, le nombre d'étincelles ; crown, une couronne sur l'icône ; plate, une plaque derrière. Les couleurs
+-- glissent, rien ne clignote : jamais plus de deux tours par seconde
 Config.GiverTitle = "benefactor"
+Config.Titles = {
+	{
+		key = "benefactor",
+		icon = "❤️",
+		tiers = { 1, 3, 5, 10, 25, 50, 100 },
+		styles = {
+			{ colors = { { 255, 226, 235 } } },
+			{ colors = { { 255, 150, 195 }, { 255, 92, 152 } }, edge = { 104, 12, 58 } },
+			{ colors = { { 255, 196, 70 }, { 255, 120, 92 }, { 255, 74, 146 } }, across = true, edge = { 112, 16, 48 } },
+			{ colors = { { 255, 196, 40 }, { 255, 214, 80 }, { 255, 252, 214 }, { 255, 214, 80 } }, loop = 4, span = 0.7, edge = { 116, 62, 0 }, glow = 0.55 },
+			{ colors = { { 96, 240, 190 }, { 86, 186, 255 }, { 186, 128, 255 }, { 86, 186, 255 } }, loop = 6, span = 0.6, edge = { 26, 30, 96 }, glow = 0.75, stars = 3 },
+			{ colors = { { 255, 226, 84 }, { 255, 140, 44 }, { 255, 70, 92 }, { 255, 98, 190 } }, loop = 4, span = 0.7, edge = { 92, 8, 30 }, glow = 0.85, stars = 5, crown = true, plate = true },
+			{ colors = { { 255, 92, 104 }, { 255, 188, 60 }, { 140, 240, 100 }, { 80, 214, 255 }, { 176, 126, 255 }, { 255, 110, 210 } }, loop = 3, span = 0.8, edge = { 36, 14, 74 }, glow = 1, stars = 8, crown = true, plate = true },
+		},
+	},
+	{ key = "sprout", icon = "🌱", counter = "sales", target = 10, style = { colors = { { 222, 250, 150 }, { 108, 204, 74 } }, edge = { 22, 72, 24 } } },
+	{ key = "greenThumb", icon = "🌾", counter = "field", target = 5000, style = { colors = { { 255, 242, 158 }, { 240, 188, 56 } }, edge = { 98, 62, 6 } } },
+	{ key = "baker", icon = "🍞", counter = "bakery", target = 1000, style = { colors = { { 255, 226, 176 }, { 236, 152, 72 } }, edge = { 98, 46, 10 } } },
+	{ key = "pilot", icon = "dirigeable", vehicle = "airship", style = { colors = { { 206, 238, 255 }, { 88, 172, 246 } }, edge = { 14, 52, 104 } } },
+	{ key = "legend", icon = "⭐", rarity = 3, style = { colors = { { 255, 255, 255 }, { 214, 198, 255 } }, edge = { 70, 44, 120 } } },
+	{ key = "loyal", icon = "🔥", streak = 7, style = { colors = { { 255, 214, 96 }, { 255, 108, 56 } }, edge = { 110, 28, 8 } } },
+	{ key = "tycoon", icon = "💰", counter = "earned", target = 25000, style = { colors = { { 178, 255, 220 }, { 48, 200, 156 } }, edge = { 6, 74, 62 } } },
+	{ key = "master", icon = "👑", counter = "upgrades", target = 150, style = { colors = { { 236, 208, 255 }, { 166, 104, 248 } }, edge = { 58, 20, 110 } } },
+} :: { any }
 
 -- Classements du village : début du nom de leurs DataStores, joueurs affichés, secondes avant le premier affichage,
 -- puis entre deux mises à jour. podium : classement dont les trois premiers montent sur le podium, et leur pose

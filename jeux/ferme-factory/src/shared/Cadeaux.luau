@@ -42,6 +42,7 @@ function Cadeaux.claimStreak(config: any, data: any, day: number): any
 	end
 	data.streak.count = if number == 1 and day - data.streak.last > 1 + config.Streak.grace then 1 else data.streak.count + 1
 	data.streak.last = day
+	data.streak.best = math.max(data.streak.best or 0, data.streak.count)
 	return config.Streak.rewards[number]
 end
 
@@ -92,7 +93,7 @@ function Cadeaux.progress(data: any, goal: any): (number, number)
 	if goal.counter then
 		return Missions.counter(data, goal.counter), goal.target
 	elseif goal.streak then
-		return data.streak.count, goal.streak
+		return math.max(data.streak.best or 0, data.streak.count), goal.streak -- une série perdue compte encore
 	end
 	local done = false
 	if goal.owned then

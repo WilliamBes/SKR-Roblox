@@ -50,4 +50,12 @@ function Titres.tier(title: any, given: number): (number, number?)
 	return rank, title.tiers[rank + 1]
 end
 
+-- Le style d'un titre (voir Config.Titles) ; celui du bienfaiteur suit son palier
+function Titres.style(title: any, given: number): any
+	if title.tiers then
+		return title.styles[math.max(1, (Titres.tier(title, given)))]
+	end
+	return title.style
+end
+
 return Titres
