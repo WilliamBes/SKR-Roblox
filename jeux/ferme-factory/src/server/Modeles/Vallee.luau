@@ -1,0 +1,281 @@
+-- La vallée entre les fermes et les falaises : la prairie et ses berges, la rivière qui fait le tour, ses lacs, le canyon
+-- et la gorge en eau, les cascades. Le tracé vient de shared/Relief. Quart de tour par quart de tour (voir Paysage).
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Palette = require(ReplicatedStorage.Shared.Palette)
+local Relief = require(ReplicatedStorage.Shared.Relief)
+
+local Vallee = {}
+
+local C = Palette.couleurs
+local V, CF = Vector3.new, CFrame.new
+local clair, sombre = Palette.clair, Palette.sombre
+local EAU = Config.Relief.eau
+local bruit, doux = Relief.bruit, Relief.doux
+
+local CLAIRE = C.eau:Lerp(C.turquoise, 0.35):Lerp(C.neige, 0.34)
+local MOYENNE = C.eau:Lerp(C.turquoise, 0.3)
+local PROFONDE = C.eau:Lerp(C.bleu, 0.45):Lerp(C.turquoise, 0.2)
+local ECUME = C.neige:Lerp(C.eau, 0.06)
+
+local function ton(color: Color3, by: number): Color3
+	return Color3.new(math.min(color.R * by, 1), math.min(color.G * by, 1), math.min(color.B * by, 1))
+end
+
+local function polaire(angle: number, r: number, y: number): Vector3
+	local a = math.rad(angle)
+	return V(math.cos(a) * r, y, math.sin(a) * r)
+end
+
+-- Angles d'un quart de tour, tous les 3 degrés, qui passent par les coins des fermes et du village : la prairie touche
+-- leurs pelouses sans trou
+local function angles(quart: number): { number }
+	local map = Config.Map
+	local half, far = map.farmWidth / 2, map.farmDistance + map.farmDepth / 2
+	local village = map.ring + map.roadWidth / 2 + map.sidewalk
+	local ferme, rue = math.deg(math.atan2(half, far)), math.deg(math.atan2(half, village))
+	local list = {}
+	for a = 0, 90, 3 do
+		local at = a
+		for _, corner in { ferme, rue, 90 - rue, 90 - ferme } do
+			if math.abs(corner - a) <= 1.5 then
+				at = corner
+			end
+		end
+		table.insert(list, quart * 90 + at)
+	end
+	return list
+end
+
+-- Prairie, de la clôture des fermes à la rive, puis la berge qui descend sous l'eau
+local HERBE = 0.07
+local PRAIRIE = { 0, 0.1, 0.24, 0.4, 0.56, 0.72, 0.87, 1 }
+local function prairie(m: any, quart: number)
+	local list = angles(quart)
+	local woods = clair(C.herbe, 0.01)
+	local sable = C.creme:Lerp(C.chemin, 0.3)
+	local rows = {}
+	for k, t in PRAIRIE do
+		local line = {}
+		for i, a in list do
+			local from, to = Relief.lisiere(Config, a), Relief.rive(Config, a) - 9
+			local r = from + (to - from) * t
+			local color
+			if k == 1 then
+				color = ton(clair(C.herbe, 0.07), 0.93) -- la teinte du bord des autres pelouses (voir Voirie.pelouse)
+			else
+				if k < #PRAIRIE then
+					r += bruit(a * 0.31, k * 3.1) * math.min(7, (to - from) * 0.05)
+				end
+				color = ton(woods, 0.92 + bruit(a * 0.19, r * 0.013, 7) * 0.05 + bruit(a * 1.7, r * 0.09, 3) * 0.045)
+			end
+			line[i] = { polaire(a, r, HERBE), color }
+		end
+		rows[k] = line
+	end
+	-- La berge : l'herbe s'arrondit, puis la terre et les galets ; du sable au bord des lacs
+	for _, step in { { -3.4, -0.02, 1 }, { 0.6, -0.8, 2 }, { 4.2, -2.6, 3 }, { 11, -5, 4 } } do
+		local line = {}
+		for i, a in list do
+			local beach = Relief.lac(Config, a)
+			local d = step[1] + bruit(a * 0.45, step[3] * 2.3, 11) * 1.1 - beach * (if step[3] <= 2 then 5 else 0)
+			local soil = C.chemin:Lerp(C.terre, 0.35 + bruit(a * 0.6, 4.5, 2) * 0.2):Lerp(sable, beach)
+			local color = if step[3] == 1 then ton(woods, 0.84):Lerp(sable, beach * 0.35) elseif step[3] == 2 then soil elseif step[3] == 3 then soil:Lerp(C.pierre, 0.45) else sombre(C.pierre, 0.4)
+			line[i] = { polaire(a, Relief.rive(Config, a) + d, step[2]), color }
+		end
+		table.insert(rows, line)
+	end
+	m.lisse:nappe(rows, CFrame.identity)
+end
+
+-- La rivière et les lacs, plus clairs sur les bords, et les filets clairs du courant
+local function riviere(m: any, quart: number)
+	local list = angles(quart)
+	local rows = {}
+	for k, t in { 0, 0.1, 0.24, 0.5, 0.76, 0.9, 1 } do
+		local line = {}
+		for i, a in list do
+			local from, to = Relief.rive(Config, a) + 2.4, Relief.base(Config, a) + 6
+			local deep = math.min(t, 1 - t) * (to - from)
+			local color = if deep < 5 then CLAIRE:Lerp(MOYENNE, doux(deep / 5)) else MOYENNE:Lerp(PROFONDE, doux((deep - 5) / 16))
+			line[i] = { polaire(a, from + (to - from) * t, EAU), ton(color, 1 + bruit(a * 0.8, k * 1.9, 21) * 0.06) }
+		end
+		rows[k] = line
+	end
+	m.eau:nappe(rows, CFrame.identity)
+
+	local tirage = Relief.hasard(quart + 90)
+	for i = 0, 74 do
+		local a = quart * 90 + 1 + i * 1.18
+		local from, to = Relief.rive(Config, a) + 7, Relief.base(Config, a) - 12
+		if to - from < 6 then
+			continue
+		end
+		local r = from + (to - from) * tirage()
+		local long, wide = 4 + tirage() * 9, 0.35 + tirage() * 0.5
+		local half = math.deg(long / r / 2)
+		m.lisse:face({
+			polaire(a - half, r, EAU + 0.05),
+			polaire(a - half * 0.2, r + wide / 2, EAU + 0.05),
+			polaire(a + half, r + (tirage() - 0.5) * 2, EAU + 0.05),
+			polaire(a + half * 0.3, r - wide / 2, EAU + 0.05),
+		}, Vector3.yAxis, MOYENNE:Lerp(ECUME, 0.25 + tirage() * 0.4))
+	end
+end
+
+-- L'eau au fond d'une gorge, d'une paroi à l'autre. Un peu plus haute : elle coule vers la rivière
+local function fond(m: any, g: any)
+	local rows = {}
+	local last = g.axe[#g.axe]
+	local axe = table.clone(g.axe)
+	table.insert(axe, { x = last.x + last.tx * last.w, z = last.z + last.tz * last.w, tx = last.tx, tz = last.tz, w = last.w * 0.8, u = last.u + last.w })
+	for i, p in axe do
+		local line = {}
+		for j, s in { -1, -0.62, 0, 0.62, 1 } do
+			local color = if j == 3 then PROFONDE elseif j % 2 == 0 then MOYENNE else CLAIRE
+			line[j] = { V(p.x - s * p.tz * (p.w - 1), EAU + 0.05, p.z + s * p.tx * (p.w - 1)), ton(color:Lerp(MOYENNE, 1 - doux(p.u / 30)), 1 + bruit(i * 0.7, j * 1.3, 5) * 0.07) }
+		end
+		rows[i] = line
+	end
+	m.eau:nappe(rows, CFrame.identity)
+end
+
+-- L'écume le long des grèves, à la ligne de l'eau, dans la rivière comme dans les gorges
+local function ecume(m: any, quart: number)
+	local dessin = Relief.dessiner(Config)
+	local list, profils = dessin.pied, dessin.profils
+	-- Où l'eau touche la grève, puis de large plus loin
+	local function at(i: number, wide: number): Vector3
+		local p, a, b = list[i], profils[i][1], profils[i][2]
+		local d = a[1] + (b[1] - a[1]) * (EAU - a[2]) / (b[2] - a[2]) - wide
+		return V(p.x + p.nx * d, EAU + 0.1, p.z + p.nz * d)
+	end
+	local function large(i: number): number
+		return 1.5 + (bruit(list[i].long * 0.06, 13.7) + 1) * 1.1
+	end
+	for i, p in list do
+		local j = i % #list + 1
+		if math.floor(p.angle / 90) == quart and not p.bonds and not list[j].bonds then
+			m.lisse:face({ at(i, -0.6), at(j, -0.6), at(j, large(j)), at(i, large(i)) }, Vector3.yAxis, ton(ECUME, 0.97 + (i % 3) * 0.015))
+		end
+	end
+end
+
+-- Un ruban d'eau blanche en brins, du haut vers le bas. side : direction de sa largeur ; out : d'où on le voit ;
+-- wide(t) : largeur, de 0 en haut à 1 en bas. Il reste clair même quand la falaise est à l'ombre
+local BRINS = { C.neige, C.neige:Lerp(C.eau, 0.34), C.neige:Lerp(C.eau, 0.08), C.neige:Lerp(C.eau, 0.5), C.neige:Lerp(C.eau, 0.2) }
+local JOUR = V(-0.35, 1, 0.1).Unit
+local function ruban(m: any, points: { Vector3 }, side: Vector3, out: Vector3, wide: (number) -> number, brins: number, graine: number)
+	local tirage = Relief.hasard(graine)
+	local edges = {}
+	for b = 0, brins do
+		local line = {}
+		for i, p in points do
+			local wander = if b == 0 or b == brins then 0 else (tirage() - 0.5) * 0.9 / brins
+			line[i] = p + side * (b / brins - 0.5 + wander) * wide((i - 1) / (#points - 1))
+		end
+		edges[b] = line
+	end
+	for b = 0, brins - 1 do
+		local color = BRINS[(b * 2 + graine) % #BRINS + 1]
+		for i = 1, #points - 1 do
+			local tone = ton(color, 0.95 + tirage() * 0.07)
+			m.lisse:face({ edges[b][i], edges[b][i + 1], edges[b + 1][i + 1], edges[b + 1][i] }, out + Vector3.yAxis * 0.4, tone, JOUR)
+		end
+	end
+end
+
+local function cascades(m: any, quart: number)
+	for n, chute in Relief.dessiner(Config).chutes do
+		local foot = chute.points[#chute.points]
+		if math.floor(math.deg(math.atan2(foot[3], foot[1])) % 360 / 90) ~= quart then
+			continue
+		end
+		local out, side = V(-chute.nx, 0, -chute.nz), V(-chute.nz, 0, chute.nx)
+		local wide = chute.large
+		local points = {}
+		for i, p in chute.points do
+			points[i] = V(p[1], p[2], p[3])
+		end
+		ruban(m, points, side, out, function(t)
+			return wide * (0.8 + 0.32 * t)
+		end, math.clamp(math.round(wide / 1.3), 5, 20), n)
+		-- Le torrent qui l'alimente, dans son ravin
+		local stream = {}
+		for i, p in chute.torrent do
+			stream[i] = V(p[1], p[2], p[3])
+		end
+		if #stream > 1 then
+			ruban(m, stream, side, out * 0.4 + Vector3.yAxis, function(t)
+				return math.min(wide, 9) * (0.55 + 0.45 * t) + (if t == 1 then wide * 0.8 - math.min(wide, 9) else 0)
+			end, 3, n + 20)
+		end
+		-- Le bassin où elle tombe, au creux de la falaise
+		local at = V(foot[1], EAU, foot[3])
+		local bassin = {}
+		for k, d in { 9, 3.5, -7 } do
+			local line = {}
+			for j, s in { -1, -0.5, 0, 0.5, 1 } do
+				line[j] = { at + out * d + side * s * (wide * 0.6 + 14) + V(0, 0.03, 0), if k == 1 then CLAIRE:Lerp(MOYENNE, 0.6) else CLAIRE:Lerp(ECUME, 0.7 - math.abs(s) * 0.6) }
+			end
+			bassin[k] = line
+		end
+		m.eau:nappe(bassin, CFrame.identity)
+		-- Bouillons au pied et sur chaque gradin
+		local tirage = Relief.hasard(n + 40)
+		local function bouillon(center: Vector3, size: number)
+			m.lisse:boule(V(size * 1.35, size * 0.85, size), CF(center) * CFrame.Angles(0, tirage() * 6, 0), ton(ECUME, 0.95 + tirage() * 0.07), "boule", { finesse = 0, uni = true })
+		end
+		local pas = math.ceil(wide / 2) + 2
+		for i = 0, pas do
+			local along = (i / pas - 0.5) * (wide * 1.35 + 3)
+			local size = 2 + tirage() * 2.2 + wide * 0.06
+			bouillon(at + side * along + out * (0.8 + (1 - math.abs(along) / (wide * 0.7 + 2)) * 3 * tirage()), size)
+			if i % 2 == 0 then
+				bouillon(at + side * along * 1.15 + out * (3 + tirage() * 4), size * 0.5)
+			end
+		end
+		for k = 3, #points - 2 do
+			-- Un vrai gradin : l'eau y avance de plus de trois studs
+			local step = points[k + 1] - points[k]
+			if V(step.X, 0, step.Z).Magnitude > 3 then
+				for i = 0, math.ceil(wide / 2.4) do
+					bouillon(points[k] + step * 0.35 + side * (i / math.ceil(wide / 2.4) - 0.5) * wide, 1.5 + tirage() * 1.4)
+				end
+			end
+		end
+	end
+end
+
+-- Arc-en-ciel dans les embruns. m : son propre moule, qu'on rend presque transparent
+function Vallee.arc(m: any)
+	local colors = { C.rouge, C.orange, C.jaune, C.feuille, C.bleuClair, C.violet }
+	for k, color in colors do
+		local outer, inner = 27 - k * 1.15, 27 - (k + 1) * 1.15
+		for i = 0, 17 do
+			local a, b = math.rad(i * 10), math.rad((i + 1) * 10)
+			m.lisse:face({
+				V(math.cos(a) * inner, math.sin(a) * inner, 0),
+				V(math.cos(a) * outer, math.sin(a) * outer, 0),
+				V(math.cos(b) * outer, math.sin(b) * outer, 0),
+				V(math.cos(b) * inner, math.sin(b) * inner, 0),
+			}, V(0, 0, -1), color:Lerp(C.neige, 0.25), JOUR)
+		end
+	end
+end
+
+-- Un quart de la vallée, dans le moule du paysage
+function Vallee.quart(m: any, quart: number)
+	prairie(m, quart)
+	riviere(m, quart)
+	ecume(m, quart)
+	cascades(m, quart)
+	for _, g in Relief.dessiner(Config).gorges do
+		if math.floor(g.reglage.angle / 90) == quart then
+			fond(m, g)
+		end
+	end
+end
+
+return Vallee

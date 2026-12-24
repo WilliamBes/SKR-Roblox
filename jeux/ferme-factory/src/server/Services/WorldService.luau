@@ -1,12 +1,14 @@
--- Le monde partagé : sol, routes, village, forêts, bords de carte et lumière.
+-- Le monde partagé : sol, montagnes, routes, village, forêts, bords de carte et lumière.
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Palette = require(ReplicatedStorage.Shared.Palette)
+local Relief = require(ReplicatedStorage.Shared.Relief)
 local Modeles = script.Parent.Parent.Modeles
 local Bloc = require(Modeles.Bloc)
 local Nature = require(Modeles.Nature)
+local Paysage = require(Modeles.Paysage)
 local Routes = require(Modeles.Routes)
 local Village = require(Modeles.Village)
 local Voirie = require(Modeles.Voirie)
@@ -34,20 +36,36 @@ local function nearFarm(position: Vector3, margin: number): boolean
 	return false
 end
 
+-- Devant un point de vue, rien ne cache la montagne
+local function devant(position: Vector3): boolean
+	for _, angle in Config.Relief.belvederes do
+		local out = Vector3.new(math.cos(math.rad(angle)), 0, math.sin(math.rad(angle)))
+		local along = position:Dot(out) - Relief.rive(Config, angle) + 85
+		if along > 0 and (position - out * position:Dot(out)).Magnitude < 9 + along * 0.45 then
+			return true
+		end
+	end
+	return false
+end
+
+-- Entre le village, les fermes et la rivière ; plus de sapins en approchant des montagnes
 local function forest(parent: Instance)
 	local random = Random.new(2026)
 	local limit = Config.Map.limit
+	local wanted = Config.Map.trees.forest
 	local planted = 0
 	local tries = 0
-	while planted < Config.Map.trees.forest and tries < Config.Map.trees.forest * 6 do
+	while planted < wanted and tries < wanted * 12 do
 		tries += 1
-		local position = Vector3.new(random:NextNumber(-limit + 8, limit - 8), 0, random:NextNumber(-limit + 8, limit - 8))
+		local position = Vector3.new(random:NextNumber(-limit, limit), 0, random:NextNumber(-limit, limit))
 		-- Aucune branche au-dessus des trottoirs ni des clôtures
 		local edge = Config.Map.ring + Config.Map.roadWidth / 2 + Config.Map.sidewalk + 7
 		local inVillage = math.max(math.abs(position.X), math.abs(position.Z)) < edge
-		if not inVillage and not nearFarm(position, 10) then
+		local free = not inVillage and Relief.herbe(Config, position.X, position.Z, 5) and not nearFarm(position, 10) and not devant(position)
+		-- Des bosquets et des clairières
+		if free and Relief.bruit(position.X * 0.014, position.Z * 0.014, 7) > random:NextNumber(-0.7, 0.25) then
 			planted += 1
-			Nature.tree(parent, position, random)
+			Nature.tree(parent, position, random, if Relief.terre(Config, position.X, position.Z) < 90 then Nature.MONTAGNE else nil)
 			if planted % 3 == 0 then
 				Nature.bush(parent, position + Vector3.new(random:NextNumber(-7, 7), 0, random:NextNumber(-7, 7)), random)
 			end
@@ -56,48 +74,31 @@ local function forest(parent: Instance)
 			end
 		end
 	end
-end
-
--- Le tapis d'herbe : le village et la forêt, chacun son vert, en morceaux qui se suivent sans couture (les fermes ont le
--- leur, voir Jardin)
-local function lawns(parent: Instance)
-	local map = Config.Map
-	local village = map.ring + map.roadWidth / 2 + map.sidewalk
-	local half, far = map.farmWidth / 2, map.farmDistance + map.farmDepth / 2
-	local edge = map.limit + 60
-	Voirie.pelouse(parent, CFrame.identity, village * 2, village * 2, Palette.clair(GRASS, 0.07))
-	local woods = Palette.clair(GRASS, 0.01)
-	for i = 0, 3 do
-		-- Derrière la ferme, puis le coin entre deux fermes, en trois morceaux
-		local turn = CFrame.Angles(0, i * math.pi / 2, 0)
-		local function patch(x0: number, x1: number, z0: number, z1: number)
-			Voirie.pelouse(parent, turn * CFrame.new((x0 + x1) / 2, 0, (z0 + z1) / 2), x1 - x0, z1 - z0, woods)
+	-- Rochers et herbes folles le long de la rive
+	for i = 1, 70 do
+		local angle = i * 360 / 70 + random:NextNumber(-2, 2)
+		local r = Relief.rive(Config, angle) - random:NextNumber(1.5, 5) - Relief.lac(Config, angle) * 6
+		local position = Vector3.new(math.cos(math.rad(angle)) * r, -0.1, math.sin(math.rad(angle)) * r)
+		if i % 3 == 0 then
+			Nature.rock(parent, position, random)
+		else
+			Nature.weeds(parent, position, random)
 		end
-		patch(-half, half, far, edge)
-		patch(half, village, village, edge)
-		patch(village, edge, half, (half + edge) / 2)
-		patch(village, edge, (half + edge) / 2, edge)
 	end
 end
 
+-- Le joueur s'arrête à la rivière : des murs invisibles suivent la rive
 local function borders(parent: Instance)
-	local limit = Config.Map.limit
-	for _, side in { Vector3.new(1, 0, 0), Vector3.new(-1, 0, 0), Vector3.new(0, 0, 1), Vector3.new(0, 0, -1) } do
-		local size = if side.X ~= 0 then Vector3.new(2, 60, limit * 2) else Vector3.new(limit * 2, 60, 2)
-		local wall = Bloc.part(parent, size, CFrame.new(side * (limit + 1) + Vector3.new(0, 30, 0)), GRASS)
-		wall.Transparency = 1
+	local count = 72
+	local function at(i: number): Vector3
+		local angle = i * 360 / count
+		local r = Relief.rive(Config, angle) - 0.6
+		return Vector3.new(math.cos(math.rad(angle)) * r, 30, math.sin(math.rad(angle)) * r)
+	end
+	for i = 1, count do
+		local from, to = at(i - 1), at(i)
+		local wall = Bloc.mur(parent, Vector3.new(2, 60, (to - from).Magnitude + 1), CFrame.lookAt((from + to) / 2, to) * CFrame.new(-1, 0, 0))
 		wall.CanQuery = false
-		wall.CastShadow = false
-		-- Collines à l'horizon
-		for i = -6, 6 do
-			local along = Vector3.new(side.Z, 0, side.X) * (i * limit / 6)
-			-- Colline à facettes, plus large que haute, son grand côté le long du bord
-			local width = 66 + (i % 3) * 24
-			local at = side * (limit + 55) + along + Vector3.new(0, 0.15 * width - 17, 0)
-			local color = if i % 2 == 0 then Palette.clair(GRASS, 0.1) else Palette.sombre(GRASS, 0.06)
-			local hill = Bloc.facets(parent, "colline", Vector3.new(width * 1.5, width * 0.7, width), CFrame.lookAt(at, at - side), color, i)
-			Bloc.ghost(hill)
-		end
 	end
 end
 
@@ -153,9 +154,11 @@ local function light()
 	clouds.Parent = workspace.Terrain
 end
 
--- Ce qu'on voit hors des fermes : pelouses, routes, village et forêt
+-- Ce qu'on voit hors des fermes : pelouse du village, montagnes et rivière, routes, village et forêt
 function WorldService.paysage(world: Instance)
-	lawns(world)
+	local village = (Config.Map.ring + Config.Map.roadWidth / 2 + Config.Map.sidewalk) * 2
+	Voirie.pelouse(world, CFrame.identity, village, village, Palette.clair(GRASS, 0.07))
+	Paysage.build(Bloc.folder(world, "Paysage"))
 	Routes.build(world)
 	Village.build(world)
 	forest(Bloc.folder(world, "Foret"))
@@ -172,7 +175,7 @@ function WorldService.init()
 	local world = Bloc.folder(workspace, "Monde")
 	local limit = Config.Map.limit
 	-- Le sol qui porte ; l'herbe qu'on voit est posée dessus
-	local ground = Bloc.mur(world, Vector3.new(limit * 2 + 120, 4, limit * 2 + 120), CFrame.new(0, -2, 0))
+	local ground = Bloc.mur(world, Vector3.new(limit * 2, 4, limit * 2), CFrame.new(0, -2, 0))
 	ground.Name = "Sol"
 	ground:AddTag("Herbe") -- la prairie y pousse (voir client/Herbe)
 	WorldService.paysage(world)

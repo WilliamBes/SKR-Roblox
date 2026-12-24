@@ -121,6 +121,7 @@ local ESPECES: { [string]: Espece } = {
 
 -- Répartition des espèces : { espèce, chance }
 Nature.FORET = { { "sapin", 0.24 }, { "epicea", 0.16 }, { "chene", 0.24 }, { "erable", 0.16 }, { "bouleau", 0.1 }, { "peuplier", 0.06 }, { "fruitier", 0.04 } }
+Nature.MONTAGNE = { { "sapin", 0.42 }, { "epicea", 0.34 }, { "bouleau", 0.12 }, { "erable", 0.07 }, { "chene", 0.05 } }
 Nature.VILLAGE = { { "chene", 0.28 }, { "erable", 0.22 }, { "fruitier", 0.28 }, { "bouleau", 0.14 }, { "peuplier", 0.08 } }
 
 local APPLES = { V(-1.7, 6.5, -2.1), V(1.3, 7.2, -2), V(2.5, 5.9, 1.2), V(-1.5, 6.7, 2.1), V(-2.8, 5.6, 0.6), V(0.3, 5.4, -2.7), V(1.4, 5.1, 2.9) }
@@ -153,7 +154,7 @@ function Nature.arbre(parent: Instance, kind: string, position: Vector3, random:
 	end
 end
 
--- Arbre tiré au hasard. list : Nature.FORET (celle de départ) ou Nature.VILLAGE
+-- Arbre tiré au hasard. list : Nature.FORET (celle de départ), Nature.MONTAGNE ou Nature.VILLAGE
 function Nature.tree(parent: Instance, position: Vector3, random: Random, list: { { any } }?, scale: number?)
 	local kind = draw(random, list or Nature.FORET)
 	local style = nil

@@ -11,6 +11,7 @@ local Formes = require(ReplicatedStorage.Shared.Formes)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Plan = require(ReplicatedStorage.Shared.Plan)
 local Prairie = require(ReplicatedStorage.Shared.Prairie)
+local Relief = require(ReplicatedStorage.Shared.Relief)
 
 local Herbe = {}
 
@@ -52,6 +53,8 @@ local function lawn(x: number, z: number, params: RaycastParams): Vector3?
 		end
 	elseif math.max(math.abs(x), math.abs(z)) < Config.Map.ring and Plan.pave(Config, x, z, 0.4) then
 		return nil -- les chemins du village ont des bords fleuris, plus larges que ce qui porte le joueur
+	elseif not Relief.herbe(Config, x, z) then
+		return nil -- la rivière et ses berges
 	end
 	return hit.Position
 end

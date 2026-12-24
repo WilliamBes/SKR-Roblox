@@ -1,5 +1,6 @@
--- L'eau vive de la fontaine : des filets clairs descendent les rubans, et des ronds s'élargissent où ils tombent.
--- Chaque appareil les calcule pour lui, seulement de près. Mesures : Config.Fountain.
+-- L'eau vive, que chaque appareil anime pour lui et seulement de près. Fontaine : des filets clairs descendent les rubans, et
+-- des ronds s'élargissent où ils tombent (Config.Fountain). Paysage : des filets dévalent les cascades les plus proches, et
+-- des rides suivent le courant de la rivière (Config.Waters).
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -7,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Palette = require(ReplicatedStorage.Shared.Palette)
+local Relief = require(ReplicatedStorage.Shared.Relief)
 
 local Eaux = {}
 
@@ -102,7 +104,159 @@ local function animate(model: Model)
 	end)
 end
 
+----------------------------------------------------------------------------------------------------
+-- Cascades et rivière
+
+local WATERS = Config.Waters
+local BLANC = Palette.couleurs.neige
+
+-- Une cascade : ses points de haut en bas, la longueur parcourue à chacun, et ses filets
+type Cascade = { spot: BasePart, side: Vector3, large: number, points: { Vector3 }, long: { number }, filets: { BasePart }?, folder: Folder? }
+
+local function lire(spot: BasePart): Cascade
+	local numbers = string.split(spot:GetAttribute("Trace") :: any, " ")
+	local points, long = {}, { 0 }
+	for i = 1, #numbers, 3 do
+		table.insert(points, V(tonumber(numbers[i]), tonumber(numbers[i + 1]), tonumber(numbers[i + 2])))
+		local n = #points
+		if n > 1 then
+			long[n] = long[n - 1] + (points[n] - points[n - 1]).Magnitude
+		end
+	end
+	return { spot = spot, side = spot.CFrame.RightVector, large = spot:GetAttribute("Large") :: any, points = points, long = long }
+end
+
+local function placer(chute: Cascade, elapsed: number, parts: { BasePart }, places: { CFrame })
+	local filets = chute.filets :: { BasePart }
+	local total = chute.long[#chute.long]
+	for i, part in filets do
+		-- Chaque filet a sa place et son retard ; il repart d'en haut dès qu'il touche l'eau
+		local seed = i * 0.618 % 1
+		local at = (elapsed * WATERS.falls.speed * (0.85 + seed * 0.3) + i / #filets * total) % total
+		local k = 2
+		while chute.long[k] < at do
+			k += 1
+		end
+		local from, to = chute.points[k - 1], chute.points[k]
+		local spot = from:Lerp(to, (at - chute.long[k - 1]) / math.max(chute.long[k] - chute.long[k - 1], 1e-3))
+		local lateral = (i * 0.381966 % 1 - 0.5) * chute.large * (0.8 + 0.25 * at / total)
+		spot += chute.side * lateral
+		table.insert(parts, part)
+		table.insert(places, CFrame.lookAt(spot, spot + (to - from), chute.side))
+	end
+end
+
+local function paysage()
+	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local root = Instance.new("Folder")
+	root.Name = "EauxDuPaysage"
+	root.Parent = workspace
+	local chutes: { [Instance]: Cascade } = {}
+	local function add(spot: Instance)
+		chutes[spot] = lire(spot :: BasePart)
+	end
+	CollectionService:GetInstanceAddedSignal("Cascade"):Connect(add)
+	for _, spot in CollectionService:GetTagged("Cascade") do
+		add(spot)
+	end
+
+	-- Rides de la rivière : une tous les PAS degrés, à une place toujours pareille ; chaque pièce sert à la plus proche
+	local count = if phone then WATERS.river.phone else WATERS.river.ripples
+	local rides: { BasePart } = {}
+	local streams = Instance.new("Folder")
+	streams.Name = "Rides"
+	for i = 1, count do
+		local seed = i * 0.618 % 1
+		local part = drop(V(0.35 + seed * 0.4, 0.06, 3.5 + (i * 0.381966 % 1) * 5), streams)
+		part.Transparency = 0.45
+		rides[i] = part
+	end
+
+	local near: { Cascade } = {}
+	local close = false -- près de la rivière
+	local since = math.huge
+	local elapsed, wait = 0, 0
+	RunService.RenderStepped:Connect(function(dt)
+		elapsed += dt
+		wait += dt
+		since += dt
+		if wait < (if phone then 1 / 30 else 1 / 60) then
+			return
+		end
+		wait = 0
+		local eye = workspace.CurrentCamera.CFrame.Position
+		if since > 0.5 then
+			-- Deux fois par seconde : quelles cascades animer
+			since = 0
+			local list = {}
+			for _, chute in chutes do
+				local away = (chute.spot.Position - eye).Magnitude
+				if away < WATERS.falls.view then
+					table.insert(list, { chute = chute, away = away })
+				end
+			end
+			table.sort(list, function(a, b)
+				return a.away < b.away
+			end)
+			local kept: { Cascade } = {}
+			for i = 1, math.min(#list, WATERS.falls.most) do
+				local chute: Cascade = list[i].chute
+				kept[i] = chute
+				if not chute.filets then
+					local folder, filets = Instance.new("Folder"), {}
+					folder.Name = "Filets"
+					for n = 1, (if phone then WATERS.falls.phone else WATERS.falls.streaks) do
+						local seed = n * 0.618 % 1
+						local part = drop(V(0.12, 0.5 + seed * 0.03 * chute.large + seed * 0.4, 6 + (n * 0.381966 % 1) * 7), folder)
+						part.Color = BLANC
+						part.Material = Enum.Material.Neon -- blancs aussi sur une falaise à l'ombre
+						part.Transparency = 0.35
+						filets[n] = part
+					end
+					chute.folder, chute.filets = folder, filets
+				end
+			end
+			for _, chute in near do
+				if not table.find(kept, chute) and chute.folder then
+					chute.folder.Parent = nil
+				end
+			end
+			for _, chute in kept do
+				if chute.folder and chute.folder.Parent ~= root then
+					chute.folder.Parent = root
+				end
+			end
+			near = kept
+			close = math.abs(Relief.terre(Config, eye.X, eye.Z)) < WATERS.river.view
+			streams.Parent = if close then root else nil
+		end
+		local parts, places = {}, {}
+		for _, chute in near do
+			placer(chute, elapsed, parts, places)
+		end
+		if close then
+			local pas = 2 * math.deg(WATERS.river.view / 560) / count
+			local flow = math.deg(elapsed * WATERS.river.speed / 560)
+			local first = math.floor((math.deg(math.atan2(eye.Z, eye.X)) - flow) / pas) - count // 2
+			for i = 1, count do
+				local slot = first + i
+				local seed = slot * 0.618 % 1
+				local angle = slot * pas + flow
+				local from, to = Relief.rive(Config, angle) + 6, Relief.base(Config, angle) - 13
+				local r = from + math.max(to - from, 1) * seed
+				local a = math.rad(angle)
+				table.insert(parts, rides[slot % count + 1])
+				table.insert(places, CFrame.new(math.cos(a) * r, Config.Relief.eau + 0.08, math.sin(a) * r) * CFrame.Angles(0, -a, 0))
+			end
+		end
+		if #parts > 0 then
+			workspace:BulkMoveTo(parts, places, Enum.BulkMoveMode.FireCFrameChanged)
+		end
+	end)
+end
+
 function Eaux.start(_ctx: any)
+	paysage()
 	CollectionService:GetInstanceAddedSignal("Fontaine"):Connect(function(model)
 		animate(model :: Model)
 	end)

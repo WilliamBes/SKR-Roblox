@@ -26,6 +26,8 @@ local Palette = {
 	terre = rgb(122, 80, 56), -- terre des champs
 	pierre = rgb(198, 190, 182),
 	eau = rgb(70, 176, 232),
+	roche = rgb(176, 166, 162), -- falaises et montagnes
+	neige = rgb(232, 240, 248), -- jamais de blanc pur : le soleil efface alors toutes les facettes
 
 	-- Constructions
 	bois = rgb(206, 124, 62),

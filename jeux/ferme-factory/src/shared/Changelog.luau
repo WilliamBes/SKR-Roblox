@@ -79,6 +79,8 @@ Changelog.upcoming = {
 		"The meadow is now thick with grass tufts and little flowers.",
 		"Meet your cartoon farmer: straw hat, checkered shirt, big boots and lively moves.",
 		"Realistic lighting with long shadows, soft clouds and a warm sun.",
+		"The whole valley is ringed by high mountains: snowy peaks, tall cliffs, pine forests, a red canyon with a stone arch, a gorge with a rope bridge and a glacier.",
+		"A river runs all around the valley, fed by eleven waterfalls. Walk up to the bank, sit on a bench and enjoy the view.",
 		"Richer buildings: tiled roofs, timber beams, shutters and flower boxes.",
 		"Your field and water tank grow bigger and fancier as you upgrade them.",
 		"Fields sit on real dirt, and loading zones are wooden decks with yellow corners.",
