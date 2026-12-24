@@ -28,6 +28,8 @@ Este juego tiene compras opcionales, incluidos objetos aleatorios. Las probabili
 
 ## Português (`pt`)
 
+Pas en ligne : le filtre de texte de Roblox a refusé le premier texte, puis une version plus simple, sans dire quel mot le gêne. Le texte ci-dessous, plus court, n'a pas encore été envoyé.
+
 ```
 Aperte um bloco surpresa com a sua prensa gigante e veja qual brinquedo aparece!
 
@@ -118,18 +120,25 @@ Questo gioco offre acquisti facoltativi, compresi oggetti casuali. Le probabilit
 ## Türkçe (`tr`)
 
 ```
-Dev presinle sürpriz bir kutuya bas ve hangi oyuncağın çıktığını gör!
+Dev presinle sürpriz blokları aç ve hangi oyuncağın çıktığını gör!
 
-Sonra seç: oyuncağı sakla ya da daha nadir bir oyuncak için tekrar dene.
+Sonra seçimini yap: oyuncağı sakla ya da daha nadir bir oyuncak için presi yeniden kullan. Olmazsa oyuncağın krepe dönüşür!
 
-5 aileden 40 oyuncak topla.
-Her cuma haftanın yeni oyuncağı gelir.
-Aynı 3 oyuncağı birleştir ve daha iyisini kazan.
-Arkadaşlarınla oyna, daha çok kazan.
+🧸 5 aileden 40 oyuncak topla
+📅 Haftanın oyuncağını bul: her cuma yeni bir oyuncak gelir
+🤫 Her ailenin gizli oyuncağını keşfet
+✨ Aynı 3 oyuncağı birleştir ve özel bir oyuncak yap
+⚔️ Arkadaşını pres düellosuna davet et
+🎁 Dev bloğu sunucudaki herkesle birlikte aç
+🐾 Kapsüllerden evcil hayvanlar ve auralar kazan
+🥞 Fazla kreplerini takas et
+🔁 Rebirth ile yeni oyuncaklar ve presler aç
 
-Telefon, tablet ve bilgisayarda oynanır.
+Aynı sunucuda arkadaşlarınla oynamak kazancını artırır.
 
-Oyunda rastgele eşyalar dahil isteğe bağlı satın alımlar vardır. Olasılıklar satın almadan önce oyunda gösterilir.
+Telefon, tablet ve bilgisayar için, 15 dilde.
+
+Bu oyunda rastgele eşyalar dahil isteğe bağlı satın alımlar vardır. Olasılıklar satın almadan önce oyunda gösterilir.
 ```
 
 ## Indonesia (`id`)
