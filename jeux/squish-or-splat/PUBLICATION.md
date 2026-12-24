@@ -1,6 +1,6 @@
 # Page Roblox de Squish or Splat
 
-Textes à copier dans le Creator Dashboard. Le titre et la description anglaise sont sur la page (privée) depuis le 24 décembre 2026 ; les 14 autres langues ne le sont pas encore. Chaque phrase décrit quelque chose qui existe dans le jeu : la relire si le jeu change.
+Textes à copier dans le Creator Dashboard. Le titre et la description anglaise sont sur la page (privée) depuis le 24 décembre 2026 ; l’anglais est la langue d’origine du jeu sur Roblox, et le français et 11 autres langues sont en ligne. Restent le portugais et le turc, refusés par le filtre de texte de Roblox. Chaque phrase décrit quelque chose qui existe dans le jeu : la relire si le jeu change.
 
 ## Titre (50 caractères au plus)
 
