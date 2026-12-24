@@ -95,7 +95,7 @@ Changelog.upcoming = {
 		"Sunshine after the rain? Look for the rainbow over the valley.",
 		"A river runs all around the valley, fed by eleven waterfalls. Walk up to the bank, sit on a bench and enjoy the view.",
 		"Richer buildings: tiled roofs, timber beams, shutters and flower boxes.",
-		"Every farm building is redrawn and grows with each upgrade you buy, from a humble hut to a hen palace, a brick windmill, a grand bakery and a barn with two silos.",
+		"Every farm building is redrawn and grows with each upgrade you buy, from a humble hut to a hen palace, a brick windmill, a grand bakery and a barn with two silos. Walk around them: climbing roses, tools on their hooks and firewood wait at the back.",
 		"Your water tank grows from one barrel to three, then into a water tower, next to a real well, two wind pumps, a pumpjack or a drilling rig.",
 		"Along your field: a seed store that fills up with your seeds, a scarecrow in better and better clothes, your farmer's tools on their rack and a home that grows with them.",
 		"Pipes now run from your tank to every plot they water: turning sprinklers spray real water, from wooden stakes to turquoise and gold columns.",

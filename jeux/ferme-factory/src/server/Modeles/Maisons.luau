@@ -54,7 +54,7 @@ local function chaumiere(m: any)
 	end
 	Batir.lanterne(m, sur(faces[1], 2, 4.1), 0.85)
 	-- Côtés et arrière
-	Batir.fenetre(m, sur(faces[2], 1.6, 3.5), 1.7, 1.8, { fleurs = 2 })
+	Batir.fenetre(m, sur(faces[2], -1.4, 3.5), 1.7, 1.8, { fleurs = 2 }) -- à côté de la cheminée
 	Batir.fenetre(m, sur(faces[4], 0, 3.5), 2.2, 1.8, { volets = true, fleurs = 1 })
 	Batir.fenetre(m, sur(faces[4], 0, 8.3), 1.2, 1.2, { appui = false })
 	for _, x in { -3, 3 } do
@@ -139,7 +139,7 @@ local function brique(m: any)
 	end
 	Batir.croupe(m, w + 2, d + 2, 5, 4.6, CF(0, top, 0), GRIS)
 	for _, x in { -2.9, 2.9 } do
-		Batir.lucarne(m, CF(x, top + 0.9, -4.2), 2.4, 1.9, 2.6, BLANC, GRIS)
+		Batir.lucarne(m, CF(x, top + 1.25, -4.2), 2.4, 1.9, 3.1, BLANC, GRIS)
 	end
 	-- Porche
 	for _, x in { -1.9, 1.9 } do
@@ -243,7 +243,7 @@ local function tourelle(m: any)
 	for _, turn in { 0, -90, 90 } do
 		local pan = tower * CFrame.Angles(0, math.rad(turn), 0) * CF(0, 0, -apothem)
 		for _, y in { 3.1, 7.8 } do
-			if turn ~= 90 or y > 5 then
+			if turn ~= 90 then -- de ce côté, le corps de la maison
 				Batir.fenetre(m, pan * CF(0, y, 0), 1.1, 1.9, { cintre = true, carreaux = { 2, 2 } })
 			end
 		end
@@ -269,24 +269,25 @@ local function grange(m: any)
 	local w, d, top = 11.4, 10.2, 5.4
 	Batir.soubassement(m, w, d, 1, ID)
 	m.mur:pave(V(w, top - 0.9, d), CF(0, 0.9 + (top - 0.9) / 2, 0), GRIS, { uni = true })
-	local faces = Batir.faces(w, d, ID)
-	for _, face in faces do
-		Batir.planches(m.mur, (face[2] :: number), top - 1, (face[1] :: CFrame) * CF(0, 0, -0.1), BLANC, { y = 1, sombre = Color3.fromRGB(214, 210, 214), large = 1.15 })
+	local faces = Batir.faces(w + 0.2, d + 0.2, ID) -- devant les planches
+	for f, face in faces do
+		-- Sous l'égout du toit, elles s'arrêtent avant les tuiles
+		Batir.planches(m.mur, (face[2] :: number) - 0.2, if f % 2 == 0 then top - 1.3 else top - 1, face[1], BLANC, { y = 1, sombre = Color3.fromRGB(214, 210, 214), large = 1.15 })
 	end
 	Batir.angles(m, w + 0.1, d + 0.1, top - 0.6, ID, C.creme, 0.62)
 	local profil = { { 0, 6.4 }, { 3.6, 4.3 }, { w / 2 + 0.9, 0 } }
 	local turned = CFrame.Angles(0, math.pi / 2, 0)
 	Batir.comble(m, d, w, top, profil, turned, GRIS, { debord = 0.9, pignon = { m.mur, BLANC }, planche = 1.15 })
 	-- Porte à deux battants, croisillons crème
-	Batir.porte(m, faces[1][1], 4.2, 4.4, { double = true, bois = C.boisClair, marche = true })
+	Batir.porte(m, faces[1][1], 4.2, 4.4, { double = true, bois = C.boisClair, marche = true, saillie = 0.14 })
 	for _, s in { -1, 1 } do
-		Batir.poutre(m, { s * 0.25, 0.3 }, { s * 1.95, 2.1 }, 0.24, faces[1][1] * CF(0, 0, -0.32), C.creme, 0.12)
-		Batir.poutre(m, { s * 1.95, 2.3 }, { s * 0.25, 4.1 }, 0.24, faces[1][1] * CF(0, 0, -0.32), C.creme, 0.12)
+		Batir.poutre(m, { s * 0.25, 0.3 }, { s * 1.95, 2.1 }, 0.24, faces[1][1] * CF(0, 0, -0.22), C.creme, 0.12)
+		Batir.poutre(m, { s * 1.95, 2.3 }, { s * 0.25, 4.1 }, 0.24, faces[1][1] * CF(0, 0, -0.22), C.creme, 0.12)
 		Batir.fenetre(m, sur(faces[1], s * 3.9, 3.2), 1.4, 1.7, { fleurs = 2 + s })
 		Batir.lanterne(m, sur(faces[1], s * 2.7, 4.3), 0.8)
 	end
 	-- Fenêtre ronde du grenier et poutre de levage
-	local attic = sur(faces[1], 0, 8) * CF(0, 0, -0.12)
+	local attic = sur(faces[1], 0, 8) * CF(0, 0, -0.1)
 	m.verre:tour({ { 1.15, 0 }, { 0, 0.03 } }, attic * CFrame.Angles(-math.pi / 2, 0, 0), C.vitre, { pans = 10, uni = true, ouvert = true })
 	m.bois:tour({ { 1.15, -0.05 }, { 1.15, 0.24 }, { 1.45, 0.24 }, { 1.45, -0.05 } }, attic * CFrame.Angles(-math.pi / 2, 0, 0), C.creme, { pans = 10, uni = true, ouvert = true })
 	m.bois:carreau(V(0.16, 2.3, 0.14), attic * CF(0, 0, -0.1), C.creme, { uni = true })
@@ -299,7 +300,7 @@ local function grange(m: any)
 			Batir.fenetre(m, sur(faces[i], x, 3.2), 1.6, 1.7, { fleurs = i + x // 1 })
 		end
 	end
-	Batir.porte(m, faces[3][1], 2.4, 4, { bois = C.boisClair })
+	Batir.porte(m, faces[3][1], 2.4, 4, { bois = C.boisClair, saillie = 0.14 })
 	for _, x in { -3.6, 3.6 } do
 		Batir.fenetre(m, sur(faces[3], x, 3.2), 1.6, 1.7, {})
 	end
@@ -315,7 +316,7 @@ local function veranda(m: any)
 	m.mur:pave(V(w, top - 0.9, d), shift * CF(0, 0.9 + (top - 0.9) / 2, 0), GRIS, { uni = true })
 	local faces = Batir.faces(w, d, shift)
 	for f, face in faces do
-		Batir.bardage(m.mur, face[2], top - 1, face[1], BLANC, { y = 1, graine = f * 2, large = 0.72, sombre = Color3.fromRGB(222, 220, 226) })
+		Batir.bardage(m.mur, face[2], if f % 2 == 1 then top - 1.25 else top - 1, face[1], BLANC, { y = 1, graine = f * 2, large = 0.72, sombre = Color3.fromRGB(222, 220, 226) })
 	end
 	Batir.angles(m, w + 0.1, d + 0.1, top - 0.55, shift, C.creme, 0.6)
 	Batir.comble(m, w, d, top, { { 0, 4.8 }, { d / 2 + 0.9, 0 } }, shift, GRIS, { pignon = { m.mur, BLANC } })
@@ -349,9 +350,8 @@ local function veranda(m: any)
 	m.bois:pave(V(1.4, 1.7, 0.16), chair * CF(0, 1.8, 0.6) * CFrame.Angles(math.rad(14), 0, 0), C.boisClair, { uni = true })
 	m.lisse:tour({ { 0.4, 0 }, { 0.56, 0.8 }, { 0.62, 0.9 } }, CF(4.6, 0.86, front - 1.4), C.brique, { pans = 8 })
 	Batir.lierre(m, { { 4.6, 2.2, 1.4 } }, CF(0, 0, front - 1.2), C.jaune)
-	for _, i in { 2, 4 } do
-		Batir.fenetre(m, sur(faces[i], 0, 3.6), 2, 2, { volets = true, fleurs = i })
-	end
+	Batir.fenetre(m, sur(faces[2], 0, 3.6), 2, 2, { volets = true, fleurs = 2 })
+	Batir.fenetre(m, sur(faces[4], 1.9, 3.6), 1.4, 2, { volets = true, fleurs = 4 }) -- à côté de la cheminée
 	for _, x in { -3.6, 0, 3.6 } do
 		Batir.fenetre(m, sur(faces[3], x, 3.6), 1.7, 1.9, { fleurs = if x ~= 0 then 2 else nil })
 	end

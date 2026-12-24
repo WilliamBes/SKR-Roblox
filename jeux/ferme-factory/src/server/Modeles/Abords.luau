@@ -560,19 +560,6 @@ local function rondin(m: any, cf: CFrame, length: number, diam: number, color: C
 	m.bois:tour({ { diam * 0.4, -length / 2 }, { diam / 2, -length / 2 + 0.06 }, { diam / 2, length / 2 - 0.06, clair(C.boisClair, 0.2) }, { diam * 0.4, length / 2 } }, cf * COUCHE, color, { pans = 8, uni = true })
 end
 
--- Tas de bûches entre deux piquets. cf : au sol, au milieu, contre le mur
-local function bucher(m: any, cf: CFrame, cols: number, rows: number)
-	for r = 0, rows - 1 do
-		for c = 0, cols - 1 - r % 2 do
-			local at = cf * CF(-cols * 0.31 + 0.31 + c * 0.62 + (r % 2) * 0.31, 0.32 + r * 0.54, -0.6) * DEVANT
-			m.bois:tour({ { 0.3, -0.55, C.tronc }, { 0.3, 0.55, clair(C.boisClair, 0.15) }, { 0, 0.56 } }, at * tourne(0, (r * 3 + c) * 40, 0), C.tronc, { pans = 6, uni = true })
-		end
-	end
-	for _, s in { -1, 1 } do
-		m.bois:pave(V(0.2, rows * 0.54 + 0.5, 0.2), cf * CF(s * (cols * 0.31 + 0.12), (rows * 0.54 + 0.5) / 2, -0.6), C.boisSombre, { uni = true })
-	end
-end
-
 -- Cabane de rondins au toit de chaume
 function objets.maison1(m)
 	local w, d, stone, top = 10, 7, 0.9, 6.4
@@ -600,7 +587,7 @@ function objets.maison1(m)
 	Batir.fenetre(m, sur(front, 2.3, 3.7), 2, 2, { volets = C.rouge, fleurs = 1, cadre = C.creme })
 	Batir.lanterne(m, sur(front, 0.35, 4.6), 0.85)
 	Batir.cheminee(m, CF(w / 2 + 1.3, 0, 1.2), V(2.2, 10.6, 2.4), C.pierre, 1)
-	bucher(m, sur(front, 4.2, 0) * CF(0, 0, 0.1), 3, 4)
+	Annexes.bucher(m.bois, sur(front, 4.2, 0) * CF(0, 0, 0.1), 3, 4)
 end
 
 -- Maisonnette à colombages, toit de tuiles et porche fleuri

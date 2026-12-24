@@ -158,10 +158,10 @@ allures[1] = function(m, t)
 	Batir.porte(m, t.sur(0, 0), 2.7, 4.4, { couleur = C.toitClair, cintre = true, marche = true, saillie = 0.75, cadre = C.creme })
 	Batir.fenetre(m, t.sur(0, 7.2), 1.6, 1.7, {})
 	Batir.fenetre(m, t.sur(1, 7.2), 1.5, 1.6, {})
-	Batir.fenetre(m, t.sur(6, 4.2), 1.5, 1.6, {})
+	Batir.fenetre(m, t.sur(6, 3.85) * CF(0, 0, -0.06), 1.5, 1.6, {})
 	Batir.lanterne(m, t.sur(0, 4.6, 2), 0.8)
-	-- Contreforts et tas de bois
-	for _, i in { 2, 5 } do
+	-- Contreforts, à l'écart de l'atelier, et tas de bois
+	for _, i in { 2, 4 } do
 		local foot = t.coin(i, 0)
 		m.bois:tube({ foot * V(0, 0.1, -2.6), t.coin(i, 4.6).Position }, 0.5, C.bois, { pans = 4, uni = true })
 	end
@@ -386,6 +386,7 @@ local function atelier(m: any)
 	end
 	m.lisse:pave(V(W, 0.45, 0.45), CF(0, 6.3, -D / 2 + 0.4), C.boisSombre, { axe = 1, arete = 0.07, uni = true })
 	Batir.planches(m.lisse, W - 0.9, 7, CF(0, 0.5, D / 2 - 0.5), C.boisClair, { large = 1, fond = true })
+	Annexes.dos(m, CF(0, 0.52, D / 2 - 0.2) * tourne(0, 180, 0), W - 1.4, 6.95, C.boisClair, -1, C.jaune)
 	local slope = math.atan2(2, D - 0.8)
 	Batir.pan(m.toit, CF(0, 7.6, 0) * CFrame.Angles(-slope, 0, 0), D + 1.8, W / 2 + 0.6, BLANC, { rangs = 5, large = 1.3 })
 	for _, s in { -1, 1 } do

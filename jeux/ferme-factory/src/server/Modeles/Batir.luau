@@ -211,10 +211,10 @@ function Batir.pan(couche: any, pane: CFrame, length: number, bounds: number | (
 			couche:face({ p[1], p[2], pane * V(l1 - gap, lift - thick, low - drop + 0.04), pane * V(l0 + gap, lift - thick, low - drop + 0.04) }, pane.LookVector, nuance(tint, 0.78))
 		end
 	end
-	-- Volige : le dessous du toit, et ce qu'on voit entre deux tuiles
+	-- Volige : le dessous du toit, et ce qu'on voit entre deux tuiles ; juste sous elles, elle cache le haut des murs
 	local a0, b0 = span(-length / 2)
 	local a1, b1 = span(length / 2)
-	for _, layer in { { -0.06, -1 }, { -0.02, 1 } } do
+	for _, layer in { { -0.06, -1 }, { 0.03, 1 } } do
 		local y = layer[1]
 		couche:face({ pane * V(a0, y, -length / 2), pane * V(b0, y, -length / 2), pane * V(b1, y, length / 2), pane * V(a1, y, length / 2) }, up * layer[2], nuance(color, 0.5))
 	end
@@ -435,7 +435,7 @@ function Batir.fenetre(m: any, cf: CFrame, width: number, height: number, o: any
 	local options = o or {}
 	local frame = options.cadre or C.creme
 	local half, tall = width / 2, height / 2
-	local z = -0.08
+	local z = -0.17 -- la vitre passe devant les planches les plus saillantes d'un mur
 	if options.cintre then
 		-- Haut en demi-cercle à cinq pans, de rayon la moitié de la largeur
 		local points = { Vector2.new(-half, -tall), Vector2.new(half, -tall) }
@@ -650,8 +650,16 @@ function Batir.gardeCorps(m: any, from: Vector3, to: Vector3, height: number, co
 	end
 end
 
--- Lierre ou rosier qui grimpe : touffes { x, y, taille } sur le plan d'un mur. petals : couleur des fleurs
-function Batir.lierre(m: any, spots: { { number } }, cf: CFrame, petals: Color3?)
+-- Lierre ou rosier qui grimpe : touffes { x, y, taille } sur le plan d'un mur, de bas en haut, et leurs tiges. cf : au pied
+-- du mur. petals : couleur des fleurs ; potted : il sort d'un bac, pas de terre à son pied
+function Batir.lierre(m: any, spots: { { number } }, cf: CFrame, petals: Color3?, potted: boolean?)
+	if #spots > 1 then
+		local x, y = spots[1][1], spots[1][2]
+		m.lisse:tube({ cf * V(x - 0.1, 0, -0.36), cf * V(x + 0.1, y * 0.6, -0.34), cf * V(x, y, -0.2) }, 0.2, C.tronc, { pans = 4, uni = true, ouvert = true })
+		if not potted then
+			m.lisse:boule(V(1.2, 0.36, 0.8), cf * CF(x - 0.1, 0.05, -0.42), C.terre, "caillou", { graine = 2, finesse = 0 })
+		end
+	end
 	for i, spot in spots do
 		local size = spot[3]
 		m.lisse:boule(V(size, size * 0.9, 0.7), cf * CF(spot[1], spot[2], -0.15), nuance(C.feuille, 0.86 + (i % 3) * 0.08), "feuillage", { graine = i, finesse = 0 })
@@ -659,6 +667,18 @@ function Batir.lierre(m: any, spots: { { number } }, cf: CFrame, petals: Color3?
 			for k = 0, 1 do
 				m.lisse:losange(V(0.36, 0.36, 0.3), cf * CF(spot[1] + (k - 0.5) * size * 0.5, spot[2] + ((i + k) % 2 - 0.4) * size * 0.4, -0.5), petals, { uni = true })
 			end
+		end
+		if i > 1 then
+			-- Sa tige part de la touffe déjà posée la plus proche
+			local at = Vector2.new(spot[1], spot[2])
+			local from = Vector2.new(spots[1][1], spots[1][2])
+			for k = 2, i - 1 do
+				local other = Vector2.new(spots[k][1], spots[k][2])
+				if (other - at).Magnitude < (from - at).Magnitude then
+					from = other
+				end
+			end
+			m.lisse:tube({ cf * V(from.X, from.Y, -0.2), cf * V(at.X, at.Y, -0.2) }, 0.16, C.tronc, { pans = 4, uni = true, ouvert = true })
 		end
 	end
 end

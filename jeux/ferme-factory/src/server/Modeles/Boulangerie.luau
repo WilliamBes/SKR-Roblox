@@ -31,6 +31,7 @@ local function four(i: number): number -- milieu du four i (0 à 3)
 	return -1.9 - i * 2.75
 end
 local PORTE, VITRINE = 2.3, 7.1
+local BUCHER = { cols = 9, rows = 4 } -- le bois des fours, au dos des deux premières
 
 local function P(x: number, y: number): Vector2
 	return Vector2.new(x, y)
@@ -248,6 +249,11 @@ allures[1] = function(m)
 	end
 	Batir.fenetre(m, sur(faces[2], 0, 11), 1.4, 1.4, { appui = false })
 	Batir.fenetre(m, sur(faces[4], 2.4, 4), 1.8, 1.9, { volets = C.toitClair, fleurs = 1 })
+	-- Le dos : deux fenêtres, et le bois des fours entre elles
+	for _, x in { -6.4, 6.4 } do
+		Batir.fenetre(m, sur(faces[3], x, 4.4), 1.9, 2, { volets = C.toitClair, fleurs = 2 })
+	end
+	Annexes.bucher(m.bois, sur(faces[3], 0, 0) * CF(0, 0, -0.2), BUCHER.cols, BUCHER.rows)
 	Batir.lierre(m, { { -4.6, 1.8, 1.5 }, { -4.2, 3.2, 1.7 }, { -4.8, 4.7, 1.5 }, { -3.8, 6, 1.4 } }, faces[4][1], C.rose)
 	panier(m.lisse, CF(4.4, 0, -1.3))
 end
@@ -270,8 +276,9 @@ allures[2] = function(m)
 	vitrine(m, sur(front, VITRINE, 1.9), 5, 2.9, C.creme, false)
 	Batir.auvent(m, sur(front, VITRINE, 6.7) * CF(0, 0, -0.1), 6.6, 2.9, 1.3, C.rouge)
 	potence(m, sur(front, PORTE - 2.35, 7.4), 1, C.jaune)
-	Batir.fenetre(m, sur(front, 4.9, 7.9), 1.5, 1.5, { volets = nil })
-	Batir.fenetre(m, sur(front, 8.2, 7.9), 1.5, 1.5, {})
+	for _, x in { W / 7, W * 2 / 7 } do -- au milieu d'une travée
+		Batir.fenetre(m, sur(front, x, 7.6), 1.5, 1.4, {})
+	end
 	Batir.lanterne(m, sur(front, PORTE + 2, 5), 0.95)
 	for _, x in { -3.2, 3.2 } do
 		Batir.fenetre(m, sur(faces[2], x * 0.5, 5), 1.7, 2, { fleurs = 2 })
@@ -280,6 +287,11 @@ allures[2] = function(m)
 	for _, i in { 2, 4 } do
 		Batir.fenetre(m, sur(faces[i], 0, top + 1.9), 1.8, 1.8, { appui = false })
 	end
+	-- Le dos : une fenêtre dans deux travées, et le bois des fours entre elles
+	for _, x in { -W / 4, W / 4 } do
+		Batir.fenetre(m, sur(faces[3], x, 5), 1.5, 2.1, { volets = C.rouge, fleurs = 2 })
+	end
+	Annexes.bucher(m.bois, sur(faces[3], 0, 0) * CF(0, 0, -0.2), BUCHER.cols, BUCHER.rows)
 	panier(m.lisse, CF(4.2, 0, -1.4))
 	panier(m.lisse, CF(10.3, 0, -1.5) * tourne(0, 60, 0))
 end
@@ -332,7 +344,7 @@ allures[3] = function(m)
 	vitrine(m, sur(front, VITRINE, 1.8), 5.4, 3, C.creme, true)
 	Batir.auvent(m, sur(front, VITRINE - 2.4, 6.3) * CF(0, 0, -0.5), 11.6, 3, 1.2, C.rouge)
 	potence(m, sur(high[1], 0.1, 8.4), 1.1, C.jaune)
-	for _, x in { 4, 8.6 } do
+	for _, x in { 4.5, 7.5 } do -- au milieu d'une travée
 		Batir.fenetre(m, sur(high[1], x, 8.8), 1.7, 2, { fleurs = x // 1 })
 	end
 	Batir.lanterne(m, sur(front, 11, 4.8), 1)
@@ -344,7 +356,7 @@ allures[3] = function(m)
 		Batir.fenetre(m, sur(high[i], 0, top + 2), 1.7, 2, { cintre = true })
 	end
 	for _, x in { -7.5, -2.5, 2.5, 7.5 } do
-		Batir.fenetre(m, sur(low[3], x, 3.7), 1.8, 2.3, { cintre = true })
+		Batir.fenetre(m, sur(low[3], x, 3.7), 1.8, 2.3, { cintre = true, fleurs = 5 })
 	end
 	panier(m.lisse, CF(4.2, 0, -1.4))
 	panier(m.lisse, CF(10.9, 0, -1.6) * tourne(0, 60, 0))
@@ -383,22 +395,24 @@ allures[4] = function(m)
 	end
 	fournil(m, C.brique, 5.6)
 	local front = faces[1]
-	-- Rotonde au-dessus de la boutique, coiffée d'une brioche géante
+	-- Rotonde au-dessus de la boutique, coiffée d'une brioche géante. drum : un pan devant, pas une arête
 	local tower = CF(VITRINE + 0.6, 0, 1.2)
-	m.pierre:tour({ { 3.5, floor + 0.1 }, { 3.5, floor + 0.7 }, { 3.2, floor + 0.8 } }, tower, white, { pans = 10, uni = true })
-	m.mur:tour({ { 3.1, floor + 0.6 }, { 3.1, top + 3.4 } }, tower, C.creme, { pans = 10, ouvert = true, force = 0.35 })
+	local drum = tower * tourne(0, 18, 0)
+	m.pierre:tour({ { 3.5, floor + 0.1 }, { 3.5, floor + 0.7 }, { 3.2, floor + 0.8 } }, drum, white, { pans = 10, uni = true })
+	m.mur:tour({ { 3.1, floor + 0.6 }, { 3.1, top + 3.4 } }, drum, C.creme, { pans = 10, ouvert = true, force = 0.35 })
 	for i = 0, 9 do
 		local side = tower * tourne(0, i * 36 + 18, 0)
 		m.pierre:pave(V(0.5, top + 2.8 - floor, 0.4), side * CF(0, (top + 3.4 + floor + 0.6) / 2, -3.1), white, { uni = true })
 		local face = tower * tourne(0, i * 36, 0) * CF(0, 0, -3.1 * math.cos(math.pi / 10))
-		if i <= 2 or i >= 8 then
+		-- Seulement celles qui sortent du mur, puis du toit
+		if i <= 1 or i >= 9 then
 			Batir.fenetre(m, face * CF(0, 9.6, 0), 1.1, 2.9, { cintre = true, cadre = gold, appui = false })
 		end
-		if i <= 3 or i >= 7 then
+		if i <= 2 or i >= 8 then
 			Batir.fenetre(m, face * CF(0, 13.7, 0), 1.1, 1.9, { cintre = true, cadre = gold, appui = false })
 		end
 	end
-	m.pierre:tour({ { 3.2, top + 3.2 }, { 3.9, top + 3.5 }, { 3.9, top + 4 }, { 3.4, top + 4.1 } }, tower, white, { pans = 10, uni = true })
+	m.pierre:tour({ { 3.2, top + 3.2 }, { 3.9, top + 3.5 }, { 3.9, top + 4 }, { 3.4, top + 4.1 } }, drum, white, { pans = 10, uni = true })
 	-- Moule cannelé et sa brioche
 	local cup = tower * CF(0, top + 4, 0)
 	for i = 0, 15 do
@@ -426,17 +440,25 @@ allures[4] = function(m)
 	for _, s in { -1, 1 } do
 		Batir.lanterne(m, sur(front, PORTE + s * 2.3, 5) * CF(0, 0, -0.05), 1.05)
 	end
+	-- Une fenêtre au milieu de chaque travée, entre les pilastres, sous les gouttes de glaçage
 	for _, i in { 2, 4 } do
-		for _, x in { -3.25, 0, 3.25 } do
-			Batir.fenetre(m, sur(faces[i], x, 4), 1.7, 2.8, { cintre = true, cadre = gold, fleurs = if x ~= 0 then i else nil })
-			Batir.fenetre(m, sur(faces[i], x, 9.3), 1.5, 2.2, { cintre = true })
+		for k = 1, 4 do
+			local x = (k - 2.5) * D / 4
+			-- L'eau des tuyaux arrive au pied de la dernière travée de droite : pas de fleurs
+			Batir.fenetre(m, sur(faces[i], x, 4), 1.4, 2.8, { cintre = true, cadre = gold, fleurs = if i == 4 or k < 4 then i else nil })
+			Batir.fenetre(m, sur(faces[i], x, 8.3), 1.4, 1.9, { cintre = true })
 		end
 		Batir.fenetre(m, sur(faces[i], 0, top + 2.4), 1.9, 2.2, { cintre = true, cadre = gold })
 	end
-	for _, x in { -7.7, 0, 7.7 } do
-		Batir.fenetre(m, sur(faces[3], x, 4), 1.8, 2.8, { cintre = true })
-		Batir.fenetre(m, sur(faces[3], x, 9.3), 1.6, 2.2, { cintre = true })
+	for k = 1, 6 do
+		local x = (k - 3.5) * W / 6
+		Batir.fenetre(m, sur(faces[3], x, 8.3), 1.6, 1.9, { cintre = true })
+		if k ~= 3 then
+			Batir.fenetre(m, sur(faces[3], x, 4), 1.7, 2.8, { cintre = true, cadre = gold, fleurs = k })
+		end
 	end
+	-- Porte de service, et ses sacs de farine
+	Batir.porte(m, sur(faces[3], -W / 12, 0), 2, 4.4, { couleur = C.bleu, cintre = true, marche = true, cadre = gold })
 	-- Fleurons du faîte
 	for i = 0, 6 do
 		m.lisse:losange(V(0.5, 0.95, 0.5), CENTRE * CF(-W / 2 + 0.8 + i * 2.2, ridge + 0.8, 0), gold, { uni = true })
@@ -528,6 +550,9 @@ function Boulangerie.build(model: Instance, base: CFrame, ranks: { [string]: num
 	Bloc.mur(model, V(W, MURS[look] + 3, D), base * CENTRE * CF(0, (MURS[look] + 3) / 2, 0), Enum.Material.Brick)
 	Bloc.mur(model, V(11, 2, 1.6), base * CF(-6, 1, -0.8), Enum.Material.Brick)
 	Bloc.mur(model, V(6.4, 5, 1.8), base * CF(VITRINE, 2.5, -0.9), Enum.Material.Wood)
+	if look <= 2 then
+		Bloc.mur(model, V(BUCHER.cols * 0.62, BUCHER.rows * 0.54, 1.4), base * CF(0, BUCHER.rows * 0.27, D + 0.7), Enum.Material.Wood)
+	end
 
 	-- Un four allumé et sa cheminée par rang, en plus du premier
 	for i = 0, math.min(ranks.ovens or 0, 3) do

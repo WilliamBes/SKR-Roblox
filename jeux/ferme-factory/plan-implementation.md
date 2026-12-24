@@ -293,6 +293,8 @@ Idées de finition, relevées en parcourant le jeu :
 - [x] Argent qui défile et pièces qui volent à la vente ; étoiles quand un bâtiment s'améliore.
 - [x] Arc-en-ciel après la pluie.
 - [x] Fresques peintes au dos des trois grands panneaux du village, qu'on voit en arrivant des fermes : matin, soir et nuit.
+- [x] Arrière des bâtiments de la ferme, qu'on voit depuis le verger et la mare : rosiers en bac, outils pendus, bois des fours, fenêtres fleuries.
+- [x] Fenêtres et toits de tout le jeu, vérifiés un par un : 276 fenêtres dégagées des planches, des poteaux et des cheminées, plus de haut de mur entre les tuiles.
 - [x] Sons : caisse, carillon des améliorations, éclaboussures, moteurs des véhicules, coq à l'aube, abeilles, chien.
 - [x] Confort des menus, relus un par un sur un écran de téléphone : index avec la silhouette des objets à découvrir, tableau des prix lisible de loin, liste des langues.
 
@@ -300,9 +302,19 @@ Idées de finition, relevées en parcourant le jeu :
 
 Demandée par Florian le 24 décembre 2026 : fluide sur ordinateur et téléphone, à qualité égale.
 
-- [ ] Mesurer dans Studio, ferme complète : images par seconde, triangles, ombres, lumières, scripts, mémoire.
-- [ ] Alléger dans l'ordre de ce qui coûte le plus, en comparant une capture avant et après.
-- [ ] Mesurer de nouveau, aux mêmes endroits.
+- [x] Mesurer dans Studio, ferme complète : démarrage, scripts, mémoire. Triangles, ombres et ordres de dessin comptés hors de Studio, depuis sept endroits.
+- [x] Alléger dans l'ordre de ce qui coûte le plus : objets remplacés de loin par une version allégée, rien ne bouge hors de l'écran, formes envoyées triées et fabriquées deux par deux.
+- [x] Mesurer de nouveau, aux mêmes endroits (tableau ci-dessous).
+- [ ] Images par seconde sur ordinateur et téléphone, avec une image à l'écran.
+
+| Ferme complète | Avant | Après |
+| --- | --- | --- |
+| Scripts du joueur à la ferme (Studio) | 82 à 97 ms par seconde | 54 à 56 |
+| Calcul par image, quatre fermes : à la ferme | 9,6 ms | 4,1 ms |
+| Calcul par image, quatre fermes : au village | 13,7 ms | 7,6 ms |
+| Village complet après Play (Studio, ferme neuve) | 13,4 s | 12,4 s |
+| Tout est arrivé chez le joueur (Studio, ferme neuve) | 63 s | 47 s |
+| Pire endroit : ordres de dessin, triangles | | 838 et 652 000 (Roblox conseille 1 000 et 1 000 000 au plus) |
 
 ## Contrôles à chaque étape
 
