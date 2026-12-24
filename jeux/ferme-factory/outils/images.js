@@ -179,16 +179,18 @@ function shoot(name, width, height, svg) {
 const view = (file, [x, y, w, h], width, height) =>
 	`<svg width="${width}" height="${height}" viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMidYMid slice" style="filter:saturate(1.12) contrast(1.04)"><image href="${pathToFileURL(path.join(OUT, "vues", file + ".jpg")).href}" width="1920" height="1055"/></svg>`;
 
-const title = (text, y, size) =>
-	`<text x="960" y="${y}" text-anchor="middle" ${FAMILY} font-size="${size}" fill="#fff" stroke="#3a1f12" stroke-width="${size * 0.24}" stroke-linejoin="round" paint-order="stroke">${text}</text>`;
-
 const sticker = (key, x, y, size, angle = 0) => `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${size / 100}) translate(-50 -50)">${icon(key)}</g>`;
+
+const big = (text, x, y, size, turn = 0, fill = "url(#titre)", anchor = "middle") => `<g transform="translate(${x} ${y}) rotate(${turn})"><text y="${size*0.07}" text-anchor="${anchor}" ${FAMILY} font-size="${size}" fill="#2a130a" stroke="#2a130a" stroke-width="${size*0.27}" stroke-linejoin="round">${text}</text><text text-anchor="${anchor}" ${FAMILY} font-size="${size}" fill="${fill}" stroke="#3a1f12" stroke-width="${size*0.2}" stroke-linejoin="round" paint-order="stroke">${text}</text></g>`;
+const wrap = (body) => `<svg width="1920" height="1080" viewBox="0 0 1920 1080"><defs><linearGradient id="titre" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset="0.45" stop-color="#ffe04a"/><stop offset="1" stop-color="#ff9d1c"/></linearGradient><linearGradient id="gris" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#b9c0c8"/></linearGradient></defs>${body}</svg>`;
+const pic = (file, [x,y,w], filter="saturate(1.12) contrast(1.04)", extra="") => { const k=1920/w; return `<g ${extra}><image href="${pathToFileURL(path.join(OUT,"vues",file+".jpg")).href}" x="${-x*k}" y="${-y*k}" width="${1920*k}" height="${1055*k}" preserveAspectRatio="none" style="filter:${filter}"/></g>`; };
 
 const VIEWS = {
 	icone: [512, 512, () => view("vue-fermier", [490, 325, 730, 730], 512, 512) + sticker("🌾", 432, 418, 170, 12)],
-	"miniature-1-ferme": [1920, 1080, () => view("vue-ferme", [250, 250, 1465, 805], 1920, 1080) + title("BUILD YOUR DREAM FARM!", 190, 128)],
-	"miniature-2-champ": [1920, 1080, () => view("vue-champ", [0, 0, 1920, 1055], 1920, 1080) + title("GROW & SELL!", 230, 170) + sticker("💰", 1640, 850, 330, 8)],
-	"miniature-3-usine": [1920, 1080, () => view("vue-moulin", [0, 0, 1920, 1055], 1920, 1080) + title("HIRE. AUTOMATE. GET RICH!", 210, 118)],
+	"miniature-1-avant-apres": [1920,1080,()=>wrap('<clipPath id="g"><path d="M0 0H1040L880 1080H0Z"/></clipPath>'+pic("vue-grange",[660,200,1260])+`<g clip-path="url(#g)">${pic("vue-ruine",[1010,330,1260],"saturate(0.45) brightness(0.82) contrast(1.08)")}</g>`+'<path d="M1040 -10L880 1090" stroke="#fff" stroke-width="18"/>'+big("BEFORE",455,190,170,-3,"url(#gris)")+big("AFTER",1480,190,190,-3)+'<g transform="translate(960 560)"><circle r="92" fill="#ffc52b" stroke="#3a1f12" stroke-width="16"/><path d="M-44 -20H6V-50L56 0L6 50V20H-44Z" fill="#fff" stroke="#3a1f12" stroke-width="10" stroke-linejoin="round"/></g>')],
+	"miniature-2-ferme": [1920,1080,()=>wrap(pic("vue-salut",[0,0,1875])+big("BUILD YOUR",1290,190,170,-3)+big("DREAM FARM!",1290,360,170,-3))],
+	"miniature-3-recolte": [1920,1080,()=>wrap(pic("vue-recolte",[130,88,1700])+big("GROW, SELL,",640,210,165,-3)+big("GET RICH!",640,385,185,-3))],
+	"miniature-4-dirigeable": [1920,1080,()=>wrap(pic("vue-vol",[470,115,1450])+big("FLY YOUR",1500,190,150,-3)+big("AIRSHIP!",1500,345,150,-3))],
 };
 
 fs.mkdirSync(OUT, { recursive: true });
