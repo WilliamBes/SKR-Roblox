@@ -48,7 +48,7 @@ end
 local function pills(parent: GuiObject, width: number, place: (number, number) -> UDim2): (any, any) -> ()
 	local made: { UI.Pill } = {}
 	for i = 1, 4 do
-		made[i] = UI.pill({ Size = UDim2.fromOffset(width, 25), Max = 15, Visible = false, ZIndex = 3, Parent = parent }, "", "go")
+		made[i] = UI.pill({ Size = UDim2.fromOffset(width, 23), Max = 15, Visible = false, ZIndex = 3, Parent = parent }, "", "go")
 	end
 	return function(state: any, reward: any)
 		local list = parts(state, reward)
@@ -141,7 +141,7 @@ function FenetreRecompenses.start(ctx: any)
 		local card = Fenetres.card(pages.gifts, UDim2.fromOffset(22 + column * giftWidth, 32 + line * 134), UDim2.fromOffset(giftWidth - 10, 124))
 		UI.emoji(card, "🎁", UDim2.fromOffset(40, 40), 50)
 		local fill = pills(card, 124, function(n, total)
-			return UDim2.fromOffset(78, 40 + (n - 1 - total / 2) * 27)
+			return UDim2.fromOffset(78, 42 + (n - 1 - total / 2) * 29)
 		end)
 		local open = Fenetres.action(card, UDim2.new(0, 10, 1, -53), UDim2.new(1, -20, 0, 42), "off", function()
 			ctx.send("gift")
@@ -161,7 +161,7 @@ function FenetreRecompenses.start(ctx: any)
 		local title = UI.text({ Position = UDim2.fromOffset(4, 8), Size = UDim2.new(1, -8, 0, 22), Max = 16, TextColor3 = UI.Colors.ink, Text = "", Parent = card })
 		local icon = UI.emoji(card, "🎁", UDim2.new(0.5, 0, 0, 60), if i == #Config.Streak.rewards then 60 else 46)
 		local fill = pills(card, dayWidth - 14, function(n)
-			return UDim2.fromOffset(3, 94 + (n - 1) * 27)
+			return UDim2.fromOffset(3, 94 + (n - 1) * 28)
 		end)
 		days[i] = { card = card, title = title, icon = icon, fill = fill }
 	end

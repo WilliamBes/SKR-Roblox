@@ -1,4 +1,4 @@
--- L'index, dans le menu : chaque objet du jeu dans chaque rareté. « ?? » tant que la ferme ne l'a pas obtenu.
+-- L'index, dans le menu : chaque objet du jeu dans chaque rareté. Une ombre et « ?? » tant que la ferme ne l'a pas obtenu.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Cadeaux = require(ReplicatedStorage.Shared.Cadeaux)
@@ -21,7 +21,7 @@ function FenetreIndex.start(ctx: any)
 	local count = UI.text({ Position = UDim2.fromOffset(24, 10), Size = UDim2.new(1, -48, 0, 26), Max = 19, TextColor3 = UI.Colors.ink, Text = "", Parent = face })
 	local width = (WIDTH - LEFT * 2 - HEAD + 8) / #Config.ItemOrder
 	local height = 100
-	local cells: { [string]: { { card: Frame, icon: Frame, name: TextLabel, price: UI.Pill } } } = {}
+	local cells: { [string]: { { card: Frame, icon: Frame, mystery: TextLabel, name: TextLabel, price: UI.Pill } } } = {}
 	local rarities: { UI.Pill } = {}
 	for rarity = 1, #Config.Rarities do
 		local y = TOP + (rarity - 1) * (height + 8)
@@ -31,7 +31,8 @@ function FenetreIndex.start(ctx: any)
 			cells[item] = cells[item] or {}
 			cells[item][rarity] = {
 				card = card,
-				icon = UI.emoji(card, "❓", UDim2.new(0.5, 0, 0, 34), 46),
+				icon = UI.emoji(card, Config.Items[item].icon, UDim2.new(0.5, 0, 0, 34), 46),
+				mystery = UI.text({ Position = UDim2.new(0.5, -20, 0, 20), Size = UDim2.fromOffset(40, 30), Max = 26, ZIndex = 9, Text = "?", Parent = card }),
 				name = UI.text({ Position = UDim2.fromOffset(4, 58), Size = UDim2.new(1, -8, 0, 18), Max = 15, TextColor3 = UI.Colors.ink, Text = "??", Parent = card }),
 				price = UI.pill({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 76), Size = UDim2.fromOffset(80, 20), Max = 13, Parent = card }, "", "dark", UI.Colors.cash),
 			}
@@ -51,7 +52,8 @@ function FenetreIndex.start(ctx: any)
 				local known = Cadeaux.known(state, item, rarity)
 				total += 1
 				found += if known then 1 else 0
-				UI.setEmoji(cell.icon, if known then Config.Items[item].icon else "❓")
+				UI.setEmoji(cell.icon, Config.Items[item].icon, if known then nil else UI.Colors.trackEdge)
+				cell.mystery.Visible = not known
 				cell.name.Text = if known then ctx.tr("item_" .. item) else "??"
 				cell.price.frame.Visible = known
 				cell.price.set(Marche.money(Config.Items[item].price * Config.Rarities[rarity].price))

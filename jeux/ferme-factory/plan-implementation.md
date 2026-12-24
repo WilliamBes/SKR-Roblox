@@ -279,7 +279,7 @@ Mesures hors de Studio, six parcelles pleines : 981 pièces au lieu de 10 226, 1
 
 - [x] Jour et nuit (étape 16) : un tour en 21 minutes, lampes, fenêtres et phares allumés le soir, nuit bleue où l'on voit clair.
 - [ ] Badges et rappels : ce qui dépend du compte Roblox est listé pour Florian.
-- [ ] Dix langues de plus.
+- [x] Dix langues de plus : italien, polonais, turc, russe, indonésien, vietnamien, thaï, japonais, coréen et chinois. Un fichier par langue, et une liste dans les Réglages.
 - [ ] Essais complets, `CHECKLIST.md`.
 
 ### Lot 11. Autres améliorations
@@ -293,7 +293,7 @@ Idées de finition, relevées en parcourant le jeu :
 - [x] Argent qui défile et pièces qui volent à la vente ; étoiles quand un bâtiment s'améliore.
 - [x] Arc-en-ciel après la pluie.
 - [x] Sons : caisse, carillon des améliorations, éclaboussures, moteurs des véhicules, coq à l'aube, abeilles, chien.
-- [ ] Confort des menus, relus un par un.
+- [x] Confort des menus, relus un par un sur un écran de téléphone : index avec la silhouette des objets à découvrir, tableau des prix lisible de loin, liste des langues.
 
 ### Optimisation finale
 

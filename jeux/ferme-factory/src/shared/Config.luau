@@ -1486,6 +1486,16 @@ Config.Languages = {
 	{ code = "es", name = "Español" },
 	{ code = "pt", name = "Português" },
 	{ code = "de", name = "Deutsch" },
+	{ code = "it", name = "Italiano" },
+	{ code = "pl", name = "Polski" },
+	{ code = "tr", name = "Türkçe" },
+	{ code = "ru", name = "Русский" },
+	{ code = "id", name = "Bahasa Indonesia" },
+	{ code = "vi", name = "Tiếng Việt" },
+	{ code = "th", name = "ไทย" },
+	{ code = "ja", name = "日本語" },
+	{ code = "ko", name = "한국어" },
+	{ code = "zh", name = "简体中文" },
 }
 
 ----------------------------------------------------------------------------------------------------

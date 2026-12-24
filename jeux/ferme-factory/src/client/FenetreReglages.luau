@@ -1,4 +1,5 @@
 -- Le menu Réglages, en deux blocs : le son (quatre volumes) et le jeu (langue et conduite, expliquée).
+-- La langue se change par les flèches, ou en touchant son nom : la liste des quinze langues s'ouvre.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -10,6 +11,7 @@ local FenetreReglages = {}
 
 local WIDTH, HEIGHT = 748, 470
 local BLOCK = 345
+local COLUMNS = 3 -- de la liste des langues
 local ICONS = { master = "🔊", music = "🎵", effects = "🔔", ambience = "🌳" }
 local STEERING_ICONS = { camera = "👷", vehicle = "🚲" }
 
@@ -57,7 +59,11 @@ function FenetreReglages.start(ctx: any)
 
 	local play = block(22 + BLOCK + 14, "set_game")
 	name(play, "🌍", "set_language", 48, 180)
-	local languageName = UI.text({ Position = UDim2.fromOffset(72, 88), Size = UDim2.new(1, -144, 0, 28), Max = 22, TextColor3 = UI.Colors.ink, Parent = play })
+	local openLanguages: () -> ()
+	local languageName = Fenetres.action(play, UDim2.fromOffset(74, 80), UDim2.new(1, -148, 0, 42), "card", function()
+		openLanguages()
+	end, 21)
+	languageName.button.Name = "LangueChoisie"
 	local function current(): number
 		local code = T:resolve(ctx.locale())
 		for i, language in Config.Languages do
@@ -92,12 +98,42 @@ function FenetreReglages.start(ctx: any)
 		choices[steering] = { button = button, info = info }
 	end
 
+	-- Un écran posé par-dessus les deux blocs. Un peu rentré : son fond ne dépasse pas des coins arrondis de la fenêtre.
+	local function cover(title: string): Frame
+		return UI.make("Frame", { Name = title, Position = UDim2.fromOffset(6, 0), Size = UDim2.new(1, -12, 1, -6), BackgroundColor3 = UI.Colors.cream, Active = true, Visible = false, ZIndex = 10, Parent = window.face }, { UI.corner(18) })
+	end
+
+	-- Toutes les langues d'un coup, chacune écrite dans sa langue
+	local list = cover("Langues")
+	UI.text({ Position = UDim2.fromOffset(40, 12), Size = UDim2.new(1, -80, 0, 30), Max = 24, Text = ctx.tr("set_language"), TextColor3 = UI.Colors.ink, Parent = list })
+	local lines = math.ceil(#Config.Languages / COLUMNS)
+	local languages: { [string]: Fenetres.Action } = {}
+	for i, language in Config.Languages do
+		local column, line = (i - 1) % COLUMNS, math.floor((i - 1) / COLUMNS)
+		languages[language.code] = Fenetres.action(
+			list,
+			UDim2.new(column / COLUMNS, 14 - column * 4, line / lines, 52 - line * 52 / lines),
+			UDim2.new(1 / COLUMNS, -20, 1 / lines, -52 / lines - 10),
+			"card",
+			function()
+				ctx.setSetting("language", language.code)
+				list.Visible = false
+			end,
+			21
+		)
+	end
+	function openLanguages()
+		for i, language in Config.Languages do
+			languages[language.code].set(language.name, if i == current() then "go" else "card")
+		end
+		list.Visible = true
+	end
+
 	----------------------------------------------------------------------------------------------------
 	-- Remise à zéro : deux écrans de confirmation d'affilée. Le serveur refuse si la seconde demande
 	-- n'a pas suivi la première (voir Session).
 
-	-- Un peu rentré : la fenêtre a des coins arrondis que le fond de la confirmation ne doit pas dépasser
-	local overlay = UI.make("Frame", { Name = "Confirmation", Position = UDim2.fromOffset(6, 0), Size = UDim2.new(1, -12, 1, -6), BackgroundColor3 = UI.Colors.cream, Active = true, Visible = false, ZIndex = 10, Parent = window.face }, { UI.corner(18) })
+	local overlay = cover("Confirmation")
 	local question = UI.text({ Position = UDim2.fromOffset(40, 40), Size = UDim2.new(1, -80, 0, 44), Max = 32, TextColor3 = UI.Colors.ink, Parent = overlay })
 	local warning = UI.note({ Position = UDim2.fromOffset(60, 100), Size = UDim2.new(1, -120, 0, 80), Max = 22, Parent = overlay })
 	local step = 0
@@ -130,7 +166,10 @@ function FenetreReglages.start(ctx: any)
 		cancel.set(ctx.tr("reset_cancel"), "card")
 		confirm.set(ctx.tr(if step == 2 then "reset_yes" else "reset_next"), "red")
 	end
-	window.onClose = leave
+	window.onClose = function()
+		leave()
+		list.Visible = false
+	end
 
 	local resetButton = Fenetres.action(play, UDim2.fromOffset(18, 304), UDim2.new(1, -36, 0, 50), "red", function()
 		ask(1)
@@ -143,7 +182,7 @@ function FenetreReglages.start(ctx: any)
 			row.slider.set(settings[channel])
 			row.percent.Text = math.floor(settings[channel] * 100 + 0.5) .. "%"
 		end
-		languageName.Text = Config.Languages[current()].name
+		languageName.set(Config.Languages[current()].name, "card")
 		for steering, choice in choices do
 			local on = steering == settings.steering
 			UI.recolor(choice.button, if on then "go" else "card")

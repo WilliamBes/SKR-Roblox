@@ -165,15 +165,16 @@ end
 -- Icônes
 
 -- Change l'icône d'un cadre posé par Composants.emoji. Les icônes du jeu sont dessinées (voir
--- shared/Dessins) ; les autres restent des émojis écrits.
-function Composants.setEmoji(holder: GuiObject, text: string)
-	if holder:GetAttribute("Key") == text then
+-- shared/Dessins) ; les autres restent des émojis écrits. shadow : seulement la silhouette de l'icône, de cette couleur
+function Composants.setEmoji(holder: GuiObject, text: string, shadow: Color3?)
+	local key = if shadow then text .. shadow:ToHex() else text
+	if holder:GetAttribute("Key") == key then
 		return
 	end
-	holder:SetAttribute("Key", text)
+	holder:SetAttribute("Key", key)
 	holder:ClearAllChildren()
 	if Dessins.icons[text] then
-		Icone.fill(holder, text, holder:GetAttribute("Pixels") :: number)
+		Icone.fill(holder, text, holder:GetAttribute("Pixels") :: number, shadow)
 		return
 	end
 	make("TextLabel", {

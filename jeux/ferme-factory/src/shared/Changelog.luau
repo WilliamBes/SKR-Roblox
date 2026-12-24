@@ -29,7 +29,7 @@ Changelog.upcoming = {
 		"Pick up the crate closest to you. Storage areas add wooden shelves as they grow, to hold more of them.",
 		"New Settings menu: music, effects and ambience volume, language, and how you steer your vehicle.",
 		"Want a fresh start? The Settings menu can reset your progress, after two confirmations.",
-		"Play in English, French, Spanish, Portuguese or German.",
+		"Play in 15 languages, from English to Japanese: pick yours from the list in Settings.",
 		"A farm radio: five calm tunes that fade into one another. Not your mood? Skip to the next one in Settings. Clicks, harvests and level ups have their own sounds too.",
 		"Prices you can't afford yet are shown in red.",
 		"Level up your field and water tank, then step on the golden pad to open their upgrade tree.",
