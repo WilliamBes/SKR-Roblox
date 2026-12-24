@@ -5,7 +5,6 @@ local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Flottant = require(script.Parent.Flottant)
 local Panneaux = require(script.Parent.Panneaux)
 local UI = require(script.Parent.Composants)
 
@@ -15,7 +14,10 @@ local PIXELS = 40 -- pixels par stud sur l'écran
 local TITLE = 54
 local GAP = 6
 local MEDALS = { "sel", "off", "orange" } -- or, argent, bronze
-local ABOVE = 6.4 -- studs au-dessus d'une marche : juste au-dessus de la tête du vainqueur
+-- Étiquette d'un vainqueur, en studs : juste au-dessus de sa tête, un peu moins large que sa marche. Elle rapetisse avec la
+-- distance, comme un écriteau : de loin, deux voisines ne se couvrent jamais
+local ABOVE = 6.4
+local LABEL = Vector2.new(5.8, 2.3)
 local REACH = 90
 
 local function board(ctx: any, screen: BasePart)
@@ -80,12 +82,20 @@ end
 -- Nom et score au-dessus d'une marche du podium
 local function winner(step: BasePart)
 	local tone = MEDALS[step:GetAttribute("Rang") :: any] or "card"
-	local sign = Flottant.new(step, "Vainqueur", 220, 58, step.Size.Y / 2 + ABOVE, REACH)
-	local name = UI.text({ Size = UDim2.new(1, 0, 0, 26), Max = 22, Parent = sign.root })
-	local score = UI.pill({ Position = UDim2.new(0.5, -64, 0, 28), Size = UDim2.fromOffset(128, 28), Max = 19, Parent = sign.root }, "", tone)
+	local gui = UI.make("BillboardGui", {
+		Name = "Vainqueur",
+		Size = UDim2.fromScale(LABEL.X, LABEL.Y),
+		StudsOffsetWorldSpace = Vector3.new(0, step.Size.Y / 2 + ABOVE + LABEL.Y / 2, 0),
+		LightInfluence = 0,
+		MaxDistance = REACH,
+		ClipsDescendants = false,
+		Parent = step,
+	})
+	local name = UI.text({ Size = UDim2.fromScale(1, 0.56), Parent = gui })
+	local score = UI.pill({ Position = UDim2.fromScale(0.2, 0.6), Size = UDim2.fromScale(0.6, 0.4), Parent = gui }, "", tone)
 	local function write()
 		local text: any, amount: any = step:GetAttribute("Nom"), step:GetAttribute("Score")
-		sign.root.Visible = text ~= nil
+		gui.Enabled = text ~= nil
 		name.Text = text or ""
 		score.set(amount or "")
 	end

@@ -7,6 +7,7 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Relief = require(ReplicatedStorage.Shared.Relief)
 local UI = require(script.Parent.Composants)
 
 local Sons = {}
@@ -54,13 +55,15 @@ local function loop(name: string, info: any, target: SoundGroup, parent: Instanc
 	sound.Name = name
 	sound.SoundId = "rbxassetid://" .. info.id
 	sound.Volume = info.volume
+	sound.PlaybackSpeed = info.pitch or 1
 	sound.Looped = true
 	sound.SoundGroup = target
 	sound.Parent = parent
 	return sound
 end
 
--- Oiseaux et vent partout, poules près des poulaillers, eau près de la fontaine, et la pluie quand elle tombe
+-- Oiseaux et vent partout, poules près des poulaillers, eau près de la fontaine, des cascades et de la rivière, et la pluie
+-- quand elle tombe
 local function playAmbience(target: SoundGroup)
 	local settings = Config.Ambience
 	local birds = loop("Oiseaux", settings.birds, target, SoundService)
@@ -84,9 +87,9 @@ local function playAmbience(target: SoundGroup)
 	end
 
 	-- Bruits qui viennent d'un endroit du monde : on ne les entend que de près
-	for tag, info in { Caquet = settings.hens, Fontaine = settings.fountain } do
+	for tag, info in { Caquet = settings.hens, Fontaine = settings.fountain, Cascade = settings.falls } do
 		local function place(source: Instance)
-			local part = source:FindFirstChildWhichIsA("BasePart", true) or source:WaitForChild("Part", 5)
+			local part = if source:IsA("BasePart") then source else source:FindFirstChildWhichIsA("BasePart", true) or source:WaitForChild("Part", 5)
 			if part then
 				local sound = loop(tag, info, target, part)
 				sound.RollOffMode = Enum.RollOffMode.Linear
@@ -100,6 +103,23 @@ local function playAmbience(target: SoundGroup)
 			task.spawn(place, source)
 		end
 	end
+
+	-- La rivière fait le tour de la carte : elle s'entend d'autant plus qu'on approche de sa rive
+	local river = loop("Riviere", settings.river, target, SoundService)
+	river.Volume = 0
+	river:Play()
+	task.spawn(function()
+		local before = 0
+		while true do
+			local at = workspace.CurrentCamera.Focus.Position
+			local volume = settings.river.volume * math.clamp(1 - Relief.terre(Config, at.X, at.Z) / settings.river.range, 0, 1)
+			if math.abs(volume - before) > 0.003 then
+				before = volume
+				TweenService:Create(river, TweenInfo.new(0.5), { Volume = volume }):Play()
+			end
+			task.wait(0.5)
+		end
+	end)
 end
 
 function Sons.start(ctx: any)

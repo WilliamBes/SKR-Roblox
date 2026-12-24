@@ -8,6 +8,7 @@ Jeu de ferme et d'usine. Spec : `specifications.md`. Plan : `plan-implementation
 - `src/shared/Lang.luau` : textes. Une fois traduit, ne plus le lire : utiliser l'agent `traducteur`.
 - `src/shared/*` : le reste est de la logique pure, testée dans `tests/` et réutilisée par la simulation.
 - `src/shared/Plan.luau` : routes, trottoirs et chemins calculés depuis `Config` ; `src/shared/Trajets.luau` : parcours des employés. Un nouvel objet au sol doit passer `tests/Zones.test.luau`.
+- `src/shared/Relief.luau` : tracé de la rivière, des falaises, des gorges, des sommets et des cascades, calculé depuis `Config.Relief` ; dessiné par `Modeles/Paysage` (`Vallee` et `Montagnes`), animé par `client/Eaux`. La limite où marche le joueur est la rive (`Relief.rive`).
 - `src/server/Services/Session.luau` : données, remotes, boucle. Les autres services s'y branchent.
 - `src/server/Services/*` : un service par domaine.
 - `src/client/Contexte.luau` : ce que les modules d'interface partagent (`ctx.state`, `ctx.send`, `ctx.tr`).

@@ -555,8 +555,8 @@ Config.Map = {
 	farmDistance = 328, -- du centre du village au centre d'une ferme
 	farmWidth = 240,
 	farmDepth = 320,
-	limit = 540, -- bord du monde
-	trees = { forest = 480, village = 60 },
+	limit = 600, -- demi-côté du sol qui porte ; le joueur s'arrête avant, à la rivière (voir Config.Relief)
+	trees = { forest = 330, village = 60 },
 	bushes = 70, -- du village
 	flowers = 90,
 	plaza = 110, -- diamètre de la place centrale
@@ -616,6 +616,85 @@ Config.Map = {
 	planters = { 20, 70, 110, 160, 200, 250, 290, 340 },
 }
 
+-- Montagnes tout autour de la carte, derrière les fermes (voir shared/Relief). Angles en degrés vus du centre du village : 0
+-- derrière la première ferme (+X), 90 derrière la deuxième (+Z), 45 dans le coin entre les deux. Une courbe est une liste
+-- { angle, valeur } : elle glisse d'un point au suivant.
+Config.Relief = {
+	eau = -2.2, -- niveau de la rivière ; le sol des fermes est à 0
+	rive = { -- du centre à la rive de la rivière, côté fermes : la limite où marche le joueur
+		{ 0, 534 }, { 14, 549 }, { 30, 562 }, { 45, 580 }, { 60, 562 }, { 76, 549 }, { 90, 534 }, { 104, 549 }, { 118, 532 }, { 135, 500 },
+		{ 152, 532 }, { 166, 549 }, { 180, 534 }, { 194, 549 }, { 208, 560 }, { 225, 574 }, { 242, 560 }, { 256, 549 }, { 270, 534 }, { 284, 549 },
+		{ 298, 538 }, { 315, 512 }, { 332, 538 }, { 346, 549 },
+	},
+	large = { -- de cette rive au pied des falaises : la rivière et sa grève ; deux lacs
+		{ 0, 40 }, { 22, 34 }, { 45, 42 }, { 68, 34 }, { 90, 42 }, { 110, 40 }, { 135, 140 }, { 160, 40 }, { 180, 40 }, { 205, 34 },
+		{ 225, 40 }, { 246, 34 }, { 270, 44 }, { 292, 40 }, { 315, 124 }, { 338, 40 },
+	},
+	falaise = { -- hauteur des falaises
+		{ 0, 58 }, { 18, 84 }, { 36, 98 }, { 45, 92 }, { 54, 94 }, { 72, 72 }, { 90, 48 }, { 108, 86 }, { 124, 128 }, { 135, 148 },
+		{ 146, 130 }, { 162, 84 }, { 180, 66 }, { 198, 92 }, { 216, 110 }, { 225, 108 }, { 234, 112 }, { 252, 76 }, { 270, 46 }, { 288, 72 },
+		{ 302, 66 }, { 328, 72 }, { 345, 84 },
+	},
+	-- Recul de la paroi par stud de hauteur : 0.1 pour une falaise, 1 pour une pente boisée qui descend jusqu'à l'eau
+	talus = {
+		{ 0, 0.12 }, { 12, 0.16 }, { 23, 0.85 }, { 34, 0.14 }, { 56, 0.12 }, { 66, 0.8 }, { 78, 0.14 }, { 100, 0.2 }, { 109, 0.75 }, { 119, 0.12 },
+		{ 151, 0.12 }, { 163, 0.85 }, { 174, 0.14 }, { 192, 0.14 }, { 203, 0.8 }, { 213, 0.12 }, { 237, 0.12 }, { 248, 0.85 }, { 259, 0.16 }, { 279, 0.14 },
+		{ 291, 0.8 }, { 302, 0.3 }, { 328, 0.3 }, { 338, 0.7 }, { 349, 0.14 },
+	},
+	-- Gorges : axe = points { distance vers le fond, écart de côté, demi-largeur } depuis le pied des falaises
+	-- arche : pont de roche à u studs de l'entrée, parti d'un gradin (son rang, voir Relief.COUCHES), fleche plus haut au
+	-- milieu ; passerelle : pont de corde à tant de studs de l'entrée
+	gorges = {
+		{ angle = 45, haut = 150, ocre = true, arche = { u = 50, rang = 8, fleche = 34 }, axe = { { -4, 0, 78 }, { 34, 4, 50 }, { 86, 14, 37 }, { 150, 36, 32 }, { 215, 30, 30 }, { 280, -14, 32 }, { 340, -80, 34 } } },
+		{ angle = 225, haut = 122, passerelle = 58, axe = { { -4, 0, 56 }, { 30, 0, 34 }, { 80, 3, 25 }, { 140, -2, 24 }, { 185, 0, 27 } } },
+	},
+	glaciers = { { angle = 315, demi = 7.5, front = 27, pente = 0.3 } },
+	-- Cascades : large de large, en tant de bonds ; gorge : au fond de celle de cet angle ; arc : son arc-en-ciel
+	chutes = {
+		{ angle = 356, large = 14, bonds = 2 },
+		{ angle = 4, large = 9, bonds = 1 },
+		{ angle = 93, large = 18, bonds = 1 },
+		{ angle = 116, large = 9, bonds = 3 },
+		{ angle = 135, large = 38, bonds = 2, arc = true },
+		{ angle = 150, large = 10, bonds = 1 },
+		{ angle = 184, large = 14, bonds = 3 },
+		{ angle = 225, large = 19, bonds = 2, gorge = true },
+		{ angle = 266, large = 17, bonds = 1 },
+		{ angle = 275, large = 8, bonds = 2 },
+		{ angle = 338, large = 11, bonds = 2 },
+	},
+	-- Points de vue sur la rive, où l'on s'assoit : le canyon, la grande cascade, la gorge et le glacier. Chalets au bord des
+	-- falaises. Tous se donnent par leur angle
+	belvederes = { 45, 135, 225, 315 },
+	chalets = { 21, 112, 292 },
+	-- Première chaîne. sommets = { angle, distance, hauteur } ; pas : degrés entre deux arêtes ou ravins ; rangs : du haut des
+	-- falaises à la crête ; cols : hauteur des cols, en part du sommet voisin ; pied, creux : pente du bas, puis raideur du haut ;
+	-- pli : de combien les arêtes avancent et montent
+	massif = {
+		sommets = {
+			{ 9, 930, 306 }, { 24, 985, 384 }, { 37, 940, 262 }, { 56, 955, 338 }, { 72, 930, 276 }, { 87, 1000, 402 }, { 102, 930, 288 },
+			{ 118, 960, 336 }, { 135, 990, 468 }, { 152, 950, 332 }, { 168, 930, 284 }, { 184, 1000, 410 }, { 200, 935, 300 }, { 214, 965, 340 },
+			{ 237, 950, 328 }, { 252, 930, 274 }, { 267, 995, 420 }, { 284, 930, 302 }, { 300, 955, 376 }, { 330, 965, 392 }, { 346, 930, 296 },
+		},
+		pas = 2.1, rangs = 10, cols = { 0.56, 0.72 }, pied = 0.34, creux = 2.4, pli = { 30, 15 },
+	},
+	-- Seconde chaîne, au loin
+	lointain = {
+		sommets = {
+			{ 16, 1450, 560 }, { 45, 1560, 770 }, { 74, 1480, 610 }, { 104, 1500, 660 }, { 150, 1480, 600 }, { 178, 1460, 570 }, { 206, 1540, 710 },
+			{ 240, 1480, 620 }, { 276, 1460, 560 }, { 314, 1540, 800 }, { 346, 1480, 600 },
+		},
+		pas = 4.2, rangs = 6, cols = { 0.55, 0.7 }, pied = 0.4, creux = 1.8, pli = { 60, 26 }, de = 1130, bas = 160,
+	},
+	-- La neige commence à la hauteur de, à écart près ; les bois s'arrêtent à bois ; loin : la neige de la seconde chaîne
+	neige = { de = 215, ecart = 34, bois = 178, loin = 330 },
+	-- Sapins de la montagne : un bouquet de tant d'arbres pour tant de studs carrés de bois ; clairiere : plus haut, moins de bois
+	bois = { arbres = 7, surface = 700, clairiere = -0.35 },
+	-- Le lointain est peint à travers cette couleur (la brume de Roblox n'y suffit pas) ; voile : sa part sur la première chaîne
+	air = { 158, 196, 220 },
+	voile = 0.24,
+}
+
 -- Fontaine de la place : bassin, puis vasques de bas en haut. radius : bord ; height : dessus du bord ; water : niveau de
 -- l'eau ; falls : rubans d'eau qui tombent à l'étage du dessous, reach studs plus loin que le bord. Hauteurs depuis la place.
 -- Chaque appareil anime streaks filets par ruban (phone sur téléphone), à speed chutes par seconde, jusqu'à view studs
@@ -630,6 +709,13 @@ Config.Fountain = {
 	phone = 2,
 	speed = 1.15,
 	view = 150,
+}
+
+-- Eau vive du paysage, animée par chaque appareil autour du joueur (phone : sur téléphone). falls : filets qui descendent
+-- les most cascades les plus proches, à speed studs par seconde ; river : rides qui suivent le courant. view : jusqu'où
+Config.Waters = {
+	falls = { streaks = 16, phone = 7, speed = 44, view = 430, most = 3 },
+	river = { ripples = 26, phone = 12, speed = 6, view = 120 },
 }
 
 -- Hauteur du dessus de chaque sol, en studs (voir shared/Plan). paint : épaisseur d'une marque au sol
@@ -797,6 +883,9 @@ Config.Ambience = {
 	rain = { id = 9112857054, volume = 0.35 },
 	hens = { id = 138824127068640, volume = 0.3, near = 8, range = 60 },
 	fountain = { id = 9126198525, volume = 0.4, near = 12, range = 75 },
+	-- La même eau, jouée plus grave : les cascades grondent. La rivière s'entend à moins de range studs de la rive
+	falls = { id = 9126198525, volume = 0.55, near = 30, range = 230, pitch = 0.55 },
+	river = { id = 9126198525, volume = 0.16, range = 55, pitch = 0.8 },
 	hush = 0.35,
 	fade = 4, -- secondes
 }

@@ -169,6 +169,7 @@ Fluidité, mesurée à chaque lot avec 4 fermes complètes (serveur seul) :
 | Départ | 25 144 | 4 839 | 685 000 | 387 |
 | Lot 1 | 15 844 | 5 367 | 902 000 | 468 |
 | Lot 2 | 15 279 | 4 844 | 1 195 000 | 568 |
+| Montagnes | 15 920 | 4 530 | 1 231 000 | 588 |
 
 Repères à tenir : moins de 20 000 pièces, environ 1 000 000 de triangles, 450 formes différentes une fois les anciens modèles refaits (au-delà, la sortie d'un joueur fait ramer le serveur). La moitié des formes d'aujourd'hui sont des boîtes d'anciens modèles : elles disparaissent quand les lots 3, 4 et 6 les fondent en moules.
 
@@ -195,10 +196,15 @@ Démarrage : fabriquer une forme prend une vingtaine de millisecondes, quel que 
 
 ### Lot 2 bis. Montagnes (demande de Florian du 24 décembre 2026)
 
-- [ ] Haute montagne tout autour de la carte, derrière les fermes : grands sommets enneigés, crêtes et pics proches, falaises.
-- [ ] Canyons, rivières qui les creusent, cascades.
-- [ ] Forêts de sapins sur les pentes, rochers et éboulis.
-- [ ] Fluide sur téléphone, beau de partout (village, fermes, dirigeable).
+- [x] Haute montagne tout autour de la carte, derrière les fermes : grands sommets enneigés, crêtes et pics proches, falaises.
+- [x] Canyons, rivières qui les creusent, cascades : une rivière fait le tour des terres ; canyon rouge et son arche, gorge et son pont de corde, glacier et son lac, grande cascade et son lac, dix autres chutes.
+- [x] Forêts de sapins sur les pentes, rochers et éboulis.
+- [x] Fluide sur téléphone, beau de partout (village, fermes, dirigeable) : quatre quarts de tour toujours affichés, même en qualité minimale ; sapins par bouquets, que les petits réglages ne montrent que de près.
+- [x] En plus : quatre points de vue avec bancs et lanterne, trois chalets au bord des falaises, eau animée, bruit des cascades et de la rivière.
+
+Rien n'a bougé dans la carte : la rivière passe à 45 studs derrière la clôture du fond, à la place des anciennes collines.
+
+Distances d'affichage mesurées dans Studio, jusqu'au bord le plus proche de la pièce, quelle que soit sa taille : environ 500 studs en qualité 1, 850 en 2, 1 200 en 3, 1 500 de 4 à 10. La brume de Roblox ne change presque rien à ces distances : le lointain est peint dans les couleurs.
 
 ### Lot 3. Véhicules, magasin et garage
 

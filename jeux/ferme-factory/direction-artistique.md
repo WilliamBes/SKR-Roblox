@@ -77,6 +77,8 @@ C'est `src/shared/Visage.luau` : ne pas redessiner un visage à la main.
 | Machines | corps turquoise ou rouge sur pieds `fer`, pièces mobiles jaunes, cuves à pans, tuyaux à 6 pans |
 | Nature | troncs et feuillages à facettes, herbe **lisse** couverte d’une prairie de touffes pointues (`client/Herbe`), fleurs cubiques |
 | Sol | herbe lisse ; chemins et cour en terre battue lisse, bords irréguliers, ornières, traces de pneus et cailloux ; terre des champs en `Ground` ; trottoirs en grandes dalles à joints, bordure de pierre |
+| Montagnes | falaises en gradins, chaque pilier décale ses couches de roche ; roche grise en `Slate`, rouge dans les canyons ; herbe sur les replats ; arêtes et ravins un sur deux, neige sur les sommets et les pentes douces ; côté ombre, la roche se refroidit ; plus c'est loin, plus la couleur est peinte vers le ciel (`Config.Relief.air`) |
+| Eau du paysage | opaque, plus claire au bord, écume blanche le long des grèves ; cascades en brins clairs, éclairées comme à plat (`jour` de `Couche:face`) pour rester lumineuses à l'ombre |
 | Personnages | jambes courtes, grosses bottes, mains pleines, chapeau à pans posé en arrière pour éclairer le visage |
 | Animaux | en blocs à arête cassée, couleurs franches, pattes et bec ou museau bien visibles |
 | Objets, outils, caisses | arête cassée, cerclages ou lattes, une couleur d'accent |

@@ -663,10 +663,12 @@ function Couche.nappe(self: any, rows: { { { any } } }, cf: CFrame)
 	simple(self, "Block", V(size.X, math.max(size.Y, 0.05), size.Z), cf * CF((low + high) / 2), rows[1][math.ceil(#rows[1] / 2)][2])
 end
 
--- Face libre, plate et convexe : elle regarde vers out
-function Couche.face(self: any, points: { Vector3 }, out: Vector3, color: Color3)
+-- Face libre, plate et convexe : elle regarde vers out. jour : éclairée comme si elle regardait par là (une chute d'eau
+-- reste claire même à l'ombre)
+function Couche.face(self: any, points: { Vector3 }, out: Vector3, color: Color3, jour: Vector3?)
 	-- Une copie : la même liste sert souvent aux deux côtés d'une face, et chaque point est ensuite ramené au centre
-	pour(self, { { points = table.clone(points), out = out, color = color } }, 0)
+	local normals = if jour then table.create(#points, jour) else nil
+	pour(self, { { points = table.clone(points), out = out, color = color, normals = normals } }, 0)
 end
 
 ----------------------------------------------------------------------------------------------------
