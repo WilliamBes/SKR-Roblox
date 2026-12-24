@@ -107,16 +107,29 @@ local function souffler()
 end
 Moule.souffler = souffler
 
--- Le moteur s'arrête une vingtaine de millisecondes pour chaque forme, petite ou grande : une seule par image quand des joueurs
--- jouent, chacune à son tour
-local tours, servis, remise = 0, 0, -1
-local function passer()
-	tours += 1
-	local tour = tours
-	while servis < tour - 1 or (not open and attentes == 0 and remise == image) do
-		task.wait()
+-- Le moteur s'arrête une quinzaine de millisecondes pour figer chaque maillage, petit ou grand, et ne va pas plus vite s'il en a
+-- plusieurs : il les fait à la suite, dans la même image. Quand des joueurs jouent, on les lui remet donc un par un, chacun dès
+-- que le précédent est prêt : le même débit, sans arrêt qui se voie.
+local chezLui = 0 -- maillages remis au moteur
+local suivants: { thread } = {} -- ceux qui attendent leur tour, dans l'ordre
+local function permis(): boolean
+	return open or attentes > 0 or chezLui == 0
+end
+local function figer(mesh: EditableMesh): Content
+	if not permis() then
+		table.insert(suivants, coroutine.running())
+		coroutine.yield()
 	end
-	servis, remise = tour, image
+	chezLui += 1
+	local ok, result, content = pcall(AssetService.CreateDataModelContentAsync, AssetService, Content.fromObject(mesh))
+	chezLui -= 1
+	while suivants[1] and permis() do
+		task.spawn(table.remove(suivants, 1) :: thread)
+	end
+	if not ok then
+		error(result, 0)
+	end
+	return content
 end
 
 -- Dans Studio : une forme à ajouter à celles que les constructions à blanc demandent d'avance
@@ -545,9 +558,7 @@ function Formes._fondre(trace: Trace, collision: Enum.CollisionFidelity): MeshPa
 	local triangleIds = mesh:BatchAdd(Enum.MeshAttribute.Face, triangles)
 	mesh:BatchSetFaceAttributes(triangleIds, tones)
 	mesh:BatchSetFaceAttributes(triangleIds, normals)
-	passer()
-	local _, content = AssetService:CreateDataModelContentAsync(Content.fromObject(mesh))
-	local part = AssetService:CreateMeshPartAsync(content, { CollisionFidelity = collision })
+	local part = AssetService:CreateMeshPartAsync(figer(mesh), { CollisionFidelity = collision })
 	mesh:Destroy()
 	part.Anchored = true
 	part.Material = Enum.Material.SmoothPlastic
