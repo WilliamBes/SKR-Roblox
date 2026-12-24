@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Batir = require(script.Parent.Batir)
 local Bloc = require(script.Parent.Bloc)
+local Fresques = require(script.Parent.Fresques)
 local Jardins = require(script.Parent.Jardins)
 local Place = require(script.Parent.Place)
 
@@ -114,12 +115,17 @@ dessins = {
 	end,
 }
 
--- Ce qui arrête le joueur : les deux dés, et l'écran avec ses planches
+-- Ce qui arrête le joueur : les deux dés, et l'écran avec ses planches et sa fresque
 local function murs(parent: Instance, cf: CFrame, look: Cadre)
 	for _, s in { -1, 1 } do
 		Bloc.mur(parent, V(1.6, look.y + look.height / 2, 1.6), cf * CF(s * (look.width / 2 + 0.95), (look.y + look.height / 2) / 2, 0.3), Enum.Material.Wood)
 	end
-	Bloc.mur(parent, V(look.width + 1.5, look.height + 1.4, 0.8), cf * CF(0, look.y, 0.1), Enum.Material.Wood)
+	Bloc.mur(parent, V(look.width + 1.5, look.height + 1.4, 2.2), cf * CF(0, look.y, 0.8), Enum.Material.Wood)
+end
+
+-- Au dos des planches : la vallée, à une heure du jour
+local function fresque(parent: Instance, cf: CFrame, look: Cadre, heure: string)
+	Fresques.poser(parent, cf * CF(0, look.y, 0.6) * tourne(0, 180, 0), look.width - 0.4, look.height - 0.2, heure)
 end
 
 local function ecran(parent: Instance, cf: CFrame, look: Cadre, color: Color3): Part
@@ -135,6 +141,7 @@ local PRIX: Cadre = { width = 16.4, height = 9.4, y = 7.2 }
 function Panneaux.prix(parent: Instance, base: CFrame)
 	local model = Bloc.model(parent, "TableauDesPrix")
 	dresser(model, base, PRIX, "prix", C.rouge)
+	fresque(model, base, PRIX, "matin")
 	murs(model, base, PRIX)
 	local screen = ecran(model, base, PRIX, sombre(C.bois, 0.4))
 	screen.Name = "Ecran"
@@ -281,10 +288,11 @@ function Panneaux.classements(parent: Instance, base: CFrame)
 	local model = Bloc.model(parent, "Classements")
 	Place.esplanade(model, base, 44, 32)
 	local floor = base * CF(0, Place.ESPLANADE, 0)
-	for _, board in { { "playtime", -1 }, { "money", 1 } } do
+	for _, board in { { "playtime", -1, "nuit" }, { "money", 1, "soir" } } do
 		local stat, s = board[1] :: string, board[2] :: number
 		local cf = floor * CF(s * 12.6, 0, 7) * tourne(0, s * 16, 0)
 		dresser(model, cf, RANG, stat, C.bleu)
+		fresque(model, cf, RANG, board[3] :: string)
 		murs(model, cf, RANG)
 		local screen = ecran(model, cf, RANG, sombre(C.bleu, 0.4))
 		screen.Name = "Classement"

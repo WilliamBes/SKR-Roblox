@@ -109,6 +109,7 @@ Changelog.upcoming = {
 		"A three-tier fountain with real waterfalls stands in the middle of the village. You can hear it from the square.",
 		"Every village house has its own look: thatched cottage, chalet, timber-framed, brick, stone and even one with a tower, each with a garden.",
 		"Flower beds, pots, hedges and little flowery paths all over the village.",
+		"Walk behind the village boards: each back is a painted view of the valley, one in the morning, one at sunset and one at night.",
 		"Dirt paths with wheel ruts, tire tracks, pebbles and wild grass on the edges.",
 		"Seven kinds of trees, from birches to blossoming cherry trees.",
 		"Every vehicle is rebuilt down to the bolts: a vintage tractor with its engine on show, a fifties pickup, a big delivery truck, an airship with a wooden hull and a carved rooster at the bow.",

@@ -292,6 +292,7 @@ Idées de finition, relevées en parcourant le jeu :
 - [x] S'asseoir sur les bancs.
 - [x] Argent qui défile et pièces qui volent à la vente ; étoiles quand un bâtiment s'améliore.
 - [x] Arc-en-ciel après la pluie.
+- [x] Fresques peintes au dos des trois grands panneaux du village, qu'on voit en arrivant des fermes : matin, soir et nuit.
 - [x] Sons : caisse, carillon des améliorations, éclaboussures, moteurs des véhicules, coq à l'aube, abeilles, chien.
 - [x] Confort des menus, relus un par un sur un écran de téléphone : index avec la silhouette des objets à découvrir, tableau des prix lisible de loin, liste des langues.
 
