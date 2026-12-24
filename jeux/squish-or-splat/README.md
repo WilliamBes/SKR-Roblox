@@ -20,6 +20,7 @@ Réglages de la place, une fois : 6 joueurs par serveur, « Studio Access to API
 - Fusion : trois jouets identiques sur l'étagère deviennent la version supérieure (géante, dorée, puis arc-en-ciel). Trois crêpes identiques redeviennent un jouet.
 - 40 jouets modelés (5 familles, 8 raretés), chacun en version normale et en crêpe. La collection donne un bonus d'argent, et chaque famille complétée une récompense (les jouets achetés n'y comptent pas).
 - Un jouet secret par famille, 0,1 % à la première pression, annoncé à tout le serveur. Il ne s'achète pas et sa chance ne change jamais.
+- Jouet de la semaine : le même pour tout le monde, il change tout seul chaque vendredi à minuit UTC. 1 chance sur 150 par bloc neuf, garanti au plus tard au 250e bloc de la semaine, sans qu'aucun achat n'y change rien. Il trône sur un socle de la place, et la collection a sa page pour les huit premiers, qui reviennent à tour de rôle (dates : `Config.Weekly`).
 - Étagères : chaque jouet porte une étiquette avec ce qu'il rapporte par seconde, bonus compris. Les grands jouets sont réduits pour tenir entre deux planches.
 - Trois améliorations (puissance, vitesse, étagère de 40 places au plus). À partir d'un certain niveau, la suite s'ouvre avec les rebirths.
 - Cinq rebirths, chacun avec une nouvelle presse et une nouvelle famille. Deux familles sont ouvertes dès le départ, et la fenêtre du rebirth montre les jouets de la prochaine. Simulation d'un joueur parfait : premier rebirth vers 5 minutes, sept rebirths en 2 h 15 environ sans aucun achat.
@@ -40,7 +41,8 @@ Réglages de la place, une fois : 6 joueurs par serveur, « Studio Access to API
 
 ## Reste à faire avant la mise en ligne
 
-- Jouet de la semaine : un jouet disponible une seule semaine, qui change tout seul, pour donner une raison de revenir. Demandé par William avant la sortie.
+- Contrôler dans Studio le jouet de la semaine, écrit sans Studio : la fête quand il sort (action de test `testWeekly`), le socle et son panneau sur la place, sa page de collection et la fenêtre « Odds », sur ordinateur et téléphone.
+- Valider les textes de la page ([PUBLICATION.md](PUBLICATION.md)), puis les copier après avoir publié cette version.
 - Tester un achat avec un autre compte que celui du créateur.
 - Remplir le questionnaire de contenu en déclarant les tirages aléatoires payants, puis rendre le jeu public.
 

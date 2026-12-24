@@ -1,4 +1,4 @@
--- Les 45 jouets : cinq familles, un jouet par rareté ; le neuvième est le jouet secret. Module pur.
+-- Les 45 jouets : cinq familles, un jouet par rareté ; le neuvième est le jouet secret. Et les jouets de la semaine. Module pur.
 -- Ce sont des noms propres inventés : ils ne passent pas par Lang et ne se traduisent pas.
 -- Les dessins sont dans client/Dessins/<famille>.
 local Jouets = {}
@@ -11,8 +11,12 @@ Jouets.Families = {
 	{ key = "cosmic", icon = "family5", color = { 60, 70, 200 }, second = { 60, 240, 230 }, names = { "Moon Crumb", "Martian Mallow", "Comet Kitty", "Saturn Donut", "Astro Axo", "Alien Disco", "Black Hole Bun", "Galaxy Emperor", "Big Bang Bunny" } },
 }
 
+-- Les jouets de la semaine, dans leur ordre de passage (dessins : client/Dessins/Semaine). Leur « famille » est leur numéro.
+Jouets.Weekly = { "Brr Bert", "Confetti Clucker", "Sir Waddle", "Taco Twister", "Cactus Cuddles", "Ramen Ronin", "Lava Larry", "Cupid Croissant" }
+
+-- family : numéro du jouet pour un jouet de la semaine
 function Jouets.name(family: number, rarity: number): string
-	return Jouets.Families[family].names[rarity]
+	return if rarity > #Jouets.Families[1].names then Jouets.Weekly[family] else Jouets.Families[family].names[rarity]
 end
 
 return Jouets

@@ -61,6 +61,13 @@ function Carte.capsules(): CFrame
 	return CFrame.lookAt(Vector3.new(0, Carte.FLOOR, -Config.Map.capsules), Vector3.new(0, Carte.FLOOR, 0))
 end
 
+-- Socle du jouet de la semaine, sur la place, tourné vers son centre
+function Carte.week(): CFrame
+	local a = math.rad(Config.Map.week[1])
+	local at = Vector3.new(math.sin(a), 0, math.cos(a)) * Config.Map.week[2]
+	return CFrame.lookAt(at, Vector3.zero) + Vector3.new(0, Carte.FLOOR, 0)
+end
+
 -- Écran n (1 à 3) des classements, tourné vers la place
 function Carte.ranking(index: number): CFrame
 	local angle = math.rad((index - 2) * 11)

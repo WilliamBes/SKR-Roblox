@@ -11,6 +11,7 @@ local DRAW = {
 	require(script.Parent.Dessins.Spooky),
 	require(script.Parent.Dessins.Cosmic),
 } :: any
+local WEEKLY = require(script.Parent.Dessins.Semaine) :: any
 
 ModeleJouet.FLAT = { 1.18, 1.08, 0.14 } -- largeur, hauteur et épaisseur d'une crêpe
 
@@ -32,10 +33,11 @@ local function paint(pate: any, variant: string)
 	end
 end
 
--- lite : sans les petits détails, pour les jouets lointains. variant : version rare (Config.Variants)
+-- family : numéro du jouet pour un jouet de la semaine. lite : sans les petits détails, pour les jouets lointains. variant : version rare (Config.Variants)
 function ModeleJouet.build(family: number, rarity: number, flat: boolean?, lite: boolean?, variant: string?): any
 	local pate = Pate.new("Jouet", lite, flat)
-	DRAW[family][rarity](pate)
+	local draw = if rarity == Config.Weekly.rarity then WEEKLY[family] else DRAW[family][rarity]
+	draw(pate)
 	if variant == "big" then
 		pate.size = Config.Variants.big.size
 	elseif variant then

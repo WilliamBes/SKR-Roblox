@@ -20,6 +20,7 @@ function Donnees.new(config: any): any
 		gauge = 0, -- crêpes dans la jauge de pression garantie
 		missions = { done = 0, list = {} }, -- voir Missions
 		today = { day = 0, seconds = 0, gifts = 0, f = 0, r = 0, found = false }, -- temps joué, cadeaux pris et jouet à trouver
+		weekly = { week = -1000, blocks = 0, found = false }, -- jouet de la semaine, voir Semaine
 		daily = { day = 0, streak = 0 }, -- jour de la dernière récompense, longueur de la série
 		stats = { presses = 0, splats = 0, best = 0, giants = 0, trades = 0, duels = 0, fusions = 0 },
 		capsules = { tickets = config.Capsules.start, paid = 0, boost = 0, done = 0, progress = 0, owned = {}, worn = {}, aura = "" }, -- voir Tirages

@@ -108,8 +108,8 @@ function Messages.start(ctx: any)
 		if info.fused then
 			ctx.sound("level", 1.15)
 			ctx.big(ctx.tr("fusion") .. "!", ctx.toyName(info.fused), UI.rgb(if info.fused.s then Config.Variants[info.fused.s].color else Config.Rarities[info.fused.r].color :: any))
-		elseif info.toy.r == Config.Secret.rarity then
-			return -- déjà fêté quand il est sorti du bloc (Stands)
+		elseif info.toy.r > Config.MaxRarity then
+			return -- secret ou jouet de la semaine : déjà fêté quand il est sorti du bloc (Stands)
 		elseif info.new then
 			ctx.big(ctx.tr(if info.toy.flat then "new_pancake" else "new_toy"), ctx.toyName(info.toy), UI.rgb(Config.Rarities[info.toy.r].color:: any))
 		elseif not info.slot and not (ctx.state and ctx.state.autoOn) then
