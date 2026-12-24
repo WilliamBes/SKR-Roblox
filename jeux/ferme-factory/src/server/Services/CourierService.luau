@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Garage = require(ReplicatedStorage.Shared.Garage)
 local Livraison = require(ReplicatedStorage.Shared.Livraison)
+local Plan = require(ReplicatedStorage.Shared.Plan)
 local Progression = require(ReplicatedStorage.Shared.Progression)
 local Trajets = require(ReplicatedStorage.Shared.Trajets)
 local Bloc = require(script.Parent.Parent.Modeles.Bloc)
@@ -33,13 +34,13 @@ end
 
 -- Trajet d'un de ses lieux à un autre
 local function way(farm: PlotService.Farm, data: any, from: string, to: string): { Trajets.Point }
-	return Trajets.livreur(Config, Progression.lanePaved(Config, data), from, to, Trajets.arret(Config, farm.index))
+	return Trajets.livreur(Config, Progression.lanePaved(Config, data), from, to, Trajets.arret(Config, farm.index), Garage.driven(Config, data, "courier"))
 end
 
--- Allure qui donne la durée voulue entre le stockage et le marchand, aller et retour
-local function pace(farm: PlotService.Farm, data: any): number
-	local length = Trajets.longueur(Config, way(farm, data, "load", "sell")) + Trajets.longueur(Config, way(farm, data, "sell", "load"))
-	return length / (worker().tripSeconds - 2 * worker().gesture)
+-- Sa place au garage, le nez vers la sortie. Les véhicules ne s'y garent pas tous au même point.
+local function bay(farm: PlotService.Farm, data: any): CFrame
+	local home = Plan.garee(Config, "courier", Garage.driven(Config, data, "courier"))
+	return Deplacement.but(farm, home, { home[1], home[2] - 10 }, true)
 end
 
 local function showLoad(courier: Courier, crates: { any })
@@ -50,8 +51,12 @@ local function showLoad(courier: Courier, crates: { any })
 	courier.anchor:SetAttribute("Load", table.concat(names, ","))
 end
 
-local function showVehicle(courier: Courier, data: any)
+local function showVehicle(farm: PlotService.Farm, courier: Courier, data: any)
 	courier.anchor:SetAttribute("Vehicle", Garage.driven(Config, data, "courier"))
+	if courier.place == "home" and not courier.goal then
+		courier.anchor:SetAttribute("Trajet", "")
+		courier.anchor:SetAttribute("Goal", bay(farm, data))
+	end
 end
 
 -- A-t-il un autre véhicule à prendre ?
@@ -59,9 +64,17 @@ local function waitsVehicle(data: any): boolean
 	return data.garage.want.courier ~= data.garage.now.courier
 end
 
+-- À sa place au garage, il échange tout de suite son véhicule contre celui qu'on lui a choisi
+local function swap(player: Player, farm: PlotService.Farm, data: any, courier: Courier)
+	if courier.place == "home" and not courier.goal and waitsVehicle(data) and Garage.settle(data, "courier") then
+		showVehicle(farm, courier, data)
+		Session.changed(player)
+	end
+end
+
 local function leave(farm: PlotService.Farm, data: any, courier: Courier, to: string)
 	local points = way(farm, data, courier.place, to)
-	local seconds = Trajets.longueur(Config, points) / (pace(farm, data) * Progression.staffSpeed(Config, data, "barn", "speed"))
+	local seconds = Trajets.longueur(Config, points) / Livraison.speed(Config, data)
 	Deplacement.suivre(farm, courier.anchor, points, seconds, Config.Paths.ease.drive)
 	courier.wait += seconds
 	courier.goal = to
@@ -92,10 +105,8 @@ local function advance(player: Player, data: any, farm: PlotService.Farm, courie
 		Session.changed(player)
 	end
 	-- Un autre véhicule l'attend : il rentre le chercher, à vide
-	if courier.place == "home" and Garage.settle(data, "courier") then
-		showVehicle(courier, data)
-		Session.changed(player)
-	elseif courier.place == "load" and waitsVehicle(data) then
+	swap(player, farm, data, courier)
+	if courier.place == "load" and waitsVehicle(data) then
 		leave(farm, data, courier, "home")
 		return
 	end
@@ -116,10 +127,8 @@ local function advance(player: Player, data: any, farm: PlotService.Farm, courie
 	end
 end
 
-local function appear(farm: PlotService.Farm): Courier
-	-- Il attend sous l'abri à véhicules, prêt à sortir
-	local home = Config.Farm.courier.home
-	local start = Deplacement.but(farm, home, { home[1], home[2] - 10 }, true)
+local function appear(farm: PlotService.Farm, data: any): Courier
+	local start = bay(farm, data)
 	local anchor = Bloc.ghost(Bloc.part(farm.folder:FindFirstChild("Employes") :: Folder, Vector3.one, start, Color3.new()))
 	anchor.Name = "Livreur"
 	anchor.Transparency = 1
@@ -138,7 +147,7 @@ local function refresh(farm: PlotService.Farm, data: any)
 	local wanted = data ~= nil and data.owned.courier == true and data.owned.barn == true
 	local courier = couriers[farm.index]
 	if wanted and not courier then
-		courier = appear(farm)
+		courier = appear(farm, data)
 		couriers[farm.index] = courier
 	elseif not wanted and courier then
 		courier.anchor:Destroy()
@@ -146,7 +155,7 @@ local function refresh(farm: PlotService.Farm, data: any)
 		courier = nil
 	end
 	if courier then
-		showVehicle(courier, data)
+		showVehicle(farm, courier, data)
 	end
 end
 
@@ -171,6 +180,7 @@ function CourierService.init()
 			local farm = PlotService.get(player)
 			local courier = farm and couriers[farm.index]
 			if farm and courier then
+				swap(player, farm, data, courier)
 				courier.wait -= elapsed
 				if courier.wait <= 0 then
 					advance(player, data, farm, courier)

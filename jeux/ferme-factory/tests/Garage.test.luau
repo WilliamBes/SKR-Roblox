@@ -44,13 +44,18 @@ data.vehicle, data.carried, data.cargo = "", {}, { { item = "wheat", rarity = 1,
 assert(not Garage.empty(Config, data), "garé, mais chargé")
 data.cargo = {}
 
--- L'ancien véhicule du joueur passe au livreur, un moins bon aussi s'il vaut mieux que le sien
+-- L'ancien véhicule du joueur reste libre : à lui de le confier au livreur, qui l'attend tant qu'il est conduit
 data.xp.player, data.money = 1e7, 1e6
-assert(Garage.buy(Config, data, "quad") and places(data) == "trike/ quad/trike", "le livreur attend que le joueur rende le triporteur")
+assert(Garage.spare(Config, data) == nil, "un gyropode ne va pas au livreur")
+assert(Garage.buy(Config, data, "quad") and places(data) == "trike/ quad/", "rien pour le livreur sans l'avoir choisi")
+assert(Garage.spare(Config, data) == "trike", "à lui confier")
+assert(Garage.assign(Config, data, "courier", "trike") and places(data) == "trike/ quad/trike", "choisi pour le livreur")
+assert(Garage.spare(Config, data) == nil, "plus rien de mieux")
 assert(not Garage.settle(data, "courier"), "encore conduit par le joueur : il garde son vélo de service")
 settle(data)
 assert(places(data) == "quad/trike quad/trike", "chacun le sien")
 assert(Garage.buy(Config, data, "bike") and places(data) == "quad/trike quad/trike", "un vélo ne remplace personne")
+assert(Garage.spare(Config, data) == nil, "ni ne vaut mieux que le sien")
 
 -- Choisir à la main : un même véhicule ne sert pas aux deux
 assert(Garage.assign(Config, data, "player", "trike") and places(data) == "quad/trike trike/quad", "échangés")
@@ -64,6 +69,21 @@ assert(Garage.assign(Config, data, "courier", "trike") and places(data) == "trik
 for _, wrong in { { "player", "" }, { "player", "truck" }, { "courier", "gyro" }, { "chef", "bike" }, { "player", 3 }, { "player", "fusée" } } :: { any } do
 	assert(not Garage.assign(Config, data, wrong[1], wrong[2]), "refusé : " .. tostring(wrong[2]))
 end
+
+-- Changer d'avis avant que l'échange soit fait : le livreur garde le sien, il ne prend pas celui d'un échange abandonné
+data.vehicles.truck = true
+assert(Garage.assign(Config, data, "player", "quad") and Garage.assign(Config, data, "courier", "trike"), "chacun le sien")
+settle(data)
+assert(Garage.assign(Config, data, "player", "trike") and places(data) == "quad/trike trike/quad", "échange demandé")
+assert(Garage.assign(Config, data, "player", "truck") and places(data) == "quad/trike truck/trike", "échange abandonné")
+settle(data)
+assert(Garage.assign(Config, data, "player", "trike") and Garage.assign(Config, data, "player", "truck") and places(data) == "truck/trike truck/trike", "rien n'a changé")
+-- Une fois l'échange fait, choisir autre chose ne le défait plus
+assert(Garage.assign(Config, data, "player", "trike"), "échange demandé")
+settle(data)
+settle(data)
+assert(places(data) == "trike/truck trike/truck", "échange fait")
+assert(Garage.assign(Config, data, "player", "quad") and places(data) == "trike/truck quad/truck", "le livreur garde ce qu'il a reçu")
 
 -- Ce que le magasin propose de nouveau à chaque niveau, sans ce qui est déjà à lui
 data = Donnees.new(Config)

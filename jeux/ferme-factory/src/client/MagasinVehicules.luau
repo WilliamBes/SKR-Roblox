@@ -3,7 +3,6 @@
 -- au vendeur, ou depuis l'étiquette d'un véhicule exposé ; il se ferme quand on s'éloigne.
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -24,9 +23,10 @@ local BODY = ROWS * (CARD.Y + GAP) - GAP -- hauteur de la grille et de la fiche
 local SHEET = 306 -- largeur de la fiche
 local LEFT = MARGIN * 2 + COLUMNS * (CARD.X + GAP) - GAP -- où commence la fiche
 local HEADER = 62 -- bandeau de la fenêtre (voir Fenetres)
+local SPARE = 4 -- secondes après un achat, avant de rappeler qu'un véhicule est libre pour le livreur
 local LEAVE = 16 -- studs : plus loin, le menu se ferme
+local ARRIVED = 22 -- studs : à cette distance du vendeur, la flèche qui y mène s'efface
 
-local SKY, FLOOR = Color3.fromHex("d8ecfd"), Color3.fromHex("fff6df") -- fond derrière un véhicule
 local GAIN, LOSS = "1f6427", "a3172a" -- mieux ou moins bien que le sien
 
 -- Le plus rapide et le plus grand, pour la longueur des barres
@@ -35,15 +35,25 @@ for _, vehicle in Config.Vehicles do
 	best.speed, best.slots = math.max(best.speed, vehicle.speed), math.max(best.slots, vehicle.slots)
 end
 
--- Fond clair, ciel en haut et sol en bas, où poser le dessin d'un véhicule
-local function backdrop(parent: GuiObject, position: UDim2, size: UDim2, radius: number): Frame
-	return UI.make("Frame", { Name = "Vitrine", Position = position, Size = size, BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 2, Parent = parent }, {
-		UI.corner(radius),
-		UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(SKY, FLOOR) }),
-	})
-end
-
 type Card = { button: TextButton, pill: UI.Pill, lock: Frame, veil: Frame }
+
+-- Mène le joueur au magasin, par la place du village
+function MagasinVehicules.montrer(ctx: any)
+	local world = workspace:FindFirstChild("Monde")
+	local shop = world and world:FindFirstChild("MagasinVehicules", true)
+	local counter = shop and shop:FindFirstChild("Comptoir")
+	if counter and counter:IsA("BasePart") then
+		local spot = Config.Map.vehicleShop
+		local toward = Vector3.new(spot[1], 0, spot[2]).Unit
+		ctx.showWay({
+			icon = "vendeur",
+			text = "way_vehicles",
+			target = Vector3.new(counter.Position.X, 0.5, counter.Position.Z) - toward * 5,
+			via = toward * (Config.Map.plaza / 2 + 2),
+			near = ARRIVED,
+		})
+	end
+end
 
 function MagasinVehicules.start(ctx: any)
 	local fenetres = ctx.fenetres
@@ -71,7 +81,7 @@ function MagasinVehicules.start(ctx: any)
 			chosen = kind
 			show()
 		end)
-		local stage = backdrop(plate, UDim2.fromOffset(8, 8), UDim2.new(1, -16, 0, 88), 11)
+		local stage = UI.backdrop(plate, UDim2.fromOffset(8, 8), UDim2.new(1, -16, 0, 88), 11)
 		UI.emoji(stage, vehicle.icon, UDim2.fromScale(0.5, 0.5), 76)
 		-- Pas encore en vente : dessin voilé, et un cadenas
 		local veil = UI.make("Frame", { Name = "Voile", Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.Colors.cream, BackgroundTransparency = 0.38, ZIndex = 5, Parent = stage }, { UI.corner(11) })
@@ -90,7 +100,7 @@ function MagasinVehicules.start(ctx: any)
 	-- La fiche du véhicule choisi
 
 	local sheet = Fenetres.card(face, UDim2.fromOffset(LEFT, 14), UDim2.fromOffset(SHEET, BODY))
-	local stage = backdrop(sheet, UDim2.fromOffset(10, 10), UDim2.new(1, -20, 0, 142), 12)
+	local stage = UI.backdrop(sheet, UDim2.fromOffset(10, 10), UDim2.new(1, -20, 0, 142), 12)
 	-- L'estrade ronde du hall d'exposition
 	for i, disc in { { 214, 32, UI.Tones.sel[3], 6 }, { 214, 32, UI.Tones.sel[2], 0 }, { 186, 24, UI.Tones.sel[1], 0 } } do
 		UI.make("Frame", {
@@ -228,14 +238,8 @@ function MagasinVehicules.start(ctx: any)
 	end)
 
 	----------------------------------------------------------------------------------------------------
-	-- Ouvrir près du vendeur, fermer en s'éloignant
+	-- Ouvrir près du vendeur
 
-	local openedAt: Vector3? = nil
-	local function position(): Vector3?
-		local character = ctx.player.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart")
-		return if root and root:IsA("BasePart") then root.Position else nil
-	end
 	-- Le premier véhicule que le joueur peut acheter ; sinon le prochain ; sinon le sien
 	local function suggest(state: any): string
 		local next: string? = nil
@@ -253,24 +257,22 @@ function MagasinVehicules.start(ctx: any)
 		if prompt.Name ~= "Vehicules" or not ctx.state then
 			return
 		end
-		openedAt = position()
 		chosen = prompt:GetAttribute("Vehicule") or suggest(ctx.state)
-		fenetres.open(window)
+		fenetres.openHere(window, LEAVE)
 		show()
-	end)
-	RunService.Heartbeat:Connect(function()
-		if openedAt and fenetres.isOpen(window) then
-			local here = position()
-			if here and (here - openedAt).Magnitude > LEAVE then
-				fenetres.close()
-			end
-		end
 	end)
 
 	-- mine : ce véhicule devient celui du joueur ; ready : il peut déjà le conduire
 	ctx.onEvent("vehicleBought", function(kind: string, mine: boolean, ready: boolean)
 		local detail = if ready then "veh_ready" elseif mine then "veh_empty" else nil
 		ctx.banner(Config.Vehicles[kind].icon, ctx.tr("msg_bought", { ctx.tr("name_" .. kind) }), if detail then ctx.tr(detail) else nil)
+		-- Un véhicule que personne ne conduit irait bien au livreur
+		task.delay(SPARE, function()
+			local spare = if ctx.state.owned.courier then Garage.spare(Config, ctx.state) else nil
+			if spare then
+				ctx.message(ctx.tr("garage_spare", { ctx.tr("name_" .. spare) }))
+			end
+		end)
 	end)
 end
 

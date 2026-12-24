@@ -1,6 +1,7 @@
 -- Les trajets des employés : par les trottoirs et les chemins à pied, par la route au volant, sans jamais couper à travers
 -- un bâtiment, une parcelle ou la fontaine.
 local Config = require("../src/shared/Config")
+local Garage = require("../src/shared/Garage")
 local Plan = require("../src/shared/Plan")
 local Trajets = require("../src/shared/Trajets")
 
@@ -74,26 +75,39 @@ end
 assert(#Trajets.marche(Config, true, farm.staff.coop.home, farm.staff.coop.home) == 1, "déjà arrivé")
 
 -- Le livreur : sur la route, la cour ou la boucle de chargement, hors de la fontaine, sans virage brusque
-local roads = { route = true, allee = true, seuil = true, chemin = true, cour = true, place = true }
+local roads = { route = true, allee = true, seuil = true, chemin = true, cour = true, place = true, garage = true }
+local flight = Config.Workers.courier.flight
+local kinds = {}
+for _, kind in Config.VehicleOrder do
+	if Garage.fits(Config, "courier", kind) then
+		table.insert(kinds, kind)
+	end
+end
 for index = 1, 4 do
 	local stop = Trajets.arret(Config, index)
 	assert(stop > 0 and stop < 360, "un arrêt sur le rond-point")
-	for _, paved in { true, false } do
+	for i = 1, 2 * #kinds do
+		local kind, paved = kinds[(i + 1) // 2], i % 2 == 0
 		for _, way in { { "home", "load" }, { "load", "sell" }, { "sell", "load" }, { "sell", "home" }, { "load", "home" }, { "home", "sell" } } do
-			local name = `livreur {index}, {way[1]} vers {way[2]}`
-			local points = Trajets.livreur(Config, paved, way[1], way[2], stop)
+			local name = `livreur {index} en {kind}, {way[1]} vers {way[2]}`
+			local points = Trajets.livreur(Config, paved, way[1], way[2], stop, kind)
 			local first, last = points[1], points[#points]
 			for i, end_ in { first, last } do
-				local place = farm.courier[way[i]]
+				local place = if way[i] == "home" then Plan.garee(Config, "courier", kind) else farm.courier[way[i]]
 				assert(not place or (near(end_[1], place[1]) and near(end_[3], place[2])), name .. " : d'un lieu à l'autre")
+				local high = if Config.Vehicles[kind].hover then flight[way[i]] else 0
+				assert(end_[2] >= high and end_[2] < high + 1, `{name} : à {end_[2]} studs du sol`)
 			end
 			for _, p in sample(points) do
 				local x, z = p[1], p[3]
 				assert(math.sqrt(x * x + (z + map.farmDistance) ^ 2) > map.circle[1] - 0.5, name .. " : dans la fontaine")
+				if Config.Vehicles[kind].hover and math.abs(z - front) < 12 then
+					assert(p[2] > 18, `{name} : dans le portail`)
+				end
 				if z < front and z > -map.farmDistance + map.plaza / 2 then
 					assert(math.abs(x) < lane, `{name} : hors de la rue ({x}, {z})`)
 				elseif z >= front then
-					local ok = math.abs(x - farm.garage[1]) < 18 and z > farm.garageRoad.court[2]
+					local ok = false
 					for _, sol in Plan.ferme(Config, paved) do
 						ok = ok or (roads[sol.genre] and Plan.dans(sol, x, z))
 					end
@@ -116,7 +130,7 @@ for index = 1, 4 do
 	end
 end
 -- Il se gare en marche arrière, le nez vers la sortie
-local parked = Trajets.livreur(Config, true, "sell", "home", Trajets.arret(Config, 1))
+local parked = Trajets.livreur(Config, true, "sell", "home", Trajets.arret(Config, 1), "bike")
 assert(parked[#parked][4] == true and parked[1][4] ~= true, "rentre en marche arrière")
 assert(Trajets.longueur(Config, parked) > 0, "une longueur")
 

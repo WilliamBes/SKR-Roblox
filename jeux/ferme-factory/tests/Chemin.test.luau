@@ -31,6 +31,16 @@ local round = Chemin.route(Config, tank.fill, coop.input)
 assert(#round == 4 and math.abs(round[2][1]) <= Config.Farm.laneWidth / 2, "par l'allée")
 assert(#Chemin.route(Config, Config.Farm.spawn, tank.fill) == 2, "rien en travers : tout droit")
 
+-- Le garage s'ouvre sur sa cour : on y va par sa route, sans traverser ni les haies ni le réservoir
+local garage, road = Config.Farm.garage, Config.Farm.garageRoad
+for _, from in { Config.Farm.spawn, { 0, -60 }, { 34, -112 } } do
+	local points = Chemin.route(Config, from, garage.places.player)
+	assert(points[#points - 1][2] == road.z and points[#points - 1][1] == garage.places.player[1], "par la cour")
+end
+local exit = Chemin.route(Config, garage.places.courier, { 0, -60 })
+assert(exit[2][2] == road.z, "en sortir aussi")
+assert(#Chemin.route(Config, garage.places.courier, garage.kiosk) == 2, "d'une place à la borne : tout droit")
+
 -- De l'autre côté de la clôture, on fait le tour par l'avant
 local beside = Chemin.route(Config, { Config.Map.farmWidth / 2 + 20, 0 }, { 20, -85 })
 assert(beside[2][1] > Config.Map.farmWidth / 2 and beside[2][2] < front and beside[3][2] == front, "par le coin, puis le portail")

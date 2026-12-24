@@ -4,7 +4,7 @@
 -- data.vehicles[sorte] = true : acheté. Le gyropode, premier de Config.VehicleOrder, est à tout le monde.
 -- data.garage : deux places, "player" (ce que conduit le joueur) et "courier" (ce que conduit le livreur ; "" : son vélo de
 -- service). now : le véhicule en service, want : celui choisi. Ils diffèrent tant que l'ancien n'est pas rentré et vide
--- (voir settle).
+-- (voir settle). swap : la place qui a demandé le dernier échange, et ce qu'elle a laissé à l'autre.
 local Progression = require("./Progression")
 
 local Garage = {}
@@ -72,10 +72,17 @@ function Garage.assign(config: any, data: any, place: any, kind: any): boolean
 	if not service and not (config.Vehicles[kind] and Garage.owns(config, data, kind) and Garage.fits(config, place, kind)) then
 		return false
 	end
-	local want = data.garage.want
+	local garage = data.garage
+	local now, want, swap = garage.now, garage.want, garage.swap
+	-- Changer d'avis avant qu'un échange soit fait l'annule : l'autre retrouve son véhicule
+	if swap and swap.place == place and (now[place] ~= want[place] or now[other] ~= want[other]) then
+		want[place], want[other] = swap.left, want[place]
+	end
+	garage.swap = nil
 	local left = want[place]
 	want[place] = kind
 	if not service and want[other] == kind then
+		garage.swap = { place = place, left = left }
 		if other == "player" then
 			want.player = if left == "" then best(config, data, kind) else left
 		else
@@ -127,23 +134,25 @@ function Garage.block(config: any, data: any, kind: string): (string?, number?)
 	return nil, nil
 end
 
--- Achète un véhicule. Meilleur que celui du joueur, il devient le sien, et l'ancien passe au livreur.
+-- Achète un véhicule. Meilleur que celui du joueur, il devient le sien ; l'ancien reste au garage, libre pour le livreur.
 function Garage.buy(config: any, data: any, kind: string): boolean
 	if Garage.block(config, data, kind) then
 		return false
 	end
 	data.money -= config.Vehicles[kind].price
 	data.vehicles[kind] = true
-	local want = data.garage.want
-	local spare = kind
-	if rank(config, kind) > rank(config, want.player) then
-		spare = want.player
+	if rank(config, kind) > rank(config, data.garage.want.player) then
 		Garage.assign(config, data, "player", kind)
 	end
-	if rank(config, spare) > rank(config, want.courier) then
-		Garage.assign(config, data, "courier", spare)
-	end
 	return true
+end
+
+-- Le meilleur véhicule du joueur que personne ne conduit et qui vaut mieux que celui du livreur ; nil s'il n'y en a pas
+function Garage.spare(config: any, data: any): string?
+	local want = data.garage.want
+	local kind = best(config, data, want.player)
+	local mine = if want.courier == "" then config.Workers.courier.service else want.courier
+	return if Garage.fits(config, "courier", kind) and rank(config, kind) > rank(config, mine) then kind else nil
 end
 
 -- Véhicules que le magasin accepte de vendre en arrivant à ce niveau du personnage

@@ -13,7 +13,10 @@ assert(not free(60, farm.paths[1]), "pas sur les allées de terre")
 for _, spot in farm.parcels do
 	assert(not free(spot[1], spot[2]), "pas sur une parcelle")
 end
-assert(not free(farm.vehicleSpot[1], farm.vehicleSpot[2]), "pas sur la place du véhicule")
+for name, place in farm.garage.places do
+	assert(not free(place[1], place[2]), "pas dans le garage : " .. name)
+end
+assert(not free(farm.signpost[1], farm.signpost[2]), "pas sur le poteau fléché")
 assert(not free(farm.character[1], farm.character[2]), "pas sur le panneau du personnage")
 assert(not free(Config.Map.farmWidth, 0), "pas hors de la ferme")
 for key, belt in Config.Belts do

@@ -7,6 +7,7 @@ local Donnees = require("../src/shared/Donnees")
 local Garage = require("../src/shared/Garage")
 local Livraison = require("../src/shared/Livraison")
 local Progression = require("../src/shared/Progression")
+local Trajets = require("../src/shared/Trajets")
 
 -- Le joueur moyen
 local TAP = 0.55 -- secondes par geste sur une case (le doigt reste appuyé et le joueur marche)
@@ -293,6 +294,11 @@ local function shop()
 	end
 	if vehicle then
 		Garage.buy(Config, data, vehicle)
+		-- Il confie son ancien véhicule au livreur
+		local spare = Garage.spare(Config, data)
+		if spare then
+			Garage.assign(Config, data, "courier", spare)
+		end
 		Garage.settle(data, "player")
 		Garage.settle(data, "courier")
 		mark("véhicule : " .. vehicle)
@@ -421,7 +427,16 @@ end
 
 ----------------------------------------------------------------------------------------------------
 
+-- Durée d'un aller-retour du livreur, du stockage au marchand
+local function delivery(): number
+	local kind, stop = Garage.driven(Config, data, "courier"), Trajets.arret(Config, 1)
+	local paved = Progression.lanePaved(Config, data)
+	local length = Trajets.longueur(Config, Trajets.livreur(Config, paved, "load", "sell", stop, kind)) + Trajets.longueur(Config, Trajets.livreur(Config, paved, "sell", "load", stop, kind))
+	return length / Livraison.speed(Config, data) + 2 * Config.Workers.courier.gesture
+end
+
 local LIMIT = 12 * 3600
+local nextDelivery = 0
 local nextReport = 600
 local reports = {}
 while time < LIMIT and not data.owned.baker do
@@ -429,7 +444,8 @@ while time < LIMIT and not data.owned.baker do
 	automation()
 	carriers()
 	-- Le livreur vend au prix normal et rapporte les graines
-	if data.owned.courier and time % Config.Workers.courier.tripSeconds == 0 then
+	if data.owned.courier and time >= nextDelivery then
+		nextDelivery = time + delivery()
 		addEarnings(sell(Livraison.slots(Config, data)))
 		data.sales += 1
 		buySeeds()

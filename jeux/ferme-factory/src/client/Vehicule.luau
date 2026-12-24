@@ -79,7 +79,8 @@ function Vehicule.roll(train: Train, step: number, turned: number, steer: number
 	-- La remorque garde son cap quand le tracteur tourne, puis s'aligne en roulant
 	local trailer = train.trailer
 	if trailer and (step ~= 0 or turned ~= 0) then
-		local pull = step / trailer.length * math.sin(trailer.angle)
+		-- En marche arrière aussi : on la suppose bien guidée, plutôt que pliée contre le tracteur
+		local pull = math.abs(step) / trailer.length * math.sin(trailer.angle)
 		trailer.angle = math.clamp(trailer.angle - turned - pull, -FOLD, FOLD)
 		trailer.weld.C0 = trailer.rest * CFrame.Angles(0, trailer.angle, 0)
 	end

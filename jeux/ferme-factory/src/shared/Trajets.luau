@@ -332,12 +332,40 @@ local function raccord(config: any, side: number, x: number, z: number, angle: n
 	return { side, z + (side - x) / tx * tz }
 end
 
--- Trajet du livreur entre "home" (sa place sous l'abri), "load" (près du stockage) et "sell" (devant les étals). stop :
--- son arrêt (voir Trajets.arret)
-function Trajets.livreur(config: any, paved: boolean, from: string, to: string, stop: number): { Point }
+-- Fait passer une route par les airs : elle monte de low à flight.height, puis redescend à high (hauteurs au-dessus du sol)
+local function voler(route: { Point }, flight: any, low: number, high: number): { Point }
+	local STEP = 4
+	local total = 0
+	for i = 2, #route do
+		total += distance({ route[i - 1][1], route[i - 1][3] }, { route[i][1], route[i][3] })
+	end
+	local function rise(gone: number, from: number): number
+		local t = math.clamp(gone / flight.climb, 0, 1)
+		return from + (flight.height - from) * t * t * (3 - 2 * t)
+	end
+	local first = route[1]
+	local result: { Point } = { { first[1], first[2] + low, first[3] } }
+	local gone = 0
+	for i = 2, #route do
+		local a, b = route[i - 1], route[i]
+		local length = distance({ a[1], a[3] }, { b[1], b[3] })
+		local n = math.max(1, math.ceil(length / STEP))
+		for k = 1, n do
+			local t = k / n
+			gone += length / n
+			local height = math.min(rise(gone, low), rise(total - gone, high))
+			table.insert(result, { a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t + height, a[3] + (b[3] - a[3]) * t, b[4] })
+		end
+	end
+	return result
+end
+
+-- Trajet du livreur entre "home" (sa place au garage), "load" (près du stockage) et "sell" (devant les étals). stop : son
+-- arrêt (voir Trajets.arret) ; kind : son véhicule
+function Trajets.livreur(config: any, paved: boolean, from: string, to: string, stop: number, kind: string): { Point }
 	local farm = config.Farm
 	local places, road = farm.courier, farm.garageRoad
-	local home, load, lane = places.home, places.load, places.lane
+	local home, load, lane = Plan.garee(config, "courier", kind), places.load, places.lane
 	local out, back = road.z + places.side, road.z - places.side
 	local bay = farm.trails[2].from[2]
 	local path = farm.paths[1]
@@ -372,8 +400,8 @@ function Trajets.livreur(config: any, paved: boolean, from: string, to: string, 
 	elseif to == "home" then
 		-- Il dépasse sa place puis y rentre en marche arrière, prêt à repartir
 		add(if from == "load" then lane else -lane, back)
-		add(home[1] - 9.5, back)
-		parking = { { home[1] - 9.5, back }, { home[1], back, true, 8 }, { home[1], home[2], true } }
+		add(home[1] - 8.5, back)
+		parking = { { home[1] - 8.5, back }, { home[1], back, true, 8 }, { home[1], home[2], true } }
 	else
 		if from == "home" then
 			-- Du garage au village sans passer par le stockage : il tourne à gauche en sortant
@@ -397,7 +425,8 @@ function Trajets.livreur(config: any, paved: boolean, from: string, to: string, 
 			end
 		end
 	end
-	return route
+	local flight = config.Workers.courier.flight
+	return if config.Vehicles[kind].hover then voler(route, flight, flight[from], flight[to]) else route
 end
 
 ----------------------------------------------------------------------------------------------------

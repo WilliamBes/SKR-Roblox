@@ -17,6 +17,7 @@ local Marche = require(ReplicatedStorage.Shared.Marche)
 local Progression = require(ReplicatedStorage.Shared.Progression)
 local Fenetres = require(script.Parent.Fenetres)
 local Hud = require(script.Parent.Hud)
+local MagasinVehicules = require(script.Parent.MagasinVehicules)
 local UI = require(script.Parent.Composants)
 
 local ArbreAmeliorations = {}
@@ -36,7 +37,6 @@ local MARGIN = 16
 local WHITE = Color3.new(1, 1, 1)
 local CASH = UI.Colors.cash
 local TOO_EXPENSIVE = Color3.fromRGB(255, 208, 202)
-local ARRIVED = 22 -- studs : à cette distance du vendeur, la flèche s'efface
 
 -- Alvéole pointue en haut, faite de trois rectangles tournés, en dégradé du haut vers le bas
 local function hexagon(parent: GuiObject, height: number, top: Color3, bottom: Color3, zIndex: number, drop: number?)
@@ -90,24 +90,6 @@ local function shownBranches(state: any, building: string): { any }
 		end
 	end
 	return list
-end
-
--- Mène le joueur au magasin de véhicules du village, par la place
-local function showShop(ctx: any)
-	local world = workspace:FindFirstChild("Monde")
-	local shop = world and world:FindFirstChild("MagasinVehicules", true)
-	local counter = shop and shop:FindFirstChild("Comptoir")
-	if counter and counter:IsA("BasePart") then
-		local spot = Config.Map.vehicleShop
-		local toward = Vector3.new(spot[1], 0, spot[2]).Unit
-		ctx.showWay({
-			icon = "vendeur",
-			text = "way_vehicles",
-			target = Vector3.new(counter.Position.X, 0.5, counter.Position.Z) - toward * 5,
-			via = toward * (Config.Map.plaza / 2 + 2),
-			near = ARRIVED,
-		})
-	end
 end
 
 function ArbreAmeliorations.start(ctx: any)
@@ -188,7 +170,7 @@ function ArbreAmeliorations.start(ctx: any)
 	buy = Fenetres.action(paper, UDim2.new(0, 20, 1, -100), UDim2.new(1, -40, 0, 58), "go", function()
 		local state = ctx.state
 		if Progression.branch(Config, building, chosen).shop then
-			showShop(ctx)
+			MagasinVehicules.montrer(ctx)
 			return
 		end
 		local rank = Progression.rank(state, building, chosen)

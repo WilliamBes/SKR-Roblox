@@ -1,8 +1,9 @@
 -- Le livreur, dans le menu dès qu'il est engagé : sa règle de vente, ce qu'elle donne pour chaque produit au prix
--- du moment, et sa dernière vente.
+-- du moment, sa dernière vente, et le véhicule qu'il conduit, avec le chemin du garage où en changer (voir Borne).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Garage = require(ReplicatedStorage.Shared.Garage)
 local Livraison = require(ReplicatedStorage.Shared.Livraison)
 local Marche = require(ReplicatedStorage.Shared.Marche)
 local Transport = require(ReplicatedStorage.Shared.Transport)
@@ -11,7 +12,8 @@ local UI = require(script.Parent.Composants)
 
 local FenetreLivreur = {}
 
-local WIDTH, HEIGHT = 640, 372
+local WIDTH, HEIGHT = 640, 446
+local ARRIVED = 7 -- studs : à cette distance de la borne du garage, la flèche s'efface
 local INNER = WIDTH - 44
 local GAP = 10
 
@@ -49,6 +51,19 @@ function FenetreLivreur.start(ctx: any)
 	end
 	local last = UI.note({ Position = UDim2.fromOffset(24, 274), Size = UDim2.new(1, -48, 0, 24), Max = 17, TextColor3 = UI.Colors.ink, Text = "", Parent = face })
 
+	-- Son véhicule, et le chemin de la borne
+	local ride = Fenetres.card(face, UDim2.fromOffset(22, 304), UDim2.fromOffset(INNER, 66))
+	local drawing = UI.emoji(UI.backdrop(ride, UDim2.fromOffset(8, 7), UDim2.fromOffset(84, 52), 12), "🚲", UDim2.fromScale(0.5, 0.5), 50)
+	local name = UI.text({ Name = "Vehicule", Position = UDim2.fromOffset(106, 9), Size = UDim2.fromOffset(250, 25), Max = 20, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = ride })
+	local measure = UI.vehicleStats(ride, 116, 47)
+	local swap = UI.note({ Name = "Echange", Position = UDim2.fromOffset(212, 36), Size = UDim2.fromOffset(204, 22), Max = 14, TextColor3 = UI.Colors.poor, TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = ride })
+	local change = Fenetres.action(ride, UDim2.new(1, -168, 0, 10), UDim2.fromOffset(156, 46), "orange", function()
+		local kiosk = Config.Farm.garage.kiosk
+		ctx.showWay({ icon = "pickup", text = "way_garage", target = ctx.state.farm * Vector3.new(kiosk[1], 0.5, kiosk[2] - 4), near = ARRIVED })
+	end, 20)
+	change.set(ctx.tr("sign_garage"), "orange")
+	change.button.Name = "Garage"
+
 	local button = ctx.addButton("Livreur", "triporteur", "name_courier", "go", function()
 		fenetres.toggle(window)
 	end)
@@ -83,6 +98,11 @@ function FenetreLivreur.start(ctx: any)
 			cell.word.Text = ctx.tr(if Livraison.sells(Config, state, state.market.factors, item) then "courier_sells" else "courier_waits")
 		end
 		last.Text = if state.courierSale then ctx.tr("courier_last", { Marche.money(state.courierSale) }) else ""
+		local kind = Garage.driven(Config, state, "courier")
+		UI.setEmoji(drawing, Config.Vehicles[kind].icon)
+		name.Text = ctx.tr(if state.garage.now.courier == "" then "garage_service" else "name_" .. kind)
+		measure(Config.Vehicles[kind])
+		swap.Text = if state.garage.want.courier ~= state.garage.now.courier then ctx.tr("garage_wait") else ""
 	end)
 end
 

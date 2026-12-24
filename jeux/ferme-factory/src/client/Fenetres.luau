@@ -1,5 +1,6 @@
 -- Fenêtres du jeu : bandeau de couleur avec icône, titre et croix, sur un corps crème. Une seule fenêtre
 -- ouverte à la fois. Une fenêtre de côté laisse voir le jeu ; les autres le couvrent d'un voile.
+local Players = game:GetService("Players")
 local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 
@@ -101,6 +102,7 @@ function Fenetres.new(gui: ScreenGui)
 	})
 
 	local current: Window? = nil
+	local start: Vector3? = nil -- où était le joueur quand il l'a ouverte devant un objet (voir openHere)
 
 	-- La liste des joueurs de Roblox passe devant tout : cachée tant qu'une fenêtre est ouverte
 	local function showPlayers(visible: boolean)
@@ -109,7 +111,7 @@ function Fenetres.new(gui: ScreenGui)
 
 	local function close()
 		local window = current
-		current = nil
+		current, start = nil, nil
 		shade.Visible = false
 		if window then
 			showPlayers(true)
@@ -181,6 +183,28 @@ function Fenetres.new(gui: ScreenGui)
 		return { frame = frame, face = frame }
 	end
 
+	-- Ouvre une fenêtre devant un objet du jeu : elle se ferme quand le joueur s'en éloigne de plus de reach studs. Ouverte
+	-- depuis une autre, elle garde son point de départ.
+	local function openHere(window: Window, reach: number)
+		local function here(): Vector3?
+			local character = Players.LocalPlayer.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			return if root and root:IsA("BasePart") then root.Position else nil
+		end
+		local from = start or here()
+		open(window)
+		start = from
+		task.spawn(function()
+			while current == window and start == from do
+				local now = here()
+				if from and now and (now - from).Magnitude > reach then
+					close()
+				end
+				task.wait(0.2)
+			end
+		end)
+	end
+
 	-- Ouvre la fenêtre, ou la referme si elle était déjà ouverte
 	local function toggle(window: Window)
 		if current == window then
@@ -194,6 +218,7 @@ function Fenetres.new(gui: ScreenGui)
 		create = create,
 		adopt = adopt,
 		open = open,
+		openHere = openHere,
 		toggle = toggle,
 		close = close,
 		isOpen = function(window: Window): boolean

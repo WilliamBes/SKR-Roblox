@@ -214,8 +214,8 @@ Distances d'affichage mesurées dans Studio, jusqu'au bord le plus proche de la 
 - [x] Magasin refait en vrai concessionnaire, avec un vendeur et un menu complet.
 - [x] Achat des véhicules au magasin, gyropode offert, prix et niveaux réglés par la simulation, véhicules déjà débloqués gardés.
 - [x] Arbre du personnage : la partie véhicule renvoie au magasin et montre le chemin.
-- [ ] Garage refait, aménagé selon le véhicule, dirigeable compris.
-- [ ] Borne pour choisir le véhicule du joueur (place 1) et du livreur (place 2) ; vélo de service sans choix.
+- [x] Garage refait, aménagé selon le véhicule, dirigeable compris.
+- [x] Borne pour choisir le véhicule du joueur (place 1) et du livreur (place 2) ; vélo de service sans choix.
 
 ### Lot 4. Bâtiments de la ferme
 

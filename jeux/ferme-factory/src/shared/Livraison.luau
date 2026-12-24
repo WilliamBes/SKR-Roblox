@@ -36,6 +36,12 @@ function Livraison.slots(config: any, data: any): number
 	return config.Vehicles[Garage.driven(config, data, KEY)].slots
 end
 
+-- À quelle allure il roule, en studs par seconde : celle de son véhicule, et l'amélioration des transporteurs
+function Livraison.speed(config: any, data: any): number
+	local vehicle = config.Vehicles[Garage.driven(config, data, KEY)]
+	return vehicle.speed * config.Workers.courier.pace * Progression.staffSpeed(config, data, BARN, "speed")
+end
+
 -- Le stockage est-il presque plein ? Il vend alors à n'importe quel prix, sinon la ferme se bloquerait.
 function Livraison.crowded(config: any, data: any): boolean
 	local capacity = Progression.value(config, data, BARN, "capacity")
