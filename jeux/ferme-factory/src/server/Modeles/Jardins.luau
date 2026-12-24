@@ -342,6 +342,7 @@ function objets.bucher(m)
 		m.bois:pave(V(0.34, 3.6, 0.34), CF(s * 2.7, 1.8, 0.9), C.bois, { axe = 2, arete = 0.07 })
 		m.bois:pave(V(0.34, 3, 0.34), CF(s * 2.7, 1.5, -0.9), C.bois, { axe = 2, arete = 0.07 })
 		m.bois:pave(V(0.24, 0.24, 2.1), CF(s * 2.7, 0.3, 0), C.boisSombre, { uni = true })
+		m.bois:pave(V(5.16, 0.24, 0.24), CF(0, 0.3, s * 0.62), C.boisSombre, { uni = true }) -- les bûches reposent dessus
 	end
 	for i = 0, 5 do
 		m.bois:pave(V(1.06, 0.16, 3), CF(-2.65 + i * 1.06, 3.5, -0.1) * tourne(-14, 0, 0), choix({ C.boisClair, C.bois, clair(C.bois, 0.08) }, i), { axe = 3, arete = 0.05, uni = true })
@@ -349,8 +350,8 @@ function objets.bucher(m)
 	for row = 0, 3 do
 		for i = 0, 6 - row % 2 do
 			local size = 0.62 + (i * 3 + row) % 3 * 0.05
-			m.bois:cylindre(1.9, size, CF(-2.15 + i * 0.7 + row % 2 * 0.35, 0.72 + row * 0.58, 0) * tourne(90, 0, i * 25), choix({ C.tronc, sombre(C.tronc, 0.12), clair(C.tronc, 0.08) }, i + row), 6, { uni = true })
-			m.bois:cylindre(1.94, size * 0.72, CF(-2.15 + i * 0.7 + row % 2 * 0.35, 0.72 + row * 0.58, 0) * tourne(90, 0, i * 25), choix({ clair(C.boisClair, 0.2), C.boisClair }, i), 6, { uni = true })
+			m.bois:cylindre(1.9, size, CF(-2.15 + i * 0.7 + row % 2 * 0.35, 0.72 + row * 0.58, 0) * tourne(90, i * 25, 0), choix({ C.tronc, sombre(C.tronc, 0.12), clair(C.tronc, 0.08) }, i + row), 6, { uni = true })
+			m.bois:cylindre(1.94, size * 0.72, CF(-2.15 + i * 0.7 + row % 2 * 0.35, 0.72 + row * 0.58, 0) * tourne(90, i * 25, 0), choix({ clair(C.boisClair, 0.2), C.boisClair }, i), 6, { uni = true })
 		end
 	end
 	-- Billot et sa hache
