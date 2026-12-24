@@ -1,6 +1,7 @@
 -- Les sons du jeu : effets (clics, gestes, gains, bruits de pas), musique et ambiance (oiseaux, vent, poules, pluie). Chaque famille a son
 -- groupe, dont le volume suit les curseurs du menu Réglages.
 local CollectionService = game:GetService("CollectionService")
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
@@ -22,30 +23,61 @@ local function group(name: string): SoundGroup
 	return made
 end
 
--- Les morceaux passent l'un après l'autre, dans un ordre mélangé, sans fin
-local function playMusic(music: SoundGroup)
-	local tracks = table.clone(Config.Music.tracks)
-	if #tracks == 0 then
-		return
+-- La radio : les morceaux passent dans l'ordre, puis recommencent, et chacun s'éteint pendant que le suivant monte. Le premier est
+-- tiré au sort, pour ne pas toujours commencer par le même. Renvoie de quoi passer au suivant.
+local function radio(target: SoundGroup): () -> ()
+	local settings = Config.Music
+	local hurried = false
+
+	-- Le morceau suivant se charge pendant que l'autre joue : pas de blanc entre les deux
+	local function load(rank: number): Sound
+		local sound = Instance.new("Sound")
+		sound.Name = "Radio"
+		sound.SoundId = "rbxassetid://" .. settings.tracks[rank].id
+		sound.Volume = 0
+		sound.SoundGroup = target
+		sound.Parent = SoundService
+		task.spawn(function()
+			ContentProvider:PreloadAsync({ sound })
+		end)
+		return sound
 	end
-	local sound = Instance.new("Sound")
-	sound.Name = "MusiqueDeFond"
-	sound.Volume = Config.Music.volume
-	sound.SoundGroup = music
-	sound.Parent = SoundService
-	while true do
-		Random.new():Shuffle(tracks)
-		for _, track in tracks do
-			sound.SoundId = "rbxassetid://" .. track
+	-- Sinus d'un côté, cosinus de l'autre : la force du son reste la même pendant tout le fondu
+	local function glide(sound: Sound, volume: number, seconds: number): Tween
+		local direction = if volume > 0 then Enum.EasingDirection.Out else Enum.EasingDirection.In
+		local tween = TweenService:Create(sound, TweenInfo.new(seconds, Enum.EasingStyle.Sine, direction), { Volume = volume })
+		tween:Play()
+		return tween
+	end
+
+	task.spawn(function()
+		local rank = Random.new():NextInteger(1, #settings.tracks)
+		local ready = load(rank)
+		local fade = settings.fade
+		while true do
+			local sound, level = ready, settings.tracks[rank].level
+			rank = rank % #settings.tracks + 1
+			ready = load(rank)
 			sound:Play()
 			local waited = 0
 			while not sound.IsLoaded and waited < LOAD_TIMEOUT do
 				waited += task.wait(0.5)
 			end
 			if sound.IsLoaded then
-				sound.Ended:Wait()
+				glide(sound, settings.volume * level, fade)
+				hurried = false
+				repeat
+					task.wait(0.1)
+				until hurried or not sound.IsPlaying or sound.TimeLength - sound.TimePosition <= settings.fade
 			end
+			fade = if hurried then settings.skip else settings.fade
+			glide(sound, 0, fade).Completed:Once(function()
+				sound:Destroy()
+			end)
 		end
+	end)
+	return function()
+		hurried = true
 	end
 end
 
@@ -218,7 +250,8 @@ function Sons.start(ctx: any)
 		watch(player)
 	end
 
-	task.spawn(playMusic, groups.music)
+	-- Passe au morceau suivant
+	ctx.nextTrack = radio(groups.music)
 	task.spawn(playAmbience, groups.ambience)
 end
 
