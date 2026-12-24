@@ -1,7 +1,5 @@
 -- Point d'entrée du client : crée le contexte partagé, démarre les modules d'interface, puis écoute le serveur.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Chrono = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Chrono")) -- ESSAI_CHRONO
-Chrono.dire("interface : debut") -- ESSAI_CHRONO
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Formes = require(ReplicatedStorage.Shared.Formes)
@@ -111,7 +109,6 @@ FenetreAchats.start(ctx)
 FenetreAbsence.start(ctx)
 FenetreReglages.start(ctx)
 
-Chrono.dire("interface : fenetres pretes") -- ESSAI_CHRONO
 -- Les formes des employés, des cultures et de la flèche viennent du serveur ; celles qui manqueraient sont fabriquées
 -- maintenant. Plus tard, rien n'attend
 if not Formes.recevoir("Depart", Config.Loading.timeout) then
@@ -119,7 +116,6 @@ if not Formes.recevoir("Depart", Config.Loading.timeout) then
 end
 Formes.fermer()
 
-Chrono.dire("interface : formes des appareils recues") -- ESSAI_CHRONO
 -- Démarrés après la fabrication : ce qu'ils construisent doit trouver ses formes prêtes
 Herbe.start(ctx)
 Meteo.start(ctx)
@@ -139,4 +135,3 @@ task.spawn(function()
 	ArcEnCiel.start(ctx)
 end)
 ctx.listen()
-Chrono.dire("interface : prete") -- ESSAI_CHRONO

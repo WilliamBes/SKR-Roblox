@@ -8,7 +8,6 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 ReplicatedFirst:RemoveDefaultLoadingScreen()
-local premier = os.clock() -- ESSAI_CHRONO
 
 local player = Players.LocalPlayer
 local shared = ReplicatedStorage:WaitForChild("Shared")
@@ -16,45 +15,6 @@ local Config = require(shared:WaitForChild("Config"))
 local T = require(shared:WaitForChild("T"))
 local Telechargement = require(shared:WaitForChild("Telechargement"))
 local settings = Config.Loading
-local Chrono = require(shared:WaitForChild("Chrono")) -- ESSAI_CHRONO
-Chrono.dire(string.format("joueur : premier script %.2f", premier)) -- ESSAI_CHRONO
-task.spawn(function() -- ESSAI_CHRONO
-	local seconde, images, pire = 0, 0, 0
-	local lignes: { string } = {}
-	local groupes: { [string]: any } = {}
-	workspace.DescendantAdded:Connect(function(instance)
-		if not instance:IsA("BasePart") then
-			return
-		end
-		local nom, haut = instance.Name, instance.Parent
-		while haut and haut ~= workspace do
-			nom = if haut.Parent == workspace and haut.Name ~= "Monde" then haut.Name elseif haut.Name == "Monde" then nom else haut.Name
-			haut = haut.Parent
-		end
-		local g = groupes[nom] or { os.clock(), 0, 0 }
-		groupes[nom] = g
-		g[2], g[3] = os.clock(), g[3] + 1
-	end)
-	local fin = premier + 90
-	while os.clock() < fin do
-		local dt = RunService.Heartbeat:Wait()
-		images += 1
-		pire = math.max(pire, dt)
-		if os.clock() - premier > seconde + 1 then
-			table.insert(lignes, string.format("%d:%d/%d", seconde, images, pire * 1000))
-			seconde, images, pire = math.floor(os.clock() - premier), 0, 0
-		end
-		if #lignes == 30 or #lignes == 60 or #lignes == 85 then
-			Chrono.dire("images par seconde et pire image en ms, par seconde depuis le premier script du joueur : " .. table.concat(lignes, " "))
-			table.insert(lignes, "|")
-		end
-	end
-	for nom, g in groupes do
-		if g[3] > 40 then
-			Chrono.dire(string.format("arrivee de %s : %d pieces, de %.2f a %.2f", nom, g[3], g[1], g[2]))
-		end
-	end
-end)
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "Chargement"
@@ -151,9 +111,7 @@ local started = os.clock()
 if not game:IsLoaded() then
 	game.Loaded:Wait()
 end
-Chrono.dire("jeu charge (game.Loaded)") -- ESSAI_CHRONO
 local world = workspace:WaitForChild("Monde", settings.timeout)
-Chrono.dire("monde vu") -- ESSAI_CHRONO
 local deadline = started + settings.timeout
 local model: Instance?, farm: CFrame? = nil, nil
 while os.clock() < deadline do
@@ -164,7 +122,6 @@ while os.clock() < deadline do
 	end
 	task.wait(0.1)
 end
-Chrono.dire("ferme et personnage vus") -- ESSAI_CHRONO
 -- Les formes de ce qu'on voit en arrivant, la ferme et le paysage, tant qu'il en vient. Le village suivra
 if model and world then
 	local seen: { [string]: boolean } = {}
@@ -186,7 +143,6 @@ local left = settings.minimum - (os.clock() - started)
 if left > 0 then
 	task.wait(left)
 end
-Chrono.dire("la ferme apparait derriere le titre") -- ESSAI_CHRONO
 -- La ferme apparaît derrière le nom du jeu, quelques instants
 if farm then
 	scene = CFrame.lookAt(farm * Vector3.new(table.unpack(settings.camera)), farm * Vector3.new(table.unpack(settings.target)))
@@ -209,7 +165,6 @@ TweenService:Create(front, info, { GroupTransparency = 1 }):Play()
 TweenService:Create(veil, info, { BackgroundTransparency = 1 }):Play()
 task.wait(settings.fade)
 gui:Destroy()
-Chrono.dire("ecran de chargement retire") -- ESSAI_CHRONO
 GuiService.TouchControlsEnabled = true
 if interface then
 	interface.Enabled = true

@@ -20,7 +20,6 @@ local Config = require(script.Parent.Config)
 local Connues = require(script.Parent.Connues)
 local Moule = require(script.Parent.Moule)
 local Telechargement = require(script.Parent.Telechargement)
-local Chrono = require(script.Parent.Chrono) -- ESSAI_CHRONO
 
 local Formes = {}
 
@@ -232,9 +231,7 @@ end
 
 -- La forme demandée, ou une autre toute pareille, déjà faite
 local function forger(forme: Geometrie): MeshPart
-	local t0 = os.clock() -- ESSAI_CHRONO
 	local trace = Formes._tracer(forme.faces, forme.tint)
-	Chrono.trace += os.clock() - t0 -- ESSAI_CHRONO
 	local collision = forme.collision or Enum.CollisionFidelity.Hull
 	local key = `{Formes._empreinte(trace)}:{collision.Name}`
 	while jumelles[key] == false do
@@ -381,10 +378,7 @@ local function ouvrier()
 		end
 		demande.prise = true
 		souffler()
-		local t0 = os.clock() -- ESSAI_CHRONO
 		local ok, result = pcall(demande.calculer)
-		Chrono.calcul += os.clock() - t0 -- ESSAI_CHRONO
-		table.insert(Chrono.lourdes, { demande.key, os.clock() - t0 }) -- ESSAI_CHRONO
 		if not ok then
 			task.spawn(error, `{demande.key} : {result}`, 0)
 			demande.finie = true
@@ -716,10 +710,7 @@ function Formes._fondre(trace: Trace, collision: Enum.CollisionFidelity): MeshPa
 	if prise then
 		part = prise
 	else
-		local t0 = os.clock() -- ESSAI_CHRONO
 		local mesh = Formes._mailler(trace)
-		Chrono.maille += os.clock() - t0 -- ESSAI_CHRONO
-		t0 = os.clock() -- ESSAI_CHRONO
 		local ok, result = pcall(figer, mesh)
 		if ok then
 			local content = result
@@ -728,8 +719,6 @@ function Formes._fondre(trace: Trace, collision: Enum.CollisionFidelity): MeshPa
 			end)
 		end
 		mesh:Destroy()
-		Chrono.fige += os.clock() - t0 -- ESSAI_CHRONO
-		Chrono.formes += 1 -- ESSAI_CHRONO
 		if not ok then
 			error(result, 0)
 		end

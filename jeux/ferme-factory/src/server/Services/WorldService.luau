@@ -232,7 +232,6 @@ local function verser(from: Instance, to: Instance)
 end
 
 function WorldService.village()
-	require(ReplicatedStorage.Shared.Chrono).dire("formes du village pretes") -- ESSAI_CHRONO
 	local model = Bloc.model(world, "Village")
 	for _, etape in Village.ETAPES do
 		local bin = Instance.new("Folder")
@@ -242,7 +241,6 @@ function WorldService.village()
 		bin:Destroy()
 	end
 	village = model
-	require(ReplicatedStorage.Shared.Chrono).dire("village pose") -- ESSAI_CHRONO
 	for _, fn in waiting do
 		task.spawn(fn, model)
 	end
