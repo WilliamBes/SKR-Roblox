@@ -8,10 +8,8 @@ local Abords = require(script.Parent.Abords)
 local Bloc = require(script.Parent.Bloc)
 local Boulangerie = require(script.Parent.Boulangerie)
 local Grange = require(script.Parent.Grange)
-local Marquage = require(script.Parent.Marquage)
 local Moulin = require(script.Parent.Moulin)
 local Poulailler = require(script.Parent.Poulailler)
-local Rayonnage = require(script.Parent.Rayonnage)
 local Reservoir = require(script.Parent.Reservoir)
 local Ruines = require(script.Parent.Ruines)
 
@@ -59,17 +57,21 @@ function Batiments.build(parent: Instance, key: string, base: CFrame, data: any)
 	return model
 end
 
--- Construit puis jette chaque bâtiment à tous ses rangs, en ruine, les friches et les zones de caisses, pour fabriquer
--- toutes leurs formes. À appeler au démarrage, avant Formes.fermer().
-function Batiments.chauffer()
-	local bin = Instance.new("Folder")
-	local ranks: { [string]: { [string]: number } } = {}
-	local data = { owned = { farmer = true, porter = true, courier = true }, upgrades = ranks }
+-- Chaque bâtiment à chacun de ses rangs, un par fonction : à construire à blanc pour que ses formes soient prêtes avant
+-- l'achat (voir Chantier)
+function Batiments.essais(): { (Instance) -> () }
+	local essais: { (Instance) -> () } = {}
+	local owned: { [string]: boolean } = { farmer = true, porter = true, courier = true }
 	for _, key in Config.BuildingOrder do
-		Batiments.build(bin, key, CFrame.identity, nil)
-		data.owned[key] = true
+		owned[key] = true
+	end
+	local function essai(key: string, upgrades: { [string]: { [string]: number } })
+		table.insert(essais, function(bin: Instance)
+			Batiments.build(bin, key, CFrame.identity, { owned = owned, upgrades = upgrades })
+		end)
 	end
 	for level = 0, 6 do
+		local ranks: { [string]: { [string]: number } } = {}
 		for key, tree in Config.Trees do
 			ranks[key] = {}
 			for _, branch in tree do
@@ -77,18 +79,12 @@ function Batiments.chauffer()
 			end
 		end
 		for _, key in Config.BuildingOrder do
-			Batiments.build(bin, key, CFrame.identity, data)
+			essai(key, ranks)
 		end
 	end
 	-- Du forage sans plus de capacité : le tuyau d'arrivée entre dans la première cuve
-	ranks.tank = { drill = 1 }
-	Batiments.build(bin, "tank", CFrame.identity, data)
-	for seed = 0, 1 do
-		Ruines.friche(bin, CFrame.identity, seed)
-	end
-	Marquage.build(bin, CFrame.identity, Config.Farm.zone[1], Config.Farm.zone[2])
-	Rayonnage.essai(bin)
-	bin:Destroy()
+	essai("tank", { tank = { drill = 1 } })
+	return essais
 end
 
 Batiments.fallow = Ruines.friche

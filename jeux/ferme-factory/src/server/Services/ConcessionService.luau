@@ -7,15 +7,19 @@ local Garage = require(ReplicatedStorage.Shared.Garage)
 local PlotService = require(script.Parent.PlotService)
 local Session = require(script.Parent.Session)
 local VehicleService = require(script.Parent.VehicleService)
+local WorldService = require(script.Parent.WorldService)
 
 local ConcessionService = {}
 
 function ConcessionService.init()
-	local village = workspace:FindFirstChild("Monde") :: Instance
-	local shop = village:FindFirstChild("MagasinVehicules", true) :: Instance
-	local counter, exit = shop:FindFirstChild("Comptoir") :: BasePart, shop:FindFirstChild("Sortie") :: BasePart
+	local counter: BasePart? = nil
+	local exit: BasePart? = nil
+	WorldService.quandVillage(function(village)
+		local shop = village:FindFirstChild("MagasinVehicules") :: Instance
+		counter, exit = shop:FindFirstChild("Comptoir") :: BasePart, shop:FindFirstChild("Sortie") :: BasePart
+	end)
 	local function here(player: Player): boolean
-		if Session.near(player, counter.Position, Config.Map.shopReach) then
+		if counter and Session.near(player, counter.Position, Config.Map.shopReach) then
 			return true
 		end
 		Session.hint(player, "hint_shopFar")
@@ -37,7 +41,7 @@ function ConcessionService.init()
 	end)
 	-- Partir du magasin au volant : le véhicule attend devant le porche
 	Session.onAction("driveOut", function(player, data)
-		if data.vehicle == "" and here(player) then
+		if data.vehicle == "" and here(player) and exit then
 			VehicleService.ride(player, exit.CFrame)
 		end
 	end)

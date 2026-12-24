@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Formes = require(ReplicatedStorage.Shared.Formes)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Progression = require(ReplicatedStorage.Shared.Progression)
 local T = require(ReplicatedStorage.Shared.T)
@@ -82,9 +83,11 @@ local function setBuild(farm: Farm, key: string, wanted: string, make: () -> Ins
 		current.model:Destroy()
 		farm.builds[key] = nil
 	end
+	local before = Formes.provisoires()
 	local model = make()
 	if model then
-		farm.builds[key] = { signature = wanted, model = model }
+		-- Des formes encore en route : à refaire quand elles seront là (voir PlotService.finir)
+		farm.builds[key] = { signature = if Formes.provisoires() > before then "provisoire" else wanted, model = model }
 	end
 end
 
@@ -124,6 +127,16 @@ function PlotService.refresh(farm: Farm, data: any)
 	end
 	for _, handler in refreshHandlers do
 		handler(farm, data)
+	end
+end
+
+-- Toutes les formes sont prêtes : refait ce qui a été acheté pendant leur fabrication (voir Chantier)
+function PlotService.finir()
+	for _, farm in farms do
+		local data = farm.owner and Session.data(farm.owner)
+		if data or not farm.owner then
+			PlotService.refresh(farm, data)
+		end
 	end
 end
 

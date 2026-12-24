@@ -38,80 +38,90 @@ local function facing(spot: { number }, height: number): CFrame
 	return CFrame.lookAt(position, Vector3.new(0, height, 0))
 end
 
-function Village.build(parent: Instance)
-	local village = Bloc.model(parent, "Village")
-	local map = Config.Map
-	local radius, floor = map.plaza / 2, Config.Ground.plaza
-	Place.build(village)
-	Fontaine.build(village, CFrame.new(0, floor, 0))
-
-	stalls(village, facing(map.merchant, floor), facing(map.seedMerchant, floor))
-	Panneaux.prix(village, facing(map.board, floor))
-	Etals.marche(village, facing(map.market, 0))
-	Concession.build(village, facing(map.vehicleShop, 0))
-	Panneaux.classements(village, facing(map.rankings, 0))
-
-	-- De la place à chacun de ces lieux : une vraie route pour le magasin de véhicules, un chemin fleuri pour les autres
-	for _, place in map.places do
-		local spot = Vector3.new(map[place.at][1], 0, map[place.at][2])
-		local axis, reach = spot.Unit, spot.Magnitude + place.from
-		if place.road then
-			Routes.rue(village, axis, radius, reach, map.shopRoad.width, map.shopRoad.sidewalk)
-		else
-			Place.allee(village, axis * (radius - 0.1), axis * reach, map.alley)
-		end
-	end
-
-	Quartiers.build(village)
-
-	-- Bancs, lampadaires et bacs fleuris de la place, dans les quatre coins entre les rues, hors de l'entrée des chemins
-	local function around(t: number, distance: number, height: number): Vector3
-		local angle = math.rad(t)
-		return Vector3.new(math.sin(angle) * distance, height, -math.cos(angle) * distance)
-	end
-	for _, spot in map.benches do
-		local at = around(spot[1], spot[2], floor)
-		Mobilier.banc(village, CFrame.lookAt(at, Vector3.new(0, floor, 0)))
-	end
-	for _, t in map.lamps do
-		local at = around(t, radius - 2.6, floor)
-		Voirie.lampadaire(village, at, -at)
-	end
-	for _, t in map.planters do
-		Jardins.bac(village, CFrame.new(around(t, radius - 4.5, floor)))
-	end
-	-- Arbres, buissons et fleurs : semés partout où le sol est libre, jamais sur un passage ni contre une maison
-	local random = Random.new(7)
-	local edge = map.ring - map.roadWidth / 2 - map.sidewalk
-	local trees: { Vector3 } = {}
-	local function sow(count: number, room: number, place: (Vector3) -> ())
-		local placed = 0
-		for _ = 1, count * 12 do
-			if placed >= count then
-				return
-			end
-			local x, z = random:NextNumber(-edge, edge), random:NextNumber(-edge, edge)
-			if Plan.libreVillage(Config, x, z, room) then
-				placed += 1
-				place(Vector3.new(x, 0, z))
-			end
-		end
-	end
-	sow(map.trees.village, 5.2, function(position)
-		for _, other in trees do
-			if (other - position).Magnitude < 12 then
-				return
-			end
-		end
-		table.insert(trees, position)
-		Nature.tree(village, position, random, Nature.VILLAGE, random:NextNumber(0.85, 1.15))
-	end)
-	sow(map.bushes, 2.6, function(position)
-		Nature.bush(village, position, random)
-	end)
-	sow(map.flowers, 1.8, function(position)
-		Decor.flowers(village, position, random)
-	end)
+-- Entre les coins de la place, à cet angle et à cette distance du centre
+local function around(t: number, distance: number, height: number): Vector3
+	local angle = math.rad(t)
+	return Vector3.new(math.sin(angle) * distance, height, -math.cos(angle) * distance)
 end
+
+local MAP, FLOOR = Config.Map, Config.Ground.plaza
+local RADIUS = MAP.plaza / 2
+
+-- Le village, morceau par morceau : des joueurs sont déjà là quand il se construit, et le serveur souffle entre deux
+-- (voir Chantier). Chaque morceau se construit sans attendre.
+Village.ETAPES = {
+	function(village: Instance)
+		Place.build(village)
+		Fontaine.build(village, CFrame.new(0, FLOOR, 0))
+		stalls(village, facing(MAP.merchant, FLOOR), facing(MAP.seedMerchant, FLOOR))
+	end,
+	function(village: Instance)
+		Panneaux.prix(village, facing(MAP.board, FLOOR))
+		Etals.marche(village, facing(MAP.market, 0))
+		Panneaux.classements(village, facing(MAP.rankings, 0))
+	end,
+	function(village: Instance)
+		Concession.build(village, facing(MAP.vehicleShop, 0))
+	end,
+	function(village: Instance)
+		-- De la place à chacun de ces lieux : une vraie route pour le magasin de véhicules, un chemin fleuri pour les autres
+		for _, place in MAP.places do
+			local spot = Vector3.new(MAP[place.at][1], 0, MAP[place.at][2])
+			local axis, reach = spot.Unit, spot.Magnitude + place.from
+			if place.road then
+				Routes.rue(village, axis, RADIUS, reach, MAP.shopRoad.width, MAP.shopRoad.sidewalk)
+			else
+				Place.allee(village, axis * (RADIUS - 0.1), axis * reach, MAP.alley)
+			end
+		end
+		-- Bancs, lampadaires et bacs fleuris de la place, dans les quatre coins entre les rues, hors de l'entrée des chemins
+		for _, spot in MAP.benches do
+			local at = around(spot[1], spot[2], FLOOR)
+			Mobilier.banc(village, CFrame.lookAt(at, Vector3.new(0, FLOOR, 0)))
+		end
+		for _, t in MAP.lamps do
+			local at = around(t, RADIUS - 2.6, FLOOR)
+			Voirie.lampadaire(village, at, -at)
+		end
+		for _, t in MAP.planters do
+			Jardins.bac(village, CFrame.new(around(t, RADIUS - 4.5, FLOOR)))
+		end
+	end,
+	Quartiers.build,
+	function(village: Instance)
+		-- Arbres, buissons et fleurs : semés partout où le sol est libre, jamais sur un passage ni contre une maison
+		local random = Random.new(7)
+		local edge = MAP.ring - MAP.roadWidth / 2 - MAP.sidewalk
+		local trees: { Vector3 } = {}
+		local function sow(count: number, room: number, place: (Vector3) -> ())
+			local placed = 0
+			for _ = 1, count * 12 do
+				if placed >= count then
+					return
+				end
+				local x, z = random:NextNumber(-edge, edge), random:NextNumber(-edge, edge)
+				if Plan.libreVillage(Config, x, z, room) then
+					placed += 1
+					place(Vector3.new(x, 0, z))
+				end
+			end
+		end
+		sow(MAP.trees.village, 5.2, function(position)
+			for _, other in trees do
+				if (other - position).Magnitude < 12 then
+					return
+				end
+			end
+			table.insert(trees, position)
+			Nature.tree(village, position, random, Nature.VILLAGE, random:NextNumber(0.85, 1.15))
+		end)
+		sow(MAP.bushes, 2.6, function(position)
+			Nature.bush(village, position, random)
+		end)
+		sow(MAP.flowers, 1.8, function(position)
+			Decor.flowers(village, position, random)
+		end)
+	end,
+} :: { (Instance) -> () }
 
 return Village

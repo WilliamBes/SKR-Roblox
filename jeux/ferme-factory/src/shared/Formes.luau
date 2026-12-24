@@ -1,11 +1,13 @@
 -- Formes taillées à facettes plates, fabriquées en code (voir direction-artistique.md) : pavés à
 -- arête cassée, prismes, troncs de cône, cailloux et feuillages.
 --
--- Chaque forme est fabriquée une fois, puis copiée. La fabrication prend quelques millisecondes et
--- rend la main : elle n'a lieu que pendant le démarrage. Après Formes.fermer(), une forme inconnue
--- est remplacée par une pièce simple de même taille, et fabriquée en arrière-plan pour la suivante.
+-- Chaque forme est fabriquée une fois, puis copiée. Le moteur n'en fait qu'une quarantaine par seconde : on les lui
+-- demande d'avance, toutes ensemble, par des constructions à blanc (voir Formes.demander). Après Formes.fermer(), une
+-- forme pas encore prête est remplacée par une pièce simple de même taille, le temps de la fabriquer.
 -- Même repli si l'appareil ou le réglage du jeu (« Mesh / Image APIs ») refuse la fabrication.
+-- Le serveur fabrique aussi celles que dessinent les appareils : ils les reçoivent toutes faites (voir Formes.partager).
 local AssetService = game:GetService("AssetService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Moule = require(script.Parent.Moule)
@@ -30,58 +32,129 @@ local ROCK_LOW = Color3.fromRGB(176, 160, 168)
 local EDGE = 0.08
 local SEEDS = 5 -- variantes de chaque caillou ou feuillage
 
+-- Une forme à fabriquer : prise, un ouvrier s'en occupe ; finie, réussie ou non
+type Demande = { key: string, make: () -> ({ Face }, Tint?), collision: Enum.CollisionFidelity?, prise: boolean, finie: boolean }
+export type Lot = { [string]: Demande } -- par nom de forme
+
 local open = true
 local cache: { [string]: MeshPart } = {}
-local pending: { [string]: boolean } = {}
+local demandes: { [string]: Demande } = {}
 local failed: { [string]: boolean } = {}
-local batch = false -- vrai pendant Formes.preparer
-local running = 0 -- fabrications demandées et pas finies
-local active = 0 -- maillages modifiables en mémoire en ce moment
+local file: { Demande }, pressees: { Demande } = {}, {} -- à fabriquer, dans l'ordre ; les pressées passent devant
+local lot: Lot? = nil -- construction à blanc en cours : les formes qu'elle emploie
+local presse = false -- ce que demande cette construction est pressé
+local provisoires = 0 -- pièces simples posées à la place d'une forme en route
+local ouvriers = 0 -- autant de maillages modifiables en mémoire
 -- La mémoire des maillages modifiables est comptée et petite sur l'appareil d'un joueur : on n'en
 -- ouvre que quelques-uns à la fois. Le serveur n'a pas cette limite.
 local LIMIT = if RunService:IsServer() then 40 else 3
+local PARTAGE = "FormesPretes" -- dossier des formes données aux appareils
 
--- Dans Studio : une forme à ajouter à celles que Formes.preparer fabrique toutes ensemble
+-- Dans Studio : une forme à ajouter à celles que les constructions à blanc demandent d'avance
 local function signaler(quand: string, key: string)
 	if RunService:IsStudio() then
 		warn(`Forme fabriquée {quand} : {key}`)
 	end
 end
 
--- Copie de la forme demandée, ou nil s'il faut se contenter d'une pièce simple. collision : précision des chocs
-local function obtain(key: string, make: () -> ({ Face }, Tint?), collision: Enum.CollisionFidelity?): MeshPart?
-	local function build()
-		pending[key] = true
-		running += 1
-		while active >= LIMIT do
-			task.wait()
+-- Fabrique les formes demandées, l'une après l'autre, jusqu'à la dernière
+local function ouvrier()
+	ouvriers += 1
+	while true do
+		local demande = table.remove(pressees, 1) or table.remove(file, 1)
+		if not demande then
+			break
+		elseif demande.prise then
+			continue -- pressée entre-temps, un autre ouvrier l'a prise
 		end
-		active += 1
+		demande.prise = true
+		local key = demande.key
 		local ok, result = pcall(function()
-			local faces, tint = make()
-			return Formes._assemble(faces, tint, collision)
+			local faces, tint = demande.make()
+			return Formes._assemble(faces, tint, demande.collision)
 		end)
-		active -= 1
 		if ok and result then
 			cache[key] = result
 		elseif not failed[key] then
 			-- Un seul nouvel essai : la demande a pu être refusée parce qu'il y en avait trop à la fois
 			failed[key] = true
-			pending[key] = nil
+			demandes[key] = nil
 		end
-		running -= 1
+		demande.finie = true
 	end
-	if not cache[key] and not pending[key] then
-		if open and not batch then
-			signaler("seule au démarrage", key) -- tout le monde attend, le temps de cette forme
-			build()
-		else
-			if not open then
-				-- La première apparition est en pièces simples
-				signaler("en cours de partie", key)
-			end
-			task.spawn(build)
+	ouvriers -= 1
+end
+
+function Formes.attendre(demandees: Lot)
+	for _, demande in demandees do
+		while not demande.finie do
+			task.wait()
 		end
+	end
+end
+
+-- Sur le serveur : donne ces formes à tous les appareils, une fois prêtes
+function Formes.partager(demandees: Lot)
+	Formes.attendre(demandees)
+	local folder = Instance.new("Folder")
+	folder.Name = PARTAGE
+	local count = 0
+	for key in demandees do
+		if cache[key] then
+			count += 1
+			local part = cache[key]:Clone()
+			part.Name = key
+			part.Parent = folder
+		end
+	end
+	folder:SetAttribute("Nombre", count)
+	folder.Parent = ReplicatedStorage
+end
+
+-- Sur un appareil : les prend, dès qu'elles arrivent. limit : secondes d'attente, au plus ; il fabrique ensuite les autres
+function Formes.recevoir(limit: number)
+	local start = os.clock()
+	local folder = ReplicatedStorage:WaitForChild(PARTAGE, limit)
+	if not folder then
+		return
+	end
+	local count = folder:GetAttribute("Nombre") :: number
+	while #folder:GetChildren() < count and os.clock() - start < limit do
+		task.wait()
+	end
+	for _, part in folder:GetChildren() do
+		cache[part.Name] = part :: MeshPart
+		part.Name = "Forme"
+	end
+end
+
+-- Copie de la forme demandée, ou nil s'il faut se contenter d'une pièce simple. collision : précision des chocs
+local function obtain(key: string, make: () -> ({ Face }, Tint?), collision: Enum.CollisionFidelity?): MeshPart?
+	if not cache[key] then
+		local devant = presse or not lot -- ce qui se construit pour de bon n'attend pas ce qu'on prépare d'avance
+		local demande = demandes[key]
+		if not demande then
+			demande = { key = key, make = make, collision = collision, prise = false, finie = false } :: Demande
+			demandes[key] = demande
+			table.insert(if devant then pressees else file, demande)
+			if not lot then
+				signaler(if open then "seule au démarrage" else "en cours de partie", key)
+			end
+			if ouvriers < LIMIT then
+				task.spawn(ouvrier)
+			end
+		elseif devant and not demande.prise then
+			table.insert(pressees, demande)
+		end
+		if lot then
+			lot[key] = demande
+		elseif open then
+			Formes.attendre({ [key] = demande }) -- tout le monde attend, le temps de cette forme
+		elseif not demande.finie then
+			provisoires += 1
+		end
+	elseif lot then
+		lot[key] = demandes[key]
 	end
 	local found = cache[key]
 	return if found then found:Clone() else nil
@@ -366,7 +439,7 @@ function Formes.moule(key: string, make: (Moule.Moule) -> (), collisions: { [str
 		if part then
 			couche.faces = {} -- fabriquée : sa géométrie ne sert plus
 			table.insert(result, { part = part, centre = CFrame.new(couche.centre), matiere = couche.matiere })
-		elseif not batch then
+		elseif not lot then
 			for _, simple in couche.simples do
 				local spare = plain((Enum.PartType :: any)[simple.forme])
 				spare.Size = simple.size
@@ -517,19 +590,29 @@ end
 
 ----------------------------------------------------------------------------------------------------
 
--- Au démarrage : fabrique en même temps les formes que demande essai, bien plus vite qu'une par une.
--- essai est exécuté à blanc (les formes pas encore prêtes y sont des pièces simples) : ce qu'il
--- construit est à jeter. Les constructions suivantes trouvent les formes prêtes.
-function Formes.preparer(essai: () -> ())
-	batch = true
+-- Fabrique en même temps toutes les formes que demande essai, bien plus vite qu'une par une. essai est exécuté à blanc,
+-- sans jamais attendre : les formes pas encore prêtes y manquent, et ce qu'il construit est à jeter. passeDevant : avant les
+-- formes déjà demandées. Renvoie toutes celles qu'il emploie, à donner à Formes.attendre avant de construire pour de bon.
+function Formes.demander(essai: () -> (), passeDevant: boolean?): Lot
+	local demandees: Lot = {}
+	lot, presse = demandees, passeDevant == true
 	local ok, problem = pcall(essai)
-	batch = false
-	while running > 0 do
-		task.wait()
-	end
+	lot, presse = nil, false
 	if not ok then
 		error(problem, 0)
 	end
+	return demandees
+end
+
+-- Pareil, et attend qu'elles soient prêtes
+function Formes.preparer(essai: () -> (), passeDevant: boolean?)
+	Formes.attendre(Formes.demander(essai, passeDevant))
+end
+
+-- Combien de fois une pièce simple a pris, depuis le début, la place d'une forme en route : ce qui a été construit
+-- pendant que ce nombre montait est à refaire une fois les formes prêtes
+function Formes.provisoires(): number
+	return provisoires
 end
 
 -- Fabrique d'avance toutes les formes étirables. À appeler au tout début du démarrage.

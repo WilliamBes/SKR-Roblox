@@ -2,16 +2,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Formes = require(ReplicatedStorage.Shared.Formes)
-local Modeles = script.Parent.Modeles
-local Allee = require(Modeles.Allee)
-local Batiments = require(Modeles.Batiments)
-local Caisse = require(Modeles.Caisse)
-local Decor = require(Modeles.Decor)
-local Outils = require(Modeles.Outils)
-local Portage = require(Modeles.Portage)
-local Stations = require(Modeles.Stations)
-local Vehicules = require(Modeles.Vehicules)
-local Config = require(ReplicatedStorage.Shared.Config)
 local Services = script.Parent.Services
 local Session = require(Services.Session)
 local WorldService = require(Services.WorldService)
@@ -40,44 +30,18 @@ local RankingService = require(Services.RankingService)
 local ReminderService = require(Services.ReminderService)
 local WeatherService = require(Services.WeatherService)
 local ShopService = require(Services.ShopService)
-
--- Construit à blanc, puis jette, tout ce qui demande des formes : le village, une ferme, et ce qui n'apparaît qu'en cours
--- de partie (achats, récolte). Leurs formes sont fabriquées toutes ensemble, et personne n'attendra ensuite.
-local function essai()
-	local bin = Instance.new("Folder")
-	Formes.prechauffer()
-	WorldService.paysage(bin)
-	PlotService.terrain(bin, CFrame.identity, 1)
-	for _, paved in { false, true } do
-		Allee.build(bin, CFrame.identity, -Config.Map.farmDepth / 2, Config.Farm.laneEnd, paved)
-	end
-	Batiments.chauffer()
-	for _, cap in { 50, 75, 100, 150 } do
-		Caisse.build(bin, { item = "wheat", rarity = 1, n = 0, cap = cap }, CFrame.identity)
-		Caisse.light(bin, { item = "wheat", rarity = 1, n = 0, cap = cap }, CFrame.identity)
-	end
-	for item in Config.Items do
-		Caisse.build(bin, { item = item, rarity = 1, n = 0, cap = Config.CrateSize }, CFrame.identity)
-	end
-	Decor.fieldBorder(bin, CFrame.identity, Config.Field.size * Config.Farm.tile + 2)
-	-- Outils des fermiers, charrettes et véhicules des livreurs
-	for _, kind in FarmerService.TOOLS do
-		Outils.build(kind).Parent = bin
-	end
-	Portage.templates(bin)
-	for _, kind in Config.VehicleOrder do
-		Vehicules.build(kind, bin, CFrame.identity)
-		Stations.build(bin, CFrame.identity, kind, 1)
-	end
-	Stations.build(bin, CFrame.identity, "libre", 1)
-	bin:Destroy()
-end
+local Chantier = require(Services.Chantier)
 
 -- Le personnage n'apparaît qu'une fois la ferme du joueur attribuée (PlotService), directement dessus
 game:GetService("Players").CharacterAutoLoads = false
 
-Formes.preparer(essai)
+-- Les formes du paysage et d'une ferme neuve d'abord ; celles des appareils et du village suivent (voir Chantier)
+local depart = Chantier.depart()
+Chantier.appareils()
+local village = Chantier.village()
+Formes.attendre(depart)
 WorldService.init()
+Chantier.init()
 -- Avant tous les autres : la ferme se dessine avec ce que les employés ont fait pendant l'absence
 AbsenceService.init()
 -- Puis : les autres services ont besoin de la ferme du joueur
@@ -111,3 +75,4 @@ ShopService.init()
 
 Formes.fermer()
 Session.start()
+Chantier.suite(village)
