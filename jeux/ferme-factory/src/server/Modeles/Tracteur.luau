@@ -13,7 +13,7 @@ local Tracteur = {}
 
 local C = Palette.couleurs
 local V, CF = Vector3.new, CFrame.new
-local clair, sombre = Palette.clair, Palette.sombre
+local sombre = Palette.sombre
 local tourne, profil, section = Roues.tourne, Roues.profil, Roues.section
 
 local BIG, SMALL = 2.1, 1.3 -- rayon des roues

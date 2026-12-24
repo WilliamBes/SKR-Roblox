@@ -92,10 +92,10 @@ for index = 1, 4 do
 			local name = `livreur {index} en {kind}, {way[1]} vers {way[2]}`
 			local points = Trajets.livreur(Config, paved, way[1], way[2], stop, kind)
 			local first, last = points[1], points[#points]
-			for i, end_ in { first, last } do
-				local place = if way[i] == "home" then Plan.garee(Config, "courier", kind) else farm.courier[way[i]]
+			for n, end_ in { first, last } do
+				local place = if way[n] == "home" then Plan.garee(Config, "courier", kind) else farm.courier[way[n]]
 				assert(not place or (near(end_[1], place[1]) and near(end_[3], place[2])), name .. " : d'un lieu à l'autre")
-				local high = if Config.Vehicles[kind].hover then flight[way[i]] else 0
+				local high = if Config.Vehicles[kind].hover then flight[way[n]] else 0
 				assert(end_[2] >= high and end_[2] < high + 1, `{name} : à {end_[2]} studs du sol`)
 			end
 			for _, p in sample(points) do
@@ -117,13 +117,13 @@ for index = 1, 4 do
 			-- Relu comme le font les appareils : le cap tourne doucement, sauf au changement de marche
 			local read = assert(Trajets.lire(Trajets.ecrire(100, 20, 1.2, points), Config.Paths.reverse), "relu")
 			local before
-			for i = 0, 400 do
-				local _, _, _, cap, _, back, moving = Trajets.place(read, 100 + i / 20, Config.Paths.reverse)
+			for tick = 0, 400 do
+				local _, _, _, cap, _, back, moving = Trajets.place(read, 100 + tick / 20, Config.Paths.reverse)
 				if before and before[2] == back then
 					local turn = (cap - before[1] + math.pi) % (2 * math.pi) - math.pi
 					assert(math.abs(turn) < 0.45, `{name} : virage brusque`)
 				end
-				assert(moving == (i < 400), name .. " : roule jusqu'à l'arrivée")
+				assert(moving == (tick < 400), name .. " : roule jusqu'à l'arrivée")
 				before = { cap, back }
 			end
 		end

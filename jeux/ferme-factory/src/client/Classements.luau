@@ -46,9 +46,9 @@ local function board(ctx: any, screen: BasePart)
 			ZIndex = 2,
 			Parent = row,
 		}, { UI.corner(18) })
-		local name = UI.text({ Position = UDim2.new(0, 100, 0.5, -14), Size = UDim2.new(1, -262, 0, 28), Max = 22, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Parent = row })
+		local label = UI.text({ Position = UDim2.new(0, 100, 0.5, -14), Size = UDim2.new(1, -262, 0, 28), Max = 22, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Parent = row })
 		local score = UI.pill({ Position = UDim2.new(1, -152, 0.5, -15), Size = UDim2.fromOffset(144, 30), Max = 20, Parent = row }, "", "dark", UI.Colors.cash)
-		rows[i] = { face = face, name = name, score = score }
+		rows[i] = { face = face, name = label, score = score }
 	end
 
 	local function write()

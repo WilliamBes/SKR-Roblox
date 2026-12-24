@@ -14,7 +14,7 @@ local ModeleJouet = require(script.Parent.ModeleJouet)
 local Hebdo = {}
 
 local DAY = 86400
-local HEIGHT, SCALE = 3.3, 1.2 -- hauteur du jouet au-dessus du socle, et sa taille
+local HEIGHT, SCALE = 3.3, 1.1 -- hauteur du jouet au-dessus du socle, et sa taille (les huit tournent sans toucher l'arche)
 local SEEN = 90 -- distance au-delà de laquelle il ne tourne plus
 
 -- « Jours restants : 3 », puis les heures et les minutes à partir de deux jours

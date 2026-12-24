@@ -207,7 +207,7 @@ function objets.grainerie3(m)
 	Batir.angles(m, w, d, mid, at, C.boisSombre, 0.75)
 	Batir.angles(m, w + 0.7, d + 0.7, top - mid - 0.5, upper, C.boisSombre, 0.7, mid)
 	local low, high = Batir.faces(w, d, at), Batir.faces(w + 0.7, d + 0.7, upper)
-	for i, face in low do
+	for _, face in low do
 		Batir.poutre(m, { -(face[2] :: number) / 2, stone + 0.22 }, { (face[2] :: number) / 2, stone + 0.22 }, 0.44, face[1], C.boisSombre)
 	end
 	for i, face in high do

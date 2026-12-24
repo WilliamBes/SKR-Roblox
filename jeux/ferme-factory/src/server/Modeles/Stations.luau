@@ -28,13 +28,11 @@ local COUCHE, DEVANT = Roues.COUCHE, Roues.DEVANT
 local CHROME = Roues.CHROME
 local LAITON = Outillage.LAITON
 local UP = Vector3.yAxis
-local DEMI_TOUR = tourne(0, 180, 0)
 
 local BOIS = C.boisSombre
 local PEINTURE = C.creme
 local PLANCHES = { C.boisClair, C.bois, clair(C.bois, 0.08), C.bois:Lerp(C.boisClair, 0.5) }
 local PIERRES = { C.pierre, clair(C.pierre, 0.14), sombre(C.pierre, 0.09), C.pierre:Lerp(C.creme, 0.35) }
-local FANIONS = { C.rouge, C.jaune, C.bleu, C.feuille, C.orange }
 
 type Station = {
 	make: (any) -> (),
@@ -410,7 +408,7 @@ end
 -- Rondin d'un bout à l'autre, le bois clair de la coupe aux deux bouts
 local function rondin(m: any, from: Vector3, to: Vector3, thick: number, seed: number)
 	m.bois:tube({ from, to }, thick, sombre(C.tronc, (seed % 3) * 0.06), { pans = 8, uni = true, ouvert = true })
-	for i, ends in { { from, to }, { to, from } } do
+	for _, ends in { { from, to }, { to, from } } do
 		local out = (ends[1] - ends[2]).Unit
 		local at = CFrame.lookAt(ends[1], ends[1] + out, if math.abs(out.Y) > 0.9 then Vector3.xAxis else UP) * DEVANT
 		m.bois:tour({ { thick * 0.5, -0.02 }, { thick * 0.44, 0.02, C.boisClair }, { thick * 0.26, 0.03, C.bois }, { thick * 0.2, 0.03, C.boisClair }, { 0, 0.04 } }, at, C.tronc, { pans = 8, uni = true, ouvert = true })
@@ -646,7 +644,7 @@ end
 -- Rectangle aux coins arrondis, à plat : largeur, profondeur, rayon
 local function arrondi(width: number, depth: number, radius: number, steps: number): { Vector2 }
 	local points = {}
-	for i, corner in { { 1, 1, 0 }, { -1, 1, 90 }, { -1, -1, 180 }, { 1, -1, 270 } } do
+	for _, corner in { { 1, 1, 0 }, { -1, 1, 90 }, { -1, -1, 180 }, { 1, -1, 270 } } do
 		for k = 0, steps do
 			local a = math.rad(corner[3] + k * 90 / steps)
 			table.insert(points, P(corner[1] * (width / 2 - radius) + math.cos(a) * radius, corner[2] * (depth / 2 - radius) + math.sin(a) * radius))

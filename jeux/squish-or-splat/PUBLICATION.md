@@ -58,7 +58,7 @@ Sur téléphone, tablette et ordinateur, en 15 langues.
 Ce jeu propose des achats facultatifs, dont des objets aléatoires. Les chances sont affichées dans le jeu avant l'achat.
 ```
 
-Les 13 autres langues se traduisent une fois le texte anglais validé.
+Les 13 autres langues : [PUBLICATION-LANGUES.md](PUBLICATION-LANGUES.md).
 
 ## Genre
 

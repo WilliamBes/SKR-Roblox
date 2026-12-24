@@ -2,7 +2,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Palette = require(ReplicatedStorage.Shared.Palette)
 local Plan = require(ReplicatedStorage.Shared.Plan)
 local Prairie = require(ReplicatedStorage.Shared.Prairie)
 local Bloc = require(script.Parent.Bloc)
@@ -21,7 +20,6 @@ local Voirie = require(script.Parent.Voirie)
 
 local Village = {}
 
-local C = Palette.couleurs
 
 -- Deux étals côte à côte : l'un achète les caisses du joueur, l'autre lui vend des sacs de graines
 local function stalls(parent: Instance, sellBase: CFrame, seedBase: CFrame)

@@ -145,7 +145,7 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 - Passes permanents et boosts répétables. ID dans `Config`.
 - `ProcessReceipt` : donner et sauvegarder avant de confirmer, jamais deux fois.
 - Vérifier qu'aucun achat ne donne d'argent ni ne change les chances.
-- Articles en vente depuis le 23 décembre 2026, aux prix de `Config.Passes` et `Config.Products`. Reste à créer les badges legendary, harvest et streak : Roblox en offre 5 par jour.
+- Articles en vente depuis le 23 décembre 2026, aux prix de `Config.Passes` et `Config.Products`. Les 8 badges sont créés.
 
 ### 15. Publication (`chore/ferme-publication`)
 

@@ -17,7 +17,6 @@ local V, CF = Vector3.new, CFrame.new
 local clair, sombre = Palette.clair, Palette.sombre
 local tourne = Roues.tourne
 local COUCHE, DEVANT = Roues.COUCHE, Roues.DEVANT
-local nuance = Batir.nuance
 
 local CROUTE = C.bois:Lerp(C.orange, 0.35) -- pain bien cuit
 local MIE = C.paille:Lerp(C.boisClair, 0.35)
