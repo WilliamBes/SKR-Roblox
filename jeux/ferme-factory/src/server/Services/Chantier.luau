@@ -127,7 +127,7 @@ function Chantier.init()
 		blanc(lot, function(bin)
 			ferme(bin, data)
 		end, true)
-		Formes.attendre(lot)
+		Formes.attendre(lot, true)
 		if data.owned.courier then
 			Portage.livraison(Garage.driven(Config, data, "courier"))
 		end
