@@ -19,10 +19,21 @@ local INNER = WIDTH - 44
 local GRID = Vector2.new(616, 236) -- place des graines dans la fenêtre d'ouverture
 local LEAVE = Config.PromptReach / 2 -- studs : plus loin de l'étal, la boutique se ferme
 
-function BoutiqueGraines.start(ctx: any)
-	local fenetres = ctx.fenetres
+-- Un bouton qui achète count graines : son prix, ou ce qui l'empêche
+local function setBuy(ctx: any, action: Fenetres.Action, count: number, words: string)
+	local block = Boutique.bagBlock(Config, ctx.state, count)
+	local price = Marche.money(Boutique.bagPrice(Config, count))
+	if block == "room" then
+		action.set(ctx.tr("flows_full"), "off", UI.Colors.poor)
+	elseif block then
+		action.set(words .. " · " .. price, "off", UI.Colors.poor)
+	else
+		action.set(words .. " · " .. UI.cash(price), "go")
+	end
+end
 
-	local shop = fenetres.create("Graines", ctx.tr("tool_seed"), "🌱", WIDTH, HEIGHT, "go", true)
+-- Dessine la boutique. Renvoie de quoi choisir un nombre de graines, et de quoi s'accorder à l'état du joueur
+local function drawShop(shop: Fenetres.Window, ctx: any): ((number) -> (), (any) -> ())
 	local area = UI.make("Frame", { Position = UDim2.fromOffset(22, 14), Size = UDim2.new(1, -44, 1, -20), BackgroundTransparency = 1, Parent = shop.face })
 
 	----------------------------------------------------------------------------------------------------
@@ -41,18 +52,6 @@ function BoutiqueGraines.start(ctx: any)
 	local buy: Fenetres.Action
 	local quick: { { count: number, action: Fenetres.Action } } = {}
 
-	local function setBuy(action: Fenetres.Action, count: number, words: string)
-		local state = ctx.state
-		local block = Boutique.bagBlock(Config, state, count)
-		local price = Marche.money(Boutique.bagPrice(Config, count))
-		if block == "room" then
-			action.set(ctx.tr("flows_full"), "off", UI.Colors.poor)
-		elseif block then
-			action.set(words .. " · " .. price, "off", UI.Colors.poor)
-		else
-			action.set(words .. " · " .. UI.cash(price), "go")
-		end
-	end
 	local function show()
 		wanted = math.clamp(wanted, 1, math.max(1, most))
 		amount.Text = tostring(wanted)
@@ -60,9 +59,7 @@ function BoutiqueGraines.start(ctx: any)
 			local count = if entry.count > 0 then entry.count else most
 			entry.action.set(if entry.count > 0 then tostring(entry.count) else ctx.tr("shop_max"), if count == wanted then "sel" elseif count > most or most < 1 then "off" else "card")
 		end
-		if ctx.state then
-			setBuy(buy, wanted, ctx.tr("ui_buy"))
-		end
+		setBuy(ctx, buy, wanted, ctx.tr("ui_buy"))
 	end
 	local function choose(count: number)
 		wanted = count
@@ -109,28 +106,10 @@ function BoutiqueGraines.start(ctx: any)
 		UI.text({ Position = UDim2.new(1, -52, 0, y + 3), Size = UDim2.fromOffset(52, 20), Max = 16, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = UI.Colors.ink, Text = Config.SeedOdds[rarity] .. "%", Parent = area })
 	end
 
-	----------------------------------------------------------------------------------------------------
-	-- Ouverture
-
-	local pack = fenetres.create("Sac", ctx.tr("bag_title"), "🌱", 660, 400, "orange")
-	local grid = UI.make("Frame", { Position = UDim2.fromOffset(22, 12), Size = UDim2.fromOffset(GRID.X, GRID.Y), BackgroundTransparency = 1, Parent = pack.face })
-	local summary = UI.note({ Position = UDim2.new(0, 24, 1, -76), Size = UDim2.fromOffset(222, 50), Max = 17, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Parent = pack.face })
-	local bought = 1 -- graines du dernier achat
-	local again = Fenetres.action(pack.face, UDim2.new(1, -392, 1, -78), UDim2.fromOffset(242, 52), "go", function()
-		ctx.send("buyBag", bought)
-	end)
-	again.button.Name = "Racheter"
-	local ok = Fenetres.action(pack.face, UDim2.new(1, -138, 1, -78), UDim2.fromOffset(116, 52), "info", function()
-		fenetres.openHere(shop, LEAVE)
-	end)
-	ok.set(ctx.tr("ui_ok"), "info")
-	ok.button.Name = "OK"
-
-	ctx.onState(function(state)
+	return choose, function(state)
 		local held, limit = Travail.seedCount(state), Boutique.seedLimit(Config, state)
 		stock.Text = held .. " / " .. limit
 		reserve.set(held / limit)
-		setBuy(again, bought, ctx.tr("bag_again", { bought }))
 		local now = Boutique.seedMax(Config, state)
 		if now ~= most then
 			most = now
@@ -138,7 +117,25 @@ function BoutiqueGraines.start(ctx: any)
 		else
 			show()
 		end
+	end
+end
+
+-- Dessine l'ouverture. Renvoie de quoi montrer un achat (seeds : la rareté de chaque graine, ou nil pour un gros achat),
+-- et de quoi s'accorder à l'état du joueur
+local function drawPack(pack: Fenetres.Window, ctx: any, back: () -> ()): (({ number }, { number }?) -> (), (any) -> ())
+	local grid = UI.make("Frame", { Position = UDim2.fromOffset(22, 12), Size = UDim2.fromOffset(GRID.X, GRID.Y), BackgroundTransparency = 1, Parent = pack.face })
+	local summary = UI.note({ Position = UDim2.new(0, 24, 1, -76), Size = UDim2.fromOffset(222, 50), Max = 17, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Parent = pack.face })
+	local bought = 1 -- graines du dernier achat
+	local again = Fenetres.action(pack.face, UDim2.new(1, -392, 1, -78), UDim2.fromOffset(242, 52), "go", function()
+		ctx.send("buyBag", bought)
 	end)
+	again.button.Name = "Racheter"
+	local ok = Fenetres.action(pack.face, UDim2.new(1, -138, 1, -78), UDim2.fromOffset(116, 52), "info", back)
+	ok.set(ctx.tr("ui_ok"), "info")
+	ok.button.Name = "OK"
+	local function price()
+		setBuy(ctx, again, bought, ctx.tr("bag_again", { bought }))
+	end
 
 	-- La carte se retourne : elle s'écrase, change de face puis reprend sa largeur
 	local function reveal(flipped: Frame, icon: Frame, side: number, rarity: number)
@@ -219,26 +216,47 @@ function BoutiqueGraines.start(ctx: any)
 		end
 	end
 
-	-- seeds : la rareté de chaque graine, ou nil pour un gros achat
-	ctx.onEvent("bag", function(totals: { number }, seeds: { number }?)
+	return function(totals: { number }, seeds: { number }?)
 		bought = 0
 		for _, n in totals do
 			bought += n
 		end
 		grid:ClearAllChildren()
 		summary.Text = ctx.tr("bag_summary", totals)
-		setBuy(again, bought, ctx.tr("bag_again", { bought }))
-		fenetres.openHere(pack, LEAVE)
+		price()
 		if seeds then
 			showSeeds(seeds)
 		else
 			showTotals(totals)
 		end
+	end, price
+end
+
+function BoutiqueGraines.start(ctx: any)
+	local fenetres = ctx.fenetres
+	local choose: (number) -> ()
+	local shop = fenetres.lazy("Graines", "tool_seed", "🌱", WIDTH, HEIGHT, "go", function(window: Fenetres.Window)
+		local update
+		choose, update = drawShop(window, ctx)
+		return update
+	end, true)
+	local function openShop()
+		fenetres.openHere(shop, LEAVE)
+	end
+	ctx.onEvent("seedShop", function()
+		openShop()
+		choose(Config.SeedPurchase.amounts[1])
 	end)
 
-	ctx.onEvent("seedShop", function()
-		choose(math.min(Config.SeedPurchase.amounts[1], math.max(1, most)))
-		fenetres.openHere(shop, LEAVE)
+	local show: ({ number }, { number }?) -> ()
+	local pack = fenetres.lazy("Sac", "bag_title", "🌱", 660, 400, "orange", function(window: Fenetres.Window)
+		local update
+		show, update = drawPack(window, ctx, openShop)
+		return update
+	end)
+	ctx.onEvent("bag", function(totals: { number }, seeds: { number }?)
+		fenetres.openHere(pack, LEAVE)
+		show(totals, seeds)
 	end)
 end
 

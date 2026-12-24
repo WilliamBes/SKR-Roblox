@@ -24,9 +24,8 @@ type Row = {
 }
 type Card = { frame: Frame, head: Frame, rows: { [string]: Row } }
 
-function Repartition.start(ctx: any)
-	local fenetres = ctx.fenetres
-	local window = fenetres.create("Flux", ctx.tr("flows_title"), "🔀", WIDTH, HEIGHT, "orange")
+-- Dessine la fenêtre. Renvoie de quoi l'accorder à l'état du joueur
+local function draw(window: Fenetres.Window, ctx: any): (any) -> ()
 	local face = window.face
 	UI.note({ Position = UDim2.fromOffset(24, 12), Size = UDim2.new(1, -48, 0, 24), Max = 17, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Text = ctx.tr("flows_hint"), Parent = face })
 
@@ -71,13 +70,7 @@ function Repartition.start(ctx: any)
 	even.button.Name = "Egalite"
 	even.set(ctx.tr("flows_even"), "card")
 
-	local button = ctx.addButton("Flux", "🔀", "flows_title", "orange", function()
-		fenetres.toggle(window)
-	end)
-	button.Visible = false
-
-	ctx.onState(function(state)
-		button.Visible = state.owned.porter == true
+	return function(state)
 		local y = 2
 		for _, source in Config.FlowOrder do
 			local card = cards[source]
@@ -106,6 +99,18 @@ function Repartition.start(ctx: any)
 			end
 		end
 		list.CanvasSize = UDim2.fromOffset(0, y)
+	end
+end
+
+function Repartition.start(ctx: any)
+	local fenetres = ctx.fenetres
+	local window = fenetres.lazy("Flux", "flows_title", "🔀", WIDTH, HEIGHT, "orange", draw)
+	local button = ctx.addButton("Flux", "🔀", "flows_title", "orange", function()
+		fenetres.toggle(window)
+	end)
+	button.Visible = false
+	ctx.onState(function(state)
+		button.Visible = state.owned.porter == true
 	end)
 end
 

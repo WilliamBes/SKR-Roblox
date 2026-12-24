@@ -28,11 +28,11 @@ local function goal(ctx: any, title: any): string
 	return ctx.tr("title_" .. title.key .. "_text", if title.streak then { title.streak } else nil)
 end
 
-function FenetreTitres.start(ctx: any)
-	local fenetres = ctx.fenetres
-	local window = fenetres.create("Titres", ctx.tr("titles_title"), "🏅", WIDTH, HEIGHT, "sel")
+local giver = Titres.find(Config, Config.GiverTitle)
+
+-- Dessine la fenêtre. Renvoie de quoi l'accorder à l'état du joueur
+local function draw(window: Fenetres.Window, ctx: any): (any) -> ()
 	local face = window.face
-	local giver = Titres.find(Config, Config.GiverTitle)
 	local moving: { DessinTitre.Title } = {} -- ceux dont les couleurs bougent
 
 	UI.note({ Position = UDim2.fromOffset(26, 14), Size = UDim2.new(1, -250, 0, 28), Max = 17, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Text = ctx.tr("titles_hint"), Parent = face })
@@ -161,8 +161,22 @@ function FenetreTitres.start(ctx: any)
 	name()
 	ctx.onLanguage(name)
 
-	----------------------------------------------------------------------------------------------------
+	local since = 0
+	RunService.Heartbeat:Connect(function(dt)
+		since += dt
+		if since >= STEP and window.frame.Visible then
+			since = 0
+			for _, drawn in moving do
+				drawn.step(os.clock())
+			end
+		end
+	end)
+	return write
+end
 
+function FenetreTitres.start(ctx: any)
+	local fenetres = ctx.fenetres
+	local window = fenetres.lazy("Titres", "titles_title", "🏅", WIDTH, HEIGHT, "sel", draw)
 	local button = ctx.addButton("Titres", "🏅", "titles_title", "sel", function()
 		fenetres.toggle(window)
 	end)
@@ -174,18 +188,15 @@ function FenetreTitres.start(ctx: any)
 	window.frame:GetPropertyChangedSignal("Visible"):Connect(function()
 		if window.frame.Visible then
 			remind(false)
-			if ctx.state then
-				write(ctx.state)
-			end
 		end
 	end)
 
 	-- Un titre vient d'être gagné : un petit message, et le menu le rappelle
 	local before: { [string]: number }? = nil
 	ctx.onState(function(state)
-		local now = { [giver.key] = (Titres.tier(giver, state.given)) }
-		for _, card in cards do
-			now[card.title.key] = if Titres.earned(state, card.title) then 1 else 0
+		local now = {}
+		for _, title in Config.Titles do
+			now[title.key] = if title == giver then (Titres.tier(giver, state.given)) elseif Titres.earned(state, title) then 1 else 0
 		end
 		if before then
 			for _, title in Config.Titles do
@@ -196,20 +207,6 @@ function FenetreTitres.start(ctx: any)
 			end
 		end
 		before = now
-		if window.frame.Visible then
-			write(state)
-		end
-	end)
-
-	local since = 0
-	RunService.Heartbeat:Connect(function(dt)
-		since += dt
-		if since >= STEP and window.frame.Visible then
-			since = 0
-			for _, drawn in moving do
-				drawn.step(os.clock())
-			end
-		end
 	end)
 end
 

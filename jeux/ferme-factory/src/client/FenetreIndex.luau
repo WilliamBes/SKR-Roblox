@@ -14,9 +14,8 @@ local LEFT, TOP = 22, 44
 local HEAD = 96 -- largeur de la colonne des raretés
 local TONES = { "go", "info", "sel" }
 
-function FenetreIndex.start(ctx: any)
-	local fenetres = ctx.fenetres
-	local window = fenetres.create("Index", ctx.tr("index_title"), "📖", WIDTH, HEIGHT, "info")
+-- Dessine la fenêtre. Renvoie de quoi l'accorder à l'état du joueur
+local function draw(window: Fenetres.Window, ctx: any): (any) -> ()
 	local face = window.face
 	local count = UI.text({ Position = UDim2.fromOffset(24, 10), Size = UDim2.new(1, -48, 0, 26), Max = 19, TextColor3 = UI.Colors.ink, Text = "", Parent = face })
 	local width = (WIDTH - LEFT * 2 - HEAD + 8) / #Config.ItemOrder
@@ -38,11 +37,8 @@ function FenetreIndex.start(ctx: any)
 			}
 		end
 	end
-	ctx.addButton("Index", "📖", "index_title", "info", function()
-		fenetres.toggle(window)
-	end)
 
-	ctx.onState(function(state)
+	return function(state)
 		local found, total = 0, 0
 		for rarity, pill in rarities do
 			pill.set(ctx.tr("rarity_" .. Config.Rarities[rarity].key))
@@ -61,6 +57,14 @@ function FenetreIndex.start(ctx: any)
 			end
 		end
 		count.Text = ctx.tr("index_count", { found, total })
+	end
+end
+
+function FenetreIndex.start(ctx: any)
+	local fenetres = ctx.fenetres
+	local window = fenetres.lazy("Index", "index_title", "📖", WIDTH, HEIGHT, "info", draw)
+	ctx.addButton("Index", "📖", "index_title", "info", function()
+		fenetres.toggle(window)
 	end)
 	ctx.onEvent("discovered", function(item: string, rarity: number)
 		ctx.message(ctx.tr("msg_discovered", { ctx.tr("item_" .. item), ctx.tr("rarity_" .. Config.Rarities[rarity].key) }), "gift", Config.Items[item].icon)

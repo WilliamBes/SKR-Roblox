@@ -56,7 +56,7 @@ local Vehicule = require(script.Parent.Vehicule)
 local Villageois = require(script.Parent.Villageois)
 
 local ctx: any = Contexte.new()
-ctx.fenetres = Fenetres.new(ctx.gui)
+ctx.fenetres = Fenetres.new(ctx)
 
 Ciel.start(ctx)
 Lumieres.start(ctx)

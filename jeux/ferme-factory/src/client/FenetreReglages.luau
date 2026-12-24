@@ -15,9 +15,7 @@ local COLUMNS = 3 -- de la liste des langues
 local ICONS = { master = "🔊", music = "🎵", effects = "🔔", ambience = "🌳" }
 local STEERING_ICONS = { camera = "👷", vehicle = "🚲" }
 
-function FenetreReglages.start(ctx: any)
-	local fenetres = ctx.fenetres
-	local window = fenetres.create("Reglages", ctx.tr("ui_settings"), "⚙️", WIDTH, HEIGHT, "info")
+local function draw(window: Fenetres.Window, ctx: any): ()
 	local function block(x: number, key: string): Frame
 		local card = Fenetres.card(window.face, UDim2.fromOffset(x, 18), UDim2.new(0, BLOCK, 1, -40))
 		UI.text({ Position = UDim2.fromOffset(18, 12), Size = UDim2.new(1, -36, 0, 26), Max = 21, Text = ctx.tr(key), TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
@@ -160,7 +158,7 @@ function FenetreReglages.start(ctx: any)
 		end
 		ctx.send("resetConfirm")
 		leave()
-		fenetres.close()
+		ctx.fenetres.close()
 	end, 22)
 	function labels()
 		cancel.set(ctx.tr("reset_cancel"), "card")
@@ -189,7 +187,11 @@ function FenetreReglages.start(ctx: any)
 			choice.info.TextColor3 = if on then Color3.new(1, 1, 1) else UI.Colors.soft
 		end
 	end)
+end
 
+function FenetreReglages.start(ctx: any)
+	local fenetres = ctx.fenetres
+	local window = fenetres.lazy("Reglages", "ui_settings", "⚙️", WIDTH, HEIGHT, "info", draw)
 	ctx.addButton("Reglages", "⚙️", "ui_settings", "card", function()
 		fenetres.toggle(window)
 	end)

@@ -55,9 +55,8 @@ function MagasinVehicules.montrer(ctx: any)
 	end
 end
 
-function MagasinVehicules.start(ctx: any)
-	local fenetres = ctx.fenetres
-	local window = fenetres.create("MagasinVehicules", ctx.tr("sign_vehicles"), "vendeur", LEFT + SHEET + MARGIN, HEADER + 14 + BODY + 18, "info")
+-- Dessine le menu. Renvoie de quoi choisir le véhicule de la fiche, et de quoi s'accorder à l'état du joueur
+local function draw(window: Fenetres.Window, ctx: any): ((string) -> (), () -> ())
 	local face = window.face
 	Hud.money(ctx, UDim2.new(1, -72, 0, 7), Vector2.new(1, 0), face.Parent)
 
@@ -170,7 +169,7 @@ function MagasinVehicules.start(ctx: any)
 		if block == "owned" then
 			local _, _, drive = owned(state)
 			if drive then
-				fenetres.close()
+				ctx.fenetres.close()
 				ctx.send("driveOut")
 			end
 		elseif block == "level" then
@@ -231,14 +230,20 @@ function MagasinVehicules.start(ctx: any)
 			left.Text = ctx.tr("ui_left", { Marche.money(state.money - vehicle.price) })
 		end
 	end
-	ctx.onState(function()
-		if fenetres.isOpen(window) then
-			show()
-		end
-	end)
+	return function(kind: string)
+		chosen = kind
+		show()
+	end, show
+end
 
-	----------------------------------------------------------------------------------------------------
-	-- Ouvrir près du vendeur
+function MagasinVehicules.start(ctx: any)
+	local fenetres = ctx.fenetres
+	local choose: (string) -> ()
+	local window = fenetres.lazy("MagasinVehicules", "sign_vehicles", "vendeur", LEFT + SHEET + MARGIN, HEADER + 14 + BODY + 18, "info", function(window: Fenetres.Window)
+		local show
+		choose, show = draw(window, ctx)
+		return show
+	end)
 
 	-- Le premier véhicule que le joueur peut acheter ; sinon le prochain ; sinon le sien
 	local function suggest(state: any): string
@@ -257,9 +262,9 @@ function MagasinVehicules.start(ctx: any)
 		if prompt.Name ~= "Vehicules" or not ctx.state then
 			return
 		end
-		chosen = prompt:GetAttribute("Vehicule") or suggest(ctx.state)
 		fenetres.openHere(window, LEAVE)
-		show()
+		local shown = prompt:GetAttribute("Vehicule") -- parlé au vendeur : aucun en particulier
+		choose(if type(shown) == "string" then shown else suggest(ctx.state))
 	end)
 
 	-- mine : ce véhicule devient celui du joueur ; ready : il peut déjà le conduire

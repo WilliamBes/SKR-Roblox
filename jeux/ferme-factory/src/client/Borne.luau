@@ -44,9 +44,8 @@ end
 type Spot = { button: TextButton, drawing: Frame, name: TextLabel, stats: Frame, measure: (any) -> (), status: TextLabel }
 type Cell = { button: TextButton, veil: Frame, lock: Frame, badges: { Frame } }
 
-function Borne.start(ctx: any)
-	local fenetres = ctx.fenetres
-	local window = fenetres.create("Garage", ctx.tr("sign_garage"), "pickup", WIDTH, HEIGHT, "orange")
+-- Dessine la fenêtre. Renvoie de quoi choisir une place, et de quoi s'accorder à l'état du joueur
+local function draw(window: Fenetres.Window, ctx: any): ((string) -> (), () -> ())
 	local face = window.face
 	local chosen = PLACES[1] -- la place dont on choisit le véhicule
 	local show: () -> ()
@@ -186,10 +185,19 @@ function Borne.start(ctx: any)
 			item.button.Visible = kind ~= "" or chosen == "courier"
 		end
 	end
-	ctx.onState(function()
-		if fenetres.isOpen(window) then
-			show()
-		end
+	return function(place: string)
+		chosen = place
+		show()
+	end, show
+end
+
+function Borne.start(ctx: any)
+	local fenetres = ctx.fenetres
+	local choose: (string) -> ()
+	local window = fenetres.lazy("Garage", "sign_garage", "pickup", WIDTH, HEIGHT, "orange", function(window: Fenetres.Window)
+		local show
+		choose, show = draw(window, ctx)
+		return show
 	end)
 
 	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt)
@@ -197,10 +205,9 @@ function Borne.start(ctx: any)
 		if prompt.Name ~= "Garage" or not state then
 			return
 		end
-		-- Un véhicule libre vaut mieux que celui du livreur : c'est sans doute pour lui qu'on vient
-		chosen = if state.owned.courier and Garage.spare(Config, state) then "courier" else "player"
 		fenetres.openHere(window, LEAVE)
-		show()
+		-- Un véhicule libre vaut mieux que celui du livreur : c'est sans doute pour lui qu'on vient
+		choose(if state.owned.courier and Garage.spare(Config, state) then "courier" else "player")
 	end)
 end
 

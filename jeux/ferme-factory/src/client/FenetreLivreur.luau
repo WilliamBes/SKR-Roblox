@@ -19,9 +19,8 @@ local GAP = 10
 
 type Cell = { frame: Frame, change: UI.Pill, word: TextLabel }
 
-function FenetreLivreur.start(ctx: any)
-	local fenetres = ctx.fenetres
-	local window = fenetres.create("Livreur", ctx.tr("name_courier"), "triporteur", WIDTH, HEIGHT, "go")
+-- Dessine la fenêtre. Renvoie de quoi l'accorder à l'état du joueur
+local function draw(window: Fenetres.Window, ctx: any): (any) -> ()
 	local face = window.face
 	local function line(key: string, y: number)
 		UI.text({ Position = UDim2.fromOffset(24, y), Size = UDim2.new(1, -48, 0, 24), Max = 18, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Text = ctx.tr(key), Parent = face })
@@ -64,14 +63,8 @@ function FenetreLivreur.start(ctx: any)
 	change.set(ctx.tr("sign_garage"), "orange")
 	change.button.Name = "Garage"
 
-	local button = ctx.addButton("Livreur", "triporteur", "name_courier", "go", function()
-		fenetres.toggle(window)
-	end)
-	button.Visible = false
-
-	ctx.onState(function(state)
-		button.Visible = state.owned.courier == true
-		if not button.Visible or not state.market then
+	return function(state)
+		if not state.market then
 			return
 		end
 		local chosen = Livraison.above(state)
@@ -103,6 +96,18 @@ function FenetreLivreur.start(ctx: any)
 		name.Text = ctx.tr(if state.garage.now.courier == "" then "garage_service" else "name_" .. kind)
 		measure(Config.Vehicles[kind])
 		swap.Text = if state.garage.want.courier ~= state.garage.now.courier then ctx.tr("garage_wait") else ""
+	end
+end
+
+function FenetreLivreur.start(ctx: any)
+	local fenetres = ctx.fenetres
+	local window = fenetres.lazy("Livreur", "name_courier", "triporteur", WIDTH, HEIGHT, "go", draw)
+	local button = ctx.addButton("Livreur", "triporteur", "name_courier", "go", function()
+		fenetres.toggle(window)
+	end)
+	button.Visible = false
+	ctx.onState(function(state)
+		button.Visible = state.owned.courier == true
 	end)
 end
 

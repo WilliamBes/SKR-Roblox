@@ -41,6 +41,7 @@ function Contexte.new()
 		gui = gui,
 		scale = scale,
 		state = nil :: any,
+		stateAt = 0, -- quand il est arrivé (os.clock) : les durées diminuent entre deux
 	}
 
 	-- Réglages du joueur : ceux de sa sauvegarde à l'arrivée, puis il les change lui-même
@@ -156,7 +157,7 @@ function Contexte.new()
 		local stateRemote = remotes:WaitForChild("State") :: RemoteEvent
 		local eventRemote = remotes:WaitForChild("Event") :: RemoteEvent
 		stateRemote.OnClientEvent:Connect(function(state)
-			ctx.state = state
+			ctx.state, ctx.stateAt = state, os.clock()
 			if not settingsLoaded and state.settings then
 				settingsLoaded = true
 				ctx.settingsReady = true

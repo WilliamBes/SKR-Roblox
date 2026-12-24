@@ -14,11 +14,14 @@ local COLUMNS = 3
 local NAMES = 3 -- noms écrits dans le merci
 
 function Boosts.start(ctx: any)
-	local received = os.clock()
-
 	type Entry = { icon: string, tone: string, left: number, server: boolean }
-	local pills: { { button: TextButton, pill: UI.Pill, icon: Frame } } = {}
-	for i = 1, #Config.BoostOrder + #Config.ServerBoostOrder do
+	type Slot = { button: TextButton, pill: UI.Pill, icon: Frame }
+	local pills: { Slot } = {}
+	-- La place i, dessinée la première fois qu'un boost l'occupe
+	local function slot(i: number): Slot
+		if pills[i] then
+			return pills[i]
+		end
 		local column, line = (i - 1) % COLUMNS, (i - 1) // COLUMNS
 		local button = UI.make("TextButton", {
 			Name = "Boost" .. i,
@@ -38,6 +41,7 @@ function Boosts.start(ctx: any)
 		local pill = UI.pill({ Size = UDim2.fromScale(1, 1), Max = 17, Parent = button }, "", "purple")
 		pill.label.Position, pill.label.Size = UDim2.new(0, 28, 0.1, 0), UDim2.new(1, -35, 0.8, 0)
 		pills[i] = { button = button, pill = pill, icon = UI.emoji(pill.frame, "⭐", UDim2.new(0, 16, 0.5, 0), 22) }
+		return pills[i]
 	end
 	local thanks = UI.make("Frame", { Name = "Merci", Size = UDim2.fromOffset(COLUMNS * (WIDE + GAP), 20), BackgroundTransparency = 1, Visible = false, ZIndex = 5, Parent = ctx.gui })
 	UI.emoji(thanks, "❤️", UDim2.new(0, 11, 0.5, 0), 17)
@@ -48,7 +52,7 @@ function Boosts.start(ctx: any)
 		if not state then
 			return
 		end
-		local since = os.clock() - received
+		local since = os.clock() - ctx.stateAt
 		local list: { Entry } = {}
 		for _, kind in Config.BoostOrder do
 			table.insert(list, { icon = Config.Products[kind].icon, tone = "purple", left = (state.boosts[kind] or 0) - since, server = false })
@@ -68,14 +72,14 @@ function Boosts.start(ctx: any)
 		for _, entry in list do
 			if entry.left > 0 then
 				shown += 1
-				local slot = pills[shown]
-				slot.pill.set(Format.time(math.ceil(entry.left)), entry.tone)
-				UI.setEmoji(slot.icon, entry.icon)
-				slot.button:SetAttribute("Serveur", entry.server)
+				local place = slot(shown)
+				place.pill.set(Format.time(math.ceil(entry.left)), entry.tone)
+				UI.setEmoji(place.icon, entry.icon)
+				place.button:SetAttribute("Serveur", entry.server)
 			end
 		end
-		for i, slot in pills do
-			slot.button.Visible = i <= shown
+		for i, place in pills do
+			place.button.Visible = i <= shown
 		end
 		thanks.Visible = #givers > 0
 		if #givers > 0 then
@@ -84,10 +88,7 @@ function Boosts.start(ctx: any)
 			thanks.Position = UDim2.fromOffset(LEFT, TOP + math.ceil(shown / COLUMNS) * (TALL + GAP))
 		end
 	end
-	ctx.onState(function()
-		received = os.clock()
-		write()
-	end)
+	ctx.onState(write)
 	task.spawn(function()
 		while true do
 			task.wait(0.5)
