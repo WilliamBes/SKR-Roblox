@@ -53,12 +53,6 @@ function Bloc.box(parent: Instance, size: Vector3, cf: CFrame, color: Color3, ma
 	return part
 end
 
-function Bloc.wedge(parent: Instance, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?): WedgePart
-	local part = Instance.new("WedgePart")
-	setup(part, size, cf, color, material, parent)
-	return part
-end
-
 -- Nombre de pans d'un objet rond : 6 pour un tuyau, 12 pour une cuve
 local function sidesFor(diameter: number): number
 	return if diameter < 0.8 then 6 elseif diameter < 3 then 8 else 12
@@ -68,27 +62,6 @@ end
 function Bloc.cylinder(parent: Instance, height: number, diameter: number, cf: CFrame, color: Color3, material: Enum.Material?): BasePart
 	local part = Formes.prisme(sidesFor(diameter))
 	setup(part, Vector3.new(height, diameter, diameter), cf * CFrame.Angles(0, 0, math.rad(90)), color, material, parent)
-	return part
-end
-
--- Boule à facettes
-function Bloc.ball(parent: Instance, diameter: number, cf: CFrame, color: Color3, material: Enum.Material?): BasePart
-	local part = Formes.facettes("boule")
-	setup(part, Vector3.new(diameter, diameter, diameter), cf, color, material, parent)
-	return part
-end
-
--- Œuf lisse, debout, le gros bout en bas. size : largeur et hauteur
-function Bloc.egg(parent: Instance, size: Vector2, cf: CFrame, color: Color3): BasePart
-	local part = Formes.oeuf()
-	setup(part, Vector3.new(size.X, size.Y, size.X), cf, color, nil, parent)
-	return part
-end
-
--- Épi de blé mûr, le même qu'au champ. cf à son pied ; scale : 1 pour la taille du champ
-function Bloc.ear(parent: Instance, cf: CFrame, scale: number): BasePart
-	local part = Formes.epi(C.ble, Palette.clair(C.ble, 0.2), Palette.clair(C.ble, 0.4))
-	setup(part, part.Size * scale, cf * CFrame.new(0, Formes.EPI.Y / 2 * scale, 0), part.Color, nil, parent)
 	return part
 end
 
@@ -177,56 +150,6 @@ function Bloc.ghost<T>(part: T & BasePart): T & BasePart
 	part.CanQuery = false
 	part.CastShadow = false
 	return part
-end
-
--- Toit à deux pentes, faîtage le long de X, posé sur cf (centre de sa base) : rangées de bardeaux
--- de deux teintes, qui se chevauchent, et planches de rive crème.
-function Bloc.roof(parent: Instance, width: number, height: number, depth: number, cf: CFrame, color: Color3)
-	local half = Vector3.new(width - 0.3, height, depth / 2)
-	local under = Palette.sombre(color, 0.35)
-	Bloc.wedge(parent, half, cf * CFrame.new(0, height / 2, -depth / 4), under)
-	Bloc.wedge(parent, half, cf * CFrame.new(0, height / 2, depth / 4) * CFrame.Angles(0, math.pi, 0), under)
-	local slope = math.atan2(height, depth / 2)
-	local length = math.sqrt(height * height + depth * depth / 4)
-	local rows = math.clamp(math.round(length / 1.5), 2, 6)
-	local light = Palette.clair(color, 0.16)
-	for _, turn in { 0, math.pi } do
-		-- Repère de la pente : -Z vers le bas, Y vers le ciel
-		local pane = cf * CFrame.Angles(0, turn, 0) * CFrame.new(0, height / 2, -depth / 4) * CFrame.Angles(-slope, 0, 0)
-		for row = 1, rows do
-			local z = ((row - 0.5) / rows - 0.5) * length
-			local shingle = pane * CFrame.new(0, 0.16, z) * CFrame.Angles(0.07, 0, 0)
-			Bloc.ghost(Bloc.part(parent, Vector3.new(width, 0.24, length / rows + 0.4), shingle, if row % 2 == 0 then color else light, WOOD)).CastShadow = true
-		end
-		for _, side in { -1, 1 } do
-			Bloc.ghost(Bloc.part(parent, Vector3.new(0.35, 0.6, length + 0.3), pane * CFrame.new(side * (width / 2 + 0.1), 0.1, 0), C.creme, WOOD))
-		end
-	end
-	Bloc.ghost(Bloc.part(parent, Vector3.new(width + 0.5, 0.45, 0.9), cf * CFrame.new(0, height + 0.25, 0), Palette.sombre(color, 0.15), WOOD))
-end
-
--- Fenêtre avec cadre. cf : centre de la vitre, face avant vers -Z.
--- shutter : ajoute des volets de cette couleur et une jardinière (sur un mur plat seulement).
-function Bloc.window(parent: Instance, cf: CFrame, shutter: Color3?)
-	local glass = Bloc.part(parent, Vector3.new(2, 2, 0.3), cf, C.vitre, Enum.Material.Glass)
-	glass.Reflectance = 0.15
-	Bloc.ghost(Bloc.part(parent, Vector3.new(2, 0.18, 0.4), cf, C.creme, WOOD))
-	Bloc.ghost(Bloc.part(parent, Vector3.new(0.18, 2, 0.4), cf, C.creme, WOOD))
-	for _, side in { -1, 1 } do
-		Bloc.ghost(Bloc.part(parent, Vector3.new(2.5, 0.3, 0.5), cf * CFrame.new(0, side * 1.1, 0), C.creme, WOOD))
-		Bloc.ghost(Bloc.part(parent, Vector3.new(0.3, 2.4, 0.45), cf * CFrame.new(side * 1.1, 0, 0), C.creme, WOOD))
-	end
-	if not shutter then
-		return
-	end
-	for _, side in { -1, 1 } do
-		Bloc.ghost(Bloc.part(parent, Vector3.new(0.75, 2.3, 0.25), cf * CFrame.new(side * 1.65, 0, -0.05), shutter, WOOD))
-		Bloc.ghost(Bloc.part(parent, Vector3.new(0.75, 0.22, 0.1), cf * CFrame.new(side * 1.65, 0.6, -0.2), C.creme, WOOD))
-	end
-	Bloc.ghost(Bloc.part(parent, Vector3.new(2.6, 0.5, 0.7), cf * CFrame.new(0, -1.45, -0.2), C.bois, WOOD))
-	for i = -2, 2 do
-		Bloc.ghost(Bloc.ball(parent, 0.45, cf * CFrame.new(i * 0.5, -1.05, -0.25), if i % 2 == 0 then C.rose else C.jaune))
-	end
 end
 
 function Bloc.model(parent: Instance?, name: string): Model

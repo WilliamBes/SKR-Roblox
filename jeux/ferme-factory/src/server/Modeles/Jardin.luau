@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Convoyeurs = require(ReplicatedStorage.Shared.Convoyeurs)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Prairie = require(ReplicatedStorage.Shared.Prairie)
 local Bloc = require(script.Parent.Bloc)
@@ -171,7 +172,7 @@ function Jardin.build(parent: Instance, cf: CFrame, seed: number, halfGate: numb
 	local function at(x: number, z: number, turn: number?): CFrame
 		return cf * CF(x, Config.Ground.lawn, z) * CFrame.Angles(0, math.rad(turn or 0), 0)
 	end
-	Voirie.pelouse(garden, at(0, 0), map.farmWidth, map.farmDepth, clair(C.herbe, 0.07))
+	Voirie.pelouse(garden, at(0, 0), map.farmWidth, map.farmDepth, clair(C.herbe, 0.07), Convoyeurs.trous(Config))
 
 	-- Clôture, ouverte à l'entrée, et haies vives tout du long
 	local function corner(x: number, z: number): Vector3

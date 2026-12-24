@@ -1,5 +1,6 @@
--- Ce que les transporteurs emportent : des caisses et leur charrette à bras, et le véhicule du livreur. Le serveur
--- en fabrique un modèle de chaque ; chaque appareil les copie et les déplace avec ses personnages.
+-- Ce qui se déplace sans que le serveur s'en mêle : les caisses des transporteurs et leur charrette à bras, le véhicule du
+-- livreur, ce qui avance sur les convoyeurs. Le serveur en fabrique un modèle de chaque ; chaque appareil les copie et les
+-- déplace.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -7,6 +8,7 @@ local Garage = require(ReplicatedStorage.Shared.Garage)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Bloc = require(script.Parent.Bloc)
 local Caisse = require(script.Parent.Caisse)
+local Convoyeur = require(script.Parent.Convoyeur)
 local Vehicules = require(script.Parent.Vehicules)
 
 local Portage = {}
@@ -15,7 +17,10 @@ local C = Palette.couleurs
 
 -- Soude tout le modèle à sa pièce principale : il suffit de déplacer celle-ci
 local function assemble(model: Model)
-	local root = model.PrimaryPart :: BasePart
+	local root = model.PrimaryPart
+	if not root then
+		return -- pendant l'essai du démarrage
+	end
 	root.Anchored = true
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") and part ~= root then
@@ -76,7 +81,8 @@ local function delivery(parent: Instance, kind: string)
 	end
 end
 
--- Fabrique les modèles que les appareils copient : une caisse par article et par rareté, et la charrette
+-- Fabrique les modèles que les appareils copient : une caisse par article et par rareté, la charrette, et pour les
+-- convoyeurs une caisse simple par article (« Tapis.wheat ») et le tasseau du tapis
 function Portage.templates(parent: Instance)
 	local folder = Instance.new("Folder")
 	folder.Name = "ObjetsPorteurs"
@@ -88,6 +94,13 @@ function Portage.templates(parent: Instance)
 		end
 	end
 	cart(folder)
+	-- Sur un convoyeur, l'origine est le dessus du tapis
+	local onBelt = CFrame.new(0, Caisse.SIZE.Y / 2, 0)
+	for _, key in Config.BeltOrder do
+		local item = Config.Belts[key].item
+		Caisse.light(folder, { item = item, rarity = 1, n = 0, cap = Config.CrateSize }, onBelt).Name = "Tapis." .. item
+	end
+	Convoyeur.tasseau(folder).Name = "Tapis.tasseau"
 	folder.Parent = parent
 end
 

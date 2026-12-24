@@ -386,17 +386,82 @@ Config.Workers = {
 -- Règles de vente du livreur, au choix : 0 tout vendre, sinon le multiple du prix de marché à atteindre
 Config.CourierRules = { 0, 1.1, 1.2, 1.3 }
 
--- Convoyeurs : de quel bâtiment à quel bâtiment, et débit en objets par seconde. path : son tracé au sol sur la
--- ferme, de la sortie de l'un à l'entrée de l'autre (tests/Zones vérifie qu'il évite les panneaux et les parcelles)
+-- Convoyeurs : de quel bâtiment à quel bâtiment, et débit en objets par seconde. path : les angles de son tracé sur la
+-- ferme, de la sortie de l'un à l'entrée de l'autre, { x, z, niveau }. Sans niveau, il passe au ras du sol ; « haut » :
+-- au-dessus d'un chemin de terre ; « sous » : sous une route (voir shared/Convoyeurs, et tests/Convoyeurs qui vérifie
+-- chaque traversée). motors : le côté du moteur au bas de chaque montée, 1 à droite de la marche, -1 à gauche
 Config.Belts = {
-	beltMill = { from = "field", to = "mill", item = "wheat", perSecond = 2, path = { { 11, -79.4 }, { -14.6, -79.4 }, { -14.6, -7 }, { -102, -7 }, { -102, 10.5 } } },
-	beltFlour = { from = "mill", to = "bakery", item = "flour", perSecond = 1, path = { { -64.5, 14 }, { -61.8, 14 }, { -61.8, 79.6 }, { -59.5, 79.6 }, { -59.5, 82.5 } } },
-	beltEgg = { from = "coop", to = "bakery", item = "egg", perSecond = 1, path = { { -14.6, 15.5 }, { -14.6, 77.6 }, { -55.5, 77.6 }, { -55.5, 82.5 } } },
+	beltMill = {
+		from = "field",
+		to = "mill",
+		item = "wheat",
+		perSecond = 2,
+		path = {
+			{ 31.5, -79.7 },
+			{ 31.5, -82.7 },
+			{ 31.5, -89.5, "sous" },
+			{ 31.5, -94.5, "sous" },
+			{ -14.6, -109.4, "sous" },
+			{ -14.6, -104.4, "sous" },
+			{ -14.6, -80.3, "haut" },
+			{ -14.6, -49.7, "haut" },
+			{ -14.6, -32.3 },
+			{ -14.6, -8 },
+			{ -90, -8 },
+			{ -107.4, -8, "haut" },
+			{ -111, -8, "haut" },
+			{ -111, 4.1, "haut" },
+			{ -111, 21.5 },
+			{ -111, 24.4 },
+			{ -102, 24.4 },
+			{ -102, 17.6 },
+		},
+		motors = { 1, 1 },
+	},
+	beltFlour = {
+		from = "mill",
+		to = "bakery",
+		item = "flour",
+		perSecond = 1,
+		path = { { -62.2, 8.4 }, { -62.2, 57.5 }, { -64.9, 57.5 }, { -82.3, 57.5, "haut" }, { -89.5, 57.5, "haut" }, { -89.5, 88, "haut" }, { -84, 88, "haut" }, { -66.6, 88 }, { -62.6, 88 } },
+		motors = { 1 },
+	},
+	beltEgg = {
+		from = "coop",
+		to = "bakery",
+		item = "egg",
+		perSecond = 1,
+		path = { { -14.6, 15.7 }, { -14.6, 61.4 }, { -36.8, 61.4 }, { -54.2, 61.4, "haut" }, { -86, 61.4, "haut" }, { -86, 84.4, "haut" }, { -84, 84.4, "haut" }, { -66.6, 84.4 }, { -62.6, 84.4 } },
+		motors = { -1 },
+	},
 }
 Config.BeltOrder = { "beltMill", "beltFlour", "beltEgg" }
--- Dessin d'un convoyeur : largeur, hauteur du tapis, écart entre deux objets, allure du tapis (studs par seconde),
--- distance au-delà de laquelle rien n'y bouge (téléphones), et secondes où il tourne encore sans rien porter
-Config.BeltLook = { width = 2.4, height = 0.35, gap = 7, speed = 7, drawDistance = 170, linger = 2 }
+-- Dessin d'un convoyeur. width : largeur du tapis ; low : sa hauteur au ras du sol, assez bas pour l'enjamber ; under : sous
+-- une route ; margin : l'air laissé au-dessus du plus haut véhicule, beam : l'épaisseur du pont sous le tapis ; legs :
+-- jusqu'à cette hauteur il tient sur ses pieds de fer, au-dessus sur des chevalets de bois ; motor : sa hauteur là où un
+-- moteur l'entraîne, au bas d'une montée. turn, ease :
+-- rayon des virages et des changements de pente ; span : écart le plus grand entre deux appuis d'un pont. gap : écart entre
+-- deux objets, speed : allure du tapis en studs par seconde, linger : secondes où il tourne encore sans rien porter.
+-- trench : { largeur, distance de la bouche du tunnel au bout de la tranchée } par où il descend sous une route.
+-- view : jusqu'où ses objets avancent à chaque image, puis jusqu'où on les voit (phone : sur téléphone)
+Config.BeltLook = {
+	width = 2.4,
+	low = 1.1,
+	under = -2.7,
+	trench = { 4.4, 7.2 },
+	margin = 0.4,
+	beam = 0.85,
+	legs = 4,
+	motor = 2.3,
+	turn = 2.2,
+	ease = 5,
+	span = 8.6,
+	gap = 7,
+	speed = 7,
+	linger = 2,
+	view = { 150, 420 },
+	phone = { 90, 260 },
+}
 
 Config.HandSlots = 1 -- caisses portées dans les bras
 Config.WalkSpeed = 16 -- studs/s, avant l'amélioration « walk » du personnage
@@ -961,13 +1026,13 @@ Config.Farm = {
 		bakery = { -42, 94 },
 		farmer = { 34, -143 }, -- devant la première parcelle, hors de l'allée goudronnée
 		keeper = { -20.5, 21.5 },
-		porter = { -19, -65 },
+		porter = { -20.2, -65 },
 		artisan = { -88, 5.9 },
 		courier = { -98, -62 },
-		baker = { -69, 89.5 },
+		baker = { -70, 93.6 },
 		beltMill = { 17, -9 },
-		beltFlour = { -69, 80.6 },
-		beltEgg = { -24, 65.5 },
+		beltFlour = { -69, 79.5 },
+		beltEgg = { -24, 66.4 },
 	},
 	-- Le garage. at, size : sa dalle, son milieu puis { largeur, profondeur } ; places : le milieu de ses deux places, la 1,
 	-- celle du joueur, près de l'allée, et la 2, celle du livreur ; kiosk : entre les deux, la borne qui les attribue
