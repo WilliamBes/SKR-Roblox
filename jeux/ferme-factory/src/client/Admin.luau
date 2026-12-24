@@ -9,11 +9,11 @@ function Admin.start(ctx: any)
 	if not RunService:IsStudio() then
 		return
 	end
-	-- À droite de l'argent et des notifications
+	-- Sous le menu, à gauche : en haut, la mission du tutoriel le cacherait
 	local button, face = UI.bubbleButton({
 		Name = "Admin",
-		Position = UDim2.fromOffset(276, 18),
-		Size = UDim2.fromOffset(110, 34),
+		Position = UDim2.new(0, 14, 0.46, 102),
+		Size = UDim2.fromOffset(84, 32),
 		Parent = ctx.gui,
 	}, "off", 12, function()
 		ctx.send("admin")

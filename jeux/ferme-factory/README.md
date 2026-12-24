@@ -14,7 +14,7 @@ Nom de travail. Un jeu de gestion de ferme : produire à la main, vendre, achete
 
 Réglages de la place à faire une fois : 4 joueurs maximum par serveur, et « Studio Access to API Services » activé pour tester la sauvegarde. La place doit être publiée sur Roblox (Fichier > Publier sur Roblox) : une place jamais publiée n'a pas de DataStore, donc rien n'est sauvegardé et le tutoriel recommence à chaque lancement.
 
-**Mode admin** (dans Studio seulement) : le bouton « ADMIN ∞ », sous l'argent, allume ou éteint l'argent illimité. Allumé, il lève aussi les niveaux d'XP exigés pour acheter. Une fois utilisé, plus rien n'est sauvegardé jusqu'à la fin de la partie, pour ne pas abîmer la vraie sauvegarde. Les joueurs du jeu en ligne n'ont ni le bouton ni la possibilité de le déclencher.
+**Mode admin** (dans Studio seulement) : le bouton « ADMIN ∞ », à gauche sous le menu, allume ou éteint l'argent illimité. Allumé, il lève aussi les niveaux d'XP exigés pour acheter. Une fois utilisé, plus rien n'est sauvegardé jusqu'à la fin de la partie, pour ne pas abîmer la vraie sauvegarde. Les joueurs du jeu en ligne n'ont ni le bouton ni la possibilité de le déclencher.
 
 ## Ce qui est fait
 
