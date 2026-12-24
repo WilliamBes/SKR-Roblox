@@ -18,6 +18,7 @@ Config.Studio = {
 	vehicles = {}, -- véhicules déjà achetés, par exemple { "bike", "truck" }
 	passes = {}, -- passes offerts, par exemple { "sales", "staff" }
 	away = 0, -- absence simulée à l'arrivée, en secondes : les employés travaillent pendant ce temps, puis le résumé s'ouvre
+	registre = false, -- prend les formes enregistrées sur Roblox, comme le jeu publié, au lieu de les refabriquer
 }
 -- Argent du joueur tant que le mode admin est allumé (bouton affiché dans Studio seulement)
 Config.AdminMoney = 1e9

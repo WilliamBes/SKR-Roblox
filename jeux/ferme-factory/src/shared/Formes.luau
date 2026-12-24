@@ -9,9 +9,11 @@
 -- Le serveur fabrique aussi celles que dessinent les appareils : ils les reçoivent toutes faites (voir Formes.partager). En
 -- dernier et sans se presser, il donne aux objets détaillés une version allégée, que les appareils montrent de loin (voir
 -- Formes.leger).
+-- Dans le jeu publié, les formes déjà enregistrées sur Roblox ne se fabriquent pas du tout (voir server/Registre).
 local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
 
 local Config = require(script.Parent.Config)
 local Moule = require(script.Parent.Moule)
@@ -36,9 +38,12 @@ local SEEDS = 5 -- variantes de caillou
 
 -- Une forme à fabriquer, ou toutes celles d'un objet moulé (objet : sa clé). calculer : renvoie leur géométrie ; formes :
 -- leurs noms ; prise : un ouvrier s'en occupe ; reste : combien ne sont pas encore sorties ; finie, réussie ou non
-type Geometrie = { name: string, faces: { Face }, simples: { any }?, tint: Tint?, collision: Enum.CollisionFidelity? }
+type Geometrie = { name: string, faces: { Face }, simples: { any }?, tint: Tint?, collision: Enum.CollisionFidelity?, enregistree: Enregistree?, refaire: (() -> Geometrie)? }
 type Demande = { key: string, objet: string?, calculer: () -> { Geometrie }, formes: { string }, prise: boolean, reste: number, finie: boolean }
 export type Lot = { [string]: Demande } -- par nom de demande
+-- Une forme que Roblox garde déjà : matière, numéro, centre dans son objet (x, y, z), triangles, 1 si elle est pleine, empreinte.
+-- Pour une version allégée, le centre se compte depuis celui de la forme entière ; numéro 0 : plus rien ne se voit
+type Enregistree = { any }
 -- Une forme prête à remettre au moteur. tones et normals : chaque nuance et chaque direction une seule fois ; toneOf, normalOf :
 -- leur rang pour chaque point ; corners : les trois points de chaque triangle, à la suite
 type Trace = {
@@ -61,6 +66,12 @@ type Objet = {
 }
 
 local open = true
+-- Les formes enregistrées, par nom de demande, et leurs versions allégées, par objet moulé. Dans Studio, tout se refabrique : on y
+-- voit ses changements tout de suite. Écrit par outils/enregistrer.luau, à relancer avant de publier.
+local registre: { formes: { [string]: { Enregistree } }, loin: { [string]: { Enregistree } } } = { formes = {}, loin = {} }
+if RunService:IsServer() and (Config.Studio.registre or not RunService:IsStudio()) then
+	registre = (require :: any)(ServerScriptService:WaitForChild("Jeu").Registre)
+end
 local cache: { [string]: MeshPart } = {}
 -- Les formes faites, par empreinte : le bois de deux caisses, la jambe de deux tenues ne se fabriquent qu'une fois. false : elle
 -- est en train de se faire
@@ -72,7 +83,7 @@ local file: { Demande }, pressees: { Demande } = {}, {} -- à calculer, dans l'o
 local legers: { [string]: Objet } = {} -- par objet moulé
 local alleges: { Objet } = {} -- ceux qui l'attendent encore
 local allegement: Folder? = nil -- où elles arrivent, une fois permises
-local allegeur = false -- quelqu'un s'en occupe
+local allegeurs = 0 -- combien s'en occupent
 local compte = 0 -- de numéros donnés
 local calculees: { { demande: Demande, forme: Geometrie } } = {} -- à fabriquer, avant de calculer la suite
 local lot: Lot? = nil -- construction à blanc en cours : les formes qu'elle emploie
@@ -140,8 +151,22 @@ local function signaler(quand: string, key: string)
 	end
 end
 
+-- Une forme enregistrée. Toujours dans tout son détail : de loin, c'est client/Lointain qui l'allège
+local function retrouver(enregistree: Enregistree): MeshPart
+	local part = AssetService:CreateMeshPartAsync(Content.fromUri(`rbxassetid://{enregistree[2]}`), {
+		CollisionFidelity = if enregistree[7] == 1 then Enum.CollisionFidelity.Hull else Enum.CollisionFidelity.Box,
+		RenderFidelity = Enum.RenderFidelity.Precise,
+	})
+	part.Anchored = true
+	part.Material = Enum.Material.SmoothPlastic
+	return part
+end
+
 -- La forme demandée, ou une autre toute pareille, déjà faite
 local function forger(forme: Geometrie): MeshPart
+	if forme.enregistree then
+		return retrouver(forme.enregistree)
+	end
 	local trace = Formes._tracer(forme.faces, forme.tint)
 	local collision = forme.collision or Enum.CollisionFidelity.Hull
 	local key = `{Formes._empreinte(trace)}:{collision.Name}`
@@ -161,10 +186,41 @@ local function forger(forme: Geometrie): MeshPart
 	return result
 end
 
+-- Ce que le registre sait d'une demande : rien à calculer. calculer : de quoi la refaire
+local function reprendre(gardees: { Enregistree }, key: string, objet: string?, calculer: () -> { Geometrie }): { Geometrie }
+	local formes: { Geometrie } = {}
+	local couches = {}
+	for i, gardee in gardees do
+		local name = if objet then `{key}:{gardee[1]}` else key
+		local function refaire(): Geometrie
+			if objet and #moules[objet][i].faces == 0 then
+				moules[objet] = nil
+			end
+			for _, forme in calculer() do
+				if forme.name == name then
+					return forme
+				end
+			end
+			error("le registre n'est plus à jour", 0)
+		end
+		formes[i] = { name = name, faces = {}, enregistree = gardee, refaire = refaire }
+		couches[i] = { matiere = gardee[1], centre = Vector3.new(gardee[3], gardee[4], gardee[5]), poids = gardee[6], faces = {}, simples = {} } :: any
+	end
+	if objet then
+		moules[objet] = couches
+	end
+	return formes
+end
+
 -- Fabrique une forme et la range, si l'appareil ne la refuse pas ; sa géométrie ne sert alors plus
 local function fabriquer(forme: Geometrie)
 	if not cache[forme.name] then
 		local ok, result = pcall(forger, forme)
+		if not ok and forme.refaire then
+			ok, result = pcall(function()
+				return forger(forme.refaire())
+			end)
+		end
 		if ok then
 			cache[forme.name] = result
 			table.clear(forme.faces)
@@ -193,9 +249,31 @@ local function patienter()
 	until #pressees + #file + #calculees == 0
 end
 
--- Calcule et range la version allégée de chaque matière d'un objet, là où elle en vaut la peine. Une matière dont plus rien ne
--- se voit laisse un dossier vide
+-- Range la version allégée d'une matière. part : nil si plus rien ne s'en voit, un dossier vide le dit ; centre : son décalage
+local function rangerLegere(objet: Objet, matiere: string, dossier: Folder, part: MeshPart?, centre: Vector3)
+	local entiere = cache[`moule:{objet.key}:{matiere}`]
+	local forme: Instance = part or Instance.new("Folder")
+	if part then
+		part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
+		part:SetAttribute("Taille", entiere.Size)
+		part:SetAttribute("Centre", centre)
+	end
+	forme.Name = tostring(objet.numeros[matiere])
+	forme.Parent = dossier
+end
+
+-- Calcule et range la version allégée de chaque matière d'un objet, là où elle en vaut la peine
 local function alleger(objet: Objet, dossier: Folder)
+	local gardees = registre.loin[objet.key]
+	if gardees then
+		for _, gardee in gardees do
+			if objet.numeros[gardee[1]] and cache[`moule:{objet.key}:{gardee[1]}`] then
+				local part = if gardee[2] ~= 0 then retrouver(gardee) else nil
+				rangerLegere(objet, gardee[1], dossier, part, Vector3.new(gardee[3], gardee[4], gardee[5]))
+			end
+		end
+		return
+	end
 	local FAR = Config.Far
 	local moule = Moule.new(FAR.grain)
 	Moule.confondre(moule, objet.fondre or {})
@@ -206,33 +284,26 @@ local function alleger(objet: Objet, dossier: Folder)
 	end
 	for _, couche in moules[objet.key] do
 		local numero, leger = objet.numeros[couche.matiere], legeres[couche.matiere]
-		local entiere = cache[`moule:{objet.key}:{couche.matiere}`]
 		local poids = if leger then leger.poids else 0
 		local gain = couche.poids - poids
-		if not numero or not entiere or gain < FAR.least or poids > couche.poids * FAR.share then
+		if not numero or not cache[`moule:{objet.key}:{couche.matiere}`] or gain < FAR.least or poids > couche.poids * FAR.share then
 			continue
 		elseif leger and gain * objet.poses < FAR.worth then
 			continue
 		end
-		local forme: Instance
 		if leger then
 			patienter()
 			local part = Formes._fondre(Formes._tracer(leger.faces), Enum.CollisionFidelity.Box)
-			part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
-			part:SetAttribute("Taille", entiere.Size)
-			part:SetAttribute("Centre", leger.centre - couche.centre)
-			forme = part
+			rangerLegere(objet, couche.matiere, dossier, part, leger.centre - couche.centre)
 		else
-			forme = Instance.new("Folder")
+			rangerLegere(objet, couche.matiere, dossier, nil, Vector3.zero)
 		end
-		forme.Name = tostring(numero)
-		forme.Parent = dossier
 	end
 end
 
--- Allège les objets un par un, d'abord ceux qui pèsent le plus dans le monde. Un seul s'en charge, contrairement aux ouvriers :
--- le moteur s'arrête un instant à chaque forme, et ces instants ne doivent pas se suivre
+-- Allège les objets un par un, d'abord ceux qui pèsent le plus dans le monde
 local function allegerTout()
+	allegeurs += 1
 	local thread = coroutine.running()
 	ouvriers[thread] = true
 	while allegement and #alleges > 0 do
@@ -250,7 +321,15 @@ local function allegerTout()
 		end
 	end
 	ouvriers[thread] = nil
-	allegeur = false
+	allegeurs -= 1
+end
+
+-- Un seul s'en charge, contrairement aux ouvriers : le moteur s'arrête un instant à chaque forme, et ces instants ne doivent pas se
+-- suivre. Des formes enregistrées ne l'arrêtent pas
+local function allegerEnsemble()
+	for _ = allegeurs + 1, if next(registre.loin) then 8 else 1 do
+		task.spawn(allegerTout)
+	end
 end
 
 -- Fabrique tout ce qui est demandé, dans l'ordre, jusqu'au dernier
@@ -385,7 +464,9 @@ local function demander(key: string, calculer: () -> { Geometrie }, objet: strin
 	local devant = presse or not lot -- ce qui se construit pour de bon n'attend pas ce qu'on prépare d'avance
 	local demande = demandes[key]
 	if not demande then
-		demande = { key = key, objet = objet, calculer = calculer, formes = {}, prise = false, reste = 0, finie = false } :: Demande
+		local gardees = registre.formes[key]
+		local preparer = if gardees then function() return reprendre(gardees, key, objet, calculer) end else calculer
+		demande = { key = key, objet = objet, calculer = preparer, formes = {}, prise = false, reste = 0, finie = false } :: Demande
 		demandes[key] = demande
 		table.insert(if devant then pressees else file, demande)
 		if not lot then
@@ -540,9 +621,8 @@ function Formes._empreinte(trace: Trace): string
 	return `{#trace.points}:{#trace.corners}:{a}:{b}`
 end
 
--- Remet une forme au moteur, par paquets : point par point, c'est bien plus long. Une fois figée, elle projette des ombres et se
--- copie du serveur aux joueurs
-function Formes._fondre(trace: Trace, collision: Enum.CollisionFidelity): MeshPart
+-- Remet une forme au moteur, par paquets : point par point, c'est bien plus long
+function Formes._mailler(trace: Trace): EditableMesh
 	local corners, toneOf, normalOf = trace.corners, trace.toneOf, trace.normalOf
 	local mesh = AssetService:CreateEditableMesh()
 	local pointIds = mesh:BatchAdd(Enum.MeshAttribute.Vertex, trace.points)
@@ -562,6 +642,12 @@ function Formes._fondre(trace: Trace, collision: Enum.CollisionFidelity): MeshPa
 	local triangleIds = mesh:BatchAdd(Enum.MeshAttribute.Face, triangles)
 	mesh:BatchSetFaceAttributes(triangleIds, tones)
 	mesh:BatchSetFaceAttributes(triangleIds, normals)
+	return mesh
+end
+
+-- Une fois figée, une forme projette des ombres et se copie du serveur aux joueurs
+function Formes._fondre(trace: Trace, collision: Enum.CollisionFidelity): MeshPart
+	local mesh = Formes._mailler(trace)
 	local part = AssetService:CreateMeshPartAsync(figer(mesh), { CollisionFidelity = collision })
 	mesh:Destroy()
 	part.Anchored = true
@@ -712,9 +798,8 @@ function Formes.leger(key: string, make: (Moule.Moule) -> (), fondre: { string }
 	end
 	if nouveau.poids > 0 then
 		table.insert(alleges, nouveau)
-		if allegement and not allegeur then
-			allegeur = true
-			task.spawn(allegerTout)
+		if allegement then
+			allegerEnsemble()
 		end
 	end
 	return nouveau.numeros
@@ -726,8 +811,7 @@ function Formes.alleger()
 	dossier.Name = LOIN
 	dossier.Parent = ReplicatedStorage
 	allegement = dossier
-	allegeur = true
-	task.spawn(allegerTout)
+	allegerEnsemble()
 end
 
 -- Prisme couché (axe X), de taille 1 : mêmes conventions qu'une pièce en cylindre
@@ -848,6 +932,30 @@ function Formes.prechauffer()
 	for seed = 0, SEEDS - 1 do
 		Formes.caillou(seed)
 	end
+end
+
+-- Pour outils/enregistrer.luau : ce que la fabrique sait de ces demandes, une fois finies. part : la pièce rangée sous ce nom
+function Formes._inventaire(demandees: Lot): { [string]: { { matiere: string, centre: Vector3, poids: number, part: BasePart? } } }
+	local inventaire = {}
+	for key, demande in demandees do
+		local list = {}
+		for i, name in demande.formes do
+			local couche = if demande.objet then moules[demande.objet][i] else nil
+			list[i] = {
+				matiere = if couche then couche.matiere else "",
+				centre = if couche then couche.centre else Vector3.zero,
+				poids = if couche then couche.poids else 0,
+				part = cache[name],
+			}
+		end
+		inventaire[key] = list
+	end
+	return inventaire
+end
+
+-- Pour outils/enregistrer.luau : reste-t-il des versions allégées à faire ?
+function Formes._allege(): boolean
+	return allegeurs == 0 and #alleges == 0
 end
 
 -- Fin du démarrage : plus aucune fabrication ne fait attendre l'appelant
