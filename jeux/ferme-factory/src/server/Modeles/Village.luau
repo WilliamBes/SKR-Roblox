@@ -20,7 +20,6 @@ local Voirie = require(script.Parent.Voirie)
 
 local Village = {}
 
-
 -- Deux étals côte à côte : l'un achète les caisses du joueur, l'autre lui vend des sacs de graines
 local function stalls(parent: Instance, sellBase: CFrame, seedBase: CFrame)
 	local counter = Etals.etal(parent, sellBase, "marchand")
