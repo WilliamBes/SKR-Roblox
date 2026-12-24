@@ -126,20 +126,20 @@ local function mount(character: Model, humanoid: Humanoid, root: BasePart, kind:
 	}
 end
 
-local function unmount(ride: Ride)
-	for _, part in ride.parts do
+local function unmount(mounted: Ride)
+	for _, part in mounted.parts do
 		part:Destroy()
 	end
-	if ride.zoom then
-		local player, far = Players.LocalPlayer, ride.zoom[2]
-		player.CameraMinZoomDistance = ride.zoom[1]
+	if mounted.zoom then
+		local player, far = Players.LocalPlayer, mounted.zoom[2]
+		player.CameraMinZoomDistance = mounted.zoom[1]
 		-- Ramène la caméra près du joueur, puis le laisse reculer comme avant
 		player.CameraMaxZoomDistance = math.min(far, 14)
 		task.delay(0.3, function()
 			player.CameraMaxZoomDistance = far
 		end)
 	end
-	local root, humanoid = ride.root, ride.humanoid
+	local root, humanoid = mounted.root, mounted.humanoid
 	if root.Parent and humanoid.Parent and humanoid.Health > 0 then
 		-- Redresse le personnage avant de lui rendre ses jambes
 		root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, yawOf(root.CFrame), 0)
@@ -151,25 +151,25 @@ local function unmount(ride: Ride)
 end
 
 -- wish : direction voulue dans le monde ou, si manual, les commandes elles-mêmes (X : guidon, -Z : pédales)
-local function drive(ride: Ride, wish: Vector3, manual: boolean, dt: number)
-	local car, root = ride.car, ride.root
+local function drive(mounted: Ride, wish: Vector3, manual: boolean, dt: number)
+	local car, root = mounted.car, mounted.root
 	local actual = yawOf(root.CFrame)
-	if math.abs(Conduite.angle(actual - ride.yaw)) > LOST then
-		ride.yaw = actual
+	if math.abs(Conduite.angle(actual - mounted.yaw)) > LOST then
+		mounted.yaw = actual
 	end
-	local forward = CFrame.Angles(0, ride.yaw, 0).LookVector
+	local forward = CFrame.Angles(0, mounted.yaw, 0).LookVector
 	local right = forward:Cross(Vector3.yAxis)
 	local velocity = root.AssemblyLinearVelocity
 	local speed = velocity:Dot(forward)
 
 	-- Le sol sous chaque roue : sa hauteur et la pente
-	local rest = ride.humanoid.HipHeight + root.Size.Y / 2 + (car.lift or 0)
+	local rest = mounted.humanoid.HipHeight + root.Size.Y / 2 + (car.lift or 0)
 	local heights = {}
 	if car.hover then
 		-- Un engin qui vole suit le plus haut de ce qui est dessous et, selon son élan, de ce qui arrive devant
 		for _, reach in { -car.wheels[2], 0, car.wheels[1], car.wheels[1] + math.max(0, speed) * car.ahead / 2, car.wheels[1] + math.max(0, speed) * car.ahead } do
 			local from = root.Position + forward * reach + Vector3.new(0, car.climb, 0)
-			local hit = workspace:Spherecast(from, SWEEP, Vector3.new(0, -2 * car.climb - rest, 0), ride.ground)
+			local hit = workspace:Spherecast(from, SWEEP, Vector3.new(0, -2 * car.climb - rest, 0), mounted.ground)
 			if hit then
 				heights[1] = math.max(heights[1] or hit.Position.Y, hit.Position.Y)
 			end
@@ -177,7 +177,7 @@ local function drive(ride: Ride, wish: Vector3, manual: boolean, dt: number)
 	else
 		for i, reach in { car.wheels[1], -car.wheels[2] } do
 			local from = root.Position + forward * reach + Vector3.new(0, car.step - rest, 0)
-			local hit = workspace:Raycast(from, Vector3.new(0, -(car.step + car.travel), 0), ride.ground)
+			local hit = workspace:Raycast(from, Vector3.new(0, -(car.step + car.travel), 0), mounted.ground)
 			heights[i] = hit and hit.Position.Y
 		end
 	end
@@ -188,16 +188,16 @@ local function drive(ride: Ride, wish: Vector3, manual: boolean, dt: number)
 
 	local accel, turn
 	if manual then
-		accel, turn, ride.wheel = Conduite.steer(car, speed, -wish.Z, -wish.X)
+		accel, turn, mounted.wheel = Conduite.steer(car, speed, -wish.Z, -wish.X)
 	else
 		local push = math.min(1, wish.Magnitude)
-		local angle = if push > 0 then Conduite.angle(math.atan2(-wish.X, -wish.Z) - ride.yaw) else 0
-		accel, turn, ride.wheel = Conduite.step(car, speed, angle, push)
+		local angle = if push > 0 then Conduite.angle(math.atan2(-wish.X, -wish.Z) - mounted.yaw) else 0
+		accel, turn, mounted.wheel = Conduite.step(car, speed, angle, push)
 	end
 	local lean = 0
 	if grounded then
-		ride.yaw += turn * dt
-		ride.turned = Conduite.angle(ride.turned + turn * dt)
+		mounted.yaw += turn * dt
+		mounted.turned = Conduite.angle(mounted.turned + turn * dt)
 		lean = Conduite.lean(car, speed, turn, workspace.Gravity)
 		-- Ressort et amortisseur ; les pneus annulent la glissade de côté
 		local float = if car.hover then math.sin(os.clock() * 1.3) * car.hover else 0
@@ -205,15 +205,15 @@ local function drive(ride: Ride, wish: Vector3, manual: boolean, dt: number)
 		local spring = workspace.Gravity - car.suspension * car.suspension * height - 2 * car.suspension * velocity.Y
 		local lift = math.clamp(spring, 0, workspace.Gravity * MAX_LIFT)
 		local side = -velocity:Dot(right) * car.grip
-		ride.force.Force = (forward * accel + right * side + Vector3.yAxis * lift) * root.AssemblyMass
+		mounted.force.Force = (forward * accel + right * side + Vector3.yAxis * lift) * root.AssemblyMass
 	else
-		ride.force.Force = Vector3.zero
+		mounted.force.Force = Vector3.zero
 	end
-	ride.lean += (lean - ride.lean) * math.min(1, dt * 8)
+	mounted.lean += (lean - mounted.lean) * math.min(1, dt * 8)
 	-- Le gyropode penche vers l'avant pour avancer, et vers l'arrière pour freiner
 	local tilt = if car.tilt then math.clamp(speed / car.speed * 0.6 + accel / car.accel * 0.4, -1, 1) * car.tilt else 0
-	ride.tilt += (tilt - ride.tilt) * math.min(1, dt * 6)
-	ride.align.CFrame = CFrame.Angles(0, ride.yaw, 0) * CFrame.Angles(pitch - ride.tilt, 0, 0) * CFrame.Angles(0, 0, ride.lean)
+	mounted.tilt += (tilt - mounted.tilt) * math.min(1, dt * 6)
+	mounted.align.CFrame = CFrame.Angles(0, mounted.yaw, 0) * CFrame.Angles(pitch - mounted.tilt, 0, 0) * CFrame.Angles(0, 0, mounted.lean)
 end
 
 function Pilotage.start(ctx: any)

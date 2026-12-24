@@ -5,7 +5,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Moule = require(ReplicatedStorage.Shared.Moule)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Bloc = require(script.Parent.Bloc)
 

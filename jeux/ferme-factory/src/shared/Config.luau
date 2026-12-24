@@ -1280,9 +1280,9 @@ Config.Badges = {
 	{ key = "farmer", id = 3863405492128874, owned = "farmer" },
 	{ key = "mill", id = 3572194383961503, owned = "mill" },
 	{ key = "bakery", id = 3083563397962395, owned = "bakery" },
-	{ key = "legendary", id = 0, rarity = 3 },
-	{ key = "harvest", id = 0, counter = "field", target = 10000 },
-	{ key = "streak", id = 0, streak = 7 },
+	{ key = "legendary", id = 3593621189758130, rarity = 3 },
+	{ key = "harvest", id = 3470467967383231, counter = "field", target = 10000 },
+	{ key = "streak", id = 1771806144016389, streak = 7 },
 }
 
 -- Achats en Robux. Ni argent, ni graines, ni chances. id : numéro sur Roblox, 0 tant qu'il n'est pas créé (l'article reste

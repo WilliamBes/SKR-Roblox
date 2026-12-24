@@ -51,7 +51,7 @@ local function troncons(config: any, paved: boolean): { Troncon }
 end
 
 -- D'un lieu au chemin ou aux dalles les plus proches, tout droit selon z
-local function acces(config: any, list: { Troncon }, spot: { number }): Troncon?
+local function acces(list: { Troncon }, spot: { number }): Troncon?
 	local best, gap = nil, math.huge
 	for _, piece in list do
 		local flat = piece.a[2] == piece.b[2] and piece.genre ~= "passage"
@@ -283,7 +283,7 @@ function Trajets.marche(config: any, paved: boolean, from: { number }, to: { num
 	else
 		local list = table.clone(reseaux[config][paved])
 		for _, spot in { from, to } do
-			local way = acces(config, list, spot)
+			local way = acces(list, spot)
 			if way then
 				table.insert(list, way)
 			end
@@ -326,7 +326,7 @@ local function rondPoint(config: any, line: { { any } }, from: number, to: numbe
 end
 
 -- Point où la rue, à side de son axe, rejoint la tangente au rond-point à l'angle angle
-local function raccord(config: any, side: number, x: number, z: number, angle: number): { number }
+local function raccord(side: number, x: number, z: number, angle: number): { number }
 	local rad = math.rad(angle)
 	local tx, tz = math.cos(rad), -math.sin(rad)
 	return { side, z + (side - x) / tx * tz }
@@ -389,7 +389,7 @@ function Trajets.livreur(config: any, paved: boolean, from: string, to: string, 
 		rondPoint(config, ring, stop, math.max(stop, 360 - join), stop)
 		local last = ring[#ring]
 		corners = ring
-		local meet = raccord(config, -lane, last[1], last[2], math.max(stop, 360 - join))
+		local meet = raccord(-lane, last[1], last[2], math.max(stop, 360 - join))
 		add(meet[1], meet[2], 16)
 	end
 	local parking = nil
@@ -409,7 +409,7 @@ function Trajets.livreur(config: any, paved: boolean, from: string, to: string, 
 		end
 		rondPoint(config, ring, math.min(join, stop), stop, stop)
 		local first = ring[1]
-		local meet = raccord(config, lane, first[1], first[2], math.min(join, stop))
+		local meet = raccord(lane, first[1], first[2], math.min(join, stop))
 		add(meet[1], meet[2], 16)
 		for _, point in ring do
 			table.insert(corners, point)
