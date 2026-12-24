@@ -1,7 +1,13 @@
--- Construit à blanc tout ce que chaque appareil taille lui-même : employés, villageois, cultures, prairie, flèche. Le serveur l'appelle
--- aussi, pour fabriquer ces formes à la place des appareils (voir server/Services/Chantier). Rien d'autre que des modèles
+-- Construit à blanc tout ce que chaque appareil taille lui-même : employés, villageois, petites bêtes, cultures, prairie, flèche,
+-- arc-en-ciel.
+-- Le serveur l'appelle aussi, pour fabriquer ces formes à la place des appareils (voir server/Services/Chantier). Rien d'autre que des modèles
 -- ici : ces modules tournent des deux côtés.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Arc = require(ReplicatedStorage.Shared.Arc)
+local Formes = require(ReplicatedStorage.Shared.Formes)
 local Accessoires = require(script.Parent.Accessoires)
+local Bestiaire = require(script.Parent.Bestiaire)
 local Chien = require(script.Parent.Chien)
 local Fleche = require(script.Parent.Fleche)
 local Herbe = require(script.Parent.Herbe)
@@ -21,7 +27,9 @@ return function()
 		end
 	end
 	Chien.build(nil):Destroy()
+	Bestiaire.prechauffer()
 	Plants.prechauffer()
 	Herbe.prechauffer()
 	Fleche.prechauffer()
+	Formes.moule(Arc.CLE, Arc.dessiner)
 end

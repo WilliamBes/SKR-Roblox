@@ -248,23 +248,6 @@ local function cascades(m: any, quart: number)
 	end
 end
 
--- Arc-en-ciel dans les embruns. m : son propre moule, qu'on rend presque transparent
-function Vallee.arc(m: any)
-	local colors = { C.rouge, C.orange, C.jaune, C.feuille, C.bleuClair, C.violet }
-	for k, color in colors do
-		local outer, inner = 27 - k * 1.15, 27 - (k + 1) * 1.15
-		for i = 0, 17 do
-			local a, b = math.rad(i * 10), math.rad((i + 1) * 10)
-			m.lisse:face({
-				V(math.cos(a) * inner, math.sin(a) * inner, 0),
-				V(math.cos(a) * outer, math.sin(a) * outer, 0),
-				V(math.cos(b) * outer, math.sin(b) * outer, 0),
-				V(math.cos(b) * inner, math.sin(b) * inner, 0),
-			}, V(0, 0, -1), color:Lerp(C.neige, 0.25), JOUR)
-		end
-	end
-end
-
 -- Un quart de la vallée, dans le moule du paysage
 function Vallee.quart(m: any, quart: number)
 	prairie(m, quart)

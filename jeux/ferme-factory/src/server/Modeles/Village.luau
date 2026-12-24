@@ -75,10 +75,20 @@ Village.ETAPES = {
 			end
 		end
 		-- Bancs, lampadaires et bacs fleuris de la place, dans les quatre coins entre les rues, hors de l'entrée des chemins
-		for _, spot in MAP.benches do
-			local at = around(spot[1], spot[2], FLOOR)
-			Mobilier.banc(village, CFrame.lookAt(at, Vector3.new(0, FLOOR, 0)))
+		local taken: { [number]: boolean } = {} -- ceux où les habitants viennent s'asseoir
+		for _, who in Config.Villagers.people do
+			for _, step in who.steps :: { any } do
+				if step.bench then
+					taken[step.bench] = true
+				end
+			end
 		end
+		for i, spot in MAP.benches do
+			local at = around(spot[1], spot[2], FLOOR)
+			Mobilier.banc(village, CFrame.lookAt(at, Vector3.new(0, FLOOR, 0)), not taken[i])
+		end
+		-- Des moineaux picorent devant le banc de mamie et papi
+		Bloc.repere(village, "Moineaux", CFrame.new(around(MAP.crumbs[1], MAP.crumbs[2], FLOOR)))
 		for _, t in MAP.lamps do
 			local at = around(t, RADIUS - 2.6, FLOOR)
 			Voirie.lampadaire(village, at, -at)

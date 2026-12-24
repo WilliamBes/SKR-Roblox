@@ -188,13 +188,15 @@ function Jardin.build(parent: Instance, cf: CFrame, seed: number, halfGate: numb
 		local z = -halfDepth + 5 + (i - 0.5 + random:NextNumber(-0.7, 0.7)) * (map.farmDepth - 10) / settings.hedges
 		Nature.bush(garden, corner(side * (halfWidth - 2.7), z), random)
 	end
-	-- Le fond, encore sauvage
+	-- Le fond, encore sauvage par endroits
 	for i = 1, settings.wild do
-		local spot = corner(random:NextNumber(-halfWidth + 6, halfWidth - 6), random:NextNumber(halfDepth - 24, halfDepth - 4))
-		if i % 2 == 0 then
-			Nature.weeds(garden, spot, random)
-		else
-			Decor.flowers(garden, spot, random)
+		local x, z = random:NextNumber(-halfWidth + 6, halfWidth - 6), random:NextNumber(halfDepth - 24, halfDepth - 4)
+		if Prairie.free(Config, x, z, 1) then
+			if i % 2 == 0 then
+				Nature.weeds(garden, corner(x, z), random)
+			else
+				Decor.flowers(garden, corner(x, z), random)
+			end
 		end
 	end
 	sow(cf, random, settings.flowerPatches, 1.6, function(position)

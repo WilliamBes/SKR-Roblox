@@ -19,6 +19,8 @@ Changelog.upcoming = {
 		"Explore a big village and four spacious farms linked by paved roads. Yours is waiting to be restored.",
 		"The village has a market square and a rankings corner where the three richest farmers of all servers stand on the podium.",
 		"The village is alive: grandparents chatting on their bench, children at play, a postman on his round, a gardener, a guitar player and a playful dog. They look up and wave as you pass, and open their umbrellas in the rain.",
+		"Take a break at the back of your farm: an orchard, a duck pond with its pier, beehives, a swing and a picnic table under string lights. Ducklings follow their mother, sparrows fly off as you come close and butterflies hop from flower to flower.",
+		"Sit down on a bench and enjoy the view, with a friend next to you.",
 		"The main road of your farm starts as a dirt track. It gets paved once your porters work with a cart.",
 		"Work your field: hoe the soil, plant wheat seeds, water them and watch them grow.",
 		"Pack your harvest into crates and carry them in your arms.",

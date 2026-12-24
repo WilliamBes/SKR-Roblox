@@ -13,7 +13,9 @@ local Batiments = require(Modeles.Batiments)
 local Bloc = require(Modeles.Bloc)
 local Garage = require(Modeles.Garage)
 local Jardin = require(Modeles.Jardin)
+local Verger = require(Modeles.Verger)
 local Voirie = require(Modeles.Voirie)
+local BancService = require(script.Parent.BancService)
 local Session = require(script.Parent.Session)
 local WorldService = require(script.Parent.WorldService)
 
@@ -140,8 +142,8 @@ function PlotService.finir()
 	end
 end
 
--- Ce qui ne change jamais sur une ferme : garage (ses deux stations : voir GarageService), chemins, pelouse, clôture, objets et portail. Renvoie la planche du
--- portail. cf : centre de la ferme au sol
+-- Ce qui ne change jamais sur une ferme : garage (ses deux stations : voir GarageService), chemins, verger, pelouse, clôture,
+-- objets et portail. Renvoie la planche du portail. cf : centre de la ferme au sol
 function PlotService.terrain(decor: Instance, cf: CFrame, index: number): Part
 	local function at(spot: { number }): Vector3
 		return (cf * CFrame.new(spot[1], 0, spot[2])).Position
@@ -160,6 +162,7 @@ function PlotService.terrain(decor: Instance, cf: CFrame, index: number): Part
 	for _, slab in Config.Farm.slabs do
 		Voirie.dalles(decor, at(slab.from), at(slab.to), slab.width)
 	end
+	Verger.build(decor, cf, index)
 	return Jardin.build(decor, cf, index, Config.Farm.gate)
 end
 
@@ -224,7 +227,7 @@ function PlotService.home(player: Player)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if farm and character and humanoid and humanoid.Health > 0 then
-		humanoid.Sit = false
+		BancService.lever(humanoid)
 		character:PivotTo(PlotService.spawnCFrame(farm))
 	end
 end

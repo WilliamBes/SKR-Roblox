@@ -802,6 +802,7 @@ Config.Map = {
 	-- Sur la place : bancs { direction, distance au centre }, tournés vers la fontaine, et direction des lampadaires. En
 	-- degrés : 0 vers le nord (-Z), 90 vers l'est (+X)
 	benches = { { 29, 43 }, { 61, 43 }, { 122, 50 }, { 148, 50 }, { 202, 43 }, { 248, 43 }, { 285, 43 }, { 330, 43 } },
+	crumbs = { 330, 37 }, -- où les moineaux picorent, devant le dernier banc : même repère
 	lamps = { 36, 54, 126, 144, 207, 243, 300, 325 },
 	planters = { 20, 70, 110, 160, 200, 250, 290, 340 },
 }
@@ -1067,6 +1068,36 @@ Config.NightLights = {
 		} :: { [string]: { number } },
 	},
 }
+-- L'arc-en-ciel, quand la pluie cesse en plein jour (voir client/ArcEnCiel). away, radius, low : distance au joueur, rayon et
+-- hauteur de ses pieds ; seconds : combien de temps il reste ; fade : secondes pour paraître, puis pour s'effacer
+Config.Rainbow = { away = 400, radius = 290, low = -22, seconds = 80, fade = { 7, 14 }, transparency = 0.72 }
+-- Les petites bêtes que chaque appareil anime autour du joueur (voir client/Faune) ; la nuit, elles dorment
+Config.Wildlife = {
+	view = { computer = 130, phone = 85 }, -- studs : au-delà, on ne les dessine pas
+	-- La mare de chaque ferme (voir Modeles/Verger), depuis son milieu. pond : demi-largeur et demi-profondeur ; deck :
+	-- demi-largeur du ponton, d'où à où il s'avance ; raft : la maison des canards ; loop : leur ronde ; nest : où ils dorment
+	ducks = {
+		pond = { 14.5, 10.2 },
+		deck = { 1.62, -13.4, -6.2 },
+		raft = { 5.6, 3.4 },
+		loop = { { -6, -3.2 }, { -2, -3.6 }, { 3, -3.6 }, { 7.6, -3.4 }, { 9.6, -1.4 }, { 6.6, -0.6 }, { 2.4, 0.8 }, { 1, 4 }, { 0, 6.8 }, { -2.6, 5 }, { -6.4, 4.2 }, { -8.6, 2 }, { -8, -0.8 } },
+		nest = { 0.4, 2.6 },
+		-- Ils nagent move secondes, le temps de faire stride studs, puis s'arrêtent pause secondes ; young canetons suivent leur
+		-- mère à gap studs les uns des autres
+		move = 8,
+		pause = 5,
+		stride = 11,
+		young = 3,
+		gap = 1.35,
+	},
+	-- Un poisson saute dans chaque mare toutes les every secondes. spots : d'où, vers quel côté (degrés)
+	fish = { every = 19, seconds = 1.05, height = 2.7, reach = 2.6, spots = { { -5, 1.4, 60 }, { 9.4, -4.6, 200 }, { -3, -5.4, 130 }, { 3.4, 7.4, 280 } } },
+	-- reach : dans quel rayon ils cherchent des fleurs ; rest : secondes sur chacune
+	butterflies = { count = 6, phone = 3, reach = 46, speed = 5.5, rest = { 1.5, 4.5 }, tints = { { 255, 200, 80 }, { 255, 160, 190 }, { 140, 200, 255 }, { 255, 250, 235 }, { 200, 160, 240 } } },
+	bees = { count = 5, near = 60 }, -- par groupe de ruches
+	-- Par endroit où ils picorent. Ils s'envolent à moins de flee studs du joueur et reviennent après away secondes
+	sparrows = { count = 5, phone = 3, reach = 2.8, flee = 9, away = 14 },
+}
 -- Lucioles, la nuit, autour du joueur : width, height : la boîte où elles volent ; life : secondes de vie
 Config.Fireflies = { rate = 8, phone = 4, width = 80, height = 9, life = { 4, 8 }, size = 0.32, speed = 1.3, color = { 222, 255, 130 } }
 
@@ -1179,6 +1210,41 @@ Config.Farm = {
 	-- Le livreur : où il charge près du stockage, tourné vers la route (load), et de combien il roule à droite de l'axe : de
 	-- l'allée et des rues (lane), de la route du garage (side)
 	courier = { load = { -28, -66 }, lane = 4, side = 2.6 },
+	-- Au fond, un coin pour souffler (voir Modeles/Verger) : rien ne s'y achète. paths : ses chemins de terre, d'un bout à
+	-- l'autre, depuis le trottoir de l'allée ; trees : les fruitiers, { x, z, « pommes » ou « fleurs » } ; spots : la place de
+	-- chaque objet, { x, z, largeur, profondeur, degrés } ; blooms : bouquets autour des ruches
+	rest = {
+		paths = {
+			{ from = { 10.2, 108 }, to = { 10.2, 121 } },
+			{ from = { 10.2, 121 }, to = { 101, 121 } },
+			{ from = { 47, 121 }, to = { 47, 126.4 } },
+		},
+		pathWidth = 3.2,
+		trees = {
+			{ 62, 88, "fleurs" },
+			{ 80, 88, "pommes" },
+			{ 98, 88, "pommes" },
+			{ 53, 105, "pommes" },
+			{ 71, 105, "pommes" },
+			{ 89, 105, "fleurs" },
+			{ 107, 105, "pommes" },
+		},
+		spots = {
+			pond = { 47, 141, 36, 25, 0 },
+			willow = { 29, 152.5, 5, 5, 0 },
+			benchLeft = { 38.6, 125.4, 5.6, 2.6, 180 },
+			benchRight = { 55.4, 125.4, 5.6, 2.6, 180 },
+			picnic = { 18, 137, 13, 7, 0 },
+			swing = { 75, 132, 8, 6, 0 },
+			oak = { 77, 146, 6, 6, 0 },
+			hives = { 95, 138, 9, 4, 6 },
+			hivesAside = { 107, 131, 9, 7, -32 },
+			picking = { 80, 88, 14, 9, 0 },
+			barrow = { 91.5, 94, 4, 7, 24 },
+		},
+		crumbs = { 18, 130 }, -- où les moineaux picorent, devant la table
+		blooms = { { 91, 133 }, { 94, 130.5 }, { 98, 133.6 }, { 101, 138 }, { 103, 126.5 }, { 111, 126 }, { 90, 142 }, { 100, 143 }, { 106, 138 }, { 112, 137 } },
+	},
 	-- Petits détails semés au sol sur chaque ferme (à réduire si un téléphone peine)
 	decor = { flowerPatches = 40, pebbles = 26, hedges = 44, wild = 46 },
 }
@@ -1211,6 +1277,7 @@ Config.Sounds = {
 	seed = { id = "rbxassetid://9114083746", volume = 0.18, pitch = 1.7, gap = 0.12 },
 	can = { id = "rbxassetid://9117942005", volume = 0.25, pitch = 1.3, gap = 0.2 },
 	crate = { id = "rbxassetid://9117534186", volume = 0.35, pitch = 0.9, gap = 0.15 },
+	coin = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.14, pitch = 2.1, gap = 0.04 },
 }
 -- Musique de fond : une radio. Les morceaux (gratuits dans le Creator Store, d'APM Music) passent dans cet ordre, puis
 -- recommencent, et chacun s'éteint pendant que le suivant monte. fade : secondes de ce passage ; skip : le même quand le
@@ -1442,6 +1509,14 @@ Config.Fireworks = {
 	glow = 0.25,
 	colors = { { 255, 92, 120 }, { 255, 190, 60 }, { 120, 230, 110 }, { 90, 200, 255 }, { 190, 130, 255 }, { 255, 130, 210 } },
 }
+
+-- Les pièces d'une vente filent du comptoir au compteur d'argent (voir client/Pieces). count : leur nombre ; burst : secondes
+-- où elles jaillissent, jusqu'à spread pixels ; travel : secondes de vol ; gap : écart entre deux arrivées ; roll : secondes
+-- que met le compteur à défiler
+Config.Coins = { count = 9, burst = 0.22, spread = 74, travel = 0.5, gap = 0.05, size = 30, roll = 0.7 }
+-- Le nuage de poussière et les étoiles d'un bâtiment construit ou agrandi (voir client/Etoiles). dust, stars : grains, moitié
+-- moins sur téléphone ; small : part qui reste pour une amélioration qui ne change pas de niveau
+Config.Sparkle = { dust = 34, stars = 46, small = 0.45, colors = { { 255, 236, 150 }, { 255, 255, 240 }, { 255, 206, 90 } } }
 
 -- Dessin de chaque sorte de mission
 Config.MissionIcons = { field = "🌾", tank = "💧", coop = "🥚", mill = "🥣", bakery = "🍞", earned = "💰", sales = "🛒", upgrades = "🔨", play = "🌙" }

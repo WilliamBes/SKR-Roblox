@@ -127,6 +127,12 @@ function Plan.ferme(config: any, paved: boolean): { Sol }
 		local half = slab.width / 2
 		table.insert(list, rect("dalles", math.min(slab.from[1], slab.to[1]), math.max(slab.from[1], slab.to[1]), slab.from[2] - half, slab.from[2] + half, ground.path))
 	end
+	-- Les chemins du fond, vers la mare et le verger
+	for _, path in farm.rest.paths do
+		local half, a, b = farm.rest.pathWidth / 2, path.from, path.to
+		local wide, deep = if a[1] == b[1] then half else 0, if a[2] == b[2] then half else 0
+		table.insert(list, rect("chemin", math.min(a[1], b[1]) - wide, math.max(a[1], b[1]) + wide, math.min(a[2], b[2]) - deep, math.max(a[2], b[2]) + deep, ground.path))
+	end
 	local road, court, garage = farm.garageRoad, farm.garageRoad.court, farm.garage
 	table.insert(list, { genre = "garage", x = garage.at[1], z = garage.at[2], w = garage.size[1], d = garage.size[2], top = ground.road })
 	for _, pad in farm.pads do

@@ -341,6 +341,22 @@ icons["💧"] = {
 	{ "flat", { 37, 62, 9, 20, "sky", 0.5, 22 }, { 42, 78, 7, 7, "sky", 0.5 } },
 }
 
+-- Pièce d'or : sa tranche, son rebord et un épi au milieu
+icons["piece"] = {
+	{ { 50, 50, 84, 84, "amber", 0.5 } },
+	{ "flat", { 50, 47, 80, 78, "gold", 0.5 }, { 50, 47, 62, 60, "amber", 0.5 }, { 50, 47.5, 56, 54, "gold", 0.5 } },
+	{ "flat", { 50, 50, 6, 36, "amber", 0.5 }, { 42, 40, 9, 17, "amber", 0.5, -32 }, { 58, 40, 9, 17, "amber", 0.5, 32 }, { 42, 53, 9, 17, "amber", 0.5, -32 }, { 58, 53, 9, 17, "amber", 0.5, 32 }, { 50, 30, 9, 16, "amber", 0.5 } },
+	{ "flat", { 30, 31, 8, 20, "white", 0.5, 42 } },
+}
+
+-- Banc public : pieds de fonte, assise et dossier en lattes
+icons["banc"] = {
+	{ { 24, 60, 10, 58, "iron", 0.3, 6 }, { 76, 60, 10, 58, "iron", 0.3, -6 } },
+	{ { 50, 27, 76, 14, "wood", 0.3, 0 }, { 50, 43, 76, 14, "tan", 0.3, 0 } },
+	{ { 50, 63, 88, 15, "wood", 0.3, 0 } },
+	{ "flat", { 50, 59.5, 74, 3.4, "tan", 0.5, 0 }, { 50, 23, 62, 3, "tan", 0.5, 0 } },
+}
+
 -- Seau : anse, corps évasé cerclé et eau au bord
 icons["seau"] = {
 	{

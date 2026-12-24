@@ -287,9 +287,9 @@ Mesures hors de Studio, six parcelles pleines : 981 pièces au lieu de 10 226, 1
 Idées de finition, relevées en parcourant le jeu :
 
 - [x] Village habité : huit habitants et un chien, chacun avec sa tenue, ses gestes et son emploi du temps.
-- [ ] Fond de chaque ferme : verger, ruches, mare aux canards, coin pique-nique.
-- [ ] Oiseaux qui picorent et s'envolent, papillons le jour.
-- [ ] S'asseoir sur les bancs.
+- [x] Fond de chaque ferme : verger, ruches, mare aux canards, coin pique-nique.
+- [x] Oiseaux qui picorent et s'envolent, papillons le jour, abeilles, poisson qui saute.
+- [x] S'asseoir sur les bancs.
 - [ ] Argent qui défile et pièces qui volent à la vente ; étoiles quand un bâtiment s'améliore.
 - [ ] Arc-en-ciel après la pluie.
 - [ ] Sons : caisse, carillon des améliorations, éclaboussures, moteurs des véhicules, coq à l'aube.

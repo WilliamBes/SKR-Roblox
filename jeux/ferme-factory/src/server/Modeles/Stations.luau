@@ -1117,7 +1117,7 @@ local STATIONS: { [string]: Station } = {
 			{ 3.4, 4, 0, 9, 9.3, 9.9 },
 		},
 		autour = function(parent: Instance, cf: CFrame)
-			Mobilier.banc(parent, cf * CF(3.9, 0.34, 8.8))
+			Mobilier.banc(parent, cf * CF(3.9, 0.34, 8.8), true)
 			for _, s in { -1, 1 } do
 				Jardins.bac(parent, cf * CF(s * 7.2, 0, 2))
 				Jardins.parterre(parent, cf * CF(s * 7.6, 0, 8) * tourne(0, 90, 0), s)

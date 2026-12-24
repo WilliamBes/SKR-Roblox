@@ -13,6 +13,7 @@ local Modeles = script.Parent.Parent.Modeles
 local Bloc = require(Modeles.Bloc)
 local Caisse = require(Modeles.Caisse)
 local Vehicules = require(Modeles.Vehicules)
+local BancService = require(script.Parent.BancService)
 local CarryService = require(script.Parent.CarryService)
 local PlotService = require(script.Parent.PlotService)
 local Session = require(script.Parent.Session)
@@ -207,7 +208,7 @@ function VehicleService.ride(player: Player, place: CFrame?): boolean
 	end
 	local kind = mine(data)
 	data.vehicle = kind
-	humanoid.Sit = false
+	BancService.lever(humanoid)
 	mount(kind, character, humanoid, root, place or clearing(kind, character, under("", humanoid, root)))
 	changed(player, data)
 	return true

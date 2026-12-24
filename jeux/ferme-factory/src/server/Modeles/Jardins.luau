@@ -304,13 +304,6 @@ function objets.ruches(m)
 		m.bois:pave(V(1.85, 0.22, 1.75), CF(x, top, z) * tourne(0, 0, 0), C.toitClair, { arete = 0.08, uni = true })
 		m.bois:pave(V(1.5, 0.24, 1.4), CF(x, top + 0.2, z), clair(C.toitClair, 0.1), { arete = 0.1, uni = true })
 	end
-	-- Abeilles
-	for i = 0, 5 do
-		local at = V(math.cos(i * 1.9) * 3, 2.4 + (i * 3 % 4) * 0.5, -1.2 - (i % 3) * 0.5)
-		m.lisse:losange(V(0.34, 0.24, 0.24), CF(at), C.jaune, { uni = true })
-		m.lisse:losange(V(0.14, 0.26, 0.26), CF(at), C.encre, { uni = true })
-		m.lisse:losange(V(0.1, 0.3, 0.44), CF(at + V(0, 0.14, 0)), C.creme, { uni = true })
-	end
 	massif(m.lisse, 7, 0.8, 0, 9, 2, { C.violet, clair(C.violet, 0.2) })
 end
 
@@ -466,6 +459,9 @@ Jardins.OBJETS = { "potager", "ruches", "linge", "bucher", "table", "balancoire"
 
 function Jardins.objet(parent: Instance, name: string, cf: CFrame)
 	Bloc.moule(parent, `jardin:{name}`, cf, objets[name], { fondre = { "pierre" } })
+	if name == "ruches" then
+		Bloc.repere(parent, "Ruche", cf) -- les abeilles y tournent
+	end
 end
 
 -- Puits couvert, au milieu de la placette du hameau

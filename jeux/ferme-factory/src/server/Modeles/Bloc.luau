@@ -152,6 +152,14 @@ function Bloc.ghost<T>(part: T & BasePart): T & BasePart
 	return part
 end
 
+-- Un endroit que les appareils retrouvent par son étiquette : un point invisible (mare, ruches, miettes… : voir client/Faune)
+function Bloc.repere(parent: Instance, tag: string, cf: CFrame)
+	local part = Bloc.ghost(Bloc.part(parent, Vector3.one, cf, Color3.new(1, 1, 1)))
+	part.Name = tag
+	part.Transparency = 1
+	part:AddTag(tag)
+end
+
 function Bloc.model(parent: Instance?, name: string): Model
 	local model = Instance.new("Model")
 	model.Name = name
