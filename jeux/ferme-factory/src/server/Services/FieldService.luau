@@ -217,6 +217,15 @@ local function build(farm: PlotService.Farm)
 	end)
 end
 
+-- L'eau du seau tombe sur ces cases : chaque goutte est dessinée par l'appareil du joueur (voir client/Arrosage)
+local function pour(player: Player, tiles: { Part }, cells: { number })
+	local low, high = tiles[cells[1]].Position, tiles[cells[1]].Position
+	for _, i in cells do
+		low, high = low:Min(tiles[i].Position), high:Max(tiles[i].Position)
+	end
+	Session.send(player, "pour", (low + high) / 2, high - low, #cells)
+end
+
 local function work(player: Player, data: any, tool: any, p: any, index: any)
 	local farm = PlotService.get(player)
 	if not farm or type(tool) ~= "string" or type(p) ~= "number" or type(index) ~= "number" then
@@ -251,8 +260,10 @@ local function work(player: Player, data: any, tool: any, p: any, index: any)
 	end
 	if #result.harvests == 0 then
 		Session.send(player, "gesture", tool) -- le bruit du geste (voir client/Sons)
-	end
-	if #result.harvests > 0 then
+		if tool == "can" then
+			pour(player, tiles, result.cells)
+		end
+	else
 		showOutput(farm, data)
 		for _, harvest in result.harvests do
 			Session.send(player, "harvest", tiles[harvest.index].Position, harvest.rarity)

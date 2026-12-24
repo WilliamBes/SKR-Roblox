@@ -1,223 +1,271 @@
--- Ce que le joueur tient dans la main : houe, sac de graines ou seau.
+-- Ce que le joueur tient dans la main, selon le rang de sa branche : houe, sac de graines ou semoir, seau (voir Seaux).
 -- Positions depuis la main, bras tendu : -Z vers l'avant, +Y vers le haut.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Icone = require(ReplicatedStorage.Shared.Icone)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Palette = require(ReplicatedStorage.Shared.Palette)
+local Progression = require(ReplicatedStorage.Shared.Progression)
 local Bloc = require(script.Parent.Bloc)
+local Logos = require(script.Parent.Logos)
+local Roues = require(script.Parent.Roues)
+local Seaux = require(script.Parent.Seaux)
 
 local Outils = {}
 
 local C = Palette.couleurs
-local WOOD = Enum.Material.Wood
-local METAL = Enum.Material.Metal
+local V, CF = Vector3.new, CFrame.new
+local clair, sombre = Palette.clair, Palette.sombre
+local tourne, COUCHE, DEVANT = Roues.tourne, Roues.COUCHE, Roues.DEVANT
+local ID = CFrame.identity
 
-local ACIER_CLAIR = Palette.clair(C.acier, 0.5) -- tranchant des lames
+local LAME = clair(C.acier, 0.12)
+local TRANCHANT = clair(C.acier, 0.55)
 local TOILE = C.paille
-local TOILE_SOMBRE = Palette.sombre(C.paille, 0.18)
-local TOILE_CLAIRE = Palette.clair(C.paille, 0.3)
+local TOILE_SOMBRE = sombre(C.paille, 0.18)
+local TOILE_CLAIRE = clair(C.paille, 0.3)
 
-local builders = {}
+-- La branche du personnage qui change chaque outil. Le seau est à part (voir Seaux).
+local BRANCHES = { hoe = "tools", seed = "seeder", can = "bucket" }
+-- Le modèle que tient un employé, quel que soit le rang du joueur
+local EMPLOYES = { hoe = 2, seed = 1, can = 2, sickle = 1 }
 
--- Petit reflet des métaux (voir direction-artistique.md)
-local function shine(part: BasePart)
-	part.Reflectance = 0.08
-end
+-- Vraie houe : manche à poignée, virole rivetée, col coudé et lame affûtée, plus large à chaque rang
+local HOUES = {
+	{ lame = 1.2, virole = C.fer, renfort = C.paille, clous = C.fer, gaine = C.cuir },
+	{ lame = 1.7, virole = C.fer, renfort = C.rouge, clous = C.jaune, gaine = C.cuir },
+	{ lame = 2.4, virole = C.jaune, renfort = C.bleu, clous = C.jaune, gaine = C.rouge },
+}
 
--- Vraie houe : manche à poignée, virole rivetée, col coudé et large lame affûtée
-function builders.hoe(model: Instance)
-	local shaft = CFrame.Angles(math.rad(-35), 0, 0)
+local builders: { [string]: (any, number) -> () } = {}
+
+-- L'eau de chaque seau tenu, telle qu'elle est quand il est plein
+local pleins: { [Instance]: { size: Vector3, at: CFrame, clear: number } } = setmetatable({}, { __mode = "k" }) :: any
+
+function builders.hoe(m, rank)
+	local o = HOUES[rank]
+	local shaft = tourne(-35, 0, 0)
 	local function at(x: number, y: number, z: number): CFrame
-		return shaft * CFrame.new(x, y, z)
+		return shaft * CF(x, y, z)
 	end
-	Bloc.cylinder(model, 4.1, 0.28, at(0, 1.2, 0), C.boisClair, WOOD)
-	Bloc.box(model, Vector3.new(0.4, 0.3, 0.4), at(0, -0.88, 0), C.boisSombre, WOOD)
-	Bloc.cylinder(model, 1, 0.34, at(0, -0.1, 0), C.cuir)
+	m.bois:cylindre(4.1, 0.28, at(0, 1.2, 0), C.boisClair, 8, { force = 0.3 })
+	m.bois:tour({ { 0.17, -1.05 }, { 0.23, -0.98 }, { 0.23, -0.8 }, { 0.15, -0.7 } }, shaft, C.boisSombre, { pans = 8, uni = true })
+	m.lisse:cylindre(1, 0.34, at(0, -0.1, 0), o.gaine, 8, { uni = true })
 	for _, y in { -0.62, -0.1, 0.42 } do
-		Bloc.cylinder(model, 0.1, 0.4, at(0, y, 0), C.paille)
+		m.lisse:cylindre(0.1, 0.4, at(0, y, 0), C.paille, 8, { uni = true })
 	end
 	-- Virole et rivets
-	shine(Bloc.cylinder(model, 0.6, 0.4, at(0, 3.05, 0), C.fer, METAL))
-	for _, y in { 2.74, 3.36 } do
-		shine(Bloc.cylinder(model, 0.1, 0.48, at(0, y, 0), C.acier, METAL))
-	end
+	m.lisse:tour({ { 0.24, 2.7 }, { 0.24, 2.79 }, { 0.2, 2.8 }, { 0.2, 3.3 }, { 0.24, 3.31 }, { 0.24, 3.4 } }, shaft, o.virole, { pans = 8, uni = true })
 	for _, side in { -1, 1 } do
-		Bloc.part(model, Vector3.new(0.1, 0.12, 0.12), at(side * 0.2, 3.05, 0), C.jaune, METAL)
+		m.lisse:losange(V(0.12, 0.13, 0.13), at(side * 0.2, 3.05, 0), clair(o.virole, 0.4), { uni = true })
 	end
-	-- Col coudé
-	Bloc.part(model, Vector3.new(0.2, 0.2, 0.42), at(0, 3.45, -0.14) * CFrame.Angles(math.rad(35), 0, 0), C.fer, METAL)
-	Bloc.part(model, Vector3.new(0.2, 0.2, 0.4), at(0, 3.55, -0.47), C.fer, METAL)
-	-- Lame : plaque large, renfort rouge clouté, joues et tranchant clair
-	local head = at(0, 3.45, -1.05) * CFrame.Angles(math.rad(-20), 0, 0)
-	shine(Bloc.box(model, Vector3.new(1.7, 0.16, 0.86), head, C.acier, METAL))
-	Bloc.box(model, Vector3.new(1.3, 0.14, 0.3), head * CFrame.new(0, 0.1, 0.24), C.rouge)
-	shine(Bloc.part(model, Vector3.new(1.74, 0.08, 0.24), head * CFrame.new(0, -0.01, -0.52), ACIER_CLAIR, METAL))
+	-- Col coudé, puis la lame : renfort clouté, joues et tranchant clair
+	m.lisse:tube({ (at(0, 3.3, 0)).Position, (at(0, 3.56, -0.2)).Position, (at(0, 3.52, -0.72)).Position }, 0.22, C.fer, { pans = 6, uni = true })
+	local head = at(0, 3.45, -1.05) * tourne(-20, 0, 0)
+	local half = o.lame / 2
+	m.lisse:pave(V(o.lame, 0.14, 0.86), head, LAME, { arete = 0.04, uni = true })
+	m.lisse:pave(V(o.lame * 0.76, 0.14, 0.3), head * CF(0, 0.1, 0.24), o.renfort, { arete = 0.04, uni = true })
+	m.lisse:contour({ Vector2.new(-half - 0.03, -0.04), Vector2.new(half + 0.03, -0.04), Vector2.new(half + 0.03, 0.04), Vector2.new(-half - 0.03, 0.04) }, 0.26, head * CF(0, -0.01, -0.53), TRANCHANT, { uni = true })
 	for _, side in { -1, 1 } do
-		Bloc.box(model, Vector3.new(0.16, 0.24, 0.9), head * CFrame.new(side * 0.86, 0.03, 0), C.fer, METAL)
-		Bloc.part(model, Vector3.new(0.12, 0.08, 0.12), head * CFrame.new(side * 0.42, 0.2, 0.24), C.jaune, METAL)
+		m.lisse:pave(V(0.15, 0.24, 0.9), head * CF(side * half, 0.03, 0), C.fer, { arete = 0.04, uni = true })
+		m.lisse:losange(V(0.14, 0.12, 0.14), head * CF(side * o.lame * 0.26, 0.18, 0.24), o.clous, { uni = true })
 	end
 end
 
--- Couronne de planchettes autour de l'axe vertical : paroi, cerclage ou bord.
--- bottom, top : rayon en bas et en haut de la couronne ; other : teinte d'une planchette sur deux
-local function ring(model: Instance, count: number, y: number, height: number, bottom: number, top: number, thickness: number, color: Color3, material: Enum.Material?, other: Color3?)
-	local lean = math.atan((top - bottom) / height)
-	local width = 2 * math.max(top, bottom) * math.tan(math.pi / count) + 0.01
-	for i = 1, count do
-		local at = CFrame.new(0, y, 0) * CFrame.Angles(0, i * 2 * math.pi / count, 0) * CFrame.new(0, 0, -(top + bottom) / 2) * CFrame.Angles(-lean, 0, 0)
-		Bloc.part(model, Vector3.new(width, height / math.cos(lean), thickness), at, if other and i % 2 == 0 then other else color, material)
+-- Un tas de graines arrondi, dans un col de cette taille
+local function graines(m: any, at: CFrame, width: number, depth: number)
+	m.lisse:boule(V(width, 0.3, depth), at, C.ble, nil, { finesse = 1, uni = true })
+	for i = 1, 9 do
+		local radius, turn = 0.38 * math.sqrt(i / 9), i * 2.4
+		local spot = at * CF(math.cos(turn) * radius * width, 0.15 * (1 - radius * radius * 3.4) + 0.02, math.sin(turn) * radius * depth) * CFrame.Angles(i, turn, 0)
+		m.lisse:losange(V(0.15, 0.13, 0.18), spot, if i % 3 == 0 then TOILE_CLAIRE else C.jaune, { uni = true })
 	end
 end
 
--- Sac de toile ouvert, taillé à pans : col rabattu, cordon rouge noué, étiquette et graines qui dépassent
-function builders.seed(model: Instance)
-	-- Le fond, le ventre, l'épaule et le col
-	Bloc.box(model, Vector3.new(1.14, 0.24, 1), CFrame.new(0, -1.76, 0), TOILE_SOMBRE)
-	Bloc.box(model, Vector3.new(1.42, 0.82, 1.24), CFrame.new(0, -1.26, 0), TOILE, nil, { arete = 0.16 })
-	Bloc.box(model, Vector3.new(1.18, 0.3, 1.04), CFrame.new(0, -0.72, 0), TOILE, nil, { arete = 0.12 })
-	Bloc.box(model, Vector3.new(0.84, 0.2, 0.74), CFrame.new(0, -0.49, 0), TOILE_SOMBRE)
-	-- Col : quatre rabats évasés
+-- Sac de toile à pans : col rabattu, cordon rouge noué et étiquette cousue. grow : sa taille
+local function sac(m: any, grow: number, ruban: Color3)
+	local function ring(half: number, y: number, deep: number): { Vector3 }
+		local x, z, cut = half * grow, deep * grow, 0.22 * grow
+		return { V(-x + cut, y, -z), V(x - cut, y, -z), V(x, y, -z + cut), V(x, y, z - cut), V(x - cut, y, z), V(-x + cut, y, z), V(-x, y, z - cut), V(-x, y, -z + cut) }
+	end
+	local low = -0.5 - 1.36 * grow
+	m.lisse:peau({ ring(0.52, low, 0.46), ring(0.7, low + 0.3 * grow, 0.61), ring(0.72, low + 0.7 * grow, 0.63), ring(0.6, -0.5 - 0.22 * grow, 0.52), ring(0.42, -0.5, 0.37) }, TOILE, { boucle = true, bouts = true, force = 0.5 })
+	-- Le col s'ouvre en quatre rabats
 	for turn = 0, 3 do
-		local flap = CFrame.Angles(0, turn * math.pi / 2, 0) * CFrame.new(0, -0.24, -0.45) * CFrame.Angles(math.rad(-24), 0, 0)
-		Bloc.box(model, Vector3.new(0.9, 0.36, 0.12), flap, TOILE_CLAIRE)
+		local flap = tourne(0, turn * 90, 0) * CF(0, -0.27, -0.42 * grow) * tourne(-24, 0, 0)
+		m.lisse:pave(V(0.72 * grow, 0.42, 0.1), flap, TOILE_CLAIRE, { haut = { 1.3, 1 }, arete = 0.03, uni = true })
 	end
-	-- Cordon rouge, nœud et bouts qui pendent
+	-- Cordon, nœud et ses deux bouts
+	m.lisse:tour({ { 0.44 * grow, -0.56 }, { 0.52 * grow, -0.53 }, { 0.52 * grow, -0.45 }, { 0.44 * grow, -0.42 } }, ID, ruban, { pans = 8, ouvert = true, uni = true })
+	m.lisse:pave(V(0.22, 0.2, 0.18), CF(0.2, -0.49, -0.48 * grow), sombre(ruban, 0.2), { arete = 0.05, uni = true })
 	for _, side in { -1, 1 } do
-		Bloc.box(model, Vector3.new(1, 0.12, 0.12), CFrame.new(0, -0.47, side * 0.4), C.rouge)
-		Bloc.box(model, Vector3.new(0.12, 0.12, 0.9), CFrame.new(side * 0.45, -0.47, 0), C.rouge)
-		Bloc.part(model, Vector3.new(0.08, 0.4, 0.08), CFrame.new(0.2 + side * 0.1, -0.66, -0.58) * CFrame.Angles(math.rad(14), 0, side * math.rad(22)), C.rouge)
+		m.lisse:pave(V(0.09, 0.42, 0.07), CF(0.2 + side * 0.11, -0.7, -0.6 * grow) * tourne(16, 0, side * 22), ruban, { uni = true })
 	end
-	Bloc.box(model, Vector3.new(0.22, 0.2, 0.16), CFrame.new(0.2, -0.47, -0.48), C.rougeSombre)
-	-- Pièce cousue sur le côté
-	Bloc.part(model, Vector3.new(0.05, 0.44, 0.48), CFrame.new(0.72, -1.3, 0.1), C.bleu)
-	-- Graines : un tas dans le col
-	Bloc.box(model, Vector3.new(0.82, 0.14, 0.72), CFrame.new(0, -0.24, 0), C.ble)
-	for i = 1, 10 do
-		local radius = 0.34 * math.sqrt(i / 10)
-		local turn = i * 2.4
-		local at = CFrame.new(math.cos(turn) * radius, -0.13 + 0.09 * (1 - i / 10), math.sin(turn) * radius) * CFrame.Angles(i, turn, 0)
-		Bloc.part(model, Vector3.new(0.14, 0.12, 0.14), at, if i % 3 == 0 then TOILE_CLAIRE else C.jaune)
-	end
-	-- Étiquette cousue, avec l'épi. Pièce simple : un dessin ne tient pas sur un maillage
-	local tag = Bloc.part(model, Vector3.new(0.72, 0.62, 0.06), CFrame.new(0, -1.26, -0.64), C.creme)
+	graines(m, CF(0, -0.24, 0), 0.86 * grow, 0.76 * grow)
+	-- Étiquette cousue, avec l'épi
+	local tag = CF(0, low + 0.62 * grow, -0.64 * grow)
+	m.lisse:pave(V(0.76, 0.66, 0.06), tag, C.creme, { arete = 0.02, uni = true })
 	for _, side in { -1, 1 } do
-		for _, offset in { -0.22, 0, 0.22 } do
-			Bloc.part(model, Vector3.new(0.13, 0.04, 0.02), CFrame.new(offset, -1.26 + side * 0.35, -0.67), C.boisSombre)
+		for _, offset in { -0.24, 0, 0.24 } do
+			m.lisse:pave(V(0.13, 0.04, 0.03), tag * CF(offset, side * 0.37, -0.01), C.boisSombre, { uni = true })
 		end
 	end
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Front
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 120
-	gui.LightInfluence = 1
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	gui.Parent = tag
-	Icone.draw(gui, "🌾", { position = UDim2.fromScale(0.5, 0.5), size = UDim2.fromOffset(68, 68), pixels = 68 })
+	Logos.imprime(m, "wheat", tag * CF(0, 0, -0.04), 0.54)
 end
 
--- Seau en bois : lattes évasées, cerclages de fer, bord clair, oreilles et anse à poignée de bois.
--- Anse dans la main, le seau pend dessous. Le seau se porte bras le long du corps (client/Portage) :
--- Grip met la poignée dans le poing, d'avant en arrière, et le seau à la verticale.
-function builders.can(model: Instance)
-	if model:IsA("Tool") then
-		model.Grip = CFrame.Angles(0, math.rad(-90), 0) * CFrame.new(0, -0.06, 0) * CFrame.Angles(math.rad(-90), 0, 0)
-	end
-	local top, bottom = -0.78, -2.02
-	local wide, narrow = 0.74, 0.55
-	local height = top - bottom
-	local function radius(y: number): number
-		return narrow + (wide - narrow) * (y - bottom) / height
-	end
-	-- Huit pans, comme les prismes de cette taille
-	ring(model, 8, (top + bottom) / 2, height, narrow, wide, 0.1, C.bois, WOOD, C.boisClair)
-	Bloc.cylinder(model, 0.1, narrow * 2.1, CFrame.new(0, bottom + 0.07, 0), C.boisSombre, WOOD)
-	for _, y in { bottom + 0.22, top - 0.32 } do
-		local r = radius(y) + 0.07
-		ring(model, 8, y, 0.14, r - 0.008, r + 0.008, 0.06, C.fer, METAL)
-	end
-	ring(model, 8, top + 0.02, 0.12, wide + 0.02, wide + 0.02, 0.18, C.creme, WOOD)
-	-- L'eau, avec deux reflets
-	local level = top - 0.14
-	local water = Bloc.cylinder(model, 0.06, (radius(level) - 0.04) * 2.14, CFrame.new(0, level, 0), C.eau, Enum.Material.Glass)
-	water.Reflectance = 0.15
-	Bloc.cylinder(model, 0.02, 0.45, CFrame.new(-0.18, level + 0.035, -0.12), C.vitre)
-	Bloc.cylinder(model, 0.02, 0.18, CFrame.new(0.28, level + 0.035, 0.2), C.vitre)
-	-- Oreilles et rivets
-	for _, side in { -1, 1 } do
-		Bloc.box(model, Vector3.new(0.12, 0.34, 0.3), CFrame.new(side * (wide + 0.08), top - 0.08, 0), C.fer, METAL)
-		Bloc.part(model, Vector3.new(0.08, 0.1, 0.1), CFrame.new(side * (wide + 0.15), top - 0.12, 0), C.jaune, METAL)
-	end
-	-- Anse à pans : elle monte de chaque oreille jusqu'aux bouts de la poignée. La poignée dépasse
-	-- du poing devant et derrière, pour qu'on voie la main la serrer
-	for _, side in { -1, 1 } do
-		local points = {
-			Vector3.new(side * (wide + 0.1), top - 0.02, 0),
-			Vector3.new(side * (wide + 0.07), -0.36, 0),
-			Vector3.new(side * 0.64, 0, 0),
-		}
-		for i = 2, #points do
-			local from, to = points[i - 1], points[i]
-			shine(Bloc.part(model, Vector3.new(0.1, 0.1, (to - from).Magnitude + 0.05), CFrame.lookAt((from + to) / 2, to), C.fer, METAL))
+local semoirs: { (any) -> () } = {
+	function(m)
+		sac(m, 1, C.rouge)
+		m.lisse:pave(V(0.05, 0.44, 0.48), CF(0.71, -1.26, 0.08), C.bleu, { arete = 0.015, uni = true }) -- pièce cousue
+	end,
+	-- Grand sac à bandoulière, une poche pleine de chaque côté
+	function(m)
+		sac(m, 1.18, C.sapin)
+		m.lisse:tube({ V(-0.66, -0.9, 0.1), V(-0.62, -0.2, 0.1), V(0, 0.12, 0.1), V(0.62, -0.2, 0.1), V(0.66, -0.9, 0.1) }, 0.14, C.cuir, { rayon = 0.25, segments = 2, pans = 6, uni = true })
+		for _, side in { -1, 1 } do
+			m.lisse:pave(V(0.24, 0.62, 0.72), CF(side * 0.88, -1.42, 0.06), C.sapin, { haut = { 1.2, 1.08 }, arete = 0.06, force = 0.3 })
+			m.lisse:pave(V(0.3, 0.12, 0.8), CF(side * 0.89, -1.1, 0.06), clair(C.sapin, 0.3), { arete = 0.03, uni = true })
+			m.lisse:losange(V(0.12, 0.14, 0.14), CF(side * 1.03, -1.3, 0.06), C.jaune, { uni = true })
 		end
-	end
-	local grip = CFrame.Angles(0, 0, math.rad(90))
-	Bloc.cylinder(model, 1.24, 0.28, grip, C.boisClair, WOOD)
-	for _, x in { -0.65, 0.65 } do
-		Bloc.cylinder(model, 0.1, 0.36, CFrame.new(x, 0, 0) * grip, C.rouge)
-	end
+	end,
+	-- Semoir à manivelle : trémie pleine, carter à engrenage et éventail qui lance les graines
+	function(m)
+		m.lisse:peau({
+			{ V(-0.4, -1.2, -0.36), V(0.4, -1.2, -0.36), V(0.4, -1.2, 0.36), V(-0.4, -1.2, 0.36) },
+			{ V(-0.78, -0.58, -0.66), V(0.78, -0.58, -0.66), V(0.78, -0.58, 0.66), V(-0.78, -0.58, 0.66) },
+		}, C.jaune, { boucle = true, force = 0.4 })
+		for _, side in { -1, 1 } do
+			m.lisse:pave(V(1.72, 0.13, 0.13), CF(0, -0.55, side * 0.68), clair(C.jaune, 0.35), { arete = 0.03, uni = true })
+			m.lisse:pave(V(0.13, 0.13, 1.24), CF(side * 0.8, -0.55, 0), clair(C.jaune, 0.35), { arete = 0.03, uni = true })
+			m.lisse:tube({ V(side * 0.8, -0.55, 0), V(side * 0.62, 0, 0) }, 0.12, C.fer, { pans = 6, uni = true })
+		end
+		m.lisse:pave(V(1.5, 0.06, 1.26), CF(0, -0.64, 0), sombre(C.jaune, 0.3), { uni = true }) -- la trémie est pleine
+		graines(m, CF(0, -0.6, 0), 1.42, 1.18)
+		m.bois:cylindre(1.24, 0.27, COUCHE, C.boisClair, 8, { uni = true }) -- la poignée, dans le poing
+		-- Carter, manivelle à droite
+		m.lisse:pave(V(1.06, 0.62, 0.92), CF(0, -1.5, 0), C.turquoise, { arete = 0.08, force = 0.4 })
+		m.lisse:cylindre(0.12, 0.56, CF(0.56, -1.5, 0) * COUCHE, C.fer, 10, { uni = true })
+		m.lisse:tube({ V(0.6, -1.5, 0), V(0.76, -1.5, 0), V(0.76, -1.12, -0.3) }, 0.11, C.acier, { pans = 6, uni = true })
+		m.lisse:cylindre(0.34, 0.2, CF(0.93, -1.12, -0.3) * COUCHE, C.rouge, 8, { uni = true })
+		Logos.imprime(m, "wheat", CF(0, -1.5, -0.475), 0.48)
+		-- Éventail devant, trois sorties
+		m.lisse:contour({ Vector2.new(-0.36, 0), Vector2.new(0.36, 0), Vector2.new(0.98, 0.62), Vector2.new(-0.98, 0.62) }, 0.09, CF(0, -1.86, -0.4) * tourne(-90, 0, 0), C.fer, { arete = 0.02, uni = true })
+		for i = -1, 1 do
+			local out = CF(i * 0.44, -1.76, -0.74) * tourne(0, i * -32, 0)
+			m.lisse:tour({ { 0.13, 0 }, { 0.19, 0.3 }, { 0.19, 0.36 } }, out * DEVANT, C.jaune, { pans = 8, uni = true })
+			m.lisse:cylindre(0.02, 0.27, out * CF(0, 0, -0.365) * DEVANT, C.encre, 8, { uni = true })
+		end
+	end,
+}
+
+function builders.seed(m, rank)
+	semoirs[rank](m)
 end
 
 -- Faucille du fermier : manche en bois, virole dorée et lame courbe à tranchant clair
-function builders.sickle(model: Instance)
-	Bloc.cylinder(model, 0.9, 0.3, CFrame.new(0, -0.05, 0), C.boisClair, WOOD)
-	Bloc.box(model, Vector3.new(0.4, 0.26, 0.4), CFrame.new(0, -0.55, 0), C.boisSombre, WOOD)
+function builders.sickle(m)
+	m.bois:cylindre(0.9, 0.3, CF(0, -0.05, 0), C.boisClair, 8, { force = 0.3 })
+	m.bois:pave(V(0.4, 0.26, 0.4), CF(0, -0.55, 0), C.boisSombre, { arete = 0.06, uni = true })
 	for _, y in { -0.3, -0.05, 0.2 } do
-		Bloc.cylinder(model, 0.08, 0.36, CFrame.new(0, y, 0), C.rouge)
+		m.lisse:cylindre(0.08, 0.36, CF(0, y, 0), C.rouge, 8, { uni = true })
 	end
-	shine(Bloc.cylinder(model, 0.2, 0.4, CFrame.new(0, 0.48, 0), C.jaune, METAL))
-	Bloc.cylinder(model, 0.3, 0.16, CFrame.new(0, 0.68, 0), C.fer, METAL)
+	m.lisse:cylindre(0.2, 0.4, CF(0, 0.48, 0), C.jaune, 8, { uni = true })
+	m.lisse:cylindre(0.3, 0.16, CF(0, 0.68, 0), C.fer, 6, { uni = true })
 	-- Lame : un arc de pans qui s'affine vers la pointe, devant la main
 	local radius, steps = 0.78, 8
-	local center = Vector3.new(0, 0.82, -radius)
+	local center = V(0, 0.82, -radius)
 	local function point(i: number): Vector3
 		local angle = math.rad(-4 + 230 * i / steps)
-		return center + Vector3.new(0, math.sin(angle) * radius, math.cos(angle) * radius)
+		return center + V(0, math.sin(angle) * radius, math.cos(angle) * radius)
 	end
 	for i = 1, steps do
 		local from, to = point(i - 1), point(i)
 		local width = 0.3 * (1 - 0.75 * (i - 1) / steps)
 		local cf = CFrame.lookAt((from + to) / 2, to, center - (from + to) / 2)
-		shine(Bloc.part(model, Vector3.new(0.09, width, (to - from).Magnitude + 0.06), cf, C.acier, METAL))
-		shine(Bloc.part(model, Vector3.new(0.05, 0.06, (to - from).Magnitude + 0.06), cf * CFrame.new(0, width / 2, 0), ACIER_CLAIR, METAL))
+		m.lisse:pave(V(0.09, width, (to - from).Magnitude + 0.06), cf, LAME, { uni = true })
+		m.lisse:pave(V(0.05, 0.06, (to - from).Magnitude + 0.06), cf * CF(0, width / 2, 0), TRANCHANT, { uni = true })
 	end
 end
 
--- kind : un des outils de Travail.TOOLS, ou "sickle" pour le fermier
-function Outils.build(kind: string): Tool
+-- Ses pièces, l'origine dans le poing : kind, un des outils de Travail.TOOLS ou "sickle" ; rank, son rang
+function Outils.modele(parent: Instance, kind: string, rank: number): { [string]: BasePart }
+	if kind == "can" then
+		return Seaux.build(parent, ID, rank)
+	end
+	return Bloc.moule(parent, `outil:{kind}:{rank}`, ID, function(m)
+		builders[kind](m, rank)
+	end, { ombre = false })
+end
+
+-- Combien de rangs a cet outil
+local function rangs(kind: string): number
+	return #(Progression.branch(Config, "player", BRANCHES[kind]) :: any).values
+end
+
+-- Le rang de l'outil du joueur
+function Outils.rang(kind: string, data: any): number
+	return math.min(Progression.rank(data, "player", BRANCHES[kind]) + 1, rangs(kind))
+end
+
+-- L'outil qu'un employé a dans la main
+function Outils.employe(parent: Instance, kind: string)
+	Outils.modele(parent, kind, EMPLOYES[kind])
+end
+
+-- Construit à blanc les outils de ce joueur (data), ou tous sans lui
+function Outils.essai(parent: Instance, data: any?)
+	for kind in BRANCHES do
+		local mine = data and Outils.rang(kind, data)
+		for rank = mine or 1, mine or rangs(kind) do
+			Outils.modele(parent, kind, rank)
+		end
+	end
+end
+
+-- L'outil prêt à mettre dans la main du joueur. Le seau se porte bras le long du corps (client/Portage) : Grip met sa poignée
+-- dans le poing, d'avant en arrière, et le seau à la verticale.
+function Outils.build(kind: string, rank: number): Tool
 	local tool = Instance.new("Tool")
 	tool.Name = "Outil"
 	tool.CanBeDropped = false
 	tool.ManualActivationOnly = true
 	tool:SetAttribute("Kind", kind)
-	local handle = Bloc.part(tool, Vector3.new(0.2, 0.2, 0.2), CFrame.identity, C.bois)
+	tool:SetAttribute("Rank", rank)
+	if kind == "can" then
+		tool.Grip = tourne(0, -90, 0) * CF(0, -0.06, 0) * tourne(-90, 0, 0)
+	end
+	local handle = Bloc.ghost(Bloc.part(tool, V(0.2, 0.2, 0.2), ID, C.bois))
 	handle.Name = "Handle"
 	handle.Transparency = 1
-	builders[kind](tool)
-	for _, part in tool:GetChildren() do
-		if part:IsA("BasePart") then
-			Bloc.ghost(part)
-			part.Massless = true
-			part.Anchored = false
-			if part ~= handle then
-				local weld = Instance.new("Weld")
-				weld.Part0 = handle
-				weld.Part1 = part
-				weld.C0 = part.CFrame -- la poignée est à l'origine
-				weld.Parent = part
-			end
-		end
+	handle.Massless = true
+	handle.Anchored = false
+	for _, part in Outils.modele(tool, kind, rank) do
+		local weld = Instance.new("Weld")
+		weld.Part0 = handle
+		weld.Part1 = part
+		weld.C0 = part.CFrame -- la poignée est à l'origine
+		weld.Parent = part
+		part.Massless = true
+		part.Anchored = false
 	end
 	return tool
+end
+
+-- L'eau du seau tenu, plein puis de moins en moins. share : la part qui reste
+function Outils.eau(tool: Instance, share: number)
+	local water = tool:FindFirstChild("eau")
+	local weld = water and water:FindFirstChildOfClass("Weld")
+	if not water or not weld or not water:IsA("BasePart") then
+		return
+	end
+	local full = pleins[water]
+	if not full then
+		full = { size = water.Size, at = weld.C0, clear = water.Transparency }
+		pleins[water] = full
+	end
+	local drop, scale = Seaux.niveau(tool:GetAttribute("Rank") :: number, share)
+	water.Transparency = if share > 0 then full.clear else 1
+	water.Size = full.size * scale
+	weld.C0 = CF(0, drop, 0) * full.at
 end
 
 return Outils

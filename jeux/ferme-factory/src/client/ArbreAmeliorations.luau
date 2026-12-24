@@ -224,12 +224,30 @@ function ArbreAmeliorations.start(ctx: any)
 		}, { UI.corner(14), UI.stroke(if green then Color3.fromHex("7cc76c") else Color3.fromHex("e0d3e6"), 2) })
 	end
 
-	-- Case « Maintenant » ou « Après »
-	local function box(x: UDim2, width: number, y: number, key: string, value: string, after: boolean)
+	-- Case d'une valeur, sous son titre « Maintenant » ou « Après »
+	local BOX, SMALL_BOX = 74, 42 -- hauteurs, avec ou sans titre
+	local function box(x: UDim2, width: number, y: number, key: string?, value: string, after: boolean)
 		local color = if after then UI.Colors.gain else UI.Colors.ink
-		local frame = frameOf(x + UDim2.fromOffset(0, y), UDim2.fromOffset(width, 74), after)
-		UI.note({ Position = UDim2.fromOffset(6, 7), Size = UDim2.new(1, -12, 0, 20), Max = 15, TextColor3 = if after then color else nil, Text = ctx.tr(key), Parent = frame })
-		gain(frame, UDim2.new(0.5, 0, 0, 30), width - 16, 34, value, { Max = 29, TextColor3 = color })
+		local frame = frameOf(x + UDim2.fromOffset(0, y), UDim2.fromOffset(width, if key then BOX else SMALL_BOX), after)
+		if key then
+			UI.note({ Position = UDim2.fromOffset(6, 7), Size = UDim2.new(1, -12, 0, 20), Max = 15, TextColor3 = if after then color else nil, Text = ctx.tr(key), Parent = frame })
+		end
+		gain(frame, UDim2.new(0.5, 0, 0, if key then 30 else 7), width - 16, if key then 34 else 28, value, { Max = if key then 29 else 23, TextColor3 = color })
+	end
+
+	-- Ce qu'on a et, s'il reste un rang, ce qu'on aura ; dessous, ce que ces valeurs comptent. Renvoie où continuer.
+	local function compare(y: number, titled: boolean, now: string, after: string?, unit: string): number
+		local height = if titled then BOX else SMALL_BOX
+		local before = if titled then "tree_before" else nil
+		if after then
+			box(UDim2.fromOffset(20, 0), 126, y, before, now, false)
+			box(UDim2.new(1, -146, 0, 0), 126, y, if titled then "tree_after" else nil, after, true)
+			UI.glyph(page, "arrow", UDim2.new(0.5, 0, 0, y + height / 2), 26, UI.Tones.go[2])
+		else
+			box(UDim2.fromOffset(20, 0), SHEET - 40, y, before, now, true)
+		end
+		UI.note({ Position = UDim2.fromOffset(20, y + height + 6), Size = UDim2.new(1, -40, 0, 20), Max = 15, Text = unit, Parent = page })
+		return y + height + 26
 	end
 
 	local function note(y: number, height: number, text: string, color: Color3?)
@@ -299,29 +317,23 @@ function ArbreAmeliorations.start(ctx: any)
 			return
 		end
 		local rank, max = Progression.rank(state, building, chosen), #branch.costs
-		local function value(at: number): string
-			return Arbre.effect(Config, building, branch, branch.values[at + 1])
-		end
 		head(branch, branch.icon, rank, max)
 		note(102, 46, ctx.tr("upinfo_" .. id(branch)), UI.Colors.ink)
-		local unitY = 238
-		if rank < max then
-			box(UDim2.fromOffset(20, 0), 126, 158, "tree_before", value(rank), false)
-			box(UDim2.new(1, -146, 0, 0), 126, 158, "tree_after", value(rank + 1), true)
-			UI.glyph(page, "arrow", UDim2.new(0.5, 0, 0, 195), 26, UI.Tones.go[2])
-		else
-			box(UDim2.fromOffset(20, 0), SHEET - 40, 158, "tree_before", value(rank), true)
+		local now, after = branch.values[rank + 1], branch.values[rank + 2]
+		local y = compare(158, true, Arbre.effect(Config, building, branch, now), after and Arbre.effect(Config, building, branch, after), ctx.tr("unit_" .. id(branch)))
+		-- Le seau change aussi la zone arrosée
+		if Arbre.zone(Config, branch, now) then
+			y = compare(y + 6, false, Arbre.zone(Config, branch, now) :: string, after and Arbre.zone(Config, branch, after), ctx.tr("unit_farmerCan"))
 		end
-		UI.note({ Position = UDim2.fromOffset(20, unitY), Size = UDim2.new(1, -40, 0, 20), Max = 15, Text = ctx.tr("unit_" .. id(branch)), Parent = page })
 
 		-- Le niveau exigé, puis ce qui vient après
 		if rank < max then
 			local level = branch.levels[rank + 1]
 			local enough = Progression.hasLevel(Config, state, building, level)
 			local color = if enough then UI.Tones.go[2] else UI.Colors.poor
-			UI.glyph(page, if enough then "check" else "lock", UDim2.fromOffset(31, 284), 20, color)
+			UI.glyph(page, if enough then "check" else "lock", UDim2.fromOffset(31, y + 26), 20, color)
 			UI.note({
-				Position = UDim2.fromOffset(50, 273),
+				Position = UDim2.fromOffset(50, y + 15),
 				Size = UDim2.new(1, -70, 0, 22),
 				Max = 16,
 				Text = ctx.tr(if enough then "tree_levelOk" else "tree_levelNo", { ctx.tr("name_" .. building), level }),
@@ -329,8 +341,7 @@ function ArbreAmeliorations.start(ctx: any)
 				TextXAlignment = Enum.TextXAlignment.Left,
 				Parent = page,
 			})
-			local after = if rank + 1 < max then effect(branch, rank + 2) else ""
-			note(304, 22, if rank + 1 >= max then ctx.tr("tree_last") else ctx.tr("tree_then", { after, branch.levels[rank + 2] }))
+			note(y + 46, 22, if rank + 1 >= max then ctx.tr("tree_last") else ctx.tr("tree_then", { effect(branch, rank + 2), branch.levels[rank + 2] }))
 		end
 	end
 
@@ -492,9 +503,9 @@ function ArbreAmeliorations.start(ctx: any)
 			-- Nom de la branche et effet actuel, au bout, écrits vers l'extérieur
 			local endX, endY, dx, dy = Arbre.spot(at, branch.bend, STEP, #cells)
 			local beyond = HEIGHT / 2 + 8
-			local anchor = Vector2.new(0.5 - dx * 0.5, 0.5 - dy * 0.5)
-			local corner = Vector2.new(endX + dx * beyond, endY + dy * beyond) - anchor * LABEL
-			local align = if dx < -0.3 then Enum.TextXAlignment.Right elseif dx > 0.3 then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
+			local side = if dx < -0.3 then 1 elseif dx > 0.3 then 0 else 0.5
+			local corner = Vector2.new(endX + dx * beyond, endY + dy * beyond) - Vector2.new(side, 0.5 - dy * 0.5) * LABEL
+			local align = if side == 1 then Enum.TextXAlignment.Right elseif side == 0 then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
 			local words = UI.make("Frame", { Position = UDim2.fromOffset(corner.X, corner.Y), Size = UDim2.fromOffset(LABEL.X, LABEL.Y), BackgroundTransparency = 1, ZIndex = 5, Parent = tree })
 			UI.text({ Size = UDim2.new(1, 0, 0, 24), Max = 18, Text = titleOf(branch), TextColor3 = tone[1]:Lerp(WHITE, 0.4), TextXAlignment = align, Parent = words })
 			UI.note({

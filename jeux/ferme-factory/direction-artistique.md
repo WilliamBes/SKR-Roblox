@@ -82,7 +82,7 @@ C'est `src/shared/Visage.luau` : ne pas redessiner un visage à la main.
 | Eau du paysage | opaque, plus claire au bord, écume blanche le long des grèves ; cascades en brins clairs, éclairées comme à plat (`jour` de `Couche:face`) pour rester lumineuses à l'ombre |
 | Personnages | jambes courtes, grosses bottes, mains pleines, chapeau à pans posé en arrière pour éclairer le visage |
 | Animaux | en blocs à arête cassée, couleurs franches, pattes et bec ou museau bien visibles |
-| Objets, outils, caisses | arête cassée, cerclages ou lattes, une couleur d'accent ; chaque produit a son emballage (cagette, boîte à œufs, sac sur palette) et son logo dans un rond de couleur : blé vert, œuf orange, farine bleue, brioche rouge (`Modeles/Logos`) |
+| Objets, outils, caisses | arête cassée, cerclages ou lattes, une couleur d'accent ; un outil amélioré change de matière puis gagne des pièces (bois, zinc, émail, cuivre, doré : `Modeles/Seaux`) ; chaque produit a son emballage (cagette, boîte à œufs, sac sur palette) et son logo dans un rond de couleur : blé vert, œuf orange, farine bleue, brioche rouge (`Modeles/Logos`) |
 | Interface | boutons en dégradé, bord fin de la même couleur, tranche et léger reflet en diagonale ; titres en Fredoka One, explications en Nunito ; argent toujours en jaune ; une teinte par sens (`Composants.Tones`) |
 
 ## Les briques

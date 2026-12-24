@@ -163,7 +163,16 @@ Config.Buckets = {
 	{ pour = 1, can = 32 },
 	{ pour = 2, can = 81 },
 	{ pour = 3, can = 150 },
+	{ pour = 4, can = 300 },
+	{ pour = 4, can = 600 },
+	{ pour = 5, can = 1000 },
+	{ pour = 5, can = 1800 },
+	{ pour = 6, can = 3200 },
 }
+Config.CanSteps = 12 -- crans de l'eau qu'on voit baisser dans le seau tenu
+-- L'eau que le joueur verse sur les cases : elle tombe de height, à speed puis de plus en plus vite. drops : gouttes par
+-- case ; most : pas plus par geste ; size : au départ et à l'arrivée
+Config.Pour = { height = 3.2, speed = 5, size = { 0.38, 0.22 }, drops = 6, most = 90, phone = { drops = 3, most = 40 } }
 
 -- XP nécessaire pour atteindre le niveau n : base × (n − 1) ^ power. 1 objet produit = 1 XP, et
 -- pour le réservoir 1 unité d'eau utilisée = 1 XP (case arrosée ou eau donnée à un bâtiment).
@@ -202,22 +211,23 @@ local WORKER = "pink"
 Config.Trees = {
 	-- Ce qui concerne le joueur lui-même. Le fermier a ses propres outils (branches farmer… du champ)
 	player = {
+		-- L'ordre des branches et le virage du seau (bend : après cette case, la branche tourne à droite) tiennent l'arbre
+		-- dans l'écran d'un téléphone : voir tests/Arbre
 		-- Véhicule : une seule case, celui qui est offert. shop : les autres s'achètent au magasin du village (voir
 		-- Config.Vehicles et Garage) ; la fiche l'explique et montre le chemin.
 		{ key = "vehicle", icon = "gyropode", tone = "info", shop = true, values = { 1 }, costs = {}, levels = {} },
-		-- Seau : contenance et zone arrosée (voir Config.Buckets)
-		{ key = "bucket", icon = "seau", tone = SPEED, values = { 1, 2, 3 }, costs = { 3, 12 }, levels = { 2, 5 } },
+		-- Réserve de graines : nombre de graines que la ferme peut garder
+		{ key = "seeds", icon = "🌱", tone = INPUT, values = { 128, 400, 1000, 2000, 4000, 8000, 15000 }, costs = { 4, 12, 36, 120, 450, 1700 }, levels = { 3, 5, 7, 10, 13, 17 } },
 		-- Vitesse de marche, en multiple de Config.WalkSpeed
 		{ key = "walk", icon = "botte", tone = PACK, values = { 1, 1.15, 1.3, 1.5, 1.75 }, costs = { 5, 15, 45, 135 }, levels = { 2, 5, 8, 12 } },
-		-- Faucille : côté de la zone récoltée d'un geste. Elle pousse de la houe, comme le semoir.
-		{ key = "sickle", icon = "faucille", tone = "sel", needs = "tools", values = { 1, 2, 3 }, costs = { 40, 400 }, levels = { 7, 15 } },
+		-- Seau : contenance et zone arrosée (voir Config.Buckets)
+		{ key = "bucket", icon = "seau", tone = SPEED, bend = 3, values = { 1, 2, 3, 4, 5, 6, 7, 8 }, costs = { 3, 12, 40, 130, 420, 1200, 3200 }, levels = { 2, 5, 8, 11, 14, 17, 20 } },
 		-- Houe : le tout premier achat, dès la première vente
 		{ key = "tools", icon = "houe", tone = SPECIAL, values = { 1, 2, 3 }, costs = { 1, 15 }, levels = { 1, 5 } },
+		-- Faucille : côté de la zone récoltée d'un geste. Elle pousse de la houe, comme le semoir.
+		{ key = "sickle", icon = "faucille", tone = "sel", needs = "tools", values = { 1, 2, 3 }, costs = { 40, 400 }, levels = { 7, 15 } },
 		-- Semoir : côté de la zone semée d'un geste
 		{ key = "seeder", icon = "semoir", tone = "mint", needs = "tools", values = { 1, 2, 3 }, costs = { 60, 600 }, levels = { 8, 16 } },
-		-- Réserve de graines : nombre de graines que la ferme peut garder. bend : case où cette longue branche tourne, pour
-		-- tenir à l'écran
-		{ key = "seeds", icon = "🌱", tone = INPUT, bend = 2, values = { 128, 400, 1000, 2000, 4000, 8000, 15000 }, costs = { 4, 12, 36, 120, 450, 1700 }, levels = { 3, 5, 7, 10, 13, 17 } },
 	},
 	tank = {
 		-- Forage : eau gratuite, en unités par seconde

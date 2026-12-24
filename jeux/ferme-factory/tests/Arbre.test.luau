@@ -52,6 +52,21 @@ for building, tree in Config.Trees do
 	end
 end
 
+-- Un arbre entier se lit sur un téléphone : au-delà, l'écran le réduit trop
+for building, tree in Config.Trees do
+	local places = Arbre.layout(tree, size)
+	local low, high = { math.huge, math.huge }, { -math.huge, -math.huge }
+	for _, branch in tree do
+		for n = 1, math.max(1, #branch.costs) do
+			local x, y = Arbre.spot(places[branch.key], branch.bend, size.step, n)
+			low = { math.min(low[1], x), math.min(low[2], y) }
+			high = { math.max(high[1], x), math.max(high[2], y) }
+		end
+	end
+	local wide, tall = high[1] - low[1], high[2] - low[2]
+	assert(wide <= 1100 and tall <= (if building == "player" then 700 else 1320), `arbre trop étendu : {building}, {math.round(wide)} × {math.round(tall)}`)
+end
+
 -- Chaque rang de chaque branche a un texte
 for building, tree in Config.Trees do
 	for _, branch in tree do
@@ -64,7 +79,15 @@ local function effect(building: string, key: string, value: number): string
 	return Arbre.effect(Config, building, Progression.branch(Config, building, key), value)
 end
 assert(effect("player", "tools", 2) == "2×2", "outils")
-assert(effect("player", "bucket", 2) == "81", "seau")
+-- Le seau montre sa contenance, et à part la zone qu'il arrose : un modèle, un prix et un gain à chaque rang
+local bucket = Progression.branch(Config, "player", "bucket")
+assert(#bucket.values == #Config.Buckets and #bucket.costs == #Config.Buckets - 1 and #bucket.levels == #bucket.costs, "un rang par seau")
+for rank, seau in Config.Buckets do
+	local before = Config.Buckets[rank - 1]
+	assert(effect("player", "bucket", rank) == tostring(seau.can) and Arbre.zone(Config, bucket, rank) == `{seau.pour}×{seau.pour}`, "seau " .. rank)
+	assert(not before or seau.can > before.can and seau.pour >= before.pour, "chaque seau est meilleur que le précédent")
+end
+assert(Arbre.zone(Config, Progression.branch(Config, "player", "tools"), 2) == nil, "une seule chose à montrer pour les autres")
 assert(effect("player", "walk", 1.08) == "×1.08", "marche")
 local vehicles = Progression.branch(Config, "player", "vehicle")
 assert(vehicles.shop and #vehicles.costs == 0 and vehicles.icon == Config.Vehicles[Config.VehicleOrder[1]].icon, "les véhicules s'achètent au magasin")

@@ -245,7 +245,12 @@ Quatre boutons d'achat ont été décalés de quelques pas pour laisser passer l
 
 ### Lot 7. Seau
 
-- [ ] Cinq améliorations de plus (contenance et zone), réglées par la simulation.
+- [x] Cinq améliorations de plus : contenance jusqu'à 3 200, zone jusqu'à 6 × 6, réglées par la simulation. Un arrosage à la main demande encore au moins quatre gestes par parcelle, que les tuyaux épargnent.
+- [x] Un seau différent à chaque rang, et les autres outils tenus en main redessinés, eux aussi selon leur rang.
+- [x] L'eau tombe sur les cases arrosées, et son niveau baisse dans le seau.
+- [x] L'arbre du personnage reste lisible sur téléphone : la longue branche du seau tourne pour tenir sur l'écran.
+
+Simulation relancée : fermier vers 25 min comme avant, tout acheté vers 11 h 15 avec les quêtes, les cadeaux, la série et les nuits.
 
 ### Lot 8. Musique
 

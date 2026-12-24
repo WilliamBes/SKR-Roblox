@@ -57,14 +57,15 @@ function Plomberie.manometre(m: any, cf: CFrame, size: number)
 	m.lisse:pave(V(0.09, 0.5, 0.06) * size, dial * CF(0, 0, -size * 0.23) * tourne(0, 0, -38) * CF(0, size * 0.16, 0), C.rouge, { uni = true })
 end
 
--- Goutte d'eau en relief. cf : son milieu, face vers -Z
-function Plomberie.goutte(m: any, cf: CFrame, size: number, color: Color3?)
+-- Goutte d'eau en relief. cf : son milieu, face vers -Z ; thick : son épaisseur
+function Plomberie.goutte(m: any, cf: CFrame, size: number, color: Color3?, thick: number?)
+	local deep = thick or 0.14
 	local points = { P(0, 1), P(-0.3, 0.46), P(-0.56, 0.02), P(-0.62, -0.36), P(-0.42, -0.74), P(0, -0.9), P(0.42, -0.74), P(0.62, -0.36), P(0.56, 0.02), P(0.3, 0.46) }
 	for i, point in points do
 		points[i] = point * size * 0.5
 	end
-	m.lisse:contour(points, 0.14, cf, color or C.bleu, { arete = 0.05, uni = true })
-	m.lisse:losange(V(size * 0.13, size * 0.3, 0.12), cf * CF(size * 0.15, -size * 0.14, -0.07) * tourne(0, 0, -16), C.creme, { uni = true })
+	m.lisse:contour(points, deep, cf, color or C.bleu, { arete = deep * 0.36, uni = true })
+	m.lisse:losange(V(size * 0.13, size * 0.3, deep * 0.86), cf * CF(size * 0.15, -size * 0.14, -deep / 2) * tourne(0, 0, -16), C.creme, { uni = true })
 end
 
 return Plomberie

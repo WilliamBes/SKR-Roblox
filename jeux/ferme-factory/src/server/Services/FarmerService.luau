@@ -41,19 +41,7 @@ local function toolTemplates()
 	local folder = Instance.new("Folder")
 	folder.Name = "OutilsFermier"
 	for _, kind in TOOLS do
-		local tool = Outils.build(kind)
-		local model = Bloc.model(folder, kind)
-		for _, part in tool:GetChildren() do
-			if part:IsA("BasePart") and part.Name ~= "Handle" then
-				local weld = part:FindFirstChildOfClass("Weld")
-				if weld then
-					weld:Destroy()
-				end
-				part.Anchored = true
-				part.Parent = model
-			end
-		end
-		tool:Destroy()
+		Outils.employe(Bloc.model(folder, kind), kind)
 	end
 	folder.Parent = ReplicatedStorage
 end

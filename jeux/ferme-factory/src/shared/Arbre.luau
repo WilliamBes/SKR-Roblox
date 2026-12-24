@@ -125,4 +125,13 @@ function Arbre.effect(config: any, building: string, branch: any, value: number)
 	return tostring(value)
 end
 
+-- Zone arrosée d'un coup, pour le seau : l'autre chose qu'un rang change
+function Arbre.zone(config: any, branch: any, value: number): string?
+	if branch.key ~= "bucket" then
+		return nil
+	end
+	local side = config.Buckets[value].pour
+	return side .. "×" .. side
+end
+
 return Arbre

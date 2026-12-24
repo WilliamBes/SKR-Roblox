@@ -57,6 +57,7 @@ local function ferme(bin: Instance, data: any)
 	end
 	Allee.build(bin, ID, -Config.Map.farmDepth / 2, Config.Farm.laneEnd, Progression.lanePaved(Config, data))
 	if data then
+		Outils.essai(bin, data)
 		vehicule(bin, data.garage.now.player)
 		vehicule(bin, data.garage.want.player)
 		if data.owned.courier or data.garage.now.courier ~= "" then
@@ -86,7 +87,7 @@ function Chantier.depart(): Formes.Lot
 		Marquage.build(bin, ID, Config.Farm.zone[1], Config.Farm.zone[2])
 		Rayonnage.essai(bin)
 		for _, kind in FarmerService.TOOLS do
-			Outils.build(kind).Parent = bin
+			Outils.employe(bin, kind)
 		end
 		for item in Config.Items do
 			Caisse.build(bin, { item = item, rarity = 1, n = 0, cap = Config.CrateSize }, ID)
@@ -163,6 +164,8 @@ function Chantier.suite(village: Formes.Lot)
 	blanc(lot, function(bin)
 		Allee.build(bin, ID, -Config.Map.farmDepth / 2, Config.Farm.laneEnd, true)
 	end)
+	task.wait()
+	blanc(lot, Outils.essai)
 	Formes.attendre(lot)
 	complet = true
 	for _, kind in Config.VehicleOrder do
