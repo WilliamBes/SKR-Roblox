@@ -27,7 +27,7 @@ Changelog.upcoming = {
 		"New Settings menu: music, effects and ambience volume, language, and how you steer your vehicle.",
 		"Want a fresh start? The Settings menu can reset your progress, after two confirmations.",
 		"Play in English, French, Spanish, Portuguese or German.",
-		"Music, and sounds for your clicks, harvests and level ups.",
+		"A farm radio: five calm tunes that fade into one another. Not your mood? Skip to the next one in Settings. Clicks, harvests and level ups have their own sounds too.",
 		"Prices you can't afford yet are shown in red.",
 		"Level up your field and water tank, then step on the golden pad to open their upgrade tree.",
 		"Upgrade your tools, storage, crate size and growth speed, and expand your field up to 6 plots.",

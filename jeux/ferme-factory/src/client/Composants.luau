@@ -209,11 +209,12 @@ local GLYPHS: { [string]: { { number } } } = {
 	cross = { { 5, 5, 19, 19 }, { 19, 5, 5, 19 } },
 	left = { { 15, 5, 8, 12, 15, 19 } },
 	right = { { 9, 5, 16, 12, 9, 19 } },
+	skip = { { 5, 5, 12, 12, 5, 19 }, { 13, 5, 20, 12, 13, 19 } },
 	check = { { 4, 13, 9.5, 18.5, 20, 6.5 } },
 	arrow = { { 3, 12, 20, 12 }, { 13, 5, 20, 12, 13, 19 } },
 }
 
--- Signe centré sur position : plus, minus, cross, left, right, check, arrow ou lock
+-- Signe centré sur position : plus, minus, cross, left, right, skip, check, arrow ou lock
 function Composants.glyph(parent: GuiObject, kind: string, position: UDim2, size: number, color: Color3, zIndex: number?): Frame
 	local holder = make("Frame", {
 		Name = "Signe",

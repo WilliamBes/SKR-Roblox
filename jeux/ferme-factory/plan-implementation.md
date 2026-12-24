@@ -264,7 +264,8 @@ Mesures hors de Studio, six parcelles pleines : 981 pièces au lieu de 10 226, 1
 
 ### Lot 8. Musique
 
-- [ ] Radio de cinq morceaux d'environ deux minutes, l'un après l'autre avec un fondu.
+- [x] Radio de cinq morceaux d'environ deux minutes, l'un après l'autre avec un fondu ; le premier est tiré au sort, puis l'ordre ne change plus.
+- [x] Curseur de musique conservé, avec un bouton à côté pour passer au morceau suivant.
 
 ### Lot 9. Boutique en Robux
 

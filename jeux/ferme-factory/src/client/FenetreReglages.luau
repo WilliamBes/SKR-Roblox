@@ -35,13 +35,20 @@ function FenetreReglages.start(ctx: any)
 		local y = 48 + (i - 1) * 76
 		name(sound, ICONS[channel], "set_" .. channel, y, 180)
 		local percent = UI.note({ Position = UDim2.new(1, -88, 0, y + 2), Size = UDim2.fromOffset(70, 22), Max = 17, TextXAlignment = Enum.TextXAlignment.Right, Parent = sound })
-		local slider = UI.slider(sound, UDim2.fromOffset(34, y + 28), UDim2.new(1, -68, 0, 38), 1, "go", function(value)
+		-- La musique laisse au bout de son curseur la place d'un bouton : morceau suivant
+		local room = if channel == "music" then 62 else 0
+		local slider = UI.slider(sound, UDim2.fromOffset(34, y + 28), UDim2.new(1, -68 - room, 0, 38), 1, "go", function(value)
 			percent.Text = math.floor(value * 100 + 0.5) .. "%"
 			ctx.setSetting(channel, value, true)
 		end, function(value)
 			ctx.setSetting(channel, math.floor(value * 100 + 0.5) / 100)
 		end)
 		slider.frame.Name = "Curseur_" .. channel
+		if channel == "music" then
+			Fenetres.sign(sound, "MorceauSuivant", "skip", UDim2.new(1, -68, 0, y + 28), UDim2.fromOffset(50, 42), function()
+				ctx.nextTrack()
+			end)
+		end
 		rows[channel] = { slider = slider, percent = percent }
 	end
 
