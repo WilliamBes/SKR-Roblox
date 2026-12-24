@@ -1,8 +1,10 @@
 # Checklist de Ferme Factory
 
-À relire pour chaque jeu : avant de le concevoir, avant de le publier, puis chaque semaine. Pour suivre un jeu, copiez ce fichier dans `jeux/<jeu>/CHECKLIST.md` et cochez la copie.
+À relire avant de publier, puis chaque semaine. Modèle commun aux jeux : `docs/checklist-jeu.md`.
 
 Tout cocher ne garantit pas la mise en avant : Roblox classe les jeux d'après le comportement réel des joueurs.
+
+**État au 24 décembre 2026, avant la version 1.0.0.** Une case cochée porte sa preuve, une case ouverte ce qui lui manque. « Hors de Studio » : le vrai code du jeu, joué par un moteur simulé, sans Roblox.
 
 **Règles Roblox vérifiées le 1er décembre 2026.** Elles changent souvent : relisez les [sources](#sources) avant chaque publication.
 
@@ -26,56 +28,89 @@ La section « Recommended for You » de l'Accueil utilise surtout ces signaux.
 
 ## 1. L'idée (avant de coder)
 
-- [ ] La boucle de jeu tient en une phrase : action, récompense, amélioration.
-- [ ] Le joueur agit et gagne quelque chose dans la première minute.
-- [ ] Le jeu donne une raison de revenir le lendemain, dans la semaine et dans le mois.
-- [ ] Le jeu est meilleur à plusieurs.
+- [x] La boucle de jeu tient en une phrase : action, récompense, amélioration.
+  *Cultiver et transformer, vendre au village, agrandir et automatiser sa ferme.*
+- [x] Le joueur agit et gagne quelque chose dans la première minute.
+  *Il sème et récolte tout de suite, l'XP monte à chaque geste. Première vente vers 1 min 30 (simulation).*
+- [x] Le jeu donne une raison de revenir le lendemain, dans la semaine et dans le mois.
+  *Série quotidienne, quêtes du jour, production pendant l'absence ; badges et classements ensuite.*
+- [x] Le jeu est meilleur à plusieurs.
+  *+10 % de ventes et d'XP par ami présent, bonus offerts à tout le serveur, jour de pluie commun, classements.*
 - [ ] Le nom, les visuels et le contenu sont originaux : un jeu trop proche d'un autre est moins recommandé.
+  *Reste : le nom anglais. Les modèles et les dessins sont faits pour le jeu.*
 - [ ] Le public visé est choisi : il fixe la note de contenu et les démarches de publication.
+  *Reste : le choix de Florian.*
 
 ## 2. Le jeu
 
 ### Première session
 
-- [ ] Le joueur comprend quoi faire sans lire un long texte (traînée, flèche, bouton qui clignote).
-- [ ] Le tutoriel est court, récompensé et mesuré par un entonnoir (`AnalyticsService`).
-- [ ] Aucune fenêtre d'achat ne s'impose à l'arrivée.
+- [x] Le joueur comprend quoi faire sans lire un long texte (traînée, flèche, bouton qui clignote).
+  *Traînée au sol, flèche, objectif en une ligne.*
+- [x] Le tutoriel est court, récompensé et mesuré par un entonnoir (`AnalyticsService`).
+  *Une étape de l'entonnoir par objectif (`StatsService.onboarding`).*
+- [x] Aucune fenêtre d'achat ne s'impose à l'arrivée.
+  *Seul le résumé d'absence s'ouvre, au retour.*
 
 ### Revenir
 
-- [ ] Il y a des objectifs à court, moyen et long terme.
-- [ ] La durée du contenu est mesurée (simulation) : un joueur moyen ne voit pas tout en quelques heures.
-- [ ] Récompense quotidienne, quêtes du jour, gains hors ligne.
+- [x] Il y a des objectifs à court, moyen et long terme.
+  *Tutoriel et quêtes, bâtiments et employés, niveaux, index, titres et classements.*
+- [x] La durée du contenu est mesurée (simulation) : un joueur moyen ne voit pas tout en quelques heures.
+  *`outils/simulation.sh` : dernier employé à 5 h 20 de jeu ; ferme au maximum en 11 h 17 sans achat, 5 h 08 avec les quatre bonus permanents.*
+- [x] Récompense quotidienne, quêtes du jour, gains hors ligne.
+  *Série, quêtes, cadeaux de temps de jeu, travail des employés pendant l'absence.*
 - [ ] Événements d'expérience : le joueur s'inscrit et Roblox le prévient au début.
+  *Reste : à créer au lancement.*
 - [ ] Notifications, avec une demande d'autorisation dans le jeu.
+  *Reste : les deux messages et la clé, côté compte Roblox (à partir de 100 visites). Le code et la demande d'autorisation sont prêts.*
 - [ ] Un calendrier de mises à jour existe (une par semaine au début).
+  *Reste : à fixer avec Florian.*
 
 ### Jouer ensemble
 
-- [ ] Invitation d'amis, avec une récompense décrite exactement.
-- [ ] Au moins une activité commune à tout le serveur.
+- [x] Invitation d'amis, avec une récompense décrite exactement.
+  *+10 % de ventes et d'XP par ami présent, 30 % au plus.*
+- [x] Au moins une activité commune à tout le serveur.
+  *Bonus de serveur, jour de pluie, classements.*
 
 ## 3. La technique
 
-- [ ] Serveur autoritaire : le client demande, le serveur vérifie.
-- [ ] Tous les nombres réglables sont dans `Config`.
+- [x] Serveur autoritaire : le client demande, le serveur vérifie.
+  *Argent, distance, prix et niveaux vérifiés par le serveur ; 30 demandes par seconde au plus.*
+- [x] Tous les nombres réglables sont dans `Config`.
+  *Réglages de jeu, prix, sons, distances et durées.*
 - [ ] Sauvegarde testée : jouer, quitter, revenir.
-- [ ] Achats : `ProcessReceipt` ne confirme qu'après avoir donné et sauvegardé l'achat, jamais deux fois pour le même reçu.
-- [ ] Un achat est livré en entier même dans les cas limites (usine ou inventaire plein, plafond atteint).
+  *Reste : la refaire dans Roblox. Hors de Studio : partie rendue telle quelle au retour, sauvegarde refusée puis reprise, serveur qui ferme.*
+- [x] Achats : `ProcessReceipt` ne confirme qu'après avoir donné et sauvegardé l'achat, jamais deux fois pour le même reçu.
+  *Hors de Studio : chaque article acheté deux fois de suite avec le même reçu, sauvegarde en panne, joueur parti.*
+- [x] Un achat est livré en entier même dans les cas limites (usine ou inventaire plein, plafond atteint).
+  *Reçu arrivé avant la sauvegarde, joueur reparti, bonus déjà actif prolongé, temps de serveur non utilisé gardé pour la visite suivante.*
 - [ ] Interface testée sur téléphone, tablette et ordinateur. Console seulement si la manette est gérée.
+  *Reste : un vrai téléphone. Menus relus hors de Studio en 844×390, 1024×768 et 1180×820, dans plusieurs langues. Manette non gérée : ne pas cocher la console.*
 - [ ] Fluide sur un téléphone modeste.
-- [ ] Tous les textes passent par `Lang`, dans toutes les langues du jeu.
-- [ ] Statistiques branchées : entonnoir, économie, événements.
-- [ ] `./outils/verifier.sh` affiche `OK`.
+  *Reste : un vrai téléphone. Dans Studio, voir « Optimisation finale » du plan.*
+- [x] Tous les textes passent par `Lang`, dans toutes les langues du jeu.
+  *15 langues, mêmes clés partout (`tests/Reglages`).*
+- [x] Statistiques branchées : entonnoir, économie, événements.
+  *Tutoriel, argent gagné et dépensé par article, récompenses prises. Hors de Studio : la somme des envois égale l'argent du joueur.*
+- [x] `./outils/verifier.sh` affiche `OK`.
+  *À chaque livraison.*
 
 ## 4. Monétisation et conformité
 
 - [ ] Passes et developer products créés, ID dans `Config`, achats testés.
-- [ ] Liste des **tirages aléatoires payants** faite. Elle comprend tout tirage payé en Robux ou avec une monnaie achetable en Robux (œufs, roues, coffres), et tout bonus payant qui modifie les chances.
-- [ ] Tous les résultats et leurs chances en % (total 100 %) sont visibles avant l'achat, derrière un bouton portant un mot (une icône « i » seule ne suffit pas).
-- [ ] Les chances affichées changent quand un bonus payant est actif.
-- [ ] `PolicyService:GetPolicyInfoForPlayerAsync()` : si `ArePaidRandomItemsRestricted` est vrai, le joueur n'a accès à aucun tirage payant. Par prudence, traiter le joueur comme restreint tant que l'appel n'a pas réussi.
-- [ ] En cas d'échange d'objets entre joueurs : respecter `IsPaidItemTradingAllowed`.
+  *Reste : 11 articles à créer (3 packs, 8 bonus de serveur) et un vrai achat de chaque type. Les passes et produits d'origine ont leur numéro.*
+- [x] Liste des **tirages aléatoires payants** faite. Elle comprend tout tirage payé en Robux ou avec une monnaie achetable en Robux (œufs, roues, coffres), et tout bonus payant qui modifie les chances.
+  *Aucun : ni argent, ni graines, ni chances ne s'achètent en Robux.*
+- [x] Tous les résultats et leurs chances en % (total 100 %) sont visibles avant l'achat, derrière un bouton portant un mot (une icône « i » seule ne suffit pas).
+  *Sans objet : aucun tirage payant, aucun échange.*
+- [x] Les chances affichées changent quand un bonus payant est actif.
+  *Sans objet : aucun tirage payant, aucun échange.*
+- [x] `PolicyService:GetPolicyInfoForPlayerAsync()` : si `ArePaidRandomItemsRestricted` est vrai, le joueur n'a accès à aucun tirage payant. Par prudence, traiter le joueur comme restreint tant que l'appel n'a pas réussi.
+  *Sans objet : aucun tirage payant, aucun échange.*
+- [x] En cas d'échange d'objets entre joueurs : respecter `IsPaidItemTradingAllowed`.
+  *Sans objet : aucun tirage payant, aucun échange.*
 - [ ] La rétention est bonne avant de travailler la monétisation.
 
 ## 5. La page du jeu

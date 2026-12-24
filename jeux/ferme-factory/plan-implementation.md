@@ -278,9 +278,9 @@ Mesures hors de Studio, six parcelles pleines : 981 pièces au lieu de 10 226, 1
 ### Lot 10. Fin du plan
 
 - [x] Jour et nuit (étape 16) : un tour en 21 minutes, lampes, fenêtres et phares allumés le soir, nuit bleue où l'on voit clair.
-- [ ] Badges et rappels : ce qui dépend du compte Roblox est listé pour Florian.
+- [x] Badges et rappels : ce qui dépend du compte Roblox est listé pour Florian.
 - [x] Dix langues de plus : italien, polonais, turc, russe, indonésien, vietnamien, thaï, japonais, coréen et chinois. Un fichier par langue, et une liste dans les Réglages.
-- [ ] Essais complets, `CHECKLIST.md`.
+- [x] Essais complets hors de Studio (parcours, sauvegarde, un achat de chaque type), `CHECKLIST.md` remplie. Restent un vrai téléphone et de vrais achats, avec Florian.
 
 ### Lot 11. Autres améliorations
 
