@@ -679,6 +679,11 @@ icons["🌙"] = stack(
 	poly("gold", { 82, 30, 85, 38, 93, 41, 85, 44, 82, 52, 79, 44, 71, 41, 79, 38 })
 )
 
+-- Panneau « attention »
+icons["attention"] = stack(poly("gold", { 50, 11, 93, 87, 7, 87 }), {
+	{ "flat", { 50, 48, 10, 27, "dark", 0.5 }, { 50, 73, 11, 11, "dark", 0.5 } },
+})
+
 -- Les icônes d'un texte, si tous ses mots en sont : « 🌾 🥚 🍞 » en donne trois
 function Dessins.split(text: string): { string }?
 	local keys = {}

@@ -9,6 +9,8 @@ local Flottant = {}
 
 local CHECK = 0.15 -- secondes entre deux mesures de distance
 local SCALE_MIN, SCALE_MAX = 0.7, 1.1
+local SMALLEST = 0.7 -- de loin, un texte qui rétrécit garde au moins cette part de sa taille
+local STEP = 0.03 -- il ne change de taille que par pas de cette part
 local POP = TweenInfo.new(0.2, Enum.EasingStyle.Back)
 local GONE = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 
@@ -16,9 +18,22 @@ export type Label = {
 	root: Frame, -- où placer le contenu
 	resize: (number, number) -> (),
 	lift: (number, boolean?) -> (), -- change sa hauteur au-dessus de la pièce ; true : visible même derrière un objet
+	hide: (boolean) -> (), -- le retire, même tout près
 	onNear: ((number) -> ())?, -- appelée à chaque mesure, avec la distance
 }
-type Entry = { part: BasePart, gui: BillboardGui, root: Frame, scale: UIScale, size: Vector2, reach: number, near: boolean, label: Label }
+type Entry = {
+	part: BasePart,
+	gui: BillboardGui,
+	root: Frame,
+	scale: UIScale,
+	size: Vector2,
+	reach: number,
+	near: boolean,
+	hidden: boolean,
+	full: number?, -- au-delà de cette distance de l'œil, il rétrécit avec ce qu'il surmonte
+	zoom: number, -- sa taille du moment, de SMALLEST à 1
+	label: Label,
+}
 
 local entries: { [BillboardGui]: Entry } = {}
 local factor = 1
@@ -33,11 +48,11 @@ local function show(entry: Entry, near: boolean)
 	entry.near = near
 	if near then
 		entry.gui.Enabled = true
-		entry.scale.Scale = factor * 0.6
-		TweenService:Create(entry.scale, POP, { Scale = factor }):Play()
+		entry.scale.Scale = factor * entry.zoom * 0.6
+		TweenService:Create(entry.scale, POP, { Scale = factor * entry.zoom }):Play()
 		return
 	end
-	local tween = TweenService:Create(entry.scale, GONE, { Scale = factor * 0.3 })
+	local tween = TweenService:Create(entry.scale, GONE, { Scale = factor * entry.zoom * 0.3 })
 	tween.Completed:Once(function()
 		if not entry.near then
 			entry.gui.Enabled = false
@@ -47,8 +62,8 @@ local function show(entry: Entry, near: boolean)
 end
 
 -- above : hauteur du bas du texte au-dessus de la pièce, en studs ; reach : distance d'apparition, en studs ; behind : ce qui
--- passe devant le cache, au lieu de le laisser voir
-function Flottant.new(part: BasePart, name: string, width: number, height: number, above: number, reach: number, behind: boolean?): Label
+-- passe devant le cache, au lieu de le laisser voir ; full : distance de l'œil au-delà de laquelle il rétrécit (sinon jamais)
+function Flottant.new(part: BasePart, name: string, width: number, height: number, above: number, reach: number, behind: boolean?, full: number?): Label
 	local gui = UI.make("BillboardGui", {
 		Name = name,
 		SizeOffset = Vector2.new(0, 0.5),
@@ -60,8 +75,20 @@ function Flottant.new(part: BasePart, name: string, width: number, height: numbe
 	})
 	local root = UI.make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), BackgroundTransparency = 1, Parent = gui })
 	local scale = UI.make("UIScale", { Scale = factor, Parent = root })
-	local label: Label = { root = root, resize = nil :: any, lift = nil :: any, onNear = nil }
-	local entry: Entry = { part = part, gui = gui, root = root, scale = scale, size = Vector2.new(width, height), reach = reach, near = false, label = label }
+	local label: Label = { root = root, resize = nil :: any, lift = nil :: any, hide = nil :: any, onNear = nil }
+	local entry: Entry = {
+		part = part,
+		gui = gui,
+		root = root,
+		scale = scale,
+		size = Vector2.new(width, height),
+		reach = reach,
+		near = false,
+		hidden = false,
+		full = full,
+		zoom = 1,
+		label = label,
+	}
 	function label.resize(newWidth: number, newHeight: number)
 		entry.size = Vector2.new(newWidth, newHeight)
 		apply(entry)
@@ -69,6 +96,9 @@ function Flottant.new(part: BasePart, name: string, width: number, height: numbe
 	function label.lift(newAbove: number, through: boolean?)
 		gui.StudsOffsetWorldSpace = Vector3.new(0, newAbove, 0)
 		gui.AlwaysOnTop = through or not behind
+	end
+	function label.hide(hidden: boolean)
+		entry.hidden = hidden
 	end
 	apply(entry)
 	entries[gui] = entry
@@ -92,10 +122,16 @@ function Flottant.start(ctx: any)
 		factor = wanted
 		local character = ctx.player.Character
 		local body = character and character:FindFirstChild("HumanoidRootPart")
+		local eye = workspace.CurrentCamera.CFrame.Position
 		for _, entry in entries do
+			if entry.full then
+				entry.zoom = math.clamp(entry.full / math.max(1, (entry.part.Position - eye).Magnitude), SMALLEST, 1)
+			end
 			if changed then
-				entry.scale.Scale = factor
 				apply(entry)
+			end
+			if changed or (entry.near and math.abs(entry.scale.Scale / factor - entry.zoom) > STEP) then
+				entry.scale.Scale = factor * entry.zoom
 			end
 			local distance = math.huge
 			if body and body:IsA("BasePart") then
@@ -103,7 +139,7 @@ function Flottant.start(ctx: any)
 				local offset = entry.part.Position - body.Position
 				distance = Vector2.new(offset.X, offset.Z).Magnitude
 			end
-			local near = distance <= entry.reach
+			local near = distance <= entry.reach and not entry.hidden
 			if near ~= entry.near then
 				show(entry, near)
 			end

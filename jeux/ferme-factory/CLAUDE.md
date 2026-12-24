@@ -56,3 +56,5 @@ Sans Rojo connecté, construire un fichier de place puis l'ouvrir avec l'outil M
 Fichier local : pas de DataStore, rien n'est sauvegardé.
 
 Mode test (argent, ventes, XP, achats offerts ; `full = true` : ferme complète) : `Config.Studio`. Remettre à zéro avant de commiter.
+
+Garder l'application Roblox fermée pendant un essai : en démarrant, elle vide le dossier où Studio garde les formes fabriquées, et tout ce qui n'avait pas encore été affiché devient invisible (fermier, caisses, véhicules, sillons…) jusqu'au prochain Play. `shared/Formes` s'en protège en laissant une copie de chaque forme sous la première ferme (dossier `ReserveStudio`, seulement dans Studio). Les formes enregistrées sur Roblox ne risquent rien. Un contrôle d'image se fait donc aussi après quelques minutes de jeu, sur des objets jamais montrés jusque-là.

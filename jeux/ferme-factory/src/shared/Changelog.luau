@@ -22,6 +22,7 @@ Changelog.upcoming = {
 		"Take a break at the back of your farm: an orchard, a duck pond with its pier, beehives, a swing and a picnic table under string lights. Ducklings follow their mother, sparrows fly off as you come close and butterflies hop from flower to flower.",
 		"Sit down on a bench and enjoy the view, with a friend next to you.",
 		"The main road of your farm starts as a dirt track. It gets paved once your porters work with a cart.",
+		"Far from home? A little house floats above your farm gate and shows you the way back.",
 		"Work your field: hoe the soil, plant wheat seeds, water them and watch them grow.",
 		"Pack your harvest into crates and carry them in your arms.",
 		"Sell your crates to the village merchant. Prices change every minute, sometimes a lot: check the price board and sell at the right time.",

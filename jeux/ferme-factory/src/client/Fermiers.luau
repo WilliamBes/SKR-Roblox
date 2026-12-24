@@ -11,6 +11,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Trajets = require(ReplicatedStorage.Shared.Trajets)
 local Conducteur = require(script.Parent.Conducteur)
 local Figurine = require(script.Parent.Figurine)
+local Flottant = require(script.Parent.Flottant)
 local Lumieres = require(script.Parent.Lumieres)
 local ModeleFermier = require(script.Parent.ModeleFermier)
 local Poses = require(script.Parent.Poses)
@@ -28,6 +29,8 @@ local CALM = 90 -- studs : plus loin, un employé ne bouge qu'une image sur deux
 local WIDE = 12 -- un employé, ce qu'il porte ou conduit, et son ombre
 local SWAP = 12 -- studs : le livreur qui change de véhicule au garage se retrouve aussitôt dans l'autre
 local STATUS = { noSeed = "🌱", noWheat = "🌾", noFlour = "🥣", noEgg = "🥚", full = "📦", noWater = "seau", price = "💰" } -- ce qui l'arrête, en bulle
+-- La bulle : son côté, sa hauteur au-dessus de l'employé, la distance où elle apparaît et celle où elle commence à rétrécir
+local BUBBLE, ABOVE, BUBBLE_REACH, BUBBLE_FULL = 40, 5.6, 150, 45
 -- L'outil de chaque geste ; "" : les mains libres. Seul le fermier garde sa houe au repos.
 local TOOL_OF = { hoe = "hoe", plant = "seed", water = "can", harvest = "sickle", idle = "hoe", take = "" }
 local KEEPER_TOOL_OF = { plant = "seed", water = "can" }
@@ -46,7 +49,7 @@ type Rig = {
 	held: string?, -- l'outil qu'il a en main
 	late: number, -- secondes écoulées depuis sa dernière image
 	rank: number, -- pair ou impair : l'image où il bouge, de loin
-	bubble: BillboardGui?, -- ce qui l'arrête, tant que cela dure
+	bubble: Flottant.Label?, -- ce qui l'arrête, tant que cela dure
 	position: Vector3,
 	yaw: number,
 	clock: number,
@@ -64,34 +67,28 @@ type Rig = {
 	bend: number, -- virage en cours, en radians par stud (positif vers la gauche)
 }
 
--- La bulle qui dit ce qui l'arrête
-local function speak(model: Model, icon: string): BillboardGui
-	local bubble = UI.make("BillboardGui", {
-		Name = "Bulle",
-		Size = UDim2.fromOffset(78, 88),
-		StudsOffsetWorldSpace = Vector3.new(0, 7.2, 0),
-		MaxDistance = 200,
-		AlwaysOnTop = true,
-		Adornee = model:FindFirstChildWhichIsA("BasePart"),
-		Parent = model,
-	})
+-- La bulle qui dit ce qui l'arrête : le dessin de ce qui manque, et un petit panneau « attention » dans un coin
+local function speak(model: Model, icon: string): Flottant.Label
+	local label = Flottant.new(model:FindFirstChildWhichIsA("BasePart") :: BasePart, "Bulle", BUBBLE + 4, BUBBLE + 10, ABOVE, BUBBLE_REACH, false, BUBBLE_FULL)
 	UI.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(39, 70),
-		Size = UDim2.fromOffset(18, 18),
+		Position = UDim2.new(0.5, 0, 0, BUBBLE),
+		Size = UDim2.fromOffset(11, 11),
 		Rotation = 45,
 		BackgroundColor3 = UI.Colors.cream,
-		Parent = bubble,
-	}, { UI.stroke(UI.Colors.red, 4) })
+		Parent = label.root,
+	}, { UI.stroke(UI.Colors.outline, 2.5) })
 	local face = UI.make("Frame", {
-		Size = UDim2.fromOffset(70, 68),
-		Position = UDim2.fromOffset(4, 4),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 2),
+		Size = UDim2.fromOffset(BUBBLE, BUBBLE),
 		BackgroundColor3 = UI.Colors.cream,
 		ZIndex = 2,
-		Parent = bubble,
-	}, { UI.corner(20), UI.stroke(UI.Colors.red, 4) })
-	UI.emoji(face, icon, UDim2.fromScale(0.5, 0.5), 50)
-	return bubble
+		Parent = label.root,
+	}, { UI.corner(12), UI.stroke(UI.Colors.outline, 2.5) })
+	UI.emoji(face, icon, UDim2.fromScale(0.5, 0.5), 28)
+	UI.emoji(face, "attention", UDim2.new(1, -2, 0, 1), 19, 5)
+	return label
 end
 
 local function makeRig(parent: Instance, kind: string): Rig
@@ -442,12 +439,12 @@ function Fermiers.start(ctx: any)
 			if status ~= rig.status then
 				rig.status = status
 				if rig.bubble then
-					rig.bubble:Destroy()
+					(rig.bubble.root.Parent :: Instance):Destroy()
 				end
 				rig.bubble = if STATUS[status] then speak(rig.model, STATUS[status]) else nil
 			end
 			if rig.bubble then
-				rig.bubble.StudsOffsetWorldSpace = Vector3.new(0, 7.2 + math.sin(rig.clock * 3) * 0.15, 0)
+				rig.bubble.lift(ABOVE + math.sin(rig.clock * 3) * 0.12)
 			end
 		end
 		workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)

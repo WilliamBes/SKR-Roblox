@@ -183,7 +183,7 @@ function Messages.start(ctx: any)
 		if banner then
 			banner:Destroy()
 		end
-		local width = math.max(letters(title) * 9.2, if detail then letters(detail) * 7.4 else 0)
+		local width = math.max(letters(title) * 8.3, if detail then letters(detail) * 7.4 else 0)
 		local frame = UI.make("Frame", {
 			Name = "Annonce",
 			Size = UDim2.fromOffset(math.clamp(width + 84, 200, WIDTH_MAX), if detail then 60 else 46),
