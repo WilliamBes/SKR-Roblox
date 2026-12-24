@@ -7,7 +7,8 @@
 -- fabriquer, et les calculs s'étalent sur plusieurs images pour que le jeu reste fluide.
 -- Même repli si l'appareil ou le réglage du jeu (« Mesh / Image APIs ») refuse la fabrication.
 -- Le serveur fabrique aussi celles que dessinent les appareils : ils les reçoivent toutes faites (voir Formes.partager). En
--- dernier, il donne aux objets détaillés une version allégée, que les appareils montrent de loin (voir Formes.leger).
+-- dernier et sans se presser, il donne aux objets détaillés une version allégée, que les appareils montrent de loin (voir
+-- Formes.leger).
 local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -38,7 +39,16 @@ local SEEDS = 5 -- variantes de caillou
 type Geometrie = { name: string, faces: { Face }, simples: { any }?, tint: Tint?, collision: Enum.CollisionFidelity? }
 type Demande = { key: string, objet: string?, calculer: () -> { Geometrie }, formes: { string }, prise: boolean, reste: number, finie: boolean }
 export type Lot = { [string]: Demande } -- par nom de demande
-type Objet = { key: string, make: (Moule.Moule) -> (), fondre: { string }? }
+-- Un objet posé, à alléger. numeros : celui de la version allégée de chaque matière ; poids : ses triangles ; poses : combien de
+-- fois il est posé
+type Objet = {
+	key: string,
+	make: (Moule.Moule) -> (),
+	fondre: { string }?,
+	numeros: { [string]: number },
+	poids: number,
+	poses: number,
+}
 
 local open = true
 local cache: { [string]: MeshPart } = {}
@@ -46,9 +56,10 @@ local moules: { [string]: { Moule.Couche } } = {} -- les couches de chaque objet
 local demandes: { [string]: Demande } = {}
 local failed: { [string]: boolean } = {}
 local file: { Demande }, pressees: { Demande } = {}, {} -- à calculer, dans l'ordre ; les pressées passent devant
-local legers: { [string]: { [string]: number } } = {} -- par objet moulé : le numéro de la version allégée de chaque matière
+local legers: { [string]: Objet } = {} -- par objet moulé
 local alleges: { Objet } = {} -- ceux qui l'attendent encore
 local allegement: Folder? = nil -- où elles arrivent, une fois permises
+local allegeur = false -- quelqu'un s'en occupe
 local compte = 0 -- de numéros donnés
 local calculees: { { demande: Demande, forme: Geometrie } } = {} -- à fabriquer, avant de calculer la suite
 local lot: Lot? = nil -- construction à blanc en cours : les formes qu'elle emploie
@@ -113,6 +124,13 @@ local function finir(demande: Demande)
 	demande.finie = true
 end
 
+-- Une version allégée peut attendre : elle passe après tout ce qui est demandé, et laisse le jeu tourner entre deux
+local function patienter()
+	repeat
+		task.wait(Config.Far.rest)
+	until #pressees + #file + #calculees == 0
+end
+
 -- Calcule et range la version allégée de chaque matière d'un objet, là où elle en vaut la peine. Une matière dont plus rien ne
 -- se voit laisse un dossier vide
 local function alleger(objet: Objet, dossier: Folder)
@@ -125,7 +143,7 @@ local function alleger(objet: Objet, dossier: Folder)
 		legeres[couche.matiere] = couche
 	end
 	for _, couche in moules[objet.key] do
-		local numero, leger = legers[objet.key][couche.matiere], legeres[couche.matiere]
+		local numero, leger = objet.numeros[couche.matiere], legeres[couche.matiere]
 		local entiere = cache[`moule:{objet.key}:{couche.matiere}`]
 		local poids = if leger then leger.poids else 0
 		if not numero or not entiere or couche.poids - poids < FAR.least or poids > couche.poids * FAR.share then
@@ -133,6 +151,7 @@ local function alleger(objet: Objet, dossier: Folder)
 		end
 		local forme: Instance
 		if leger then
+			patienter()
 			local part = Formes._assemble(leger.faces, nil, Enum.CollisionFidelity.Box)
 			part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
 			part:SetAttribute("Taille", entiere.Size)
@@ -146,7 +165,30 @@ local function alleger(objet: Objet, dossier: Folder)
 	end
 end
 
--- Fabrique tout ce qui est demandé, dans l'ordre, jusqu'au dernier ; puis allège
+-- Allège les objets un par un, d'abord ceux qui pèsent le plus dans le monde. Un seul s'en charge, contrairement aux ouvriers :
+-- le moteur s'arrête un instant à chaque forme, et ces instants ne doivent pas se suivre
+local function allegerTout()
+	local thread = coroutine.running()
+	ouvriers[thread] = true
+	while allegement and #alleges > 0 do
+		local best = 1
+		for i, objet in alleges do
+			local premier = alleges[best]
+			if objet.poids * objet.poses > premier.poids * premier.poses then
+				best = i
+			end
+		end
+		local objet = table.remove(alleges, best) :: Objet
+		local ok, result = pcall(alleger, objet, allegement)
+		if not ok then
+			task.spawn(error, `{objet.key}, allégé : {result}`, 0)
+		end
+	end
+	ouvriers[thread] = nil
+	allegeur = false
+end
+
+-- Fabrique tout ce qui est demandé, dans l'ordre, jusqu'au dernier
 local function ouvrier()
 	local thread = coroutine.running()
 	ouvriers[thread] = true
@@ -165,17 +207,7 @@ local function ouvrier()
 		end
 		local demande = table.remove(pressees, 1) or table.remove(file, 1)
 		if not demande then
-			local dossier = allegement
-			local objet = if dossier then table.remove(alleges, 1) else nil
-			if not dossier or not objet then
-				break
-			end
-			souffler()
-			local ok, result = pcall(alleger, objet, dossier)
-			if not ok then
-				task.spawn(error, `{objet.key}, allégé : {result}`, 0)
-			end
-			continue
+			break
 		elseif demande.prise then
 			continue -- pressée entre-temps, un autre ouvrier l'a prise
 		end
@@ -525,26 +557,31 @@ end
 -- client/Lointain). Elle se fabrique après tout le reste
 local PLEINES = { "lisse", "bois", "pierre", "metal", "terre", "mur", "toit" } -- on ne voit pas au travers
 function Formes.leger(key: string, make: (Moule.Moule) -> (), fondre: { string }?): { [string]: number }
-	local numeros = legers[key]
+	local objet = legers[key]
 	local couches = moules[key]
-	if numeros or lot or not couches then
-		return numeros or {}
+	if lot or not couches then
+		return if objet then objet.numeros else {}
+	elseif objet then
+		objet.poses += 1
+		return objet.numeros
 	end
-	numeros = {}
-	legers[key] = numeros
+	local nouveau: Objet = { key = key, make = make, fondre = fondre, numeros = {}, poids = 0, poses = 1 }
+	legers[key] = nouveau
 	for _, couche in couches do
 		if couche.poids > Config.Far.least and table.find(PLEINES, couche.matiere) then
 			compte += 1
-			numeros[couche.matiere] = compte
+			nouveau.numeros[couche.matiere] = compte
+			nouveau.poids += couche.poids
 		end
 	end
-	if next(numeros) then
-		table.insert(alleges, { key = key, make = make, fondre = fondre })
-		if allegement and nombre < LIMIT then
-			task.spawn(ouvrier)
+	if nouveau.poids > 0 then
+		table.insert(alleges, nouveau)
+		if allegement and not allegeur then
+			allegeur = true
+			task.spawn(allegerTout)
 		end
 	end
-	return numeros
+	return nouveau.numeros
 end
 
 -- Le jeu est en place : les versions allégées peuvent se fabriquer
@@ -553,9 +590,8 @@ function Formes.alleger()
 	dossier.Name = LOIN
 	dossier.Parent = ReplicatedStorage
 	allegement = dossier
-	for _ = nombre + 1, math.min(#alleges, LIMIT) do
-		task.spawn(ouvrier)
-	end
+	allegeur = true
+	task.spawn(allegerTout)
 end
 
 -- Prisme couché (axe X), de taille 1 : mêmes conventions qu'une pièce en cylindre

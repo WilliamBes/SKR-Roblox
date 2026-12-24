@@ -1563,7 +1563,7 @@ Config.Fireworks = {
 	whistle = 0.5,
 	sounds = {
 		rise = { id = 9114447104, volume = 0.1, near = 60, range = 320, span = { 0, 1 }, once = true },
-		burst = { id = 9114361763, volume = 0.26, near = 60, range = 320, span = { 0, 1.2 }, once = true },
+		burst = { id = 9114361763, volume = 0.16, near = 60, range = 320, span = { 0, 1.2 }, once = true },
 		crackle = { id = 9114447505, volume = 0.22, near = 60, range = 320, span = { 0.5, 2.6 }, once = true },
 	},
 	colors = { { 255, 92, 120 }, { 255, 190, 60 }, { 120, 230, 110 }, { 90, 200, 255 }, { 190, 130, 255 }, { 255, 130, 210 } },
@@ -1726,7 +1726,7 @@ Config.Readable = { computer = 5, phone = 3.5 }
 -- les détails de moins de grain studs. L'échange se fait quand ces détails ne font plus que pixels points à l'écran ; margin :
 -- le retour attend un peu plus loin, pour ne pas hésiter. side : côté des carrés du monde qui changent d'un coup, en studs.
 -- cells, swaps : carrés regardés et pièces changées à chaque image. Un objet n'a de version allégée que s'il y gagne au moins
--- least triangles et n'en garde que la part share.
+-- least triangles et n'en garde que la part share ; rest : secondes entre deux versions que fabrique le serveur.
 -- rhythm : sous slow images par seconde pendant window secondes, les distances raccourcissent de step, jusqu'à la part nearest ;
 -- elles se rallongent après patience mesures au-dessus de smooth, plus longtemps à chaque nouvelle rechute.
 Config.Far = {
@@ -1736,8 +1736,9 @@ Config.Far = {
 	side = 24,
 	cells = 90,
 	swaps = { computer = 80, phone = 30 },
-	least = 30,
+	least = 75,
 	share = 0.65,
+	rest = 0.1,
 	rhythm = { window = 3, slow = 42, smooth = 54, step = 0.15, nearest = 0.4, patience = 5 },
 }
 

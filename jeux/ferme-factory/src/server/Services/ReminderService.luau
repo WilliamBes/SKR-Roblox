@@ -46,7 +46,8 @@ local function schedule(player: Player, data: any)
 	end
 	-- La série compte plus que la ferme, dès qu'elle est lancée
 	local kind = if data.streak.count >= settings.streakMin and settings.templates.streak ~= "" then "streak" else "away"
-	if settings.templates[kind] == "" or data.sales == 0 then
+	-- Le message « away » parle des employés : il ne part que si la ferme en a un
+	if settings.templates[kind] == "" or data.sales == 0 or (kind == "away" and not data.owned.farmer) then
 		return
 	end
 	local due = os.time() + settings.delay
