@@ -12,6 +12,7 @@ local Chien = require(script.Parent.Chien)
 local Figurine = require(script.Parent.Figurine)
 local ModeleFermier = require(script.Parent.ModeleFermier)
 local Poses = require(script.Parent.Poses)
+local Regard = require(script.Parent.Regard)
 local Tenues = require(script.Parent.Tenues)
 local UI = require(script.Parent.Composants)
 
@@ -21,6 +22,7 @@ local SET = Config.Villagers
 local V, CF = Vector3.new, CFrame.new
 local rad = math.rad
 
+local WIDE = 10 -- un habitant, son chien et leur ombre
 local STRIDE = 4.5 -- studs d'un pas complet, pour un adulte
 local SNAP = 7 -- studs : plus loin de sa place, il s'y retrouve aussitôt
 local BLEND = 0.35 -- secondes d'une pose à la suivante
@@ -255,7 +257,8 @@ function Villageois.start(ctx: any)
 			return
 		end
 		rig.late += elapsed
-		if rig.shown and far > SET.calm and (count + rig.rank) % 2 == 0 then
+		local rest = if not Regard.voit(rig.at, WIDE) then Regard.REPOS elseif far > SET.calm then 2 else 1
+		if rig.shown and (count + rig.rank) % rest ~= 0 then
 			return
 		end
 		local dt = math.min(rig.late, 0.25)
@@ -385,7 +388,7 @@ function Villageois.start(ctx: any)
 		count += 1
 		local now = workspace:GetServerTimeNow()
 		local seconds = now - ((workspace:GetAttribute("Ouverture") :: number?) or 0)
-		local eye = workspace.CurrentCamera.CFrame.Position
+		local eye = Regard.suivre()
 		local character = ctx.player.Character
 		local root = character and character.PrimaryPart
 		local wet = workspace:GetAttribute("Pluie") == true

@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Relief = require(ReplicatedStorage.Shared.Relief)
+local Regard = require(script.Parent.Regard)
 
 local Eaux = {}
 
@@ -77,7 +78,8 @@ local function animate(model: Model)
 			return
 		end
 		wait = 0
-		if (pivot.Position - workspace.CurrentCamera.CFrame.Position).Magnitude > LOOK.view then
+		local eye = Regard.suivre()
+		if (pivot.Position - eye).Magnitude > LOOK.view or not Regard.voit(pivot.Position, BASIN.radius + BOWLS[#BOWLS].height) then
 			return
 		end
 		local parts, places = table.create(#threads), table.create(#threads)
@@ -113,7 +115,8 @@ local BLANC = Palette.couleurs.neige
 -- Une cascade : ses bonds de haut en bas (sans les replats, où l'eau s'étale), la longueur tombée avant chacun, et ses filets
 type Bond = { from: Vector3, to: Vector3, long: number, avant: number }
 type Coulure = { part: BasePart, taille: Vector3 }
-type Cascade = { spot: BasePart, side: Vector3, large: number, bonds: { Bond }, total: number, filets: { Coulure }?, folder: Folder? }
+-- middle, reach : la boule qui la contient
+type Cascade = { spot: BasePart, side: Vector3, large: number, bonds: { Bond }, total: number, middle: Vector3, reach: number, filets: { Coulure }?, folder: Folder? }
 
 local function lire(spot: BasePart): Cascade
 	local numbers = string.split(spot:GetAttribute("Trace") :: any, " ")
@@ -131,7 +134,10 @@ local function lire(spot: BasePart): Cascade
 		end
 		last = point
 	end
-	return { spot = spot, side = spot.CFrame.RightVector, large = spot:GetAttribute("Large") :: any, bonds = bonds, total = total }
+	local large = spot:GetAttribute("Large") :: any
+	local top = if bonds[1] then bonds[1].from else spot.Position
+	local foot = last or top
+	return { spot = spot, side = spot.CFrame.RightVector, large = large, bonds = bonds, total = total, middle = (top + foot) / 2, reach = (top - foot).Magnitude / 2 + large }
 end
 
 local function placer(chute: Cascade, elapsed: number, parts: { BasePart }, places: { CFrame })
@@ -196,7 +202,7 @@ local function paysage()
 			return
 		end
 		wait = 0
-		local eye = workspace.CurrentCamera.CFrame.Position
+		local eye = Regard.suivre()
 		if since > 0.5 then
 			-- Deux fois par seconde : quelles cascades animer
 			since = 0
@@ -244,7 +250,9 @@ local function paysage()
 		end
 		local parts, places = {}, {}
 		for _, chute in near do
-			placer(chute, elapsed, parts, places)
+			if Regard.voit(chute.middle, chute.reach) then
+				placer(chute, elapsed, parts, places)
+			end
 		end
 		if close then
 			local pas = 2 * math.deg(WATERS.river.view / 560) / count

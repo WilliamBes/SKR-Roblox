@@ -14,6 +14,7 @@ local Figurine = require(script.Parent.Figurine)
 local Lumieres = require(script.Parent.Lumieres)
 local ModeleFermier = require(script.Parent.ModeleFermier)
 local Poses = require(script.Parent.Poses)
+local Regard = require(script.Parent.Regard)
 local Tenues = require(script.Parent.Tenues)
 local Vehicule = require(script.Parent.Vehicule)
 local UI = require(script.Parent.Composants)
@@ -24,6 +25,7 @@ local rad = math.rad
 local GESTURE = 0.62 -- durée d'un geste à l'écran, en secondes
 local BITS = 9 -- ce qui vole pendant un geste : gouttes, graines, brins
 local CALM = 90 -- studs : plus loin, un employé ne bouge qu'une image sur deux, sans que cela se voie
+local WIDE = 12 -- un employé, ce qu'il porte ou conduit, et son ombre
 local SWAP = 12 -- studs : le livreur qui change de véhicule au garage se retrouve aussitôt dans l'autre
 local STATUS = { noSeed = "🌱", noWheat = "🌾", noFlour = "🥣", noEgg = "🥚", full = "📦", noWater = "seau", price = "💰" } -- ce qui l'arrête, en bulle
 -- L'outil de chaque geste ; "" : les mains libres. Seul le fermier garde sa houe au repos.
@@ -319,7 +321,6 @@ function Fermiers.start(ctx: any)
 	local folder = Instance.new("Folder")
 	folder.Name = "Employes"
 	folder.Parent = workspace
-	local camera = workspace.CurrentCamera
 	local rigs: { [BasePart]: Rig } = {}
 	local hired = 0
 
@@ -363,13 +364,14 @@ function Fermiers.start(ctx: any)
 		table.clear(parts)
 		table.clear(frames)
 		count += 1
-		local eye = camera.CFrame.Position
+		local eye = Regard.suivre()
 		local now = workspace:GetServerTimeNow()
 		for anchor, rig in rigs do
 			local driving = rig.kind == "courier"
 			local far = (rig.position - eye).Magnitude
 			rig.late += elapsed
-			if far > CALM and not driving and (count + rig.rank) % 2 == 0 then
+			local rest = if not Regard.voit(rig.position, WIDE) then Regard.REPOS elseif far > CALM and not driving then 2 else 1
+			if (count + rig.rank) % rest ~= 0 then
 				continue
 			end
 			local dt = rig.late

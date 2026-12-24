@@ -11,6 +11,7 @@ local Palette = require(ReplicatedStorage.Shared.Palette)
 local Ronde = require(ReplicatedStorage.Shared.Ronde)
 local Bestiaire = require(script.Parent.Bestiaire)
 local Figurine = require(script.Parent.Figurine)
+local Regard = require(script.Parent.Regard)
 local UI = require(script.Parent.Composants)
 
 local Faune = {}
@@ -21,6 +22,7 @@ local rad, rgb = math.rad, UI.rgb
 local PHONE = UserInputService.TouchEnabled
 local VIEW = if PHONE then SET.view.phone else SET.view.computer
 local FLAT = V(1, 0, 1)
+local REST = 0.1 -- secondes entre deux images d'un groupe hors du champ
 
 -- Ce que chaque groupe reçoit à chaque image. seconds : temps depuis l'ouverture du serveur, le même pour tous les joueurs ;
 -- me : où est le joueur ; awake : il fait jour, il ne pleut pas ; parts, frames : ce qui bouge
@@ -373,11 +375,12 @@ function Faune.start(ctx: any)
 	folder.Name = "Faune"
 	folder.Parent = workspace
 
-	-- Un groupe par endroit marqué, dès qu'il arrive du serveur
-	local groups: { [Instance]: (Instant) -> () } = {}
-	for tag, build in { Mare = mare, Ruche = ruche, Moineaux = moineaux } :: { [string]: any } do
+	-- Un groupe par endroit marqué, dès qu'il arrive du serveur. wide : jusqu'où vont ses bêtes, en studs, même quand elles
+	-- s'envolent ; late : secondes écoulées depuis sa dernière image
+	local groups: { [Instance]: { move: (Instant) -> (), at: Vector3?, wide: number, late: number } } = {}
+	for tag, kind in { Mare = { mare, 14 }, Ruche = { ruche, 8 }, Moineaux = { moineaux, 40 } } :: { [string]: any } do
 		local function add(mark: Instance)
-			groups[mark] = build(folder, mark, ctx)
+			groups[mark] = { move = kind[1](folder, mark, ctx), at = (mark :: BasePart).Position, wide = kind[2], late = 0 }
 		end
 		for _, mark in CollectionService:GetTagged(tag) do
 			add(mark)
@@ -387,18 +390,18 @@ function Faune.start(ctx: any)
 			groups[mark] = nil
 		end)
 	end
-	groups[folder] = papillons(folder)
+	groups[folder] = { move = papillons(folder), at = nil, wide = 0, late = 0 } -- autour du joueur, toujours
 
 	local parts: { BasePart }, frames: { CFrame } = {}, {}
 	RunService.Heartbeat:Connect(function(dt)
 		table.clear(parts)
 		table.clear(frames)
-		local eye = workspace.CurrentCamera.CFrame.Position
+		local eye = Regard.suivre()
 		local character = ctx.player.Character
 		local root = character and character.PrimaryPart
 		local night = ctx.night > 0.6
 		local now: Instant = {
-			dt = math.min(dt, 0.1),
+			dt = 0,
 			seconds = workspace:GetServerTimeNow() - ((workspace:GetAttribute("Ouverture") :: number?) or 0),
 			eye = eye,
 			me = if root then root.Position else eye,
@@ -407,8 +410,14 @@ function Faune.start(ctx: any)
 			parts = parts,
 			frames = frames,
 		}
-		for _, move in groups do
-			move(now)
+		for _, group in groups do
+			group.late += dt
+			if group.late < REST and group.at and not Regard.voit(group.at, group.wide) then
+				continue
+			end
+			now.dt = math.min(group.late, 0.1)
+			group.late = 0
+			group.move(now)
 		end
 		if #parts > 0 then
 			workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)

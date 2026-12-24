@@ -17,8 +17,9 @@ local CACHE = -300 -- plus bas, un objet est rangé sous la carte (voir Convoyeu
 -- qu'on montre
 type Piece = { part: MeshPart, forme: Instance, copie: MeshPart?, loin: boolean, carre: Carre }
 -- low, high : la boîte qui contient ses pièces ; mobile : la seule pièce d'un carré qui se déplace avec elle ; loin : ce que
--- ses pièces doivent montrer ; suite : la prochaine à changer, s'il attend ; rang : sa place dans la liste
-type Carre = { low: Vector3, high: Vector3, mobile: MeshPart?, pieces: { Piece }, loin: boolean, suite: number?, rang: number }
+-- ses pièces doivent montrer ; suite : la prochaine à changer, s'il attend ; rang : sa place dans la liste ; tour : le chemin que
+-- l'œil doit avoir fait pour qu'il puisse changer, s'il ne bouge pas
+type Carre = { low: Vector3, high: Vector3, mobile: MeshPart?, pieces: { Piece }, loin: boolean, suite: number?, rang: number, tour: number }
 
 local pieces: { [Instance]: Piece } = {}
 local dossier = Instance.new("Folder")
@@ -75,7 +76,7 @@ function Lointain.start()
 	local formes: { [number]: Instance } = {}
 	local attendues: { [number]: { [MeshPart]: boolean } } = {} -- pièces dont la version allégée n'est pas encore là
 	local carres: { [string]: Carre } = {}
-	local liste: { Carre } = {}
+	local fixes: { Carre }, mobiles: { Carre } = {}, {}
 	local file: { Carre } = {} -- ceux qui ont des pièces à changer
 
 	local function attendre(carre: Carre, devant: boolean)
@@ -86,7 +87,8 @@ function Lointain.start()
 	end
 
 	local function nouveau(low: Vector3, high: Vector3, mobile: MeshPart?): Carre
-		local carre: Carre = { low = low, high = high, mobile = mobile, pieces = {}, loin = false, rang = #liste + 1 }
+		local liste = if mobile then mobiles else fixes
+		local carre: Carre = { low = low, high = high, mobile = mobile, pieces = {}, loin = false, rang = #liste + 1, tour = 0 }
 		table.insert(liste, carre)
 		return carre
 	end
@@ -104,6 +106,7 @@ function Lointain.start()
 			carre = carres[key] or nouveau(at - reach, at + reach)
 			carres[key] = carre
 			carre.low, carre.high = carre.low:Min(at - reach), carre.high:Max(at + reach)
+			carre.tour = 0
 		end
 		local piece: Piece = { part = part, forme = forme, loin = false, carre = carre }
 		pieces[part] = piece
@@ -122,9 +125,9 @@ function Lointain.start()
 			carre.suite = 1
 		end
 		if carre.mobile then
-			local last = liste[#liste]
-			liste[carre.rang], last.rang = last, carre.rang
-			liste[#liste] = nil
+			local last = mobiles[#mobiles]
+			mobiles[carre.rang], last.rang = last, carre.rang
+			mobiles[#mobiles] = nil
 		end
 		if piece.copie then
 			piece.copie:Destroy()
@@ -181,25 +184,37 @@ function Lointain.start()
 	end)
 
 	local aisance = Aisance.new(FAR.rhythm)
-	local rang = 0
+	local fixe, mobile = 0, 0 -- où en est le tour de chaque liste
+	local chemin, avant, limite = 0, Vector3.zero, 0 -- celui qu'a fait l'œil, d'où il vient, et la distance d'échange
+	-- Que doit montrer ce carré, à cette distance ? Renvoie de combien l'œil peut bouger sans que cela change
+	local function regarder(carre: Carre, distance: number): number
+		local loin = distance > (if carre.loin then limite else limite * FAR.margin)
+		if loin ~= carre.loin then
+			carre.loin = loin
+			attendre(carre, not loin)
+		end
+		return math.min(math.abs(distance - limite), math.abs(distance - limite * FAR.margin))
+	end
 	RunService.PreRender:Connect(function(dt)
 		local ease = Aisance.step(aisance, FAR.rhythm, dt)
 		local camera = workspace.CurrentCamera
 		local eye = camera.CFrame.Position
 		local limit = ease * FAR.grain / pixels * camera.ViewportSize.Y / 2 / math.tan(math.rad(camera.FieldOfView / 2))
-		for _ = 1, math.min(#liste, FAR.cells) do
-			rang = rang % #liste + 1
-			local carre = liste[rang]
-			local mobile = carre.mobile
-			if mobile and mobile.Position.Y < CACHE then
-				continue
+		chemin += (eye - avant).Magnitude + (if limit == limite then 0 else 1e5) -- une autre distance : tous sont à revoir
+		avant, limite = eye, limit
+		for _ = 1, math.min(#fixes, FAR.cells.still) do
+			fixe = fixe % #fixes + 1
+			local carre = fixes[fixe]
+			if chemin >= carre.tour then
+				carre.tour = chemin + regarder(carre, (eye:Max(carre.low):Min(carre.high) - eye).Magnitude)
 			end
-			local from = if mobile then mobile.CFrame:PointToObjectSpace(eye) else eye
-			local distance = (from:Max(carre.low):Min(carre.high) - from).Magnitude
-			local loin = distance > (if carre.loin then limit else limit * FAR.margin)
-			if loin ~= carre.loin then
-				carre.loin = loin
-				attendre(carre, not loin)
+		end
+		for _ = 1, math.min(#mobiles, FAR.cells.moving) do
+			mobile = mobile % #mobiles + 1
+			local carre = mobiles[mobile]
+			local at = (carre.mobile :: MeshPart).Position
+			if at.Y > CACHE then
+				regarder(carre, (at - eye).Magnitude - carre.high.Magnitude)
 			end
 		end
 		local left = swaps

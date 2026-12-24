@@ -3,18 +3,19 @@
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 
+local Regard = require(script.Parent.Regard)
+
 local Animations = {}
 
 -- Au-delà, on ne les anime pas : un petit objet s'arrête à SEEN fois sa taille, le plus grand à MAX_DISTANCE
 local SEEN, MAX_DISTANCE = 30, 220
 local SURVEY = 0.25 -- secondes entre deux choix de ceux qui bougent
 
--- base : sa place d'origine, connue quand sa pièce principale est là ; reach : d'où on le voit bouger ; parts, offsets :
--- ses pièces et leur place par rapport à base ; bird : rang de la poule, nil pour ce qui tourne
-type Mobile = { model: Model, bird: number?, base: CFrame?, reach: number, speed: number, swing: number?, parts: { BasePart }, offsets: { CFrame } }
+-- base : sa place d'origine, connue quand sa pièce principale est là ; reach : d'où on le voit bouger ; size : sa taille, avec
+-- son ombre ; parts, offsets : ses pièces et leur place par rapport à base ; bird : rang de la poule, nil pour ce qui tourne
+type Mobile = { model: Model, bird: number?, base: CFrame?, reach: number, size: number, speed: number, swing: number?, parts: { BasePart }, offsets: { CFrame } }
 
 function Animations.start(_ctx: any)
-	local camera = workspace.CurrentCamera
 	local mobiles: { [Instance]: Mobile } = {}
 	local awake: { Mobile } = {} -- ceux qui bougent en ce moment
 	local birds = 0
@@ -31,7 +32,7 @@ function Animations.start(_ctx: any)
 			return
 		end
 		birds += if bird then 1 else 0
-		local mobile: Mobile = { model = model, bird = if bird then birds else nil, base = nil, reach = 0, speed = 0, swing = nil, parts = {}, offsets = {} }
+		local mobile: Mobile = { model = model, bird = if bird then birds else nil, base = nil, reach = 0, size = 0, speed = 0, swing = nil, parts = {}, offsets = {} }
 		mobiles[model] = mobile
 		model.DescendantAdded:Connect(function(part)
 			piece(mobile, part)
@@ -72,6 +73,7 @@ function Animations.start(_ctx: any)
 			end
 			mobile.base = model:GetPivot()
 			mobile.reach = math.min(MAX_DISTANCE, primary.Size.Magnitude * SEEN)
+			mobile.size = primary.Size.Magnitude * 2
 			mobile.speed = (model:GetAttribute("Speed") :: number?) or 0.5
 			-- Balance : l'objet oscille d'autant de radians autour de son axe X, au lieu de tourner
 			mobile.swing = model:GetAttribute("Balance") :: number?
@@ -88,9 +90,9 @@ function Animations.start(_ctx: any)
 	RunService.RenderStepped:Connect(function(dt)
 		elapsed += dt
 		since += dt
+		local eye = Regard.suivre()
 		if since >= SURVEY then
 			since = 0
-			local eye = camera.CFrame.Position
 			table.clear(awake)
 			for _, mobile in mobiles do
 				if ready(mobile) and ((mobile.base :: CFrame).Position - eye).Magnitude < mobile.reach then
@@ -102,6 +104,9 @@ function Animations.start(_ctx: any)
 		table.clear(places)
 		for _, mobile in awake do
 			local to = mobile.base :: CFrame
+			if not Regard.voit(to.Position, mobile.size) then
+				continue
+			end
 			local rank = mobile.bird
 			if rank then
 				-- Un coup de bec de temps en temps

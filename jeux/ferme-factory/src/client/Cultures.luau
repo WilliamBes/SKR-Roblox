@@ -17,6 +17,7 @@ local FIELD = Config.Field
 local INTERVAL = 0.2 -- secondes pour revoir toutes les cases
 local BUILDS = 8 -- cases redessinées par image, au plus : arriver sur un grand champ ne fige pas le jeu
 local HIDDEN = -2 -- stade d'une case trop loin
+local FLIGHT = 0.8 -- secondes de vol du « +1 » d'une récolte
 
 -- state, rarity, wet, ripe (heure de la récolte) : lus sur la case, à relire quand stale. names, parts : les pièces posées,
 -- par rôle
@@ -91,23 +92,37 @@ local function draw(folder: Instance, case: Case, stage: number, detail: number)
 	return changed
 end
 
--- « +1 🌾 » qui s'envole d'une case récoltée
+-- « +1 🌾 » qui s'envole d'une case récoltée. Dessiner l'icône coûte cher : une étiquette au bout de son vol attend la prochaine
+-- récolte de la même rareté
+type Pop = { anchor: Part, gui: BillboardGui }
+local pops: { [number]: { Pop } } = {}
 local function popHarvest(parent: Instance, position: Vector3, rarity: number)
-	local anchor = Instance.new("Part")
-	anchor.Anchored = true
-	anchor.CanCollide = false
-	anchor.CanQuery = false
-	anchor.CanTouch = false
-	anchor.Transparency = 1
-	anchor.Size = Vector3.one
-	anchor.Position = position + Vector3.new(0, 2.5, 0)
-	anchor.Parent = parent
-	local gui = UI.make("BillboardGui", { Size = UDim2.fromOffset(90, 34), AlwaysOnTop = true, Parent = anchor })
-	local color = if rarity > 1 then UI.rgb(Config.Rarities[rarity].color) else Palette.couleurs.creme
-	UI.text({ Size = UDim2.fromScale(0.6, 1), Text = "+1", TextColor3 = color, Parent = gui })
-	UI.emoji(gui, Config.Items.wheat.icon, UDim2.fromScale(0.78, 0.5), 32)
-	TweenService:Create(anchor, TweenInfo.new(0.8), { Position = anchor.Position + Vector3.new(0, 3, 0) }):Play()
-	task.delay(0.8, anchor.Destroy, anchor)
+	local resting = pops[rarity] or {}
+	pops[rarity] = resting
+	local pop = table.remove(resting)
+	if not pop then
+		local anchor = Instance.new("Part")
+		anchor.Anchored = true
+		anchor.CanCollide = false
+		anchor.CanQuery = false
+		anchor.CanTouch = false
+		anchor.Transparency = 1
+		anchor.Size = Vector3.one
+		anchor.Parent = parent
+		local gui = UI.make("BillboardGui", { Size = UDim2.fromOffset(90, 34), AlwaysOnTop = true, Parent = anchor })
+		local color = if rarity > 1 then UI.rgb(Config.Rarities[rarity].color) else Palette.couleurs.creme
+		UI.text({ Size = UDim2.fromScale(0.6, 1), Text = "+1", TextColor3 = color, Parent = gui })
+		UI.emoji(gui, Config.Items.wheat.icon, UDim2.fromScale(0.78, 0.5), 32)
+		pop = { anchor = anchor, gui = gui }
+	end
+	local start = position + Vector3.new(0, 2.5, 0)
+	pop.anchor.Position = start
+	pop.gui.Enabled = true
+	TweenService:Create(pop.anchor, TweenInfo.new(FLIGHT), { Position = start + Vector3.new(0, 3, 0) }):Play()
+	task.delay(FLIGHT, function()
+		pop.gui.Enabled = false
+		table.insert(resting, pop)
+	end)
 end
 
 function Cultures.start(ctx: any)
@@ -187,7 +202,10 @@ function Cultures.start(ctx: any)
 	end)
 
 	ctx.onEvent("harvest", function(position: Vector3, rarity: number)
-		popHarvest(folder, position, rarity)
+		-- Les fermiers récoltent aussi quand le joueur est au village : là où les plants ne se voient plus, rien ne s'envole
+		if (position - camera.CFrame.Position).Magnitude < FIELD.drawDistance then
+			popHarvest(folder, position, rarity)
+		end
 	end)
 end
 
