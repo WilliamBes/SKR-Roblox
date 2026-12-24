@@ -1121,6 +1121,11 @@ Config.Farm = {
 	paths = { -75, -1, 73 }, -- allées de terre entre deux rangées
 	pathWidth = 7,
 	pathEnd = 114, -- de l'allée au bout de chaque allée de terre
+	-- Un chemin de terre qui en rejoint un autre s'évase de chaque côté de flare fois sa largeur ; bend : rayon intérieur de ses
+	-- virages ; fork : au bout de l'allée en terre, longueur sur laquelle le chemin du verger s'en détache
+	flare = 0.55,
+	bend = 3,
+	fork = 12,
 	-- Petits chemins, { x, z } des deux bouts. trails : en terre, width de large, pour les véhicules (truck) ou à pied.
 	-- slabs : en dalles
 	trails = {
@@ -1231,13 +1236,14 @@ Config.Farm = {
 	-- l'allée et des rues (lane), de la route du garage (side)
 	courier = { load = { -28, -66 }, lane = 4, side = 2.6 },
 	-- Au fond, un coin pour souffler (voir Modeles/Verger) : rien ne s'y achète. paths : ses chemins de terre, d'un bout à
-	-- l'autre, depuis le trottoir de l'allée ; trees : les fruitiers, { x, z, « pommes » ou « fleurs » } ; spots : la place de
-	-- chaque objet, { x, z, largeur, profondeur, degrés } ; blooms : bouquets autour des ruches
+	-- l'autre, depuis l'allée ; dock : celui qui bute contre le ponton ; trees : les fruitiers, { x, z, « pommes » ou
+	-- « fleurs » } ; spots : la place de chaque objet, { x, z, largeur, profondeur, degrés } ; blooms : bouquets autour des
+	-- ruches
 	rest = {
 		paths = {
 			{ from = { 10.2, 108 }, to = { 10.2, 121 } },
 			{ from = { 10.2, 121 }, to = { 101, 121 } },
-			{ from = { 47, 121 }, to = { 47, 126.4 } },
+			{ from = { 47, 121 }, to = { 47, 126.4 }, dock = true },
 		},
 		pathWidth = 3.2,
 		trees = {

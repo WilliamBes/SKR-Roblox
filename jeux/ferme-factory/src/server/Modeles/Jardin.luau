@@ -10,6 +10,7 @@ local Bloc = require(script.Parent.Bloc)
 local Decor = require(script.Parent.Decor)
 local Nature = require(script.Parent.Nature)
 local Outillage = require(script.Parent.Outillage)
+local Terre = require(script.Parent.Terre)
 local Voirie = require(script.Parent.Voirie)
 
 local Jardin = {}
@@ -211,7 +212,7 @@ function Jardin.build(parent: Instance, cf: CFrame, seed: number, halfGate: numb
 
 	-- Coin de travail de part et d'autre de l'entrée
 	for _, pad in Config.Farm.pads do
-		Voirie.cour(garden, cf * CF(pad[1], 0, pad[2]), pad[3], pad[4])
+		Terre.cour(garden, cf * CF(pad[1], 0, pad[2]), pad[3], pad[4])
 	end
 	Decor.mailbox(garden, at(-16.4, -156.3))
 	Decor.hayBale(garden, at(17, -154.4, 8))

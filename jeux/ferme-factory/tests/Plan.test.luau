@@ -27,6 +27,73 @@ assert(height(lane + walk / 2, farm.paths[1], true) == ground.road, "le trottoir
 assert(height(-lane - walk - 1, farm.paths[1] - farm.pathWidth / 2 - 1, true) == ground.lawn, "l'angle du trottoir ne déborde pas sur l'herbe")
 assert(height(60, farm.paths[2], true) == ground.path and height(70, 130, true) == ground.lawn, "chemin, puis herbe")
 assert(ground.walk - ground.road < 1.2, "marche franchissable")
+
+-- Chemins de terre : chaque bout d'un morceau en touche un autre, de même largeur. portes : ses bouts, { x, z, largeur }
+local function portes(morceaux: { any }): { { number } }
+	local list = {}
+	local function porte(at: { number }, way: { number }, reach: number, width: number)
+		table.insert(list, { at[1] + way[1] * reach, at[2] + way[2] * reach, width })
+	end
+	for _, piece in morceaux do
+		local at, way, width = piece.at, piece.way or { 0, 0 }, piece.width
+		local right = { -way[2], way[1] }
+		if piece.genre == "droit" then
+			local dx, dz = piece.to[1] - piece.from[1], piece.to[2] - piece.from[2]
+			assert(math.abs(dx) + math.abs(dz) > 0.3, `morceau trop court en ({piece.from[1]}, {piece.from[2]})`)
+			porte(piece.from, way, 0, width)
+			porte(piece.to, way, 0, width)
+		elseif piece.genre == "croisee" then
+			porte(at, way, Plan.embouchure(Config, piece.branch), width)
+			porte(at, way, -Plan.embouchure(Config, piece.branch), width)
+			for _, out in piece.departs do
+				porte(at, out, width / 2 + Plan.RIVE + Plan.evase(Config, piece.branch), piece.branch)
+			end
+		elseif piece.genre == "virage" then
+			porte(at, way, Plan.courbe(Config, width), width)
+			porte(at, right, Plan.courbe(Config, width), width)
+		elseif piece.genre == "bout" then
+			porte(at, way, 0, width)
+		else
+			porte(at, way, -piece.length, width)
+			porte(at, right, piece.aside, piece.branch)
+		end
+	end
+	return list
+end
+local chemins = Plan.chemins(Config)
+local terre = table.clone(chemins)
+table.move(Plan.allee(Config), 1, 100, #terre + 1, terre)
+local seules = {}
+local toutes = portes(terre)
+for i, a in toutes do
+	local twins = 0
+	for j, b in toutes do
+		twins += if i ~= j and a[3] == b[3] and math.abs(a[1] - b[1]) + math.abs(a[2] - b[2]) < 0.02 then 1 else 0
+	end
+	assert(twins <= 1, `trois morceaux en ({a[1]}, {a[2]})`)
+	if twins == 0 then
+		table.insert(seules, `{math.round(a[1])},{math.round(a[2])}`)
+	end
+end
+table.sort(seules)
+-- Le portail, la route du garage et le ponton
+local dock = farm.rest.paths[3].to
+local libres = { `0,{front}`, `{-math.round(Plan.abord(Config, farm.garageRoad.width))},{math.round(farm.garageRoad.z)}`, `{math.round(dock[1])},{math.round(dock[2])}` }
+table.sort(libres)
+assert(table.concat(seules, " ") == table.concat(libres, " "), "chemins mal raccordés : " .. table.concat(seules, " "))
+-- Une fois l'allée goudronnée, chacun repart de là où finissait son évasement
+for _, depart in Plan.departs(Config) do
+	for _, side in depart.sides do
+		if depart.width == farm.pathWidth then
+			local joined = false
+			for _, porte in portes(chemins) do
+				joined = joined or math.abs(porte[1] - side * Plan.abord(Config, depart.width)) + math.abs(porte[2] - depart.z) < 0.02
+			end
+			assert(joined, `pas de chemin en face de l'ouverture {side}, {depart.z}`)
+		end
+	end
+end
+
 -- Au village : la boucle, ses trottoirs, une rue, la place et la route du magasin
 local centre = -map.farmDistance
 assert(height(0, centre + map.ring, true) == ground.road, "la boucle")
