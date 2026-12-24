@@ -1100,7 +1100,7 @@ Config.Sounds = {
 -- joueur demande le suivant. seconds : quand le suivant arrive, juste avant la dernière note ; level : met un morceau au
 -- niveau des autres. Les deux viennent d'une mesure du son dans Studio
 Config.Music = {
-	volume = 0.18,
+	volume = 0.1,
 	fade = 5,
 	skip = 0.8,
 	tracks = {

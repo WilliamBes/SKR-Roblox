@@ -4,6 +4,7 @@ local CollectionService = game:GetService("CollectionService")
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
@@ -42,12 +43,26 @@ local function radio(target: SoundGroup): () -> ()
 		end)
 		return sound
 	end
-	-- Sinus d'un côté, cosinus de l'autre : la force du son reste la même pendant tout le fondu
-	local function glide(sound: Sound, volume: number, seconds: number): Tween
-		local direction = if volume > 0 then Enum.EasingDirection.Out else Enum.EasingDirection.In
-		local tween = TweenService:Create(sound, TweenInfo.new(seconds, Enum.EasingStyle.Sine, direction), { Volume = volume })
-		tween:Play()
-		return tween
+	-- Amène le son à ce volume. Sinus d'un côté, cosinus de l'autre : sa force reste la même pendant tout le fondu. À chaque
+	-- battement et non par TweenService, qui s'arrête quand la fenêtre du jeu est réduite
+	local gliding: { [Sound]: RBXScriptConnection } = {}
+	local function glide(sound: Sound, volume: number, seconds: number, after: (() -> ())?)
+		if gliding[sound] then
+			gliding[sound]:Disconnect()
+		end
+		local from, done = sound.Volume, 0
+		gliding[sound] = RunService.Heartbeat:Connect(function(dt)
+			done = math.min(1, done + dt / seconds)
+			local part = if volume > from then math.sin(done * math.pi / 2) else 1 - math.cos(done * math.pi / 2)
+			sound.Volume = from + (volume - from) * part
+			if done == 1 then
+				gliding[sound]:Disconnect()
+				gliding[sound] = nil
+				if after then
+					after()
+				end
+			end
+		end)
 	end
 
 	task.spawn(function()
@@ -71,7 +86,7 @@ local function radio(target: SoundGroup): () -> ()
 				until hurried or not sound.IsPlaying or sound.TimePosition >= track.seconds
 			end
 			fade = if hurried then settings.skip else settings.fade
-			glide(sound, 0, fade).Completed:Once(function()
+			glide(sound, 0, fade, function()
 				sound:Destroy()
 			end)
 		end
