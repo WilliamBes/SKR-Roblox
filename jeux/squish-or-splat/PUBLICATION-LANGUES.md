@@ -28,28 +28,21 @@ Este juego tiene compras opcionales, incluidos objetos aleatorios. Las probabili
 
 ## Português (`pt`)
 
-Pas en ligne : le filtre de texte de Roblox a refusé ce texte, puis une version plus simple, sans dire quel mot le gêne.
+Pas en ligne : le filtre de texte de Roblox a refusé le premier texte, puis une version plus simple, sans dire quel mot le gêne. Le texte ci-dessous, plus court, n'a pas encore été envoyé.
 
 ```
-Esmaga um bloco surpresa na tua prensa gigante e descobre que brinquedo sai!
+Aperte um bloco surpresa com a sua prensa gigante e veja qual brinquedo aparece!
 
-Depois escolhe: GUARDA ou ESMAGA DE NOVO para ter um mais raro. Se falhares, SPLAT! O brinquedo fica liso como uma panqueca.
+Depois escolha: ficar com o brinquedo, ou tentar outra vez para ganhar um mais raro.
 
-🧸 Coleciona 40 brinquedos de 5 famílias, de Comum a Divino
-📅 Procura o brinquedo da semana: chega outro toda sexta-feira
-🤫 Encontra o brinquedo secreto escondido em cada família
-✨ Funde 3 brinquedos iguais: enorme, de ouro e depois arco-íris
-⚔️ Desafia um amigo para um duelo de prensas. Ninguém perde nada!
-🎁 Quebra o bloco gigante com todo o servidor
-🐾 Abre cápsulas para ganhar mascotes e auras
-🥞 Troca as tuas panquecas repetidas
-🔁 Faz rebirth para desbloquear novos brinquedos e prensas
+Colecione 40 brinquedos de 5 famílias.
+Toda sexta-feira chega um novo brinquedo da semana.
+Junte 3 brinquedos iguais para ganhar um melhor.
+Jogue com amigos para ganhar mais.
 
-Jogar com amigos no teu servidor aumenta os teus ganhos.
+Funciona no celular, tablet e computador.
 
-No celular, tablet e computador, em 15 idiomas.
-
-Este jogo tem compras opcionais, incluindo itens aleatórios. As chances aparecem no jogo antes da compra.
+O jogo tem compras opcionais, incluindo itens aleatórios. As chances aparecem no jogo antes da compra.
 ```
 
 ## Deutsch (`de`)
