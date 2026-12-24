@@ -119,8 +119,15 @@ function Composants.screen(part: BasePart, name: string, pixels: number, tall: n
 			Parent = part,
 		})
 	end
-	local reach = tall / pixels * camera.ViewportSize.Y / (2 * math.tan(math.rad(camera.FieldOfView / 2)) * least)
-	return gui("Fond", 0, 0), gui(name, 1, math.max(reach, 30))
+	local back, front = gui("Fond", 0, 0), gui(name, 1, 30)
+	-- À l'arrivée du joueur, l'écran n'a pas toujours sa vraie taille ; sur ordinateur, elle change avec la fenêtre
+	local function fit()
+		local reach = tall / pixels * camera.ViewportSize.Y / (2 * math.tan(math.rad(camera.FieldOfView / 2)) * least)
+		front.MaxDistance = math.max(reach, 30)
+	end
+	fit()
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	return back, front
 end
 
 -- Change la couleur d'un titre. Clair, il a un contour ; foncé, il n'en a pas.
