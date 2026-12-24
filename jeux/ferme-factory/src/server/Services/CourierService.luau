@@ -14,6 +14,7 @@ local Deplacement = require(script.Parent.Deplacement)
 local MarketService = require(script.Parent.MarketService)
 local PlotService = require(script.Parent.PlotService)
 local Session = require(script.Parent.Session)
+local StatsService = require(script.Parent.StatsService)
 
 local CourierService = {}
 
@@ -96,12 +97,16 @@ local function advance(player: Player, data: any, farm: PlotService.Farm, courie
 
 	local factors = MarketService.factors()
 	if courier.place == "sell" then
+		local before = data.money
 		local amount = Livraison.sell(Config, data, factors)
 		if amount > 0 then
 			lastSale[player] = amount
 			showLoad(courier, {})
+			StatsService.sale(player, data, before, "CourierSale")
 		end
+		before = data.money
 		Livraison.buy(Config, data, chance)
+		StatsService.shop(player, data, before, "CourierSeeds")
 		Session.changed(player)
 	end
 	-- Un autre véhicule l'attend : il rentre le chercher, à vide

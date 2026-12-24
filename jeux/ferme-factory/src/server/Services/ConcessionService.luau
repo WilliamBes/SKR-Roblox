@@ -6,6 +6,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Garage = require(ReplicatedStorage.Shared.Garage)
 local PlotService = require(script.Parent.PlotService)
 local Session = require(script.Parent.Session)
+local StatsService = require(script.Parent.StatsService)
 local VehicleService = require(script.Parent.VehicleService)
 local WorldService = require(script.Parent.WorldService)
 
@@ -28,10 +29,12 @@ function ConcessionService.init()
 
 	Session.onAction("buyVehicle", function(player, data, kind)
 		local farm = PlotService.get(player)
+		local before = data.money
 		-- L'écran du joueur explique déjà pourquoi un véhicule ne s'achète pas
 		if type(kind) ~= "string" or not farm or not here(player) or not Garage.buy(Config, data, kind) then
 			return
 		end
+		StatsService.shop(player, data, before, kind)
 		-- Le nouveau véhicule prend tout de suite la place de l'ancien, s'il est vide (voir VehicleService)
 		PlotService.refresh(farm, data)
 		-- Meilleur que celui du joueur, il devient le sien : prêt, ou en attente que l'ancien soit vide

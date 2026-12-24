@@ -6,6 +6,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local HorsLigne = require(ReplicatedStorage.Shared.HorsLigne)
 local Transport = require(ReplicatedStorage.Shared.Transport)
 local Session = require(script.Parent.Session)
+local StatsService = require(script.Parent.StatsService)
 
 local AbsenceService = {}
 
@@ -23,7 +24,9 @@ function AbsenceService.init()
 		if data.lastSeen <= 0 then
 			return
 		end
+		local before = data.money
 		local result = HorsLigne.run(Config, data, os.time() - data.lastSeen, chance)
+		StatsService.shop(player, data, before, "Water") -- la seule dépense de ses employés pendant l'absence
 		if next(result.produced) then
 			result.id = os.time()
 			summaries[player] = result

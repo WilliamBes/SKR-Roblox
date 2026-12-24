@@ -17,6 +17,7 @@ local Rayonnage = require(Modeles.Rayonnage)
 local CarryService = require(script.Parent.CarryService)
 local PlotService = require(script.Parent.PlotService)
 local Session = require(script.Parent.Session)
+local StatsService = require(script.Parent.StatsService)
 local VehicleService = require(script.Parent.VehicleService)
 
 local FieldService = {}
@@ -176,6 +177,7 @@ local function build(farm: PlotService.Farm)
 		if not data then
 			return
 		end
+		local before = data.money
 		local units, paid, reason = Travail.fillCan(Config, data)
 		if units > 0 then
 			Session.send(player, "gesture", "can")
@@ -185,6 +187,7 @@ local function build(farm: PlotService.Farm)
 			return
 		end
 		if paid > 0 then
+			StatsService.shop(player, data, before, "Water")
 			Session.notify(player, "msg_filled", { Marche.money(paid) }, "good")
 		else
 			Session.notify(player, "msg_filled_free", nil, "good")

@@ -1742,6 +1742,15 @@ Config.Far = {
 	rhythm = { window = 3, slow = 42, smooth = 54, step = 0.15, nearest = 0.4, patience = 5 },
 }
 
+-- Statistiques du jeu publié (voir server/Services/StatsService et Comptes). every : secondes entre deux envois des
+-- mouvements d'argent ; skus : ce qui rapporte ou coûte sans être un bouton, une amélioration ou un véhicule. Ces noms
+-- servent de repères aux graphiques : les changer coupe leur histoire.
+Config.Analytics = {
+	currency = "Cash",
+	every = 60,
+	skus = { "Sale", "CourierSale", "Seeds", "CourierSeeds", "Water", "Mission", "Quest", "Gift", "Streak", "Code" },
+}
+
 -- Rappels Roblox aux joueurs absents (voir server/Services/ReminderService). templates : numéro de chaque message, créé
 -- dans Creator Hub (vide : rien n'est envoyé ni proposé) ; secret : nom de la clé Open Cloud rangée dans les secrets du
 -- jeu ; delay : secondes après le départ ; streakMin : jours de série à partir desquels on parle d'elle
