@@ -762,6 +762,7 @@ function Concession.build(parent: Instance, base: CFrame): Model
 	for _, group in { parts, inside, yard } do
 		if group.lumiere then
 			group.lumiere:AddTag("Lampe")
+			group.lumiere:SetAttribute("Toujours", true) -- le magasin est ouvert
 		end
 	end
 	local counter = obstacles(model, base)

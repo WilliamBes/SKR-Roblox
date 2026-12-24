@@ -114,6 +114,8 @@ local function light()
 			child:Destroy()
 		end
 	end
+	-- Le jour et la nuit : chaque appareil suit la même horloge (voir client/Ciel)
+	workspace:SetAttribute("Ouverture", workspace:GetServerTimeNow())
 	-- Le style réaliste (LightingStyle) ne s'écrit pas depuis un script : voir default.project.json
 	Lighting.GlobalShadows = true
 	Lighting.ClockTime = settings.clockTime

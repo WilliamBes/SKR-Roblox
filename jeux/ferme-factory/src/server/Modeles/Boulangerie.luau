@@ -523,6 +523,7 @@ function Boulangerie.build(model: Instance, base: CFrame, ranks: { [string]: num
 	end
 	if parts.lumiere then
 		parts.lumiere:AddTag("Lampe")
+		parts.lumiere:SetAttribute("Toujours", true) -- le feu du four y est aussi
 	end
 	Bloc.mur(model, V(W, MURS[look] + 3, D), base * CENTRE * CF(0, (MURS[look] + 3) / 2, 0), Enum.Material.Brick)
 	Bloc.mur(model, V(11, 2, 1.6), base * CF(-6, 1, -0.8), Enum.Material.Brick)

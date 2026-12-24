@@ -109,6 +109,21 @@ function Contexte.new()
 		end
 	end
 
+	-- La nuit, de 0, en plein jour, à 1 : la part des lampes allumées (voir client/Ciel). fn(nuit) tout de suite, puis à chaque
+	-- changement
+	local nightListeners: { (number) -> () } = {}
+	ctx.night = 0
+	function ctx.onNight(fn: (number) -> ())
+		table.insert(nightListeners, fn)
+		fn(ctx.night)
+	end
+	function ctx.setNight(level: number)
+		ctx.night = level
+		for _, fn in nightListeners do
+			task.spawn(fn, level)
+		end
+	end
+
 	-- live : pendant un glissement, appliqué ici sans prévenir le serveur
 	function ctx.setSetting(key: string, value: any, live: boolean?)
 		apply({ [key] = value })

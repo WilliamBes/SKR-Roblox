@@ -955,6 +955,118 @@ Config.Light = {
 	clouds = { cover = 0.55, density = 0.25 },
 }
 
+-- Le jour et la nuit, un décor : rien ne change dans le jeu. Un tour dure une vingtaine de minutes, le même pour tout le
+-- serveur, qui s'ouvre au début du jour. steps : à la fin de chaque étape, l'heure du ciel (elle continue après 24) et ses
+-- couleurs ; ease : le soleil part et s'arrête en douceur. Le jour, l'heure bouge à peine : c'est l'éclairage choisi pour
+-- le jeu. looks : ce qui change par rapport à Config.Light (« day »). lamps : part des lampes et des fenêtres allumées.
+-- Avant l'aube, la lune s'éteint : on ne voit pas ses ombres faire demi-tour
+Config.DayNight = {
+	start = 13.4,
+	steps = {
+		{ seconds = 780, hour = 16.4, look = "day" },
+		{ seconds = 70, hour = 17.45, look = "golden" },
+		{ seconds = 50, hour = 18.35, look = "dusk" },
+		{ seconds = 40, hour = 20.5, look = "night" },
+		{ seconds = 170, hour = 23.5, look = "night" },
+		{ seconds = 30, hour = 29.4, look = "darkest" },
+		{ seconds = 45, hour = 30.7, look = "dawn" },
+		{ seconds = 75, hour = 37.4, look = "day", ease = true },
+	},
+	looks = {
+		day = { lamps = 0 },
+		golden = {
+			lamps = 0.35,
+			brightness = 2.7,
+			ambient = { 58, 42, 40 },
+			outdoorAmbient = { 142, 110, 112 },
+			atmosphere = { density = 0.29, haze = 1.3, glare = 0.45, color = { 255, 208, 164 }, decay = { 226, 146, 112 } },
+			sunRays = { intensity = 0.09 },
+			colors = { saturation = 0.14, tint = { 255, 233, 210 } },
+		},
+		dusk = {
+			lamps = 0.8,
+			brightness = 1.3,
+			exposure = 0.2,
+			ambient = { 58, 50, 74 },
+			outdoorAmbient = { 122, 106, 150 },
+			diffuse = 0.7,
+			atmosphere = { density = 0.31, haze = 1.2, glare = 0.2, color = { 224, 166, 182 }, decay = { 132, 94, 142 } },
+			bloom = { intensity = 0.5, threshold = 1.4 },
+			colors = { saturation = 0.12, tint = { 246, 228, 244 } },
+		},
+		night = {
+			lamps = 1,
+			brightness = 1.6,
+			exposure = 0.35,
+			ambient = { 60, 66, 102 },
+			outdoorAmbient = { 98, 110, 160 },
+			diffuse = 0.5,
+			atmosphere = { density = 0.29, haze = 0.6, glare = 0, color = { 122, 142, 200 }, decay = { 54, 64, 112 } },
+			bloom = { intensity = 0.65, threshold = 1.2 },
+			sunRays = { intensity = 0 },
+			colors = { saturation = 0.08, contrast = 0.06, tint = { 218, 226, 255 } },
+			clouds = { cover = 0.45 },
+		},
+		darkest = {
+			lamps = 1,
+			brightness = 0.1,
+			exposure = 0.4,
+			ambient = { 66, 70, 106 },
+			outdoorAmbient = { 110, 118, 168 },
+			diffuse = 0.5,
+			atmosphere = { density = 0.3, haze = 0.8, glare = 0, color = { 130, 140, 196 }, decay = { 62, 66, 116 } },
+			bloom = { intensity = 0.6, threshold = 1.25 },
+			sunRays = { intensity = 0 },
+			colors = { saturation = 0.08, contrast = 0.06, tint = { 222, 228, 255 } },
+			clouds = { cover = 0.45 },
+		},
+		dawn = {
+			lamps = 0.5,
+			brightness = 1.8,
+			exposure = 0.18,
+			ambient = { 58, 50, 60 },
+			outdoorAmbient = { 136, 116, 136 },
+			diffuse = 0.75,
+			atmosphere = { density = 0.3, haze = 1.3, glare = 0.4, color = { 255, 206, 190 }, decay = { 214, 150, 160 } },
+			bloom = { intensity = 0.4, threshold = 1.55 },
+			sunRays = { intensity = 0.08 },
+			colors = { saturation = 0.12, tint = { 255, 236, 226 } },
+		},
+	},
+	-- Sous la pluie : la lumière est multipliée, l'exposition baisse, le ciel se couvre
+	rain = { brightness = 0.43, exposure = -0.15, clouds = { cover = 0.95, density = 0.7 }, atmosphere = { density = 0.36, haze = 1.6 }, fade = 5 },
+	-- Heures entre deux mouvements du soleil : tant qu'il va lentement, puis quand il va vite, sur téléphone et sur ordinateur
+	move = { still = 0.01, phone = 0.004, computer = 0.0015 },
+}
+-- Ce qui s'allume le soir (voir client/Lumieres). window : couleur donnée au verre des fenêtres ; off : à celui d'une lampe
+-- éteinte. halo : vraie lumière des lampes les plus proches, au plus count (phone : sur téléphone), jusqu'à view studs ;
+-- range : sa portée autour de la lampe. headlight : phare d'un véhicule monté, à la hauteur et à l'avancée de places, en
+-- studs
+Config.NightLights = {
+	window = { 255, 152, 48 },
+	off = { 214, 219, 224 },
+	halo = { count = 14, phone = 6, view = 110, range = 24, brightness = 1.3, color = { 255, 196, 120 }, fade = 0.6 },
+	headlight = {
+		range = 46,
+		angle = 78,
+		brightness = 2.2,
+		color = { 255, 236, 200 },
+		tilt = 9, -- degrés vers le sol
+		places = {
+			gyro = { 0.9, 1.4 },
+			bike = { 3, 3.7 },
+			trike = { 2.6, 5 },
+			quad = { 2.3, 4 },
+			tractor = { 3.4, 5.6 },
+			pickup = { 3, 6 },
+			truck = { 3.2, 4.8 },
+			airship = { 4, 12 },
+		} :: { [string]: { number } },
+	},
+}
+-- Lucioles, la nuit, autour du joueur : width, height : la boîte où elles volent ; life : secondes de vie
+Config.Fireflies = { rate = 8, phone = 4, width = 80, height = 9, life = { 4, 8 }, size = 0.32, speed = 1.3, color = { 222, 255, 130 } }
+
 -- Positions d'une ferme, { x, z } depuis son centre : z négatif vers la route, z positif vers le fond.
 -- x négatif : les bâtiments ; x positif : les champs. On commence près de la route.
 Config.Farm = {
@@ -1131,7 +1243,7 @@ Config.Ambience = {
 	fade = 4, -- secondes
 }
 -- Pluie sur tout le serveur : secondes avant la première, durée, pause entre deux (tirée entre les deux nombres),
--- secondes entre deux arrosages. look : gouttes autour de l'objectif et ciel pendant la pluie
+-- secondes entre deux arrosages. look : gouttes autour de l'objectif (le ciel : voir Config.DayNight.rain)
 Config.Rain = {
 	first = 300,
 	seconds = 60,
@@ -1146,10 +1258,6 @@ Config.Rain = {
 		squash = -2.6, -- négatif : étirées dans le sens de la chute
 		transparency = 0,
 		color = { 205, 225, 245 },
-		fade = 5, -- secondes pour couvrir le ciel, puis pour l'éclaircir
-		lighting = { Brightness = 1.3, ExposureCompensation = -0.05 },
-		clouds = { Cover = 0.95, Density = 0.7 },
-		atmosphere = { Density = 0.36, Haze = 1.6 },
 	},
 }
 -- Langues proposées. Sans choix du joueur, le jeu suit la langue de son compte Roblox.

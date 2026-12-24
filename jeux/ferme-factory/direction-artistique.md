@@ -49,7 +49,7 @@ En cas de doute entre ce texte et une image, l'image montre l'intention.
 
 ### 4. Lumière
 
-Soleil d'après-midi, ombres nettes et chaudes. Les réglages sont dans `Config.Light`. Le style d'éclairage réaliste vient de `default.project.json` (`LightingStyle`, `PrioritizeLightingQuality` **et** `Technology` : sans le troisième, la place s'ouvre en éclairage doux). Roblox n'a pas de ray tracing : c'est cet éclairage qui donne les ombres et les reflets.
+Soleil d'après-midi, ombres nettes et chaudes : c'est la lumière du jeu, la plupart du temps. Les réglages sont dans `Config.Light`. Le soir (`Config.DayNight`), le ciel devient doré puis mauve ; la nuit est bleue et claire, jamais noire, et les lampes, fenêtres et phares s'allument en jaune chaud. Le style d'éclairage réaliste vient de `default.project.json` (`LightingStyle`, `PrioritizeLightingQuality` **et** `Technology` : sans le troisième, la place s'ouvre en éclairage doux). Roblox n'a pas de ray tracing : c'est cet éclairage qui donne les ombres et les reflets.
 
 ### 5. Contour sombre : seulement sur ce qu'on doit toucher
 

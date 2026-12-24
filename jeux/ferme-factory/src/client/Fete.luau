@@ -77,8 +77,8 @@ local function color(): Color3
 	return Color3.fromRGB(pick[1], pick[2], pick[3])
 end
 
--- Monte en ralentissant, puis éclate
-local function launch(one: Fuse, sparks: number)
+-- Monte en ralentissant, puis éclate. glow : de la lumière la nuit, des couleurs franches le jour
+local function launch(one: Fuse, sparks: number, glow: number)
 	local camera = workspace.CurrentCamera
 	local _, yaw = camera.CFrame:ToOrientation()
 	local turn = yaw + (math.random() - 0.5) * 1.5
@@ -99,6 +99,7 @@ local function launch(one: Fuse, sparks: number)
 	one.flash:Emit(1)
 	for i, burst in one.bursts do
 		burst.Color = ColorSequence.new(color())
+		burst.LightEmission = glow
 		burst:Emit(if i == 1 then sparks else sparks // 2)
 	end
 end
@@ -112,7 +113,7 @@ function Fete.start(ctx: any)
 		while party do
 			turn = turn % FUSES + 1
 			fuses[turn] = fuses[turn] or fuse()
-			task.spawn(launch, fuses[turn], sparks)
+			task.spawn(launch, fuses[turn], sparks, look.glow + (1 - look.glow) * ctx.night)
 			task.wait(between(look.pause))
 		end
 		celebrating = false

@@ -376,10 +376,8 @@ function Maisons.maison(parent: Instance, cf: CFrame, model: number, wall: Color
 	local shift = kind.shift or Vector3.zero
 	Bloc.mur(house, kind.body, cf * CF(shift.X, kind.body.Y / 2, shift.Z), Enum.Material.Wood)
 	local parts = Bloc.moule(house, `maison:{kind.name}`, cf, kind.make, { fondre = { "metal", "terre" }, teinte = { mur = wall, toit = roof } })
-	for _, matiere in { "verre", "lumiere" } do
-		if parts[matiere] then
-			parts[matiere]:AddTag("Fenetre") -- elles s'allument le soir
-		end
+	if parts.verre then
+		parts.verre:AddTag("Fenetre") -- elle s'allume le soir
 	end
 	if lit then
 		Bloc.fumee(house, cf * CF(kind.smoke))

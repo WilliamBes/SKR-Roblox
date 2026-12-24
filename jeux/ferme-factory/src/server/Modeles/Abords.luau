@@ -752,7 +752,7 @@ local function poser(parent: Instance, name: string, cf: CFrame, o: any?): { [st
 	if parts.lumiere then
 		parts.lumiere:AddTag("Lampe")
 	end
-	if parts.verre then
+	if parts.verre and name ~= "serre" then
 		parts.verre:AddTag("Fenetre")
 	end
 	return parts

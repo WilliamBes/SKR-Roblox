@@ -10,6 +10,7 @@ local Conduite = require(ReplicatedStorage.Shared.Conduite)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Trajets = require(ReplicatedStorage.Shared.Trajets)
 local Conducteur = require(script.Parent.Conducteur)
+local Lumieres = require(script.Parent.Lumieres)
 local ModeleFermier = require(script.Parent.ModeleFermier)
 local Vehicule = require(script.Parent.Vehicule)
 local UI = require(script.Parent.Composants)
@@ -357,6 +358,7 @@ local function drive(rig: any, anchor: BasePart, base: CFrame, step: number, tur
 		end
 		rig.vehicleKind = kind
 		rig.train = Vehicule.train(rig.vehicle)
+		Lumieres.phare(rig.vehicle.PrimaryPart, kind)
 		rig.corps = rig.corps or ModeleFermier.corps()
 	end
 	local car, train = Config.Vehicles[kind], rig.train

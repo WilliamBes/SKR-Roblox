@@ -8,6 +8,7 @@ local Conduite = require(ReplicatedStorage.Shared.Conduite)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Garage = require(ReplicatedStorage.Shared.Garage)
 local Conducteur = require(script.Parent.Conducteur)
+local Lumieres = require(script.Parent.Lumieres)
 local Pilotage = require(script.Parent.Pilotage)
 local UI = require(script.Parent.Composants)
 
@@ -251,6 +252,9 @@ function Vehicule.start(ctx: any)
 			if not rig or rig.joints.Root.Parent == nil then
 				rig = Conducteur.personnage(character, Vehicule.joints(character))
 				rider.rig = rig
+			end
+			if model.PrimaryPart then
+				Lumieres.phare(model.PrimaryPart, rider.kind)
 			end
 			local ground = Vehicule.ground(model)
 			if rig and ground then
