@@ -90,12 +90,13 @@ local function prevoir()
 	livrer("Depart", Arrivage.ENTREE, FormesAppareil.depart)
 
 	livrer("Champs", Arrivage.UTILE, FormesAppareil.champs)
-	ajouter("caisses", Arrivage.UTILE, function(bin)
+	-- Un joueur neuf n'en a pas besoin avant une bonne minute : le décor d'abord. Pour les autres, voir avancer
+	ajouter("caisses", Arrivage.VIE, function(bin)
 		for item in Config.Items do
 			Caisse.essai(bin, item)
 		end
 	end)
-	ajouter("Employes", Arrivage.DECOR, function(bin)
+	ajouter("Employes", Arrivage.VIE, function(bin)
 		FormesAppareil.employes()
 		FarmerService.outils(bin)
 		Portage.templates(bin)
@@ -111,10 +112,11 @@ local function prevoir()
 		end)
 		une.x, une.z, une.rayon = zone.x, zone.z, zone.rayon
 	end
-	-- Les fermes sans propriétaire
+	-- Les fermes sans propriétaire, et la place vide de leur garage
 	for i = 1, Config.MaxPlayers do
 		local une = ajouter("ferme" .. i, Arrivage.DECOR, function(bin)
 			PlotService.essai(bin, i, nil, false)
+			Stations.build(bin, ID, "libre", 1)
 		end, function()
 			PlotService.ouvrir(PlotService.farms()[i])
 		end)
@@ -158,6 +160,22 @@ local function portes(): Formes.Lot
 	end)
 end
 
+-- Ce dont ce joueur se sert déjà ouvre le décor : ses caisses, son équipe et ses tapis
+local function avancer(data: any)
+	local besoins: { [string]: boolean } = { caisses = data.sales > 0 }
+	for key in Config.Workers do
+		besoins.Employes = besoins.Employes or data.owned[key] == true
+	end
+	for _, key in Config.BeltOrder do
+		besoins.Employes = besoins.Employes or data.owned[key] == true
+	end
+	for _, une in etapes do
+		if besoins[une.cle] then
+			une.rang = math.min(une.rang, Arrivage.DECOR)
+		end
+	end
+end
+
 -- Demande les formes de cette étape, et la finit dès qu'elles sont prêtes. presse : un joueur l'attend ; déjà en route, ses formes
 -- passent devant les autres
 local function lancer(une: Etape, presse: boolean)
@@ -166,6 +184,9 @@ local function lancer(une: Etape, presse: boolean)
 	local ok, problem = pcall(function()
 		local lot = Formes.demander(une.essai, presse, true)
 		if premiere then
+			if not presse then
+				task.wait() -- l'essai dans une image, la pose dans une autre
+			end
 			Formes.attendre(lot)
 			if une.finir then
 				une.finir(lot)
@@ -218,19 +239,12 @@ local function accueillir(player: Player, data: any)
 			Caisse.essai(bin, crate.item)
 		end
 	end, true)
-	local employes = false
-	for key in Config.Workers do
-		employes = employes or data.owned[key] == true
-	end
-	local proches: { Etape }, champs = {}, nil :: any
+	avancer(data)
+	local proches: { Etape } = {}
 	local devant = Paysage.devant(farm.index)
 	for _, une in etapes do
 		if table.find(devant, une.cle) then
 			une.rang = Arrivage.ENTREE
-		elseif une.cle == "Employes" and employes then
-			une.rang = math.min(une.rang, Arrivage.UTILE)
-		elseif une.cle == "Champs" then
-			champs = une
 		end
 		if une.rang == Arrivage.ENTREE and une.finir and not une.finie then
 			table.insert(proches, une)
@@ -249,8 +263,11 @@ local function accueillir(player: Player, data: any)
 		end
 	end
 	attendus -= 1
-	if not champs.finie then
-		task.spawn(lancer, champs, true) -- la première chose qu'il regardera
+	-- Ce qu'il regardera en premier passe devant le reste de sa ferme : ses cultures, et l'horizon derrière lui
+	for _, une in etapes do
+		if une.rang == Arrivage.UTILE and not une.finie then
+			task.spawn(lancer, une, true)
+		end
 	end
 	-- On fabrique à plein régime jusqu'à ce que son écran se lève
 	task.spawn(function()
@@ -272,8 +289,11 @@ function Chantier.init()
 	Session.onAction("entered", function(player)
 		player:SetAttribute("Entre", true)
 	end)
-	-- Le véhicule du livreur, pour les appareils, dès qu'il en a les formes
 	PlotService.onRefresh(function(_, data)
+		if data then
+			avancer(data)
+		end
+		-- Le véhicule du livreur, pour les appareils, dès qu'il en a les formes
 		local kind = if data and data.owned.courier then Garage.driven(Config, data, "courier") else nil
 		if kind and ReplicatedStorage:FindFirstChild("ObjetsPorteurs") and Vehicules.prete(kind) then
 			Portage.livraison(kind)
@@ -313,6 +333,7 @@ function Chantier.poursuivre()
 			lancer(restantes[i], false)
 			enRoute -= 1
 		end)
+		task.wait() -- une étape par image : dix maisons dont les formes existent déjà ne se posent pas toutes d'un coup
 	end
 	while enRoute > 0 do
 		task.wait()

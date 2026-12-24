@@ -495,17 +495,31 @@ function Formes.partager(demandees: Lot, livraison: string)
 	local folder = Instance.new("Folder")
 	folder.Name = PARTAGE .. livraison
 	local count, complete = 0, true
+	local entieres: { Demande } = {}
 	for _, demande in demandees do
 		local entiere = true
 		for _, name in demande.formes do
 			entiere = entiere and cache[name] ~= nil
 		end
-		if not entiere then
+		if entiere then
+			table.insert(entieres, demande)
+			count += #demande.formes
+		else
 			complete = false
-			continue
+		end
+	end
+	folder:SetAttribute("Nombre", count)
+	folder:SetAttribute("Complete", complete)
+	folder.Parent = ReplicatedStorage
+	-- Pendant que des joueurs jouent, elles partent quelques-unes par image : l'appareil attend d'en avoir le compte
+	local parties = 0
+	for _, demande in entieres do
+		if parties >= Config.Shapes.parcel and tranquille() then
+			parties = 0
+			task.wait()
 		end
 		for i, name in demande.formes do
-			count += 1
+			parties += 1
 			local part = cache[name]:Clone()
 			part.Name = name
 			if demande.objet then
@@ -517,9 +531,6 @@ function Formes.partager(demandees: Lot, livraison: string)
 			part.Parent = folder
 		end
 	end
-	folder:SetAttribute("Nombre", count)
-	folder:SetAttribute("Complete", complete)
-	folder.Parent = ReplicatedStorage
 end
 
 -- Sur un appareil : les prend, dès qu'elles arrivent. limit : secondes d'attente, au plus. Renvoie false s'il en manque : à
