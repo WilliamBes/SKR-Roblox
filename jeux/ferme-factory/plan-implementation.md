@@ -219,10 +219,12 @@ Distances d'affichage mesurées dans Studio, jusqu'au bord le plus proche de la 
 
 ### Lot 4. Bâtiments de la ferme
 
-- [ ] Réservoir, abords du champ, poulailler, moulin, boulangerie, stockage : modèles et évolutions refaits.
-- [ ] Sacs du moulin qui flottent.
-- [ ] Stockage des graines.
-- [ ] Quantités invisibles à moyenne distance, noms et niveaux allégés de loin.
+- [x] Réservoir, abords du champ, poulailler, moulin, boulangerie, stockage : modèles et évolutions refaits, ruines et friches comprises.
+- [x] Sacs du moulin qui flottent ; la recherche de tout ce qui lévite, sur la ferme à chaque niveau et dans le village, a corrigé une quinzaine d'autres objets.
+- [x] Stockage des graines : une grainerie en trois tailles, dont l'étal gagne des caisses avec la réserve.
+- [x] Quantités invisibles à moyenne distance, noms et niveaux allégés de loin.
+
+Mesures hors de Studio, quatre fermes complètes : 10 761 pièces au lieu de 15 532, 3 021 ombres au lieu de 4 585, 2,1 millions de triangles au lieu de 1,5, 646 formes fabriquées au démarrage au lieu de 521.
 
 ### Lot 5. Eau et irrigation
 
