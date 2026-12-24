@@ -171,9 +171,14 @@ local function playAmbience(ctx: any, target: SoundGroup)
 
 	for tag, info in { Caquet = settings.hens, Fontaine = settings.fountain, Cascade = settings.falls, Ruche = settings.bees, Four = settings.oven, Meule = settings.mill } do
 		local function place(source: Instance)
-			local part = if source:IsA("BasePart") then source else source:FindFirstChildWhichIsA("BasePart", true) or source:WaitForChild("Part", 5)
-			if part then
-				near(tag, info, target, part):Play()
+			-- L'étiquette arrive souvent avant les pièces du modèle : on les attend
+			for _ = 1, 50 do
+				local part = if source:IsA("BasePart") then source else source:FindFirstChildWhichIsA("BasePart", true)
+				if part then
+					near(tag, info, target, part):Play()
+					return
+				end
+				task.wait(0.1)
 			end
 		end
 		CollectionService:GetInstanceAddedSignal(tag):Connect(place)

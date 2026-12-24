@@ -179,7 +179,7 @@ function Villageois.start(ctx: any)
 			spot.CFrame = prop[1].offset:Inverse() * Accessoires.POMME
 			spot.Parent = prop[1].part
 			local pour = SET.pour
-			drops = Arrosage.gouttes(spot, Enum.NormalId.Front, pour.speed * 0.75, pour.speed, pour.flight, pour.size)
+			drops = Arrosage.gouttes(spot, Enum.NormalId.Front, pour.speed[1], pour.speed[2], pour.flight, pour.size)
 			drops.Rate = if UserInputService.TouchEnabled then pour.phone else pour.rate
 		end
 		local dog

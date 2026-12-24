@@ -1322,8 +1322,8 @@ Config.Villagers = {
 	calm = 60, -- plus loin, ils ne bougent qu'une image sur deux
 	-- Le joueur à moins de near studs : on le regarde ; on le salue pendant wave secondes, pas plus d'une fois toutes les again
 	greet = { near = 15, wave = 2.4, again = 40 },
-	-- L'eau de l'arrosoir : vitesse, secondes de vol, taille d'une goutte, gouttes par seconde (phone : sur téléphone)
-	pour = { speed = 4.2, flight = 0.24, size = { 0.2, 0.32 }, rate = 60, phone = 28 },
+	-- L'eau de l'arrosoir : vitesses, secondes de vol, taille d'une goutte, gouttes par seconde (phone : sur téléphone)
+	pour = { speed = { 4.8, 6 }, flight = 0.24, size = { 0.2, 0.32 }, rate = 60, phone = 28 },
 	people = {
 		-- Mamie et papi se retrouvent sur leur banc
 		{
@@ -1545,7 +1545,9 @@ Config.ServerBoostOrder = { "party", "sales", "production", "xp", "staff", "grow
 
 -- Feux d'artifice pendant le jour de fête (boost), dans le ciel devant le joueur : pause, secondes entre deux ; away, height :
 -- où ils éclatent, en studs ; rise : secondes de montée ; sparks : étincelles de chacun (phone : sur téléphone) ; size,
--- reach : leur taille et leur portée, en studs ; double : chances qu'un second parte aussitôt ; glow : 0, des couleurs franches sur un ciel clair, à 1, de la lumière
+-- reach : leur taille et leur portée, en studs ; double : chances qu'un second parte aussitôt ; glow : 0, des couleurs franches
+-- sur un ciel clair, à 1, de la lumière ; whistle : chances qu'une fusée siffle en montant ; sounds : voir Config.Ambience (les
+-- morceaux choisis viennent d'une mesure du son dans Studio)
 Config.Fireworks = {
 	boost = "party",
 	pause = { 1.1, 2.8 },
@@ -1558,6 +1560,12 @@ Config.Fireworks = {
 	reach = 42,
 	double = 0.45,
 	glow = 0.25,
+	whistle = 0.5,
+	sounds = {
+		rise = { id = 9114447104, volume = 0.1, near = 60, range = 320, span = { 0, 1 }, once = true },
+		burst = { id = 9114361763, volume = 0.26, near = 60, range = 320, span = { 0, 1.2 }, once = true },
+		crackle = { id = 9114447505, volume = 0.22, near = 60, range = 320, span = { 0.5, 2.6 }, once = true },
+	},
 	colors = { { 255, 92, 120 }, { 255, 190, 60 }, { 120, 230, 110 }, { 90, 200, 255 }, { 190, 130, 255 }, { 255, 130, 210 } },
 }
 

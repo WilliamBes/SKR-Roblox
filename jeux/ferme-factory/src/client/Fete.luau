@@ -14,7 +14,15 @@ local DRAG = 1.9 -- l'air qui freine les étincelles
 local FUSES = 6 -- fusées réutilisées tour à tour
 local GOLD = Color3.fromRGB(255, 226, 150)
 
-type Fuse = { part: Part, sky: Part, trail: ParticleEmitter, bursts: { ParticleEmitter }, flash: ParticleEmitter, glitter: ParticleEmitter }
+type Fuse = {
+	part: Part,
+	sky: Part,
+	trail: ParticleEmitter,
+	bursts: { ParticleEmitter },
+	flash: ParticleEmitter,
+	glitter: ParticleEmitter,
+	sounds: { [string]: Sound },
+}
 
 local function emitter(parent: Instance, props: { [string]: any }): ParticleEmitter
 	local made: any = Instance.new("ParticleEmitter")
@@ -39,8 +47,12 @@ local function ghost(name: string, size: number): Part
 	return part
 end
 
-local function fuse(): Fuse
+local function fuse(ctx: any): Fuse
 	local part, sky = ghost("Fusee", 0.4), ghost("Crepite", look.reach * 1.5)
+	local sounds = {}
+	for name, info in look.sounds do
+		sounds[name] = ctx.near(name, info, part, "effects")
+	end
 	local bursts = {}
 	-- Une grande corolle, et une plus petite d'une autre couleur au milieu
 	for i, size in { 1, 0.55 } do
@@ -60,6 +72,7 @@ local function fuse(): Fuse
 		part = part,
 		sky = sky,
 		bursts = bursts,
+		sounds = sounds,
 		-- Ce qui crépite dans toute la corolle quand elle s'éteint
 		glitter = emitter(sky, {
 			Color = ColorSequence.new(Color3.fromRGB(255, 246, 220)),
@@ -104,6 +117,13 @@ local function launch(one: Fuse, sparks: number, glow: number)
 	local height = between(look.height)
 	one.part.CFrame = CFrame.new(ground)
 	one.trail.Enabled = true
+	-- Jamais tout à fait le même bruit
+	for _, sound in one.sounds do
+		sound.PlaybackSpeed = 0.88 + math.random() * 0.24
+	end
+	if math.random() < look.whistle then
+		one.sounds.rise:Play()
+	end
 	local start = os.clock()
 	while true do
 		local t = math.min(1, (os.clock() - start) / look.rise)
@@ -114,6 +134,9 @@ local function launch(one: Fuse, sparks: number, glow: number)
 		RunService.Heartbeat:Wait()
 	end
 	one.trail.Enabled = false
+	one.sounds.rise:Stop()
+	one.sounds.burst:Play()
+	one.sounds.crackle:Play()
 	one.flash:Emit(1)
 	for i, burst in one.bursts do
 		burst.Color = ColorSequence.new(color())
@@ -135,7 +158,7 @@ function Fete.start(ctx: any)
 		local turn = 0
 		while party do
 			turn = turn % FUSES + 1
-			fuses[turn] = fuses[turn] or fuse()
+			fuses[turn] = fuses[turn] or fuse(ctx)
 			task.spawn(launch, fuses[turn], sparks, look.glow + (1 - look.glow) * ctx.night)
 			task.wait(if math.random() < look.double then 0.25 else between(look.pause))
 		end
