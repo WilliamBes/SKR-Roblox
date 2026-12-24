@@ -97,7 +97,7 @@ end
 function Annexes.crinoline(couche: any, from: Vector3, height: number, side: Vector3, color: Color3)
 	local to = from + V(0, height, 0)
 	Annexes.echelle(couche, from, to, 1.1, side, color, 0.15)
-	local across = Vector3.yAxis:Cross(side).Unit
+	local across = V(0, 1, 0):Cross(side).Unit
 	local hoops = math.max(2, math.floor((height - 2.4) / 1.7))
 	local spans: { { Vector3 } } = {}
 	for i = 0, hoops do

@@ -11,7 +11,6 @@ local Decor = {}
 local C = Palette.couleurs
 local V, CF = Vector3.new, CFrame.new
 local clair, sombre = Palette.clair, Palette.sombre
-local CUT_WOOD = clair(C.boisClair, 0.25)
 
 -- Bouquets : couleur des pétales, puis du cœur
 local BOUQUETS = { { C.creme, C.jaune }, { C.jaune, C.orange }, { C.rose, C.jaune }, { C.violet, C.creme }, { C.rouge, C.jaune }, { C.bleuClair, C.creme } }

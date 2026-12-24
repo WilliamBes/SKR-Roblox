@@ -142,11 +142,11 @@ local function playAmbience(target: SoundGroup)
 		weather()
 	end
 
-	for tag, info in { Caquet = settings.hens, Fontaine = settings.fountain, Cascade = settings.falls } do
+	for tag, voice in { Caquet = settings.hens, Fontaine = settings.fountain, Cascade = settings.falls } do
 		local function place(source: Instance)
 			local part = if source:IsA("BasePart") then source else source:FindFirstChildWhichIsA("BasePart", true) or source:WaitForChild("Part", 5)
 			if part then
-				near(tag, info, target, part):Play()
+				near(tag, voice, target, part):Play()
 			end
 		end
 		CollectionService:GetInstanceAddedSignal(tag):Connect(place)

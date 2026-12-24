@@ -120,10 +120,10 @@ assert(math.abs(character[1] - farm.buildings.tank.at[1]) < 1, "face au réservo
 -- Acheter un bâtiment ne doit pas refermer ses murs ou sa clôture sur le joueur : leur face avant est à 8 studs
 -- du centre, pour un modèle de taille 1
 for key, building in farm.buildings do
-	local button = (farm.buttons :: any)[key]
-	if button then
-		assert(math.abs(button[2] - building.at[2]) >= 8 * building.scale + Config.Pads.radius, "bouton d'achat trop près : " .. key)
-		assert(math.abs(button[2] - building.panel[2]) > 2 * Config.Pads.radius or math.abs(button[1] - building.panel[1]) > 2 * Config.Pads.radius, "bouton d'achat sur le panneau : " .. key)
+	local spot = (farm.buttons :: any)[key]
+	if spot then
+		assert(math.abs(spot[2] - building.at[2]) >= 8 * building.scale + Config.Pads.radius, "bouton d'achat trop près : " .. key)
+		assert(math.abs(spot[2] - building.panel[2]) > 2 * Config.Pads.radius or math.abs(spot[1] - building.panel[1]) > 2 * Config.Pads.radius, "bouton d'achat sur le panneau : " .. key)
 	end
 end
 

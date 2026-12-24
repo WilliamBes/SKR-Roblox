@@ -12,7 +12,7 @@ local Dirigeable = {}
 
 local C = Palette.couleurs
 local V, CF = Vector3.new, CFrame.new
-local clair, sombre = Palette.clair, Palette.sombre
+local clair = Palette.clair
 local tourne, profil = Roues.tourne, Roues.profil
 local rad, cos, sin = math.rad, math.cos, math.sin
 local OR = C.jaune
@@ -148,7 +148,7 @@ local function coque(m: any)
 		end
 	end
 	local keel = {}
-	for i, p in HULL do
+	for _, p in HULL do
 		table.insert(keel, V(0, -0.98 * p[3] - 0.04, p[1]))
 	end
 	m.bois:tube(keel, 0.42, C.boisSombre, { pans = 4, uni = true })

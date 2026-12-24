@@ -5,7 +5,6 @@
 -- base : au sol, au centre du réservoir, la façade vers -Z. +X regarde l'allée.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Config = require(ReplicatedStorage.Shared.Config)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Annexes = require(script.Parent.Annexes)
 local Batir = require(script.Parent.Batir)

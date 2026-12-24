@@ -282,7 +282,7 @@ strong.upgrades.player = { bucket = #Config.Buckets - 1 }
 local last = Config.Buckets[#Config.Buckets]
 strong.can = last.can
 local gestures = 0
-for index, cell in strong.plots[1] do
+for _, cell in strong.plots[1] do
 	cell.s, cell.r, cell.t, cell.w = Champ.PLANTED, 1, 100, false
 end
 for index, cell in strong.plots[1] do

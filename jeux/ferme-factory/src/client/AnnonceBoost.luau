@@ -22,7 +22,7 @@ local function burst(card: Frame)
 		local piece = UI.make("Frame", {
 			Name = "Confetti",
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(side, 0, 0.5, 0),
+			Position = UDim2.fromScale(side, 0.5),
 			Size = UDim2.fromOffset(9, 6),
 			Rotation = i * 47,
 			BackgroundColor3 = UI.Tones[CONFETTI[i % #CONFETTI + 1]][2],

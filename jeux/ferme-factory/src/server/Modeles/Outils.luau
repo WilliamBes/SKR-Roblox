@@ -21,7 +21,6 @@ local ID = CFrame.identity
 local LAME = clair(C.acier, 0.12)
 local TRANCHANT = clair(C.acier, 0.55)
 local TOILE = C.paille
-local TOILE_SOMBRE = sombre(C.paille, 0.18)
 local TOILE_CLAIRE = clair(C.paille, 0.3)
 
 -- La branche du personnage qui change chaque outil. Le seau est à part (voir Seaux).

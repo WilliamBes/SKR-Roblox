@@ -468,11 +468,11 @@ local function porteurs(model: Model, base: CFrame, trace: Trace, from: number, 
 		end
 	end
 	for _, distance in trace.starts do
-		if distance > start and distance < to and cadre(trace, start):VectorToObjectSpace(cadre(trace, distance).LookVector).Z > -0.88 then
-			wall(start, distance)
-			start = distance
-		elseif distance > start + 1 and distance < to and cadre(trace, start).LookVector:Dot(cadre(trace, distance).LookVector) > 0.9999 then
-			-- La fin d'un long bout droit
+		local inside = distance > start and distance < to
+		local turns = inside and cadre(trace, start):VectorToObjectSpace(cadre(trace, distance).LookVector).Z > -0.88
+		-- La fin d'un long bout droit
+		local straight = inside and distance > start + 1 and cadre(trace, start).LookVector:Dot(cadre(trace, distance).LookVector) > 0.9999
+		if turns or straight then
 			wall(start, distance)
 			start = distance
 		end

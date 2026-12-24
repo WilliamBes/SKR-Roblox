@@ -9,7 +9,6 @@ local Mobilier = {}
 
 local C = Palette.couleurs
 local V, CF = Vector3.new, CFrame.new
-local clair, sombre = Palette.clair, Palette.sombre
 local OR = C.jaune:Lerp(C.orange, 0.35)
 
 local function tourne(x: number, y: number, z: number): CFrame
