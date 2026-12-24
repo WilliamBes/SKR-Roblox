@@ -47,15 +47,16 @@ local function ciel(color: Color3, normal: Vector3): Color3
 	return ton(color:Lerp(AIR, 0.2 * shade), 1 + 0.22 * shade)
 end
 
--- Un quadrilatère coupé en deux facettes. pli : de a à c, sinon de b à d ; sans réponse, le long de sa crête
-local function facettes(m: any, a: Vector3, b: Vector3, c: Vector3, d: Vector3, out: Vector3, paint: Teinte, pli: boolean?)
+-- Un quadrilatère coupé en deux facettes, vues du côté de out ; sans out, du côté du ciel si a, b, c et d vont dans le sens des
+-- angles puis vers la montagne. pli : de a à c, sinon de b à d ; sans réponse, le long de sa crête
+local function facettes(m: any, a: Vector3, b: Vector3, c: Vector3, d: Vector3, out: Vector3?, paint: Teinte, pli: boolean?)
 	local along = if pli == nil then a.Y + c.Y > b.Y + d.Y else pli
 	local cuts = if along then { { a, b, c }, { a, c, d } } else { { a, b, d }, { b, c, d } }
 	for _, t in cuts do
 		local normal = (t[2] - t[1]):Cross(t[3] - t[1])
 		if normal.Magnitude > 1e-3 then
 			normal = normal.Unit
-			if normal:Dot(out) < 0 then
+			if out and normal:Dot(out) < 0 then
 				normal = -normal
 			end
 			local color, rock = paint((t[1] + t[2] + t[3]) / 3, normal.Y)
@@ -80,13 +81,12 @@ local function falaises(m: any, quart: number)
 		end
 		local j = i % #list + 1
 		local q = list[j]
-		local out = -V(p.nx + q.nx, 0, p.nz + q.nz)
 		local teintes = if p.glace then GLACE else GRIS
 		for k, couche in Relief.COUCHES do
 			-- Chaque bloc de roche a sa teinte, voisine de celle de son étage
 			local etage = k // 2
 			local layer = if couche == "paroi" and not p.glace then etage + Relief.bloc(dessin.blocs, etage, p.long + 6) % 3 else etage
-			facettes(m, at(i, k), at(j, k), at(j, k + 1), at(i, k + 1), if couche == "dos" then -out + UP else out + UP * (if couche == "paroi" then 0.2 else 3), function(center, up)
+			facettes(m, at(i, k), at(j, k), at(j, k + 1), at(i, k + 1), nil, function(center, up)
 				local by = 0.94 + tirage() * 0.12
 				if couche == "greve" then
 					return ton(GREVE[1 + math.floor(tirage() * #GREVE)], by * (if center.Y < EAU + 0.4 then 0.74 else 1)), true
@@ -246,8 +246,9 @@ end
 
 local NEIGE = LOOK.neige
 
--- Un quart d'une chaîne de montagnes
-local function chaine(m: any, grid: any, quart: number, paint: Teinte)
+-- Un quart d'une chaîne de montagnes. Les deux facettes d'une maille ont la même matière, à une nuance près : la neige et la
+-- roche se suivent par plaques, jamais en rayures
+local function chaine(m: any, grid: any, quart: number, tirage: () -> number, paint: Teinte)
 	local function at(k: number, i: number): Vector3
 		local p = grid[k][i]
 		return V(p.x, p.y, p.z)
@@ -255,7 +256,11 @@ local function chaine(m: any, grid: any, quart: number, paint: Teinte)
 	for i = 1, #grid[1] - 1 do
 		if math.floor(grid[1][i].angle % 360 / 90) == quart then
 			for k = 1, #grid - 1 do
-				facettes(m, at(k, i), at(k, i + 1), at(k + 1, i + 1), at(k + 1, i), UP, paint, grid[k][i].pli)
+				local a, b, c, d = at(k, i), at(k, i + 1), at(k + 1, i + 1), at(k + 1, i)
+				local color, rock = paint((a + b + c + d) / 4, math.abs((c - a):Cross(d - b).Unit.Y))
+				facettes(m, a, b, c, d, nil, function()
+					return ton(color, 0.95 + tirage() * 0.1), rock
+				end, grid[k][i].pli)
 			end
 		end
 	end
@@ -278,26 +283,25 @@ end
 
 local function massif(m: any, quart: number)
 	local tirage = Relief.hasard(57 + quart)
-	chaine(m, Relief.dessiner(Config).massif, quart, function(center, up)
-		local by = 0.95 + tirage() * 0.1
+	chaine(m, Relief.dessiner(Config).massif, quart, tirage, function(center, up)
 		if glacier(center) then
-			return ton(GLACE[1 + math.floor(tirage() * #GLACE)]:Lerp(C.neige, 0.45), by), false
+			return GLACE[1 + math.floor(tirage() * #GLACE)]:Lerp(C.neige, 0.45), false
 		end
-		local line = NEIGE.de + bruit(center.X * 0.006, center.Z * 0.006, 2) * NEIGE.ecart
-		if center.Y + (up - 0.62) * 130 + (tirage() - 0.5) * 34 > line then
-			return voile(ton(C.neige, by), center), false
+		-- La neige ne tient pas sur les parois ; elle s'arrête partout à peu près à la même hauteur, sans coulée jusqu'en bas
+		local line = NEIGE.de + bruit(center.X * 0.006, center.Z * 0.006, 2) * NEIGE.ecart + bruit(center.X * 0.021, center.Z * 0.021, 7) * NEIGE.ecart * 0.5
+		if center.Y + math.min((up - 0.6) * 55, 10) > line then
+			return voile(C.neige, center), false
 		elseif up > 0.6 and center.Y < NEIGE.bois + (tirage() - 0.5) * 40 then
-			return voile(ton(if bois(center) then C.sapin:Lerp(C.herbe, 0.4) else C.herbe:Lerp(C.sapin, 0.12), by), center), false
+			return voile(if bois(center) then C.sapin:Lerp(C.herbe, 0.4) else C.herbe:Lerp(C.sapin, 0.12), center), false
 		end
 		local band = GRIS[math.floor(center.Y / 24) % #GRIS + 1]
-		return voile(ton(band:Lerp(C.acier, 0.25), by * 0.95), center), true
+		return voile(ton(band:Lerp(C.acier, 0.25), 0.95), center), true
 	end)
-	chaine(m, Relief.dessiner(Config).lointain, quart, function(center, up)
-		local by = 0.96 + tirage() * 0.08
-		if center.Y + (up - 0.6) * 200 + (tirage() - 0.5) * 60 > NEIGE.loin then
-			return ton(C.neige:Lerp(AIR, 0.22), by), false
+	chaine(m, Relief.dessiner(Config).lointain, quart, tirage, function(center, up)
+		if center.Y + math.min((up - 0.6) * 160, 30) + bruit(center.X * 0.006, center.Z * 0.006, 4) * 60 > NEIGE.loin then
+			return C.neige:Lerp(AIR, 0.22), false
 		end
-		return ton(C.roche:Lerp(AIR, 0.55), by), false
+		return C.roche:Lerp(AIR, 0.55), false
 	end)
 end
 
@@ -316,6 +320,15 @@ function Montagnes.quart(m: any, quart: number)
 			end
 		end
 	end
+end
+
+-- Au bord de la falaise, dans la direction angle, tourné vers la vallée
+function Montagnes.bord(angle: number): CFrame
+	local dessin = Relief.dessiner(Config)
+	local best = Relief.colonne(dessin.pied, angle)
+	local p, bord = dessin.pied[best], dessin.roches[best][16]
+	local spot = V(bord[1], bord[2] - 0.7, bord[3])
+	return CFrame.lookAt(spot, spot - V(p.nx, 0, p.nz))
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -371,8 +384,29 @@ function Montagnes.forets(parent: Instance)
 		Bloc.moule(parent, key, cf, make, { echelle = scale, ombre = false, teinte = { lisse = tint } })
 	end
 
-	-- Boise une facette : un bouquet de tant d'arbres pour tant de studs carrés vus du ciel
-	local function boiser(p: Vector3, q: Vector3, r: Vector3, arbres: number, surface: number, scale: number)
+	-- Pas d'arbre dans l'eau, ni contre un chalet
+	local chalets = {}
+	for i, angle in LOOK.chalets do
+		chalets[i] = Montagnes.bord(angle).Position
+	end
+	local function pris(at: Vector3): boolean
+		for _, chalet in chalets do
+			if (at - chalet).Magnitude < LOOK.bois.chalet then
+				return true
+			end
+		end
+		for _, chute in dessin.chutes do
+			for _, row in chute.torrent do
+				if (at.X - row[2][1]) ^ 2 + (at.Z - row[2][3]) ^ 2 < LOOK.bois.torrent ^ 2 then
+					return true
+				end
+			end
+		end
+		return false
+	end
+
+	-- Boise une facette, selon Config.Relief.bois
+	local function boiser(p: Vector3, q: Vector3, r: Vector3, reglage: any, scale: number)
 		local cross = (q - p):Cross(r - p)
 		if cross.Magnitude < 1 then
 			return
@@ -385,16 +419,19 @@ function Montagnes.forets(parent: Instance)
 		end
 		local pente = PENTES[math.clamp(math.round((slope - 6) / 14.7) + 1, 1, 4)]
 		local downhill = V(normal.X, 0, normal.Z)
-		for _ = 1, math.floor(cross.Magnitude / 2 * normal.Y / surface + tirage()) do
+		for _ = 1, math.floor(cross.Magnitude / 2 * normal.Y / reglage.surface + tirage()) do
 			local u, v = tirage(), tirage()
 			if u + v > 1 then
 				u, v = 1 - u, 1 - v
 			end
 			local at = (p + (q - p) * u + (r - p) * v):Lerp(center, 0.4)
+			if pris(at) then
+				continue
+			end
 			local high = math.clamp((at.Y - 90) / (NEIGE.bois - 90), 0, 1)
 			local far = math.clamp((V(at.X, 0, at.Z).Magnitude - 620) / 380, 0, 1)
-			poser(`montagne:bois:{arbres}:{pente}`, function(m)
-				bouquet(m, pente, arbres)
+			poser(`montagne:bois:{reglage.arbres}:{pente}`, function(m)
+				bouquet(m, pente, reglage.arbres)
 			end, CFrame.lookAt(at, at + downhill), scale * (1.12 - 0.4 * high + tirage() * 0.16), far * LOOK.voile, if high > 0.75 then 0.3 * tirage() else 0)
 		end
 	end
@@ -410,27 +447,56 @@ function Montagnes.forets(parent: Instance)
 				local p, q, r = V(t[1].x, t[1].y, t[1].z), V(t[2].x, t[2].y, t[2].z), V(t[3].x, t[3].y, t[3].z)
 				local center = (p + q + r) / 3
 				if center.Y > 20 and bois(center) then
-					boiser(p, q, r, LOOK.bois.arbres, LOOK.bois.surface, 1)
+					boiser(p, q, r, LOOK.bois.montagne, 1)
 				end
 			end
 		end
 	end
 
-	-- Sur les pentes et les terrasses des falaises : de petits bouquets
-	for i, p in dessin.pied do
-		local j = i % #dessin.pied + 1
-		if p.glace or p.bonds or dessin.pied[j].bonds then
+	-- Sur les falaises
+	local function roche(n: number, k: number): Vector3
+		local point = dessin.roches[(n - 1) % #dessin.pied + 1][k]
+		return V(point[1], point[2], point[3])
+	end
+	local function nue(n: number): boolean
+		local p = dessin.pied[(n - 1) % #dessin.pied + 1]
+		return p.glace or p.bonds ~= nil
+	end
+	-- Les grandes pentes, bien plates sur deux étages et deux colonnes : les mêmes bouquets que la montagne
+	local plein: { [number]: boolean } = {}
+	for i = 1, #dessin.pied - 1, 2 do
+		if nue(i) or nue(i + 1) or nue(i + 2) then
 			continue
 		end
-		local function at(n: number, k: number): Vector3
-			local roche = dessin.roches[n][k]
-			return V(roche[1], roche[2], roche[3])
+		for k = 3, Relief.HAUT - 3, 4 do
+			local a, b, c, d = roche(i, k), roche(i + 2, k), roche(i + 2, k + 3), roche(i, k + 3)
+			local cross = (c - a):Cross(d - b)
+			local normal, center = cross.Unit, (a + b + c + d) / 4
+			local plate = true
+			for n = i, i + 2 do
+				for row = k, k + 3 do
+					plate = plate and math.abs(normal:Dot(roche(n, row) - center)) < 4
+				end
+			end
+			if plate and math.abs(normal.Y) > 0.56 then
+				boiser(a, b, c, LOOK.bois.falaise, 0.85)
+				boiser(a, c, d, LOOK.bois.falaise, 0.85)
+				for row = k, k + 2 do
+					plein[i * 20 + row], plein[(i + 1) * 20 + row] = true, true
+				end
+			end
 		end
+	end
+	-- Les terrasses et les petites pentes : de petits bouquets, par bosquets
+	for i = 1, #dessin.pied do
 		for k = 3, Relief.HAUT do
-			local a, b, c, d = at(i, k), at(j, k), at(j, k + 1), at(i, k + 1)
-			for _, t in if a.Y + c.Y > b.Y + d.Y then { { a, b, c }, { a, c, d } } else { { a, b, d }, { b, c, d } } do
-				if bruit(a.X * 0.02, a.Z * 0.02, 8) > -0.3 then
-					boiser(t[1], t[2], t[3], 3, 190, 0.8)
+			if plein[i * 20 + k] or nue(i) or nue(i + 1) then
+				continue
+			end
+			local a, b, c, d = roche(i, k), roche(i + 1, k), roche(i + 1, k + 1), roche(i, k + 1)
+			if bruit(a.X * 0.02, a.Z * 0.02, 8) > -0.3 then
+				for _, t in if a.Y + c.Y > b.Y + d.Y then { { a, b, c }, { a, c, d } } else { { a, b, d }, { b, c, d } } do
+					boiser(t[1], t[2], t[3], LOOK.bois.terrasse, 0.8)
 				end
 			end
 		end
@@ -438,12 +504,6 @@ function Montagnes.forets(parent: Instance)
 
 	-- Au bord des falaises, sauf devant les chalets, et quelques sapins accrochés aux gradins
 	local since = 0
-	-- Le bord de la falaise au i-ème pied (la liste fait le tour de la vallée)
-	local function crete(i: number): Vector3
-		local n = (i - 1) % #dessin.pied + 1
-		local bord = dessin.roches[n][15]
-		return V(bord[1], bord[2], bord[3])
-	end
 	for i, p in dessin.pied do
 		for _, angle in LOOK.chalets do
 			if math.abs((p.angle - angle + 180) % 360 - 180) < 1.8 then
@@ -457,7 +517,7 @@ function Montagnes.forets(parent: Instance)
 		end
 		if since > 26 and tirage() < 0.62 and bruit(p.long * 0.012, 41) > -0.35 then
 			-- La rangée suit la crête, sous la droite qui joint ses deux voisines : aucun pied ne dépasse dans le vide
-			local milieu, gauche, droite = crete(i), crete(i - 1), crete(i + 1)
+			local milieu, gauche, droite = roche(i, 15), roche(i - 1, 15), roche(i + 1, 15)
 			local along = V(droite.X - gauche.X, 0, droite.Z - gauche.Z)
 			local rise = droite.Y - gauche.Y
 			local bosse = milieu.Y - (gauche.Y + droite.Y) / 2
@@ -484,21 +544,6 @@ function Montagnes.forets(parent: Instance)
 			end
 		end
 	end
-end
-
--- Au bord de la falaise, dans la direction angle, tourné vers la vallée
-function Montagnes.bord(angle: number): CFrame
-	local dessin = Relief.dessiner(Config)
-	local best, near = 1, math.huge
-	for i, p in dessin.pied do
-		local away = math.abs((p.angle - angle + 180) % 360 - 180)
-		if away < near and not p.gorge then
-			best, near = i, away
-		end
-	end
-	local p, bord = dessin.pied[best], dessin.roches[best][16]
-	local spot = V(bord[1], bord[2] - 0.7, bord[3])
-	return CFrame.lookAt(spot, spot - V(p.nx, 0, p.nz))
 end
 
 return Montagnes

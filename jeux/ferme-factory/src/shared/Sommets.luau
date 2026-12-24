@@ -145,6 +145,7 @@ end
 -- Une chaîne qui fait le tour de la vallée. reglage : voir Config.Relief.massif. retouche(x, y, z, angle) : corrige une hauteur.
 -- Les mailles sont décalées d'un rang à l'autre et leurs coins glissent jusqu'aux arêtes : peu de facettes, mais des arêtes nettes
 local JUPE = 50 -- le premier rang descend encore : la falaise peut s'échancrer sans qu'on voie dessous
+local FIN = 3 -- points de la trame par maille
 function Sommets.chaine(reglage: any, graine: number, depart: Depart, retouche: ((number, number, number, number) -> number)?): Grille
 	local tous = monts(reglage, graine, depart)
 	local tirage = Hasard.tirage(graine + 40)
@@ -190,15 +191,20 @@ function Sommets.chaine(reglage: any, graine: number, depart: Depart, retouche: 
 		return pres
 	end
 
+	-- Le point à part (0 : le bord de la falaise ; 1 : derrière la crête) dans la direction angle, plus de studs
+	local function place(angle: number, part: number, plus: number): (number, number)
+		local start = depart(angle)
+		local r = start + (Hasard.courbe(crete, angle) + reglage.revers - start) * part + plus
+		return cos(rad(angle)) * r, sin(rad(angle)) * r
+	end
+
 	local grid: Grille = {}
 	for k = 0, rows + 1 do
 		local line: { Point } = {}
 		for i = 1, count do
 			local angle = (i - 1 + (k % 2) * 0.5) * pas
-			local start = depart(angle)
-			local far = Hasard.courbe(crete, angle) + reglage.revers
-			local r = if k == 0 then start - 2 elseif k > rows then far + 60 else start + (far - start) * (k - 1) / (rows - 1)
-			line[i] = { x = cos(rad(angle)) * r, y = 0, z = sin(rad(angle)) * r, angle = angle % 360, pli = true }
+			local x, z = place(angle, math.clamp((k - 1) / (rows - 1), 0, 1), if k == 0 then -2 elseif k > rows then 60 else 0)
+			line[i] = { x = x, y = 0, z = z, angle = angle % 360, pli = true }
 		end
 		grid[k + 1] = line
 	end
@@ -206,7 +212,7 @@ function Sommets.chaine(reglage: any, graine: number, depart: Depart, retouche: 
 	-- Les quatre mailles autour d'un coin restent-elles à l'endroit ? Sinon, on verrait le ciel à travers la montagne
 	local size = rad(pas) * (reglage.sommets[1][2] - 80)
 	local function tourne(p: Point, q: Point, r: Point): boolean
-		return (q.z - p.z) * (r.x - q.x) - (q.x - p.x) * (r.z - q.z) > size * size * 0.09
+		return (q.z - p.z) * (r.x - q.x) - (q.x - p.x) * (r.z - q.z) > size * size * 0.22
 	end
 	local function droit(k: number, i: number): boolean
 		for row = k - 1, k do
@@ -240,7 +246,7 @@ function Sommets.chaine(reglage: any, graine: number, depart: Depart, retouche: 
 	end)
 	for _, m in tous do
 		local choix = {}
-		for k = 4, rows - 1 do
+		for k = 4, rows do
 			for i, p in grid[k] do
 				local d = (p.x - m.x) ^ 2 + (p.z - m.z) ^ 2
 				if d < size * size and not pris[p] then
@@ -259,25 +265,52 @@ function Sommets.chaine(reglage: any, graine: number, depart: Depart, retouche: 
 		end
 	end
 
-	-- Les autres coins glissent vers la cassure la plus franche autour d'eux : une arête ou un ravin
-	for k, line in grid do
-		for i, p in line do
-			local pres = proches(p.x, p.z, size)
-			if k > 3 and k < rows and not pris[p] then
-				local best = -1
-				local cx, cz = p.x, p.z
-				for n = 0, 6 do
-					local a, d = n * 1.05 + cx, if n == 0 then 0 else size * (0.2 + 0.2 * tirage())
-					local x, z = cx + cos(a) * d, cz + sin(a) * d
-					local h = terrain(pres, x, z)
-					local e = size * 0.4
-					local cassure = math.abs(2 * h - terrain(pres, x + e, z) - terrain(pres, x - e, z)) + math.abs(2 * h - terrain(pres, x, z + e) - terrain(pres, x, z - e))
-					if cassure > best and (n == 0 or pousser(k, i, x, z)) then
-						best = cassure
+	-- Les autres coins glissent vers la cassure la plus franche autour d'eux, une arête ou un ravin. On la cherche sur une trame
+	-- trois fois plus fine que les mailles, où l'on ne relève chaque hauteur qu'une fois
+	local tour = count * FIN
+	local trame: { { x: number, y: number, z: number } } = {}
+	local premier, dernier = FIN * 2 - 2, (rows - 2) * FIN - 1
+	for row = premier, dernier do
+		for col = 0, tour - 1 do
+			local x, z = place(col * pas / FIN, row / (FIN * (rows - 1)), 0)
+			trame[row * tour + col] = { x = x, y = 0, z = z }
+		end
+	end
+	for _, m in tous do
+		-- Rien que les points à sa portée
+		local reach = math.deg(math.asin(math.min(1, m.rayon * 1.2 / math.sqrt(m.x * m.x + m.z * m.z)))) / pas * FIN
+		local milieu = math.deg(math.atan2(m.z, m.x)) / pas * FIN
+		for row = premier, dernier do
+			for col = math.ceil(milieu - reach), math.floor(milieu + reach) do
+				local t = trame[row * tour + col % tour]
+				t.y = math.max(t.y, hauteur(m, t.x, t.z) or 0)
+			end
+		end
+	end
+	for k = 4, rows - 1 do
+		for i, p in grid[k] do
+			if not pris[p] then
+				local best = 0.5
+				local row, col = (k - 2) * FIN, (i - 1 + ((k - 1) % 2) * 0.5) * FIN
+				for r = row - 1, row + 1 do
+					for c = math.ceil(col - FIN / 2), math.floor(col + FIN / 2) do
+						local at = r * tour
+						local t = trame[at + c % tour]
+						local h = 2 * t.y
+						local cassure = math.abs(h - trame[at + (c - 1) % tour].y - trame[at + (c + 1) % tour].y) + math.abs(h - trame[at - tour + c % tour].y - trame[at + tour + c % tour].y)
+						if cassure > best and pousser(k, i, t.x, t.z) then
+							best = cassure
+						end
 					end
 				end
+				-- Et un peu au hasard : rien d'aligné
+				pousser(k, i, p.x + (tirage() - 0.5) * size * 0.3, p.z + (tirage() - 0.5) * size * 0.3)
 			end
-			p.y = terrain(pres, p.x, p.z)
+		end
+	end
+	for k, line in grid do
+		for _, p in line do
+			p.y = terrain(proches(p.x, p.z, 0), p.x, p.z)
 			if k == 1 then
 				p.y -= JUPE
 			elseif k > rows + 1 then

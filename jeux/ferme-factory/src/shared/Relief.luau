@@ -26,6 +26,7 @@ export type Pied = {
 	glace: boolean, -- front du glacier
 	bonds: number?, -- où tombe une cascade : le nombre de sauts qu'elle y fait
 	gorge: any?, -- la gorge dont il fait partie
+	terrasse: boolean?, -- un chalet s'y tient
 }
 export type Point = Sommets.Point
 type Grille = Sommets.Grille
@@ -104,9 +105,15 @@ local function adoucir(points: { { number } }, pas: number): { { number } }
 	return result
 end
 
+-- Un point du milieu d'une gorge : direction vers le fond, demi-largeur, distance depuis l'entrée, hauteur des parois à
+-- gauche (-1) et à droite (1)
+type Axe = { x: number, z: number, tx: number, tz: number, w: number, u: number, hauts: { [number]: number } }
 export type Gorge = {
 	reglage: any,
-	axe: { { x: number, z: number, tx: number, tz: number, w: number, u: number } }, -- milieu, direction vers le fond, demi-largeur
+	axe: { Axe },
+	x: number, -- le rond qui la contient toute
+	z: number,
+	rayon: number,
 }
 
 local function gorge(config: any, reglage: any): Gorge
@@ -119,6 +126,13 @@ local function gorge(config: any, reglage: any): Gorge
 		local du, dv = after[1] - before[1], after[2] - before[2]
 		local length = math.sqrt(du * du + dv * dv)
 		du, dv = du / length, dv / length
+		-- La falaise monte peu à peu jusqu'aux parois du fond
+		local deep = doux(p[1] / 90)
+		local haut = Relief.courbe(config.Relief.falaise, reglage.angle) * (1 - deep) + reglage.haut * deep
+		local hauts = {}
+		for _, s in { -1, 1 } do
+			hauts[s] = haut * (1 + bruit(p[1] * 0.02, s * 4.4, reglage.angle) * 0.1)
+		end
 		axe[i] = {
 			x = ux * (base + p[1]) - uz * p[2],
 			z = uz * (base + p[1]) + ux * p[2],
@@ -126,23 +140,33 @@ local function gorge(config: any, reglage: any): Gorge
 			tz = uz * du + ux * dv,
 			w = p[3],
 			u = p[1],
+			hauts = hauts,
 		}
 	end
-	return { reglage = reglage, axe = axe }
+	local first, last = axe[1], axe[#axe]
+	local x, z, rayon = (first.x + last.x) / 2, (first.z + last.z) / 2, 0
+	for _, p in axe do
+		rayon = math.max(rayon, math.sqrt((p.x - x) ^ 2 + (p.z - z) ^ 2) + p.w)
+	end
+	return { reglage = reglage, axe = axe, x = x, z = z, rayon = rayon }
 end
 
--- Distance de (x, z) à la paroi de la gorge la plus proche : négative dans le vide
-local function vide(gorges: { Gorge }, x: number, z: number): number
-	local best = math.huge
+-- Distance de (x, z) à la paroi de la gorge la plus proche, négative dans le vide, et hauteur de cette paroi ; loin de
+-- toutes, math.huge
+local PLATEAU = 260
+local function vide(gorges: { Gorge }, x: number, z: number): (number, number)
+	local best, haut = math.huge, 0
 	for _, g in gorges do
-		for _, p in g.axe do
-			local d = math.sqrt((x - p.x) ^ 2 + (z - p.z) ^ 2) - p.w
-			if d < best then
-				best = d
+		if (x - g.x) ^ 2 + (z - g.z) ^ 2 < (g.rayon + PLATEAU) ^ 2 then
+			for _, p in g.axe do
+				local d = math.sqrt((x - p.x) ^ 2 + (z - p.z) ^ 2) - p.w
+				if d < best then
+					best, haut = d, p.hauts[if (z - p.z) * p.tx - (x - p.x) * p.tz < 0 then -1 else 1]
+				end
 			end
 		end
 	end
-	return best
+	return best, haut
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -153,6 +177,7 @@ local PAS = 13 -- studs entre deux colonnes de rocher
 local ETAGES = { 0.17, 0.33, 0.5, 0.67, 0.85, 1 } -- haut de chaque étage, en part de la falaise
 local REPLATS = { 4, 2.5, 7, 2.5, 5 } -- largeur des replats entre deux étages
 local HAUT = 14 -- rang du haut de la paroi
+local BIAIS = 1.5 -- studs dont la roche peut reculer par stud le long du pied
 Relief.HAUT = HAUT
 
 -- Un bloc : jusqu'où il va le long du pied, de combien il avance, dépasse et penche
@@ -222,9 +247,7 @@ local function pied(config: any, gorges: { Gorge }): { Pied }
 			local reglage = g.reglage
 			local function side(s: number, p: any)
 				local deep = doux(p.u / 90)
-				local x, z = p.x - s * p.tz * p.w, p.z + s * p.tx * p.w
-				local haut = Relief.courbe(relief.falaise, reglage.angle) * (1 - deep) + reglage.haut * deep
-				add(x, z, haut * (1 + bruit(p.u * 0.02, s * 4.4, reglage.angle) * 0.14), 7 - deep * 3, if reglage.ocre then 0.55 + deep * 0.45 else 0, g)
+				add(p.x - s * p.tz * p.w, p.z + s * p.tx * p.w, p.hauts[s], 7 - deep * 3, if reglage.ocre then 0.55 + deep * 0.45 else 0, g)
 			end
 			for _, p in g.axe do
 				side(-1, p)
@@ -344,8 +367,9 @@ local function profil(p: any, blocs: Blocs): { { number } }
 			fond += replat
 		end
 	end
-	table.insert(rows, { d + 4, y + 1.6 })
-	table.insert(rows, { d + 18, y + 3.4 + bruit(p.long * 0.03, 9.1) * 2 })
+	-- Au-dessus d'une cascade, le lit de son torrent
+	table.insert(rows, { d + 4, y + (if p.bonds then 0.4 else 1.6) })
+	table.insert(rows, { d + 18, y + (if p.bonds then 1.2 else 3.4 + bruit(p.long * 0.03, 9.1) * 2) })
 	table.insert(rows, { d + 38, y + 1 })
 	table.insert(rows, { d + 46, y - 50 })
 	return rows
@@ -374,8 +398,10 @@ local function tailler(list: { Pied }, blocs: Blocs): { { { number } } }
 		end
 		return p
 	end
+	type Coin = { p: any, at: number, d: number, y: number } -- son pied, sa place en colonnes, son recul, sa hauteur
+	local coins: { { Coin } } = {}
 	for i = 1, count do
-		local rows = {}
+		local rows: { Coin } = {}
 		-- Les deux bords d'un replat glissent ensemble : rien ne surplombe le vide
 		for replat = 0, #ETAGES + 1 do
 			local part = if replat == 0 or replat > #ETAGES then 0 else (replat % 2 - 0.5) * 0.5 + (tirage() - 0.5) * 0.4
@@ -383,11 +409,31 @@ local function tailler(list: { Pied }, blocs: Blocs): { { { number } } }
 			local coupe = profil(p, blocs)
 			for k = if replat == 0 then 1 else replat * 2 + 2, if replat == 0 then 3 elseif replat > #ETAGES then #Relief.COUCHES + 1 else replat * 2 + 3 do
 				-- Un coin ne passe jamais sous celui d'avant
-				local y = if k > 3 and k <= HAUT + 2 then math.max(coupe[k][2], rows[k - 1][2]) else coupe[k][2]
-				rows[k] = { p.x + p.nx * coupe[k][1], y, p.z + p.nz * coupe[k][1] }
+				local y = if k > 3 and k <= HAUT + 2 then math.max(coupe[k][2], rows[k - 1].y) else coupe[k][2]
+				rows[k] = { p = p, at = if p == list[i] then i else i + part, d = coupe[k][1], y = y }
 			end
 		end
-		result[i] = rows
+		coins[i] = rows
+	end
+	-- D'une colonne à la suivante, la roche ne recule que de biais : ni grotte, ni trou derrière un bastion
+	for k = 3, #Relief.COUCHES + 1 do
+		for _, sens in { 1, -1 } do
+			for n = 1, count + 9 do
+				local i = (sens * n) % count + 1
+				local voisin = (i - 1 - sens) % count + 1
+				local coin, pres = coins[i][k], coins[voisin][k]
+				if not coin.p.bonds and not coin.p.gorge and not pres.p.gorge then
+					local ecart = math.abs(coin.at - pres.at)
+					coin.d = math.min(coin.d, pres.d + BIAIS * PAS * math.min(ecart, count - ecart))
+				end
+			end
+		end
+	end
+	for i, rows in coins do
+		result[i] = {}
+		for k, coin in rows do
+			result[i][k] = { coin.p.x + coin.p.nx * coin.d, coin.y, coin.p.z + coin.p.nz * coin.d }
+		end
 	end
 	return result
 end
@@ -405,7 +451,7 @@ export type Dessin = {
 }
 export type Chute = {
 	points: { { number } }, -- { x, y, z } du haut vers le bas
-	torrent: { { number } }, -- { x, y, z } du torrent qui l'alimente, de la montagne au haut de la chute
+	torrent: { { { number } } }, -- celui qui l'alimente, de la montagne au haut de la chute : bord, milieu et autre bord de l'eau
 	large: number,
 	nx: number, -- direction du rocher
 	nz: number,
@@ -430,15 +476,31 @@ local function creuser(config: any, list: { Pied }, blocs: Blocs): { number }
 			end
 		end
 		places[n] = best
-		-- L'échancrure : les deux bords gardent leur hauteur, le milieu tombe à pic dans un renfoncement
+		-- L'échancrure : ses bords gardent leur hauteur, son fond est un mur droit, tout du long derrière l'eau
+		local milieu = list[best]
 		local reach = math.ceil((chute.large / 2 + 9) / PAS)
-		local haut = list[best].haut
+		local haut = milieu.haut - 5
+		local recul = if chute.gorge then nil else profil(milieu, blocs)[HAUT][1] + 3
 		for k = 1 - reach, reach - 1 do
 			local p = list[(best + k - 1) % count + 1]
-			p.haut = haut
-			local recul = profil(p, blocs)[HAUT][1]
-			p.haut, p.bonds, p.retrait, p.talus, p.libre = haut - 5, chute.bonds, 0, 0, 0
-			p.retrait = recul + 3 - profil(p, blocs)[HAUT][1]
+			-- Derrière l'eau, le mur est lisse ; à côté, il reprend un peu de relief
+			local libre = if math.abs(k) * PAS > chute.large / 2 + 4 then 0.28 else 0
+			p.nx, p.nz, p.haut, p.bonds, p.talus, p.libre, p.retrait = milieu.nx, milieu.nz, haut, chute.bonds, 0, libre, 0
+		end
+		-- Au fond d'une gorge, il reste au bord de l'eau
+		local fond = if recul then recul - profil(milieu, blocs)[HAUT][1] else 4
+		for k = 1 - reach, reach - 1 do
+			local p = list[(best + k - 1) % count + 1]
+			p.retrait = fond + (milieu.x - p.x) * milieu.nx + (milieu.z - p.z) * milieu.nz
+		end
+		-- La falaise descend vers elle des deux côtés : aucune lame de roche ne la domine
+		for k = reach, reach + 4 do
+			for _, voisin in { best + k, best - k } do
+				local p = list[(voisin - 1) % count + 1]
+				if not p.gorge and not p.bonds then
+					p.haut = haut + 7 + (p.haut - haut - 7) * doux((k - reach + 0.5) / 5)
+				end
+			end
 		end
 	end
 	return places
@@ -459,9 +521,9 @@ local function facette(a: Point, b: Point, c: Point, x: number, z: number): numb
 end
 
 -- Le torrent qui alimente une chute : on remonte la montagne pas à pas, toujours par le plus bas, posé sur ses facettes.
--- (x, y, z) : le haut de la chute ; nx, nz : vers la montagne
+-- (x, y, z) : le haut de la chute, large de tant de studs ; nx, nz : vers la montagne
 local PAS_TORRENT, LONG_TORRENT = 11, 13
-local function torrent(massif: Grille, x: number, y: number, z: number, nx: number, nz: number): { { number } }
+local function torrent(massif: Grille, x: number, y: number, z: number, nx: number, nz: number, large: number): { { { number } } }
 	-- Les mailles des environs seulement
 	local pres = {}
 	for k = 1, #massif - 2 do
@@ -474,44 +536,113 @@ local function torrent(massif: Grille, x: number, y: number, z: number, nx: numb
 			end
 		end
 	end
+	-- Près de la chute, le lit creusé dans la falaise
 	local function sol(px: number, pz: number): number
-		local top = -math.huge
+		local top = if (px - x) * nx + (pz - z) * nz < PAS_TORRENT * 2 then y - 0.8 else -math.huge
 		for _, t in pres do
-			top = math.max(top, facette(t[1], t[2], t[3], px, pz) or -math.huge)
+			if math.abs(t[1].x - px) + math.abs(t[1].z - pz) < 90 then
+				top = math.max(top, facette(t[1], t[2], t[3], px, pz) or -math.huge)
+			end
 		end
 		return top
 	end
-	local montee = { { x, y, z } }
+	local axe = { { x, z, nx, nz } }
 	local px, pz, py = x, z, y
 	local dx, dz = nx, nz
 	for step = 1, LONG_TORRENT do
-		local best, bx, bz = math.huge, 0, 0
-		for turn = -2, 2 do
+		local best, h, vx, vz = math.huge, 0, 0, 0
+		-- Tout droit dans son lit, puis à son gré
+		local virage = math.clamp(step - 2, 0, 2)
+		for turn = -virage, virage do
 			local c, s = cos(turn * 0.4), sin(turn * 0.4)
-			local vx, vz = dx * c - dz * s, dz * c + dx * s
-			local h = math.max(sol(px + vx * PAS_TORRENT, pz + vz * PAS_TORRENT), if step < 4 then y - 1 else -math.huge)
+			local tx, tz = dx * c - dz * s, dz * c + dx * s
+			local top = sol(px + tx * PAS_TORRENT, pz + tz * PAS_TORRENT)
 			-- Il préfère filer droit vers la montagne
-			local cost = h + math.abs(turn) * 1.2 + (1 - vx * nx - vz * nz) * 9
-			if h > -1000 and cost < best then
-				best, bx, bz = cost, vx, vz
+			local cost = top + math.abs(turn) * 1.2 + (1 - tx * nx - tz * nz) * 9
+			if top > -1000 and cost < best then
+				best, h, vx, vz = cost, top, tx, tz
 			end
 		end
-		if best == math.huge then
-			break
-		end
-		px, pz, dx, dz = px + bx * PAS_TORRENT, pz + bz * PAS_TORRENT, bx, bz
-		local h = math.max(sol(px, pz), if step < 4 then y - 1 else -math.huge)
-		if h - py > PAS_TORRENT * 1.9 then
+		if best == math.huge or h - py > PAS_TORRENT * 1.4 then
 			break -- la paroi : c'est là qu'il naît
 		end
-		py = math.max(h, py - 1)
-		table.insert(montee, { px, h + 1.1, pz })
+		px, pz, py, dx, dz = px + vx * PAS_TORRENT, pz + vz * PAS_TORRENT, h, vx, vz
+		table.insert(axe, { px, pz, dx, dz })
 	end
-	local points = {}
-	for i = #montee, 1, -1 do
-		table.insert(points, montee[i])
+	-- Le lit épouse le sol sur toute sa largeur, un point tous les demi-pas ; l'eau ne remonte jamais
+	local rows = {}
+	local count = (#axe - 1) * 2
+	local eau = -math.huge
+	for n = 0, count do
+		local a, b = axe[n // 2 + 1], axe[math.min(n // 2 + 2, #axe)]
+		local t = n % 2 / 2
+		local mx, mz, tx, tz = a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + b[3], a[4] + b[4]
+		local length = math.sqrt(tx * tx + tz * tz)
+		local part = n / math.max(count, 1)
+		local wide = large * 0.8 + (math.min(large, 9) * (1 - 0.65 * part) - large * 0.8) * doux(n / 4)
+		local row, bas = {}, math.huge
+		for s = -1, 1 do
+			local bx, bz = mx - tz / length * wide / 2 * s, mz + tx / length * wide / 2 * s
+			local h = sol(bx, bz)
+			for _, e in { -2.6, 2.6 } do
+				h = math.max(h, sol(bx + tx / length * e, bz + tz / length * e))
+			end
+			row[s + 2] = { bx, if n == 0 then y else h + 0.8, bz }
+			bas = math.min(bas, h)
+		end
+		-- L'eau ne remonte jamais vers la chute, et se creuse dans les bosses de travers
+		eau = math.max(eau, bas)
+		for _, bord in row do
+			bord[2] = math.max(bord[2], eau)
+		end
+		table.insert(rows, 1, row)
 	end
-	return points
+	return rows
+end
+
+-- Le point du pied des falaises dans la direction angle, hors des gorges
+function Relief.colonne(list: { Pied }, angle: number): number
+	local best, near = 1, math.huge
+	for i, p in list do
+		local away = math.abs((p.angle - angle + 180) % 360 - 180)
+		if away < near and not p.gorge then
+			best, near = i, away
+		end
+	end
+	return best
+end
+
+-- Sous chaque chalet, le haut de la falaise est droit et plat
+local TERRASSE = 27 -- studs de chaque côté
+local function terrasses(config: any, list: { Pied }, roches: { { { number } } })
+	for _, angle in config.Relief.chalets do
+		local best = Relief.colonne(list, angle)
+		local c, modele = list[best], roches[best]
+		local function fond(point: { number }): number
+			return (point[1] - c.x) * c.nx + (point[3] - c.z) * c.nz
+		end
+		for n = best - 4, best + 4 do
+			local i = (n - 1) % #list + 1
+			local p, rows = list[i], roches[i]
+			local cote = (p.z - c.z) * c.nx - (p.x - c.x) * c.nz
+			if math.abs(cote) < TERRASSE and not p.gorge and not p.bonds then
+				p.terrasse = true
+				for k = HAUT, #rows do
+					local d = fond(modele[k])
+					rows[k] = { c.x + c.nx * d - c.nz * cote, modele[k][2], c.z + c.nz * d + c.nx * cote }
+				end
+				-- Les étages du dessous restent dessous
+				for k = HAUT - 1, 4, -1 do
+					local trop = fond(rows[k]) - fond(rows[k + 1]) + 0.3
+					if trop > 0 then
+						rows[k][1] -= c.nx * trop
+						rows[k][3] -= c.nz * trop
+					end
+					rows[k][2] = math.min(rows[k][2], rows[k + 1][2])
+				end
+			end
+		end
+	end
 end
 
 -- D'où part la montagne, derrière le dernier rocher des falaises : distance et hauteur, dans chaque direction
@@ -523,7 +654,8 @@ local function lisieres(list: { Pied }, roches: { { { number } } }): Sommets.Dep
 			local away = math.abs((p.angle - a + 180) % 360 - 180)
 			if away < 1.6 and not p.gorge then
 				local bord = roches[i][16]
-				loin = math.max(loin, math.sqrt(bord[1] * bord[1] + bord[3] * bord[3]))
+				-- Elle laisse sa place à un chalet
+				loin = math.max(loin, math.sqrt(bord[1] * bord[1] + bord[3] * bord[3]) + (if p.terrasse then 16 else 0))
 				total += bord[2] * (1.7 - away)
 				weight += 1.7 - away
 			end
@@ -552,6 +684,21 @@ local function lisieres(list: { Pied }, roches: { { { number } } }): Sommets.Dep
 	end
 end
 
+-- Une falaise en retrait de ses voisines n'atteint pas la montagne : ses deux derniers rangs s'étirent jusque dessous
+local function rejoindre(list: { Pied }, roches: { { { number } } }, haut: Sommets.Depart)
+	for i = 1, #list do
+		local bord = roches[i][17]
+		local loin = math.sqrt(bord[1] * bord[1] + bord[3] * bord[3])
+		local start, low = haut(math.deg(math.atan2(bord[3], bord[1])))
+		if loin < start + 24 then
+			for k, plus in { 24, 34 } do
+				local part = (start + plus) / loin
+				roches[i][16 + k] = { bord[1] * part, if k == 1 then low - 5 else low - 60, bord[3] * part }
+			end
+		end
+	end
+end
+
 local caches: { [any]: Dessin } = {}
 
 -- Tout le pays, calculé une fois
@@ -570,7 +717,9 @@ function Relief.dessiner(config: any): Dessin
 	local blocs = decouper(last.long)
 	local places = creuser(config, list, blocs)
 	local roches = tailler(list, blocs)
+	terrasses(config, list, roches)
 	local haut = lisieres(list, roches)
+	rejoindre(list, roches, haut)
 
 	-- Le massif sort de dessous les derniers rochers, monte en pente boisée, puis en roche jusqu'aux sommets
 	local massif = Sommets.chaine(relief.massif, 5, haut, function(x, y, z, angle)
@@ -582,10 +731,15 @@ function Relief.dessiner(config: any): Dessin
 				y = bed + (math.max(y, bed) - bed) * doux((away - 0.75) / 0.95)
 			end
 		end
-		-- Les gorges : le vide, puis un bord que cachent leurs parois
-		local d = vide(gorges, x, z)
-		if d < 80 then
-			y = -14 + (y + 14) * doux((d - 30) / 44)
+		-- Les gorges : le vide, que bordent leurs parois, puis la colline qu'elles entaillent
+		local d, paroi = vide(gorges, x, z)
+		if d < PLATEAU then
+			local bord, low = haut(angle)
+			local dedans = doux((math.sqrt(x * x + z * z) - bord) / 60)
+			-- Ni marche derrière la paroi, ni muraille au-dessus d'elle
+			y = math.max(y, low + (paroi - math.max(d - 70, 0) * 0.5 - low) * dedans)
+			y = math.min(y, math.max(paroi, low) + math.max(d - 55, 0) * 1.1)
+			y = -14 + (y + 14) * doux((d - 26) / 34)
 		end
 		return y
 	end)
@@ -603,17 +757,21 @@ function Relief.dessiner(config: any): Dessin
 			table.insert(points, { p.x + p.nx * d, y, p.z + p.nz * d })
 		end
 		local top = rows[HAUT]
-		at(top[1] + 14, top[2] + 3)
-		at(top[1] + 1, top[2] + 1.2)
-		for k = HAUT, 5, -1 do
-			-- Un gradin se saute : l'eau en repart devant
-			local d, y = rows[k][1], rows[k][2]
-			at(d - 1.8, if k % 2 == 0 then y - 0.6 else y + 0.9)
+		at(top[1] + 17, top[2] + 2)
+		at(top[1] + 4, top[2] + 1.3)
+		at(top[1] - 0.9, top[2] + 0.6)
+		for k = HAUT - 1, 5, -2 do
+			-- Un vrai gradin : l'eau y rebondit, s'étale et passe par-dessus son bord
+			local fond, bord = rows[k], rows[k - 1]
+			if fond[1] - bord[1] > 3 then
+				at(fond[1] - 1.8, fond[2] + 0.9)
+				at(bord[1] - 0.9, bord[2] + 0.6)
+			end
 		end
 		at(rows[3][1] - 2.6, -1.9)
 		table.insert(chutes, {
 			points = points,
-			torrent = torrent(massif, points[1][1], points[1][2], points[1][3], p.nx, p.nz),
+			torrent = torrent(massif, points[1][1], points[1][2], points[1][3], p.nx, p.nz, reglage.large),
 			large = reglage.large,
 			nx = p.nx,
 			nz = p.nz,

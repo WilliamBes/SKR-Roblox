@@ -878,12 +878,20 @@ Config.Relief = {
 			{ 16, 1450, 560 }, { 45, 1560, 770 }, { 74, 1480, 610 }, { 104, 1500, 660 }, { 150, 1480, 600 }, { 178, 1460, 570 }, { 206, 1540, 710 },
 			{ 240, 1480, 620 }, { 276, 1460, 560 }, { 314, 1540, 800 }, { 346, 1480, 600 },
 		},
-		colonnes = 104, rangs = 8, pied = 0, pente = 0.8, assise = 70, montee = 0.2, bosses = 26, lisiere = 60, revers = 90, de = 1130, bas = 160,
+		colonnes = 104, rangs = 8, pied = 0, pente = 0.8, assise = 70, montee = 0.2, bosses = 26, lisiere = 280, revers = 90, de = 1130, bas = 150,
 	},
 	-- La neige commence à la hauteur de, à écart près ; les bois s'arrêtent à bois ; loin : la neige de la seconde chaîne
 	neige = { de = 215, ecart = 34, bois = 178, loin = 330 },
-	-- Sapins de la montagne : un bouquet de tant d'arbres pour tant de studs carrés de bois ; clairiere : plus haut, moins de bois
-	bois = { arbres = 7, surface = 700, clairiere = -0.35 },
+	-- Sapins : un bouquet de tant d'arbres pour tant de studs carrés de bois, sur la montagne, sur les pentes des falaises et sur
+	-- leurs terrasses. clairiere : plus haut, moins de bois ; torrent, chalet : studs dégagés autour
+	bois = {
+		montagne = { arbres = 7, surface = 760 },
+		falaise = { arbres = 7, surface = 560 },
+		terrasse = { arbres = 3, surface = 420 },
+		clairiere = -0.35,
+		torrent = 15,
+		chalet = 30,
+	},
 	-- Le lointain est peint à travers cette couleur (la brume de Roblox n'y suffit pas) ; voile : sa part sur la première chaîne
 	air = { 158, 196, 220 },
 	voile = 0.24,
