@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Garage = require(ReplicatedStorage.Shared.Garage)
 local Livraison = require(ReplicatedStorage.Shared.Livraison)
 local Progression = require(ReplicatedStorage.Shared.Progression)
 local Trajets = require(ReplicatedStorage.Shared.Trajets)
@@ -49,6 +50,15 @@ local function showLoad(courier: Courier, crates: { any })
 	courier.anchor:SetAttribute("Load", table.concat(names, ","))
 end
 
+local function showVehicle(courier: Courier, data: any)
+	courier.anchor:SetAttribute("Vehicle", Garage.driven(Config, data, "courier"))
+end
+
+-- A-t-il un autre véhicule à prendre ?
+local function waitsVehicle(data: any): boolean
+	return data.garage.want.courier ~= data.garage.now.courier
+end
+
 local function leave(farm: PlotService.Farm, data: any, courier: Courier, to: string)
 	local points = way(farm, data, courier.place, to)
 	local seconds = Trajets.longueur(Config, points) / (pace(farm, data) * Progression.staffSpeed(Config, data, "barn", "speed"))
@@ -80,6 +90,14 @@ local function advance(player: Player, data: any, farm: PlotService.Farm, courie
 		end
 		Livraison.buy(Config, data, chance)
 		Session.changed(player)
+	end
+	-- Un autre véhicule l'attend : il rentre le chercher, à vide
+	if courier.place == "home" and Garage.settle(data, "courier") then
+		showVehicle(courier, data)
+		Session.changed(player)
+	elseif courier.place == "load" and waitsVehicle(data) then
+		leave(farm, data, courier, "home")
+		return
 	end
 	local waiting = Livraison.waiting(Config, data, factors)
 	courier.anchor:SetAttribute("Status", if waiting == "price" then "price" else "")
@@ -127,9 +145,8 @@ local function refresh(farm: PlotService.Farm, data: any)
 		couriers[farm.index] = nil
 		courier = nil
 	end
-	-- Le véhicule qu'il conduit suit celui du joueur
 	if courier then
-		courier.anchor:SetAttribute("Vehicle", Livraison.vehicle(Config, data))
+		showVehicle(courier, data)
 	end
 end
 

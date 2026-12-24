@@ -148,7 +148,7 @@ assert(select(2, Travail.takeCrate(Config, { carried = {}, output = {}, vehicle 
 do
 	local rider: any = Donnees.new(Config)
 	local first, second = { item = "wheat", rarity = 1, n = 5 }, { item = "egg", rarity = 1, n = 6 }
-	rider.upgrades.player = { vehicle = 1 }
+	rider.garage.now.player = "bike"
 	rider.carried = { first, second }
 	rider.vehicle = "bike"
 	Travail.unload(Config, rider)
@@ -165,7 +165,7 @@ do
 	assert(#rider.carried == 1, "sur le gyropode aussi")
 
 	-- Au volant, une seule pression charge tout ce qui tient ; à pied, une caisse
-	rider.upgrades.player.vehicle = 3
+	rider.garage.now.player = "quad"
 	rider.carried = {}
 	rider.output.field = {}
 	local size = Progression.crateSize(Config, rider, "field")

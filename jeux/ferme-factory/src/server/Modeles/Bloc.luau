@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Dessins = require(ReplicatedStorage.Shared.Dessins)
 local Formes = require(ReplicatedStorage.Shared.Formes)
 local Icone = require(ReplicatedStorage.Shared.Icone)
+local Lang = require(ReplicatedStorage.Shared.Lang)
 local Moule = require(ReplicatedStorage.Shared.Moule)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 
@@ -334,6 +335,14 @@ function Bloc.paint(part: BasePart, text: string, face: Enum.NormalId, color: Co
 		end
 	end
 	gui.Parent = part
+	return label
+end
+
+-- Enseigne peinte : le texte de la clé key, en anglais, que le client réécrit dans la langue du joueur (voir client/Panneaux)
+function Bloc.lettres(part: BasePart, key: string, face: Enum.NormalId, color: Color3?): TextLabel
+	local label = Bloc.paint(part, Lang.en[key], face, color)
+	label:SetAttribute("TextKey", key)
+	label:AddTag("Lettres")
 	return label
 end
 

@@ -4,6 +4,7 @@
 -- Modèle simplifié : les raretés sont remplacées par leur gain moyen, les trajets par des durées fixes.
 local Config = require("../src/shared/Config")
 local Donnees = require("../src/shared/Donnees")
+local Garage = require("../src/shared/Garage")
 local Livraison = require("../src/shared/Livraison")
 local Progression = require("../src/shared/Progression")
 
@@ -254,7 +255,7 @@ local function buySeeds()
 end
 
 ----------------------------------------------------------------------------------------------------
--- Achats : un bouton dès qu'on peut le payer, sinon une amélioration pas trop chère
+-- Achats : un bouton dès qu'on peut le payer, sinon une amélioration ou un véhicule pas trop cher
 
 local function shop()
 	local goal = math.huge
@@ -279,14 +280,26 @@ local function shop()
 			end
 		end
 	end
-	if best and bestCost <= math.max(goal * 0.22, 3) then
-		Progression.upgrade(Config, data, bestBuilding :: string, best)
-		if best == "vehicle" then
-			mark("véhicule : " .. Progression.bestVehicle(Config, data))
+	-- Un véhicule meilleur que ceux qui servent déjà
+	local vehicle = nil
+	for rank, kind in Config.VehicleOrder do
+		local useful = rank > (table.find(Config.VehicleOrder, data.garage.now.player) or 0)
+		if useful and not Garage.block(Config, data, kind) and Config.Vehicles[kind].price <= bestCost then
+			vehicle, bestCost = kind, Config.Vehicles[kind].price
 		end
-		return true
 	end
-	return false
+	if (not best and not vehicle) or bestCost > math.max(goal * 0.22, 3) then
+		return false
+	end
+	if vehicle then
+		Garage.buy(Config, data, vehicle)
+		Garage.settle(data, "player")
+		Garage.settle(data, "courier")
+		mark("véhicule : " .. vehicle)
+	else
+		Progression.upgrade(Config, data, bestBuilding :: string, best :: string)
+	end
+	return true
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -302,11 +315,11 @@ local function start(seconds: number, fn: () -> ())
 end
 
 local function speed(): number
-	return Config.Vehicles[Progression.bestVehicle(Config, data)].speed
+	return Config.Vehicles[Garage.driven(Config, data, "player")].speed
 end
 
 local function slots(): number
-	return Config.Vehicles[Progression.bestVehicle(Config, data)].slots
+	return Config.Vehicles[Garage.driven(Config, data, "player")].slots
 end
 
 local firstSale = true

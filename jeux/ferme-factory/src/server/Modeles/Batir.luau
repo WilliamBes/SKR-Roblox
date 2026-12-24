@@ -243,7 +243,8 @@ end
 -- Toit à deux côtés, faîte le long de X, posé sur cf (au centre, à la hauteur de l'égout). profil : coupe d'un côté, du faîte
 -- à l'égout, points { distance au faîte, hauteur }. Un seul segment : toit simple ; deux : toit de grange.
 -- o.rives : couleur des planches de rive (false : aucune) ; o.faite : couleur du faîtage ; o.couche : à la place de m.toit ;
--- et les options de Batir.pan
+-- o.noue : { demi-largeur, hauteur } de l'échancrure en triangle laissée au milieu du pan avant, là où un autre toit le
+-- traverse (hauteur : part de la longueur du pan où ses deux bords se rejoignent) ; et les options de Batir.pan
 function Batir.toit(m: any, width: number, profil: { { number } }, cf: CFrame, color: Color3, o: any?)
 	local options = o or {}
 	local couche = options.couche or m.toit
@@ -256,8 +257,16 @@ function Batir.toit(m: any, width: number, profil: { { number } }, cf: CFrame, c
 			local pane, length = slope(cf, profil[i], profil[i + 1], side)
 			local settings = table.clone(options)
 			settings.graine = (options.graine or 0) + i * 3 + side
+			local noue: { number }? = if side == 1 then options.noue else nil
 			if options.chaume then
 				Batir.chaume(couche, pane, length + (if i < #profil - 1 then 0.1 else 0), width / 2, color, settings)
+			elseif noue then
+				for _, s in { -1, 1 } do
+					Batir.pan(couche, pane, length, function(z: number): (number, number)
+						local gap = math.max(0, noue[1] * (1 - math.clamp(z / length + 0.5, 0, 1) / noue[2]))
+						return if s < 0 then -width / 2 else gap, if s < 0 then -gap else width / 2
+					end, color, settings)
+				end
 			else
 				Batir.pan(couche, pane, length + (if i < #profil - 1 then 0.1 else 0), width / 2, color, settings)
 			end

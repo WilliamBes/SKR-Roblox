@@ -288,6 +288,11 @@ function PlotService.init()
 			PlotService.refresh(farm, data)
 		end
 	end)
+	-- Le repère de sa ferme, pour guider le joueur (voir client/GuideTutoriel)
+	Session.onState(function(player, _, state)
+		local farm = owners[player]
+		state.farm = if farm then farm.cf else nil
+	end)
 	Session.onAction("home", function(player)
 		PlotService.home(player)
 	end)

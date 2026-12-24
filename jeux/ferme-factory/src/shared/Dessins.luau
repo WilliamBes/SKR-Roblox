@@ -313,6 +313,19 @@ icons["personnage"] = {
 	{ "flat", { 41, 58, 7, 9, "black", 0.5 }, { 59, 58, 7, 9, "black", 0.5 }, { 50, 70, 16, 4, "brown", 0.5 } },
 }
 
+-- Vendeur de véhicules : canotier, moustache, veste rouge et nœud papillon
+icons["vendeur"] = {
+	{ { 50, 88, 66, 28, "red", 0.4 } },
+	{ "flat", { 50, 91, 20, 22, "cream", 0.1 } },
+	{ { 50, 55, 45, 46, "tan", 0.5 } },
+	{ { 50, 22, 46, 24, "wheat", 0.12 } },
+	{ { 50, 35, 86, 11, "wheat", 0.4 } },
+	{ "flat", { 50, 27, 45, 9, "red", 0 } },
+	{ "flat", { 41, 52, 7, 9, "black", 0.5 }, { 59, 52, 7, 9, "black", 0.5 }, { 43, 65, 17, 7, "brown", 0.5, -14 }, { 57, 65, 17, 7, "brown", 0.5, 14 } },
+	{ { 42, 80, 15, 13, "gold", 0.25, 12 }, { 58, 80, 15, 13, "gold", 0.25, -12 } },
+	{ "flat", { 50, 80, 7, 9, "amber", 0.4 } },
+}
+
 -- Botte : tige, pied, semelle et revers, avec deux traits de vitesse
 icons["botte"] = stack(
 	{ { 52, 40, 30, 54, "brown", 0.15 }, { 64, 68, 54, 24, "brown", 0.45 } },

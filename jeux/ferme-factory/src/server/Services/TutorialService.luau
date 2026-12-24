@@ -45,7 +45,6 @@ function TutorialService.init()
 		local farm = PlotService.get(player)
 		local guide = farm and Tutoriel.guide(Config, data, workspace:GetServerTimeNow())
 		if farm and guide then
-			guide.farm = farm.cf
 			guide.merchant = sell
 			guide.seedMerchant = seeds
 			guide.fill = PlotService.at(farm, places.tank.fill).Position

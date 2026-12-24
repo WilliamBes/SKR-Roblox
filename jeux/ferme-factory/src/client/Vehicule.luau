@@ -6,7 +6,7 @@ local RunService = game:GetService("RunService")
 
 local Conduite = require(ReplicatedStorage.Shared.Conduite)
 local Config = require(ReplicatedStorage.Shared.Config)
-local Progression = require(ReplicatedStorage.Shared.Progression)
+local Garage = require(ReplicatedStorage.Shared.Garage)
 local Conducteur = require(script.Parent.Conducteur)
 local Pilotage = require(script.Parent.Pilotage)
 local UI = require(script.Parent.Composants)
@@ -15,6 +15,7 @@ local Vehicule = {}
 
 local STEERING = 9 -- vivacité du guidon et des roues qui braquent
 local SLOW = 1.5 -- studs/s : plus lent, on ne devine plus le braquage d'un autre joueur
+local FOLD = 0.52 -- radians : plus pliée, la remorque toucherait les roues du tracteur
 
 -- Une pièce qui bouge en roulant (voir server/Modeles/Roues) : roll, radians par stud parcouru ; steer, part du braquage
 type Mobile = { weld: Weld, rest: CFrame, roll: number, steer: number, angle: number }
@@ -79,7 +80,7 @@ function Vehicule.roll(train: Train, step: number, turned: number, steer: number
 	local trailer = train.trailer
 	if trailer and (step ~= 0 or turned ~= 0) then
 		local pull = step / trailer.length * math.sin(trailer.angle)
-		trailer.angle = math.clamp(trailer.angle - turned - pull, -1, 1)
+		trailer.angle = math.clamp(trailer.angle - turned - pull, -FOLD, FOLD)
 		trailer.weld.C0 = trailer.rest * CFrame.Angles(0, trailer.angle, 0)
 	end
 	train.steer += (steer - train.steer) * math.min(1, dt * STEERING)
@@ -131,7 +132,7 @@ function Vehicule.start(ctx: any)
 	local button, rename = ctx.addMain("Vehicule", "gyropode", "name_gyro", "info", toggle)
 	local function write()
 		if ctx.state then
-			local kind = Progression.bestVehicle(Config, ctx.state)
+			local kind = Garage.driven(Config, ctx.state, "player")
 			rename(Config.Vehicles[kind].icon, "name_" .. kind)
 		end
 	end

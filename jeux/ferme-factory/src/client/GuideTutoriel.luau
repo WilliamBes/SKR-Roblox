@@ -1,5 +1,6 @@
 -- Le tutoriel à l'écran : une carte qui dit quoi faire, la flèche et la traînée vers le bon endroit,
 -- et un doigt qui montre l'outil à prendre. Le serveur donne l'objectif (state.guide).
+-- La même flèche mène aussi le joueur à un lieu qu'il a demandé (ctx.showWay), jusqu'à ce qu'il y soit ou qu'il ferme la carte.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -7,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Champ = require(ReplicatedStorage.Shared.Champ)
 local Marche = require(ReplicatedStorage.Shared.Marche)
 local Tutoriel = require(ReplicatedStorage.Shared.Tutoriel)
+local Fenetres = require(script.Parent.Fenetres)
 local Fleche = require(script.Parent.Fleche)
 local UI = require(script.Parent.Composants)
 
@@ -20,6 +22,9 @@ local TOOL = { hoe = "hoe", plant = "seed", water = "can" } -- outil à tenir po
 local FIELD = { hoe = true, plant = true, water = true, harvest = true, wait = true }
 local OBJECTIVES = Tutoriel.WHEAT_DONE - 1 -- points de la carte, au plus
 local NARROW = 960 -- sous cette largeur, la carte passe sous le compteur d'argent
+
+-- Un lieu où mener le joueur : text, clé de la carte ; via, un point du chemin ; near, à combien de studs il y est arrivé
+export type Way = { icon: string, text: string, target: Vector3, via: Vector3?, near: number }
 
 -- La case convient-elle à l'objectif ?
 local function suits(goal: string, tile: Instance, now: number): boolean
@@ -65,6 +70,12 @@ function GuideTutoriel.start(ctx: any)
 		dots[i] = UI.make("Frame", { Size = UDim2.fromOffset(20, 11), ZIndex = 3, Parent = face }, { UI.corner(6), UI.stroke(UI.Tones.sel[4], 2) })
 	end
 
+	local dotCount = 0 -- objectifs de la partie en cours
+	local way: Way? = nil
+	local cross = Fenetres.cross(face, UDim2.new(1, -8, 0, 8), function()
+		way = nil
+	end)
+
 	-- Doigt au-dessus de l'outil à prendre
 	local finger = UI.text({
 		Name = "Doigt",
@@ -78,22 +89,22 @@ function GuideTutoriel.start(ctx: any)
 
 	local guide: any = nil
 	local shownGoal = ""
+	-- Montre le chemin vers un lieu, à la place de l'objectif du tutoriel
+	function ctx.showWay(wanted: Way)
+		way = wanted
+		ctx.fenetres.close()
+	end
 	ctx.onState(function(state)
 		guide = state.guide
-		-- La plateforme des cartes est refaite à chaque nouvel objectif, avec un petit rebond
-		if guide and guide.goal ~= shownGoal then
-			shownGoal = guide.goal
-			UI.setEmoji(icon, ICONS[guide.goal])
-			pop.Scale = 0.7
-		end
 		if guide then
 			-- Un point par objectif de la partie en cours : le blé et la vente, puis le poulailler
 			local second = state.tutorial >= Tutoriel.WHEAT_DONE
 			local first = if second then Tutoriel.WHEAT_DONE - 1 else 0
 			local count = if second then #Tutoriel.STEPS - Tutoriel.WHEAT_DONE else OBJECTIVES
 			local current = state.tutorial - first
+			dotCount = count
 			for i, dot in dots do
-				dot.Visible = i <= count
+				dot.Visible = not way and i <= count
 				dot.Position = UDim2.new(0.5, 32 + (i - 1 - count / 2) * 27, 1, -22)
 				dot.BackgroundColor3 = if i < current then UI.Tones.go[2] elseif i == current then UI.Colors.cream else UI.Tones.sel[3]
 			end
@@ -128,6 +139,22 @@ function GuideTutoriel.start(ctx: any)
 		return guide[PLACES[goal] or "merchant"]
 	end
 
+	-- Taille et texte de la carte, à chaque nouvel objectif avec un petit rebond. La croix prend la place des points.
+	local function present(goal: string, picture: string, crossed: boolean)
+		if goal == shownGoal then
+			return
+		end
+		shownGoal = goal
+		UI.setEmoji(icon, picture)
+		pop.Scale = 0.7
+		cross.Visible = crossed
+		title.Position = UDim2.fromOffset(78, if crossed then 7 else 9)
+		title.Size = UDim2.new(1, if crossed then -146 else -92, 0, if crossed then 50 else 27)
+		for i, dot in dots do
+			dot.Visible = not crossed and i <= dotCount
+		end
+	end
+
 	local arrow = Fleche.new()
 	local target: Vector3? = nil
 	local since, clock = 0, 0
@@ -136,20 +163,41 @@ function GuideTutoriel.start(ctx: any)
 		since += dt
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if not guide or not root or not root:IsA("BasePart") then
+		if way and root and root:IsA("BasePart") and (root.Position - way.target).Magnitude < way.near then
+			way = nil -- arrivé
+		end
+		if not (guide or way) or not root or not root:IsA("BasePart") then
 			card.Visible = false
 			finger.Visible = false
 			ctx.messagesBelowGoal(false)
 			arrow.show(nil, nil, nil, clock)
 			return
 		end
+		pop.Scale += (1 - pop.Scale) * math.min(1, dt * 10)
+		local open = ctx.fenetres.any()
+		local drop = if workspace.CurrentCamera.ViewportSize.X / ctx.scale.Scale < NARROW then 62 else 0
+		card.Visible = not open
+		card.Position = UDim2.new(0.5, 10, 0, 14 + drop)
+		ctx.messagesBelowGoal(not open, drop)
+
+		local going = way
+		if going then
+			present(going.text, going.icon, true)
+			title.Text = ctx.tr(going.text)
+			finger.Visible = false
+			-- Passé le point du chemin, on va tout droit
+			local via = going.via
+			local direct = via ~= nil and (root.Position - going.target).Magnitude < (via - going.target).Magnitude + 6
+			arrow.show(going.target, root.Position, ctx.state.farm, clock, if direct then nil else via)
+			return
+		end
+
 		if since >= 0.2 then
 			since = 0
 			target = targetOf(root.Position)
 		end
-		pop.Scale += (1 - pop.Scale) * math.min(1, dt * 10)
-
 		local goal = guide.goal
+		present(goal, ICONS[goal], false)
 		local tool = TOOL[goal]
 		local pick = tool ~= nil and ctx.toolSelected() ~= tool
 		local text = if pick then ctx.tr("tut_pick", { ctx.tr("tool_" .. tool) }) else ctx.tr("tut_" .. goal, if goal == "earn" then { Marche.money(guide.save.price) } else nil)
@@ -161,8 +209,6 @@ function GuideTutoriel.start(ctx: any)
 		end
 		title.Text = text
 
-		local open = ctx.fenetres.any()
-		card.Visible = not open
 		finger.Visible = pick and not open
 		if pick then
 			local button = ctx.toolButton(tool)
@@ -172,10 +218,7 @@ function GuideTutoriel.start(ctx: any)
 			local above = if tool == "seed" then 40 else 4
 			finger.Position = UDim2.fromOffset(top.X / scale, top.Y / scale - above - math.abs(math.sin(clock * 5)) * 14)
 		end
-		local drop = if workspace.CurrentCamera.ViewportSize.X / ctx.scale.Scale < NARROW then 62 else 0
-		card.Position = UDim2.new(0.5, 10, 0, 14 + drop)
-		ctx.messagesBelowGoal(card.Visible, drop)
-		arrow.show(target, root.Position, guide.farm, clock)
+		arrow.show(target, root.Position, ctx.state.farm, clock)
 	end)
 end
 

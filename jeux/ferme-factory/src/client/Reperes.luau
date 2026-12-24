@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Garage = require(ReplicatedStorage.Shared.Garage)
 local Marche = require(ReplicatedStorage.Shared.Marche)
 local Progression = require(ReplicatedStorage.Shared.Progression)
 local Flottant = require(script.Parent.Flottant)
@@ -111,6 +112,12 @@ function Reperes.start(ctx: any)
 	ctx.onEvent("levelUp", function(building: string, reached: number)
 		local opened = if ctx.state then Progression.unlocked(Config, ctx.state, building, reached) else 0
 		ctx.banner(Config.BuildingIcons[building], ctx.tr("msg_levelUp", { ctx.tr("name_" .. building), reached }), if opened > 0 then ctx.tr("level_unlocked", { opened }) else nil)
+		-- Le niveau du personnage ouvre aussi la vente de véhicules
+		if building == "player" and ctx.state then
+			for _, kind in Garage.unlocked(Config, ctx.state, reached) do
+				ctx.message(ctx.tr("msg_vehicleSale", { ctx.tr("name_" .. kind) }), "goal", Config.Vehicles[kind].icon)
+			end
+		end
 	end)
 	ctx.onEvent("bought", function(key: string)
 		ctx.message(ctx.tr("msg_bought", { ctx.tr("name_" .. key) }), "build", iconOf(key))

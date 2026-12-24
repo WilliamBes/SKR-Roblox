@@ -1,9 +1,10 @@
--- Le véhicule du joueur (le dernier débloqué dans l'arbre du personnage). Il attend là où le joueur en est
--- descendu, et d'abord à sa place près de l'entrée ; le bouton de l'écran le fait venir sous le joueur.
+-- Le véhicule du joueur (voir shared/Garage). Il attend là où le joueur en est descendu, et d'abord à sa place près de
+-- l'entrée ; le bouton de l'écran le fait venir sous le joueur.
 -- data.vehicle dit ce qu'il conduit ("" : à pied), data.cargo les caisses restées dessus quand il est garé.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Garage = require(ReplicatedStorage.Shared.Garage)
 local Progression = require(ReplicatedStorage.Shared.Progression)
 local Travail = require(ReplicatedStorage.Shared.Travail)
 local Modeles = script.Parent.Parent.Modeles
@@ -18,6 +19,8 @@ local VehicleService = {}
 
 local COOLDOWN = 0.5 -- secondes entre deux montées ou descentes
 local DROP = 60 -- studs : le sol est cherché jusque-là sous le joueur qui descend
+local ASIDE = 1.5 -- studs entre le véhicule et le joueur qui vient d'en descendre
+local BODY = Vector3.new(1.8, 4, 1.8) -- la place qu'il lui faut
 
 type Parked = { model: Model, look: string }
 
@@ -35,11 +38,26 @@ local function body(player: Player): (Model?, Humanoid?, BasePart?)
 	return character, humanoid, root
 end
 
+local function mine(data: any): string
+	return Garage.driven(Config, data, "player")
+end
 
--- Accroche le véhicule sous le personnage
-local function attach(kind: string, character: Model, humanoid: Humanoid, root: BasePart)
-	local ground = -(humanoid.HipHeight + root.Size.Y / 2 + (Config.Vehicles[kind].lift or 0))
-	local model = Vehicules.build(kind, nil, root.CFrame * CFrame.new(0, ground, 0))
+-- Hauteur du personnage au-dessus du sol, sur ce véhicule ("" : à pied)
+local function heightOn(kind: string, humanoid: Humanoid, root: BasePart): number
+	local car = Config.Vehicles[kind]
+	return humanoid.HipHeight + root.Size.Y / 2 + (if car then car.lift or 0 else 0)
+end
+
+-- Le sol sous le personnage, tourné comme lui
+local function under(kind: string, humanoid: Humanoid, root: BasePart): CFrame
+	local look = root.CFrame.LookVector
+	return CFrame.new(root.Position - Vector3.new(0, heightOn(kind, humanoid, root), 0)) * CFrame.Angles(0, math.atan2(-look.X, -look.Z), 0)
+end
+
+-- Met le personnage sur un véhicule neuf, posé à base (au sol, avant vers -Z)
+local function mount(kind: string, character: Model, humanoid: Humanoid, root: BasePart, base: CFrame)
+	root.CFrame = base * CFrame.new(0, heightOn(kind, humanoid, root), 0)
+	local model = Vehicules.build(kind, nil, base)
 	Vehicules.fix(root, model)
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
@@ -64,7 +82,7 @@ function VehicleService.parkedCFrame(farm: PlotService.Farm): CFrame
 	end
 	-- Les plus larges s'écartent de la barre en bois
 	local data = farm.owner and Session.data(farm.owner)
-	local kind = if data then Progression.bestVehicle(Config, data) else Config.VehicleOrder[1]
+	local kind = if data then mine(data) else Config.VehicleOrder[1]
 	return PlotService.at(farm, Config.Farm.vehicleSpot, 0.3) * CFrame.new(0, 0, Config.Vehicles[kind].park or 0) * CFrame.Angles(0, math.rad(-90), 0)
 end
 
@@ -72,7 +90,7 @@ local function showParked(farm: PlotService.Farm, data: any)
 	local current = parked[farm.index]
 	local look = ""
 	if data and data.vehicle == "" then
-		look = Progression.bestVehicle(Config, data)
+		look = mine(data)
 		for _, crate in data.cargo do
 			look ..= ` {crate.item}.{crate.rarity}.{crate.n}`
 		end
@@ -88,7 +106,7 @@ local function showParked(farm: PlotService.Farm, data: any)
 	if look == "" then
 		return
 	end
-	local kind = Progression.bestVehicle(Config, data)
+	local kind = mine(data)
 	local base = VehicleService.parkedCFrame(farm)
 	local model = Vehicules.build(kind, farm.folder, base)
 	local racks = Vehicules.racks(kind, Caisse.SIZE.Y / 2)
@@ -160,63 +178,109 @@ function VehicleService.ride(player: Player, place: CFrame?): boolean
 		Session.hint(player, "hint_tooLoaded")
 		return false
 	end
-	local kind = Progression.bestVehicle(Config, data)
+	local kind = mine(data)
 	data.vehicle = kind
 	humanoid.Sit = false
-	local height = humanoid.HipHeight + root.Size.Y / 2
-	local look = root.CFrame.LookVector
-	local feet = CFrame.new(root.Position - Vector3.new(0, height, 0)) * CFrame.Angles(0, math.atan2(-look.X, -look.Z), 0)
-	root.CFrame = (place or clearing(kind, character, feet)) * CFrame.new(0, height + (Config.Vehicles[kind].lift or 0), 0)
-	attach(kind, character, humanoid, root)
+	mount(kind, character, humanoid, root, place or clearing(kind, character, under("", humanoid, root)))
 	changed(player, data)
 	return true
 end
 
--- Fait descendre le joueur : le véhicule reste là, avec ses caisses.
+-- Où poser le joueur qui descend : à côté de son véhicule, à gauche si la place est libre, sinon à droite, derrière ou devant.
+-- base : le véhicule, au sol
+local function beside(kind: string, character: Model, base: CFrame, stand: number): CFrame?
+	local car = Config.Vehicles[kind]
+	local half = (if car.body then car.body[1] else 1.6) / 2 + ASIDE
+	local filter = OverlapParams.new()
+	filter.FilterDescendantsInstances = { character }
+	filter.RespectCanCollide = true
+	local down = RaycastParams.new()
+	down.FilterDescendantsInstances = { character }
+	down.RespectCanCollide = true
+	for _, spot in { Vector3.new(-half, 0, 0), Vector3.new(half, 0, 0), Vector3.new(0, 0, car.wheels[2] + 2 + ASIDE), Vector3.new(0, 0, -car.wheels[1] - 2 - ASIDE) } do
+		local at = base * CFrame.new(spot)
+		local hit = workspace:Raycast(at.Position + Vector3.new(0, 3, 0), Vector3.new(0, -8, 0), down)
+		if hit then
+			local feet = CFrame.new(0, hit.Position.Y - at.Position.Y, 0) * at
+			if #workspace:GetPartBoundsInBox(feet * CFrame.new(0, 0.6 + BODY.Y / 2, 0), BODY, filter) == 0 then
+				return feet * CFrame.new(0, stand, 0)
+			end
+		end
+	end
+	return nil
+end
+
+-- Fait descendre le joueur : le véhicule reste là, avec ses caisses, et le joueur se retrouve à côté.
 -- Renvoie true s'il est à pied en sortant.
 function VehicleService.dismount(player: Player): boolean
 	local data = Session.data(player)
 	if not data or data.vehicle == "" then
 		return true
 	end
-	local car = Config.Vehicles[data.vehicle]
+	local kind = data.vehicle
 	Travail.unload(Config, data)
 	data.vehicle = ""
 	local character, humanoid, root = body(player)
 	local farm = PlotService.get(player)
 	if character and humanoid and root then
+		local filter = RaycastParams.new()
+		filter.FilterDescendantsInstances = { character }
+		filter.RespectCanCollide = true
+		local hit = workspace:Raycast(root.Position, Vector3.new(0, -DROP, 0), filter)
+		local stand = heightOn("", humanoid, root)
+		local base = under(kind, humanoid, root)
+		if hit then
+			base += Vector3.new(0, hit.Position.Y - base.Position.Y, 0)
+		end
 		if farm then
-			local filter = RaycastParams.new()
-			filter.FilterDescendantsInstances = { character }
-			filter.RespectCanCollide = true
-			local hit = workspace:Raycast(root.Position, Vector3.new(0, -DROP, 0), filter)
-			local feet = humanoid.HipHeight + root.Size.Y / 2 + (car.lift or 0)
-			local height = if hit then hit.Position.Y else root.Position.Y - feet
-			local look = root.CFrame.LookVector
-			places[farm.index] = CFrame.new(root.Position.X, height, root.Position.Z) * CFrame.Angles(0, math.atan2(-look.X, -look.Z), 0)
+			places[farm.index] = base
 		end
 		detach(character)
 		walk(humanoid, data)
+		local spot = beside(kind, character, base, stand)
+		if spot then
+			root.CFrame = spot
+		end
 	end
 	changed(player, data)
 	return true
 end
 
--- La ferme a changé : nouveau véhicule débloqué (aussitôt sous le joueur s'il conduisait), ou marche plus rapide
+-- Met en service le véhicule que le joueur a choisi, dès que l'ancien est vide : sous lui s'il conduisait, sinon à sa place
+-- près de l'entrée
+local function swap(player: Player, farm: PlotService.Farm, data: any)
+	-- Sans livreur, son véhicule est libre tout de suite
+	if not data.owned.courier then
+		Garage.settle(data, "courier")
+	end
+	if not Garage.empty(Config, data) or not Garage.settle(data, "player") then
+		return
+	end
+	if data.vehicle == "" then
+		places[farm.index] = nil
+	else
+		local old, kind = data.vehicle, mine(data)
+		data.vehicle = kind
+		local character, humanoid, root = body(player)
+		if character and humanoid and root then
+			local feet = under(old, humanoid, root)
+			detach(character)
+			mount(kind, character, humanoid, root, clearing(kind, character, feet))
+		end
+		CarryService.show(player)
+	end
+	Session.changed(player)
+end
+
+-- La ferme a changé : nouveau véhicule, ou marche plus rapide
 local function refresh(farm: PlotService.Farm, data: any)
 	local player = farm.owner
 	if not data or not player then
 		places[farm.index] = nil
 	else
-		local character, humanoid, root = body(player)
-		local best = Progression.bestVehicle(Config, data)
-		if character and humanoid and root then
-			if data.vehicle ~= "" and data.vehicle ~= best then
-				detach(character)
-				data.vehicle = best
-				attach(best, character, humanoid, root)
-				CarryService.show(player)
-			end
+		swap(player, farm, data)
+		local _, humanoid = body(player)
+		if humanoid then
 			walk(humanoid, data)
 		end
 	end
@@ -236,6 +300,16 @@ function VehicleService.init()
 			VehicleService.ride(player)
 		else
 			VehicleService.dismount(player)
+		end
+	end)
+	-- Un véhicule choisi attend que l'ancien soit vide (et rendu par le livreur)
+	Session.onTick(0.5, function()
+		for player, data in Session.all() do
+			local farm = PlotService.get(player)
+			if farm and data.garage.want.player ~= data.garage.now.player then
+				swap(player, farm, data)
+				showParked(farm, data)
+			end
 		end
 	end)
 	Session.onJoin(function(player, data)

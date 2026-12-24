@@ -281,11 +281,6 @@ function Progression.friendBonus(config: any, data: any): number
 	return Progression.friendMultiplier(present[data] or 0, config.Friends)
 end
 
--- Le véhicule du joueur : le dernier débloqué dans l'arbre du personnage
-function Progression.bestVehicle(config: any, data: any): string
-	return config.VehicleOrder[Progression.value(config, data, "player", "vehicle")]
-end
-
 -- Vitesse du joueur à pied, en studs par seconde
 function Progression.walkSpeed(config: any, data: any): number
 	return config.WalkSpeed * Progression.value(config, data, "player", "walk")

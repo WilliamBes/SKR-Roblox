@@ -31,11 +31,11 @@ end
 local last = Config.CourierRules[#Config.CourierRules]
 assert(last < Config.Market.max, "chaque règle peut être atteinte")
 
--- Il conduit le véhicule que le joueur avait juste avant le sien, au moins un vélo
-assert(Livraison.vehicle(Config, data) == Config.VehicleOrder[Config.Workers.courier.first], "un vélo au départ")
-data.upgrades.player = { vehicle = 4 }
-assert(Livraison.vehicle(Config, data) == "quad" and Livraison.slots(Config, data) == Config.Vehicles.quad.slots, "celui d'avant le tracteur du joueur")
-data.upgrades.player = nil
+-- Il remplit le véhicule que le joueur lui laisse, son vélo de service sinon
+assert(Livraison.slots(Config, data) == Config.Vehicles.bike.slots, "un vélo au départ")
+data.garage.now.courier = "quad"
+assert(Livraison.slots(Config, data) == Config.Vehicles.quad.slots, "celui qu'on lui a donné")
+data.garage.now.courier = ""
 
 -- Rien au stockage, puis tout à vendre : les caisses qui rapportent le plus d'abord
 local normal = { wheat = 1, egg = 1, flour = 1, brioche = 1 }

@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Garage = require(ReplicatedStorage.Shared.Garage)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Bloc = require(script.Parent.Bloc)
 local Caisse = require(script.Parent.Caisse)
@@ -76,7 +77,7 @@ local function delivery(parent: Instance, kind: string)
 end
 
 -- Fabrique les modèles que les appareils copient : une caisse par article et par rareté, la charrette, et chaque
--- véhicule que le livreur peut conduire (voir Livraison.vehicle)
+-- véhicule que le livreur peut conduire (voir shared/Garage)
 function Portage.templates(parent: Instance)
 	local folder = Instance.new("Folder")
 	folder.Name = "ObjetsPorteurs"
@@ -88,9 +89,10 @@ function Portage.templates(parent: Instance)
 		end
 	end
 	cart(folder)
-	local courier = Config.Workers.courier
-	for rank = courier.first, #Config.VehicleOrder - courier.behind do
-		delivery(folder, Config.VehicleOrder[rank])
+	for _, kind in Config.VehicleOrder do
+		if Garage.fits(Config, "courier", kind) then
+			delivery(folder, kind)
+		end
 	end
 	folder.Parent = parent
 end

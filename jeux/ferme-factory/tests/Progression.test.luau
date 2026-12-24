@@ -119,31 +119,27 @@ Progression.addXp(Config, data, "field", 10)
 assert(math.abs(data.xp.field - 22) < 1e-9, "ils partent : le bonus s'arrête")
 
 assert(Progression.carrySlots(Config, data) == 1, "une caisse dans les bras")
-assert(Progression.bestVehicle(Config, data) == "gyro", "le gyropode est offert")
 data.vehicle = "gyro"
 assert(Progression.carrySlots(Config, data) == 1, "sur le gyropode, une caisse dans les bras")
 data.xp.player, data.money = 100000, 1000
-assert(Progression.upgrade(Config, data, "player", "vehicle") and Progression.bestVehicle(Config, data) == "bike", "puis le vélo se débloque")
+assert(Progression.upgradeBlock(Config, data, "player", "vehicle") == "max", "les autres véhicules ne sont pas dans l'arbre")
 data.vehicle = "bike"
 assert(Progression.carrySlots(Config, data) == 2, "deux caisses sur le vélo")
 -- Chaque véhicule va plus vite et porte plus que le précédent, et plus vite qu'à pied au niveau où il arrive
 local walk = Progression.branch(Config, "player", "walk")
-local ride = Progression.branch(Config, "player", "vehicle")
 local before = { speed = 0, slots = 0 }
-for rank, key in Config.VehicleOrder do
+for _, key in Config.VehicleOrder do
 	local vehicle = Config.Vehicles[key]
 	assert(vehicle.speed > before.speed and vehicle.slots > before.slots, "véhicule sans progrès : " .. key)
-	local arrival = ride.levels[rank - 1] or 1
 	local fastest = walk.values[1]
 	for i, needed in walk.levels do
-		if needed <= arrival then
+		if needed <= vehicle.level then
 			fastest = walk.values[i + 1]
 		end
 	end
 	assert(vehicle.speed > Config.WalkSpeed * fastest, "plus lent qu'à pied à son arrivée : " .. key)
 	before = vehicle
 end
-assert(#Progression.branch(Config, "player", "vehicle").values == #Config.VehicleOrder, "un rang par véhicule")
 
 -- Une ancienne sauvegarde garde ses améliorations, passées au personnage
 local old = Donnees.new(Config)

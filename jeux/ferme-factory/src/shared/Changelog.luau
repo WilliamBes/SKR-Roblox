@@ -17,7 +17,7 @@ Changelog.sections = {
 Changelog.upcoming = {
 	features = {
 		"Explore a big village and four spacious farms linked by paved roads. Yours is waiting to be restored.",
-		"The village has a market square, a vehicle shop with its own street, and a rankings corner where the three richest farmers of all servers stand on the podium.",
+		"The village has a market square and a rankings corner where the three richest farmers of all servers stand on the podium.",
 		"The main road of your farm starts as a dirt track. It gets paved once your porters work with a cart.",
 		"Work your field: hoe the soil, plant wheat seeds, water them and watch them grow.",
 		"Pack your harvest into crates and carry them in your arms.",
@@ -36,9 +36,11 @@ Changelog.upcoming = {
 		"Hire a farmer: they hoe, plant, water and harvest your field for you. Keep seeds in stock!",
 		"New players get a friendly guide: a bouncing arrow and a glowing trail lead you to your first ride, your first sale, your first seed bag, your first upgrade, then your first egg.",
 		"Everyone gets a free gyropod, parked by your farm gate: stand on it, spin on the spot and take a crate along in your arms. It waits right where you hop off, and the vehicle button brings it back under your feet.",
-		"New character upgrades, on the golden pad facing your water tank: a wider hoe, a seeder and a sickle that work several tiles at once, a bigger bucket, more seeds, faster walking and new vehicles.",
-		"Unlock the bike after the gyropod: it is faster and carries two crates on its racks. Crates stay on it when you hop off.",
-		"Six more vehicles to unlock, each faster and roomier than the last: cargo trike, quad, tractor with its trailer, pickup, delivery truck and an airship that flies over fences and houses with 40 crates.",
+		"New character upgrades, on the golden pad facing your water tank: a wider hoe, a seeder and a sickle that work several tiles at once, a bigger bucket, more seeds and faster walking.",
+		"Visit the village vehicle shop: a glass showroom, a workshop, a parking lot, and a salesman who shows you every ride with its speed, crates and price. Buy it and drive straight out!",
+		"Not sure what to ride next? The Vehicles tile of your character tree lights the way to the shop.",
+		"Start with the bike: it is faster than the gyropod and carries two crates on its racks. Crates stay on it when you hop off.",
+		"Six more vehicles to buy, each faster and roomier than the last: cargo trike, quad, tractor with its trailer, pickup, delivery truck and an airship that flies over fences and houses with 40 crates.",
 		"Load while driving: pull up to the crates and one press fills your vehicle.",
 		"Build the chicken coop: bring wheat and water, collect eggs and upgrade it. Each new hen lays alongside the others.",
 		"Hire a chicken keeper who brings wheat and water to your hens and looks after them: they lay up to twice as fast.",

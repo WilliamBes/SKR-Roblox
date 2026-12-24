@@ -1,6 +1,7 @@
 -- Forme de la sauvegarde d'un joueur. Module pur : la simulation part de la même sauvegarde que le jeu.
 -- Un champ ajouté ici apparaît chez les anciens joueurs (voir commun/server/PlayerData).
 -- DataStore : pas de tableau à trous, pas de clé numérique isolée.
+local Garage = require("./Garage")
 local Reglages = require("./Reglages")
 
 local Donnees = {}
@@ -14,7 +15,7 @@ function Donnees.new(config: any): any
 		earned = 0, -- argent gagné depuis le début
 		tutorial = 0, -- dernière étape du tutoriel atteinte (voir Tutoriel)
 		started = false, -- le sac de graines offert a été donné
-		owned = {} :: { [string]: boolean }, -- bâtiments, employés, véhicules et convoyeurs achetés
+		owned = {} :: { [string]: boolean }, -- bâtiments, employés et convoyeurs achetés
 		xp = {} :: { [string]: number }, -- XP de chaque bâtiment
 		upgrades = {}, -- upgrades[bâtiment][branche] = rang
 		seeds = { 0, 0, 0 }, -- graines de blé par rareté
@@ -40,7 +41,9 @@ function Donnees.new(config: any): any
 		purchases = {}, -- reçus des boosts payés en Robux : numéro du reçu = date
 		courier = { above = 0 }, -- règle de vente du livreur (voir Livraison)
 		carried = {}, -- caisses portées par le joueur ou son véhicule
-		vehicle = "", -- véhicule conduit ("" : à pied)
+		vehicles = {} :: { [string]: boolean }, -- véhicules achetés au magasin
+		garage = Garage.new(config), -- véhicule du joueur et du livreur (voir Garage)
+		vehicle = "", -- véhicule conduit en ce moment ("" : à pied)
 		cargo = {}, -- caisses restées sur le véhicule garé (voir Travail.unload)
 		settings = Reglages.new(config), -- sons, langue et conduite (voir Reglages)
 	}
@@ -79,6 +82,12 @@ function Donnees.complete(config: any, data: any)
 	for _, button in config.Buttons do
 		data.owned[button.key] = true
 	end
+	for i, kind in config.VehicleOrder do
+		data.vehicles[kind] = i > 1 or nil
+	end
+	Garage.assign(config, data, "player", config.VehicleOrder[#config.VehicleOrder])
+	Garage.assign(config, data, "courier", config.VehicleOrder[#config.VehicleOrder - 1])
+	data.garage.now = table.clone(data.garage.want)
 end
 
 -- Met une ancienne sauvegarde à la forme actuelle. Sans effet sur une sauvegarde déjà à jour.
@@ -108,6 +117,7 @@ function Donnees.migrate(config: any, data: any)
 	end
 	-- Le vélo était offert : il se débloque maintenant après le gyropode
 	data.owned.bike = nil
+	Garage.migrate(config, data)
 	-- Une branche qui a perdu des rangs : un rang plus haut compte comme le dernier
 	for building, ranks in data.upgrades do
 		for _, branch in config.Trees[building] or {} do

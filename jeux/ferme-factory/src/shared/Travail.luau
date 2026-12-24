@@ -2,6 +2,7 @@
 -- Module pur : config = Config, data = sauvegarde. L'heure et le hasard sont donnés par l'appelant.
 local Caisses = require("./Caisses")
 local Champ = require("./Champ")
+local Garage = require("./Garage")
 local Progression = require("./Progression")
 local Rarete = require("./Rarete")
 
@@ -397,7 +398,7 @@ end
 -- En montant, il reprend ce qui était resté sur le véhicule. Renvoie false, sans rien changer, s'il n'y a pas
 -- la place pour tout.
 function Travail.load(config: any, data: any): boolean
-	if #data.carried + #data.cargo > config.Vehicles[Progression.bestVehicle(config, data)].slots then
+	if #data.carried + #data.cargo > config.Vehicles[Garage.driven(config, data, "player")].slots then
 		return false
 	end
 	-- Celles du véhicule d'abord : elles gardent leur place
