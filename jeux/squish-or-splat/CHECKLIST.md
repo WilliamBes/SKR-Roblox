@@ -85,7 +85,7 @@ La section « Recommended for You » de l'Accueil utilise surtout ces signaux.
 - [x] Plusieurs miniatures pour que Roblox les personnalise par joueur, toutes fidèles au jeu.
 - [x] Titre clair, sans mots répétés ni excès d'emojis.
 - [x] Description : la première phrase résume le jeu, les mots-clés utiles n'y sont pas répétés.
-- [ ] Genre et sous-genre exacts. Choix et textes de la page : `PUBLICATION.md`.
+- [x] Genre et sous-genre exacts. Choix et textes de la page : `PUBLICATION.md`.
 - [ ] Aucune promesse d'argent ou de cadeau en tête du titre, de la description ou des visuels.
 - [ ] Titre, description, passes et produits traduits (onglet *Localization*).
 
@@ -94,13 +94,13 @@ La section « Recommended for You » de l'Accueil utilise surtout ces signaux.
 ### Pour les 16 ans et plus
 
 - [ ] Compte en règle, âgé d'au moins 2 jours, avec l'âge vérifié.
-- [ ] Question sur le contenu réservé aux adultes remplie.
+- [x] Question sur le contenu réservé aux adultes remplie.
 
 ### En plus, pour les moins de 16 ans (comptes Kids et Select)
 
-- [ ] Identité vérifiée : estimation faciale avant 18 ans, pièce d'identité à partir de 18 ans.
-- [ ] Double authentification activée.
-- [ ] Questionnaire de contenu complet, y compris les tirages aléatoires. Note obtenue : Minimal ou Mild (Kids), jusqu'à Moderate (Select).
+- [x] Identité vérifiée : estimation faciale avant 18 ans, pièce d'identité à partir de 18 ans.
+- [x] Double authentification activée.
+- [x] Questionnaire de contenu complet, y compris les tirages aléatoires. Note obtenue : Minimal ou Mild (Kids), jusqu'à Moderate (Select).
 - [ ] Frais uniques remboursables de 1 000 R$ (≈ 11,50 €) par jeu, **ou** Roblox Plus / Premium actif depuis 2 mois. Lire les conditions de remboursement avant de payer : les deux pages officielles ne les décrivent pas pareil.
 - [ ] Évaluation réussie : 100 parties uniques en 60 jours par des joueurs de 16 ans et plus « très engagés ». Compteur dans *Publish Settings* → *Manage Audience*.
 
