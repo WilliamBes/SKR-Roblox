@@ -7,6 +7,7 @@
 -- quitte en plein voyage (voir Transport.recover). Au retour, seeds y compte les graines de chaque rareté.
 local Achats = require("./Achats")
 local Boutique = require("./Boutique")
+local Garage = require("./Garage")
 local Marche = require("./Marche")
 local Progression = require("./Progression")
 local Rarete = require("./Rarete")
@@ -30,16 +31,9 @@ function Livraison.setRule(config: any, data: any, above: any): boolean
 	return true
 end
 
--- Ce qu'il conduit : le véhicule que le joueur avait juste avant le sien
-function Livraison.vehicle(config: any, data: any): string
-	local worker = config.Workers.courier
-	local rank = Progression.value(config, data, "player", "vehicle") - worker.behind
-	return config.VehicleOrder[math.max(worker.first, rank)]
-end
-
--- Caisses qu'il emporte à chaque voyage
+-- Caisses qu'il emporte à chaque voyage : ce que porte son véhicule
 function Livraison.slots(config: any, data: any): number
-	return config.Vehicles[Livraison.vehicle(config, data)].slots
+	return config.Vehicles[Garage.driven(config, data, KEY)].slots
 end
 
 -- Le stockage est-il presque plein ? Il vend alors à n'importe quel prix, sinon la ferme se bloquerait.

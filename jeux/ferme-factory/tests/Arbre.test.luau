@@ -40,7 +40,8 @@ for building, tree in Config.Trees do
 			local place = places[branch.key]
 			assert(math.abs(place.x - x) < 1e-6 and math.abs(place.y - y) < 1e-6, building .. " : " .. branch.key .. " suit la case qui la débloque")
 		end
-		for n = 1, #branch.costs do
+		-- Une branche qui renvoie au magasin a une case aussi
+		for n = 1, math.max(1, #branch.costs) do
 			local x, y = at(branch.key, n)
 			for _, other in cellsAt do
 				local gap = math.sqrt((x - other[1]) ^ 2 + (y - other[2]) ^ 2)
@@ -65,12 +66,8 @@ end
 assert(effect("player", "tools", 2) == "2×2", "outils")
 assert(effect("player", "bucket", 2) == "81", "seau")
 assert(effect("player", "walk", 1.08) == "×1.08", "marche")
-for rank, key in Config.VehicleOrder do
-	assert(effect("player", "vehicle", rank) == tostring(Config.Vehicles[key].slots), "caisses du véhicule")
-end
 local vehicles = Progression.branch(Config, "player", "vehicle")
-assert(Arbre.icon(Config, vehicles, 0) == "gyropode" and Arbre.icon(Config, vehicles, 1) == "🚲", "chaque case montre son véhicule")
-assert(Arbre.icon(Config, Progression.branch(Config, "player", "tools"), 2) == "houe", "les autres gardent leur dessin")
+assert(vehicles.shop and #vehicles.costs == 0 and vehicles.icon == Config.Vehicles[Config.VehicleOrder[1]].icon, "les véhicules s'achètent au magasin")
 assert(effect("field", "speed", 1.15) == "65 s", "pousse du blé, en secondes")
 assert(effect("coop", "speed", 2.8) == "3.6 s", "fournée, en secondes")
 assert(effect("player", "sickle", 3) == "3×3", "faucille")

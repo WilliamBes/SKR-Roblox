@@ -7,6 +7,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Donnees = require(ReplicatedStorage.Shared.Donnees)
+local Garage = require(ReplicatedStorage.Shared.Garage)
 local T = require(ReplicatedStorage.Shared.T)
 local PlayerData = require(ServerScriptService.Commun.PlayerData)
 
@@ -160,7 +161,7 @@ end
 local function testMode(): boolean
 	local test = Config.Studio
 	return RunService:IsStudio()
-		and (test.full or test.money > 0 or test.sales > 0 or test.xp > 0 or test.friends > 0 or test.away > 0 or #test.owned > 0 or #test.passes > 0 or next(test.upgrades) ~= nil)
+		and (test.full or test.money > 0 or test.sales > 0 or test.xp > 0 or test.friends > 0 or test.away > 0 or #test.owned > 0 or #test.vehicles > 0 or #test.passes > 0 or next(test.upgrades) ~= nil)
 end
 
 -- Allume ou éteint l'argent illimité et la levée des niveaux d'XP. Dès le premier allumage, plus rien n'est sauvegardé pour ce
@@ -204,6 +205,10 @@ local function applyTest(data: any)
 		for key, rank in ranks do
 			data.upgrades[building][key] = rank
 		end
+	end
+	for _, kind in test.vehicles :: { string } do
+		data.vehicles[kind] = true
+		Garage.assign(Config, data, "player", kind)
 	end
 	if test.away > 0 then
 		data.lastSeen = os.time() - test.away

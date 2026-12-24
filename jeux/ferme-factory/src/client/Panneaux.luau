@@ -157,6 +157,16 @@ function Panneaux.start(ctx: any)
 		end
 	end)
 
+	Panneaux.watch("Lettres", function(label)
+		if label:IsA("TextLabel") then
+			local function write()
+				label.Text = ctx.tr(label:GetAttribute("TextKey"))
+			end
+			write()
+			label.Destroying:Once(ctx.onLanguage(write))
+		end
+	end)
+
 	Panneaux.watch("Invite", function(prompt)
 		if prompt:IsA("ProximityPrompt") then
 			prompt.Style = Enum.ProximityPromptStyle.Custom -- dessinée par Invites

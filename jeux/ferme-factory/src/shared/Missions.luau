@@ -9,7 +9,11 @@ function Missions.counter(data: any, kind: string): number
 	elseif kind == "play" then
 		return data.play / 60
 	elseif kind == "upgrades" then
+		-- Un véhicule acheté compte aussi
 		local total = 0
+		for _ in data.vehicles do
+			total += 1
+		end
 		for _, ranks in data.upgrades do
 			for _, rank in ranks do
 				total += rank

@@ -1,6 +1,7 @@
 -- L'arbre d'améliorations du personnage ou d'un bâtiment : à gauche, une branche d'alvéoles par amélioration,
 -- tout ce qui reste à découvrir en gris ; à droite, la fiche de la branche choisie, qui explique ce qu'elle change
 -- et permet de l'acheter. Il s'ouvre en marchant sur le panneau au sol, et se rouvre avec l'invite du panneau.
+-- Une branche shop (les véhicules) ne s'achète pas ici : une seule case, et une fiche qui montre le chemin du magasin.
 -- Glisser pour se déplacer, molette ou pincement pour zoomer.
 local CollectionService = game:GetService("CollectionService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
@@ -11,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 local Arbre = require(ReplicatedStorage.Shared.Arbre)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Dessins = require(ReplicatedStorage.Shared.Dessins)
+local Garage = require(ReplicatedStorage.Shared.Garage)
 local Marche = require(ReplicatedStorage.Shared.Marche)
 local Progression = require(ReplicatedStorage.Shared.Progression)
 local Fenetres = require(script.Parent.Fenetres)
@@ -34,6 +36,7 @@ local MARGIN = 16
 local WHITE = Color3.new(1, 1, 1)
 local CASH = UI.Colors.cash
 local TOO_EXPENSIVE = Color3.fromRGB(255, 208, 202)
+local ARRIVED = 22 -- studs : à cette distance du vendeur, la flèche s'efface
 
 -- Alvéole pointue en haut, faite de trois rectangles tournés, en dégradé du haut vers le bas
 local function hexagon(parent: GuiObject, height: number, top: Color3, bottom: Color3, zIndex: number, drop: number?)
@@ -87,6 +90,24 @@ local function shownBranches(state: any, building: string): { any }
 		end
 	end
 	return list
+end
+
+-- Mène le joueur au magasin de véhicules du village, par la place
+local function showShop(ctx: any)
+	local world = workspace:FindFirstChild("Monde")
+	local shop = world and world:FindFirstChild("MagasinVehicules", true)
+	local counter = shop and shop:FindFirstChild("Comptoir")
+	if counter and counter:IsA("BasePart") then
+		local spot = Config.Map.vehicleShop
+		local toward = Vector3.new(spot[1], 0, spot[2]).Unit
+		ctx.showWay({
+			icon = "vendeur",
+			text = "way_vehicles",
+			target = Vector3.new(counter.Position.X, 0.5, counter.Position.Z) - toward * 5,
+			via = toward * (Config.Map.plaza / 2 + 2),
+			near = ARRIVED,
+		})
+	end
 end
 
 function ArbreAmeliorations.start(ctx: any)
@@ -166,6 +187,10 @@ function ArbreAmeliorations.start(ctx: any)
 	local buy
 	buy = Fenetres.action(paper, UDim2.new(0, 20, 1, -100), UDim2.new(1, -40, 0, 58), "go", function()
 		local state = ctx.state
+		if Progression.branch(Config, building, chosen).shop then
+			showShop(ctx)
+			return
+		end
 		local rank = Progression.rank(state, building, chosen)
 		local block, detail = Progression.upgradeBlock(Config, state, building, chosen)
 		if Progression.rankSoon(Config, building, chosen, rank + 1) then
@@ -194,10 +219,10 @@ function ArbreAmeliorations.start(ctx: any)
 		place()
 	end
 
-	-- Effet d'un rang, écrit en entier : les réserves se comptent en caisses, les véhicules ont un nom
+	-- Effet d'un rang, écrit en entier : les réserves se comptent en caisses, et un véhicule a un nom
 	local function effect(branch: any, rank: number): string
-		if branch.key == "vehicle" then
-			return ctx.tr("name_" .. Config.VehicleOrder[branch.values[rank + 1]])
+		if branch.shop then
+			return ctx.tr("name_" .. Garage.driven(Config, ctx.state, "player"))
 		end
 		local text = Arbre.effect(Config, building, branch, branch.values[rank + 1])
 		return if Arbre.inCrates(building, branch.key) then ctx.tr("tree_crates", { text }) else text
@@ -206,32 +231,36 @@ function ArbreAmeliorations.start(ctx: any)
 	----------------------------------------------------------------------------------------------------
 	-- La fiche
 
+	-- Cadre d'une valeur, vert pour ce qu'on gagne ou ce qu'on a déjà
+	local function frameOf(position: UDim2, size: UDim2, green: boolean): Frame
+		return UI.make("Frame", {
+			Position = position,
+			Size = size,
+			BackgroundColor3 = if green then Color3.fromHex("dcf3d3") else Color3.fromHex("f1eaf5"),
+			ZIndex = 2,
+			Parent = page,
+		}, { UI.corner(14), UI.stroke(if green then Color3.fromHex("7cc76c") else Color3.fromHex("e0d3e6"), 2) })
+	end
+
 	-- Case « Maintenant » ou « Après »
 	local function box(x: UDim2, width: number, y: number, key: string, value: string, after: boolean)
 		local color = if after then UI.Colors.gain else UI.Colors.ink
-		local frame = UI.make("Frame", {
-			Position = x + UDim2.fromOffset(0, y),
-			Size = UDim2.fromOffset(width, 74),
-			BackgroundColor3 = if after then Color3.fromHex("dcf3d3") else Color3.fromHex("f1eaf5"),
-			ZIndex = 2,
-			Parent = page,
-		}, { UI.corner(14), UI.stroke(if after then Color3.fromHex("7cc76c") else Color3.fromHex("e0d3e6"), 2) })
+		local frame = frameOf(x + UDim2.fromOffset(0, y), UDim2.fromOffset(width, 74), after)
 		UI.note({ Position = UDim2.fromOffset(6, 7), Size = UDim2.new(1, -12, 0, 20), Max = 15, TextColor3 = if after then color else nil, Text = ctx.tr(key), Parent = frame })
 		gain(frame, UDim2.new(0.5, 0, 0, 30), width - 16, 34, value, { Max = 29, TextColor3 = color })
 	end
 
-	local function writeSheet(state: any)
-		page:ClearAllChildren()
-		local branch = Progression.branch(Config, building, chosen)
-		local rank, max = Progression.rank(state, building, chosen), #branch.costs
-		local function value(at: number): string
-			return Arbre.effect(Config, building, branch, branch.values[at + 1])
-		end
+	local function note(y: number, height: number, text: string, color: Color3?)
+		UI.note({ Position = UDim2.fromOffset(20, y), Size = UDim2.new(1, -40, 0, height), Max = 16, Text = text, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Left, Parent = page })
+	end
+
+	-- En-tête : dessin, titre, et un point par rang, plein s'il est acheté
+	local function head(branch: any, picture: string, rank: number, max: number)
 		local icon = UI.make("Frame", { Position = UDim2.fromOffset(16, 16), Size = UDim2.fromOffset(66, 74), BackgroundTransparency = 1, ZIndex = 2, Parent = page })
 		local tone = UI.Tones[branch.tone]
 		hexagon(icon, 74, tone[3], tone[3], 1)
 		hexagon(icon, 66, tone[1], tone[2], 2)
-		UI.emoji(icon, Arbre.icon(Config, branch, math.min(rank + 1, max)), UDim2.fromScale(0.5, 0.5), 38, 4)
+		UI.emoji(icon, picture, UDim2.fromScale(0.5, 0.5), 38, 4)
 		UI.text({
 			Position = UDim2.fromOffset(94, 16),
 			Size = UDim2.new(1, -94 - 68, 0, 50),
@@ -251,16 +280,48 @@ function ArbreAmeliorations.start(ctx: any)
 			}, { UI.corner(5), UI.stroke(if i <= rank then UI.Tones.sel[3] else UI.Colors.trackEdge, 2) })
 		end
 		UI.note({ Position = UDim2.fromOffset(97 + max * 22, 69), Size = UDim2.fromOffset(90, 20), Max = 15, Text = ctx.tr("tree_rank", { rank, max }), TextXAlignment = Enum.TextXAlignment.Left, Parent = page })
+	end
 
-		UI.note({
-			Position = UDim2.fromOffset(20, 102),
-			Size = UDim2.new(1, -40, 0, 46),
-			Max = 17,
-			Text = ctx.tr("upinfo_" .. id(branch)),
-			TextColor3 = UI.Colors.ink,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Parent = page,
-		})
+	-- Fiche des véhicules : combien le joueur en a, celui qu'il conduit, puis tous ceux du magasin, voilés tant qu'ils ne sont
+	-- pas à lui, avec le premier qui vaut mieux que les siens
+	local function writeShop(state: any, branch: any)
+		local owned, total = Garage.count(Config, state)
+		local kind = Garage.driven(Config, state, "player")
+		head(branch, branch.icon, owned, total)
+		note(100, 60, ctx.tr("upinfo_" .. id(branch)), UI.Colors.ink)
+		box(UDim2.fromOffset(20, 0), SHEET - 40, 168, "tree_before", ctx.tr("name_" .. kind), true)
+		UI.note({ Position = UDim2.fromOffset(20, 245), Size = UDim2.new(1, -40, 0, 20), Max = 15, Text = `{Config.Vehicles[kind].slots} {ctx.tr("unit_vehicle")}`, Parent = page })
+		local each = (SHEET - 40 + 8) / 4
+		local better: string? = nil
+		for i, other in Config.VehicleOrder do
+			local mine = Garage.owns(Config, state, other)
+			local tile = frameOf(UDim2.fromOffset(20 + (i - 1) % 4 * each, 306 + (i - 1) // 4 * 70), UDim2.fromOffset(each - 8, 62), mine)
+			UI.emoji(tile, Config.Vehicles[other].icon, UDim2.fromScale(0.5, 0.5), 50)
+			if mine then
+				better = nil
+			else
+				better = better or other
+				UI.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.Colors.cream, BackgroundTransparency = 0.35, ZIndex = 4, Parent = tile }, { UI.corner(14) })
+			end
+		end
+		if better then
+			note(274, 22, ctx.tr("tree_then", { ctx.tr("name_" .. better), Config.Vehicles[better].level }))
+		end
+	end
+
+	local function writeSheet(state: any)
+		page:ClearAllChildren()
+		local branch = Progression.branch(Config, building, chosen)
+		if branch.shop then
+			writeShop(state, branch)
+			return
+		end
+		local rank, max = Progression.rank(state, building, chosen), #branch.costs
+		local function value(at: number): string
+			return Arbre.effect(Config, building, branch, branch.values[at + 1])
+		end
+		head(branch, branch.icon, rank, max)
+		note(102, 46, ctx.tr("upinfo_" .. id(branch)), UI.Colors.ink)
 		local unitY = 238
 		if rank < max then
 			box(UDim2.fromOffset(20, 0), 126, 158, "tree_before", value(rank), false)
@@ -287,21 +348,18 @@ function ArbreAmeliorations.start(ctx: any)
 				Parent = page,
 			})
 			local after = if rank + 1 < max then effect(branch, rank + 2) else ""
-			local last = rank + 1 >= max
-			UI.note({
-				Position = UDim2.fromOffset(20, 304),
-				Size = UDim2.new(1, -40, 0, 22),
-				Max = 16,
-				Text = if last then ctx.tr("tree_last") else ctx.tr("tree_then", { after, branch.levels[rank + 2] }),
-				TextXAlignment = Enum.TextXAlignment.Left,
-				Parent = page,
-			})
+			note(304, 22, if rank + 1 >= max then ctx.tr("tree_last") else ctx.tr("tree_then", { after, branch.levels[rank + 2] }))
 		end
 	end
 
 	-- Le bouton d'achat dit toujours ce qui bloque
 	local function writeBuy(state: any)
 		local branch = Progression.branch(Config, building, chosen)
+		if branch.shop then
+			buy.set(ctx.tr("tree_way"), "go")
+			left.Text = ""
+			return
+		end
 		local rank = Progression.rank(state, building, chosen)
 		local block, detail = Progression.upgradeBlock(Config, state, building, chosen)
 		local cost = branch.costs[rank + 1]
@@ -371,7 +429,8 @@ function ArbreAmeliorations.start(ctx: any)
 
 	local refresh: (any) -> ()
 
-	-- Une case de la branche : son dessin, ce qu'elle donne, et son prix ou le niveau demandé
+	-- Une case de la branche : son dessin, ce qu'elle donne, et son prix ou le niveau demandé. Celle des véhicules n'a que
+	-- son dessin.
 	local function cell(state: any, branch: any, x: number, y: number, n: number, kind: string)
 		local look, foot, tint = kind, "", CASH
 		if kind ~= "bought" then
@@ -390,10 +449,14 @@ function ArbreAmeliorations.start(ctx: any)
 			end
 		end
 		local outline = UI.Tones[branch.tone][4]
-		local holder = hex(branch.key .. n, x, y, HEIGHT, branch.tone, look, kind == "next" and branch.key == chosen)
+		local holder = hex(branch.key .. n, x, y, HEIGHT, branch.tone, look, (kind == "next" or branch.shop) and branch.key == chosen)
 		local plain = foot == ""
-		UI.emoji(holder, Arbre.icon(Config, branch, n), UDim2.fromScale(0.5, if plain then 0.36 else 0.27), if plain then 36 else 27, 4)
-		gain(holder, UDim2.fromScale(0.5, if plain then 0.6 else 0.42), WIDTH - 12, 21, Arbre.effect(Config, building, branch, branch.values[n + 1]), { Max = 18, Outline = outline })
+		if branch.shop then
+			UI.emoji(holder, branch.icon, UDim2.fromScale(0.5, 0.5), 46, 4)
+		else
+			UI.emoji(holder, branch.icon, UDim2.fromScale(0.5, if plain then 0.36 else 0.27), if plain then 36 else 27, 4)
+			gain(holder, UDim2.fromScale(0.5, if plain then 0.6 else 0.42), WIDTH - 12, 21, Arbre.effect(Config, building, branch, branch.values[n + 1]), { Max = 18, Outline = outline })
+		end
 		if not plain then
 			gain(holder, UDim2.fromScale(0.5, 0.67), WIDTH - 22, 18, foot, { Max = 16, Outline = outline, TextColor3 = tint })
 		end
@@ -417,7 +480,7 @@ function ArbreAmeliorations.start(ctx: any)
 			local tone = UI.Tones[branch.tone]
 			local rank = Progression.rank(state, building, branch.key)
 			local shown = Progression.shown(state, building, branch)
-			local cells = Arbre.cells(rank, #branch.costs, shown)
+			local cells = if branch.shop then { "bought" } else Arbre.cells(rank, #branch.costs, shown)
 			for n, kind in cells do
 				local x, y = Arbre.spot(at, branch.bend, STEP, n)
 				local fromX, fromY = Arbre.spot(at, branch.bend, STEP, n - 1)
@@ -486,7 +549,7 @@ function ArbreAmeliorations.start(ctx: any)
 		nextLevel.Text = ctx.tr("level_next", { level + 1, math.ceil(needed - gained) })
 		counter.Text = ctx.tr("tree_count", { Progression.count(Config, state, building) })
 
-		local summary = { building, chosen, ctx.locale(), level }
+		local summary: { any } = { building, chosen, ctx.locale(), level, Garage.driven(Config, state, "player"), Garage.count(Config, state) }
 		for _, branch in shownBranches(state, building) do
 			local block = Progression.upgradeBlock(Config, state, building, branch.key)
 			table.insert(summary, Progression.rank(state, building, branch.key) .. (block or ""))
@@ -510,18 +573,20 @@ function ArbreAmeliorations.start(ctx: any)
 	end)
 
 	ctx.onEvent("upgraded", function(key: string, branch: string)
-		ctx.message(ctx.tr("msg_upgraded", { branchName(key, branch) }), "upgrade", Arbre.icon(Config, Progression.branch(Config, key, branch), Progression.rank(ctx.state, key, branch)))
+		ctx.message(ctx.tr("msg_upgraded", { branchName(key, branch) }), "upgrade", Progression.branch(Config, key, branch).icon)
 	end)
 
-	-- La branche montrée à l'ouverture : la première qu'on peut acheter
+	-- La branche montrée à l'ouverture : la première qu'on peut acheter, sinon la première qui s'achète ici
 	local function suggest(state: any): string
-		local branches = shownBranches(state, building)
-		for _, branch in branches do
+		local first = ""
+		for _, branch in shownBranches(state, building) do
 			if not Progression.upgradeBlock(Config, state, building, branch.key) then
 				return branch.key
+			elseif first == "" and not branch.shop then
+				first = branch.key
 			end
 		end
-		return branches[1].key
+		return first
 	end
 
 	local function open(key: string)

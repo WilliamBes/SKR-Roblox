@@ -15,6 +15,7 @@ Config.Studio = {
 	owned = {}, -- achats déjà faits, par exemple { "coop", "farmer" }
 	friends = 0, -- amis présents simulés, pour voir leur bonus
 	upgrades = {}, -- rangs déjà achetés, par exemple { field = { plots = 5 } }
+	vehicles = {}, -- véhicules déjà achetés, par exemple { "bike", "truck" }
 	passes = {}, -- passes offerts, par exemple { "sales", "staff" }
 	away = 0, -- absence simulée à l'arrivée, en secondes : les employés travaillent pendant ce temps, puis le résumé s'ouvre
 }
@@ -197,9 +198,9 @@ local WORKER = "pink"
 Config.Trees = {
 	-- Ce qui concerne le joueur lui-même. Le fermier a ses propres outils (branches farmer… du champ)
 	player = {
-		-- Véhicule : rang dans Config.VehicleOrder. Chacun porte plus de caisses que le précédent.
-		-- bend : case où cette longue branche tourne, pour tenir à l'écran
-		{ key = "vehicle", icon = "gyropode", tone = "info", bend = 2, values = { 1, 2, 3, 4, 5, 6, 7, 8 }, costs = { 5, 15, 45, 150, 525, 1900, 7000 }, levels = { 2, 5, 8, 11, 15, 19, 24 } },
+		-- Véhicule : une seule case, celui qui est offert. shop : les autres s'achètent au magasin du village (voir
+		-- Config.Vehicles et Garage) ; la fiche l'explique et montre le chemin.
+		{ key = "vehicle", icon = "gyropode", tone = "info", shop = true, values = { 1 }, costs = {}, levels = {} },
 		-- Seau : contenance et zone arrosée (voir Config.Buckets)
 		{ key = "bucket", icon = "seau", tone = SPEED, values = { 1, 2, 3 }, costs = { 3, 12 }, levels = { 2, 5 } },
 		-- Vitesse de marche, en multiple de Config.WalkSpeed
@@ -210,7 +211,8 @@ Config.Trees = {
 		{ key = "tools", icon = "houe", tone = SPECIAL, values = { 1, 2, 3 }, costs = { 1, 15 }, levels = { 1, 5 } },
 		-- Semoir : côté de la zone semée d'un geste
 		{ key = "seeder", icon = "semoir", tone = "mint", needs = "tools", values = { 1, 2, 3 }, costs = { 60, 600 }, levels = { 8, 16 } },
-		-- Réserve de graines : nombre de graines que la ferme peut garder
+		-- Réserve de graines : nombre de graines que la ferme peut garder. bend : case où cette longue branche tourne, pour
+		-- tenir à l'écran
 		{ key = "seeds", icon = "🌱", tone = INPUT, bend = 2, values = { 128, 400, 1000, 2000, 4000, 8000, 15000 }, costs = { 4, 12, 36, 120, 450, 1700 }, levels = { 3, 5, 7, 10, 13, 17 } },
 	},
 	tank = {
@@ -354,15 +356,13 @@ Config.Workers = {
 	-- minSpeed : allure la plus lente, en studs par seconde ; minRoom : part de la réserve d'un atelier qui doit
 	-- être libre pour qu'un voyage parte ; minLoad : objets à attendre avant d'aller les chercher
 	porter = { tripSeconds = 45, gesture = 1.2, rest = 1.5, minSpeed = 4, minRoom = 0.25, minLoad = 5 },
-	-- Le livreur. Il conduit, et remplit, le véhicule que le joueur avait behind rangs plus tôt, au moins celui
-	-- du rang first (Config.VehicleOrder). crowded : part du stockage remplie à partir de laquelle il vend à
-	-- n'importe quel prix, s'il n'y reste pas non plus la place d'un de ses voyages. Il revient avec des graines, et
-	-- part sans caisse quand il en reste moins de seedsLow (part de la réserve) et que l'argent en paie au moins
-	-- seedsMin. tripSeconds : du stockage au marchand et retour ; gesture : arrêt pour charger ou vendre ;
-	-- drawDistance : on le voit de loin, jusqu'au village
+	-- Le livreur. Il conduit, et remplit, le véhicule que le joueur lui laisse (voir Garage) ; service : le sien tant
+	-- qu'il n'en a pas. crowded : part du stockage remplie à partir de laquelle il vend à n'importe quel prix, s'il n'y
+	-- reste pas non plus la place d'un de ses voyages. Il revient avec des graines, et part sans caisse quand il en reste
+	-- moins de seedsLow (part de la réserve) et que l'argent en paie au moins seedsMin. tripSeconds : du stockage au
+	-- marchand et retour ; gesture : arrêt pour charger ou vendre ; drawDistance : on le voit de loin, jusqu'au village
 	courier = {
-		first = 2,
-		behind = 1,
+		service = "bike",
 		crowded = 0.75,
 		seedsLow = 0.5,
 		seedsMin = 10,
@@ -389,8 +389,8 @@ Config.BeltLook = { width = 2.4, height = 0.35, gap = 7, speed = 7, drawDistance
 
 Config.HandSlots = 1 -- caisses portées dans les bras
 Config.WalkSpeed = 16 -- studs/s, avant l'amélioration « walk » du personnage
--- Véhicules dans l'ordre de la branche « vehicle » du personnage : le premier est offert. Chacun a son modèle
--- (server/Modeles/Vehicules), sa façon de s'y tenir (client/Vehicule) et son nom (Lang, name_…)
+-- Véhicules, du plus petit au plus gros : le premier est offert, les autres s'achètent au magasin du village. Chacun a son
+-- modèle (server/Modeles/Vehicules), sa façon de s'y tenir (client/Conducteur) et ses textes (Lang, name_… et ride_…)
 Config.VehicleOrder = { "gyro", "bike", "trike", "quad", "tractor", "pickup", "truck", "airship" }
 -- Vélo : cadence des jambes, en tours par stud
 Config.Bike = { pedal = 0.055 }
@@ -429,6 +429,7 @@ local function fourWheels(own: { [string]: any }): { [string]: any }
 end
 
 Config.Vehicles = {
+	-- price, level : prix au magasin, et niveau du personnage qu'il faut pour l'acheter.
 	-- Conduite (voir shared/Conduite et client/Pilotage). speed, reverse : studs/s. accel, brake, drag
 	-- (élan perdu joystick lâché) : studs/s². turn : rotation maximale en rad/s, turnSpeed : vitesse à
 	-- partir de laquelle le guidon répond à fond, pivot : sa part à l'arrêt, cornering : limite en virage
@@ -453,6 +454,8 @@ Config.Vehicles = {
 	-- pédalier { hauteur, recul }, longueur d'une manivelle, écart d'une pédale ; knees : genoux écartés.
 	-- Le gyropode n'a pas de porte-caisses : le joueur y monte avec une caisse dans les bras
 	gyro = {
+		price = 0,
+		level = 1,
 		slots = 1,
 		arms = true,
 		icon = "gyropode",
@@ -482,6 +485,8 @@ Config.Vehicles = {
 		rider = { lean = 7, foot = { 0.52, 0.8, -0.02 }, steer = { 0.9, -0.95, 90 }, ratio = 0.45, grip = { 0.9, 2.95, -0.76 } },
 	},
 	bike = {
+		price = 5,
+		level = 2,
 		slots = 2,
 		icon = "🚲",
 		speed = 26,
@@ -507,6 +512,8 @@ Config.Vehicles = {
 		rider = { seat = { 2.22, 0.5, 0.55 }, lean = 13, steer = { 2.3, -1.66, 24 }, grip = { 1, 3.32, -0.92 }, pedals = { 1.12, -0.3, 0.38, 0.56 } },
 	},
 	trike = fourWheels({
+		price = 15,
+		level = 5,
 		slots = 4,
 		icon = "triporteur",
 		speed = 28,
@@ -521,6 +528,8 @@ Config.Vehicles = {
 		rider = { seat = { 2.22, 0.5, 0.55 }, lean = 13, steer = { 2.2, -1.46, 14 }, grip = { 1, 3.32, -0.92 }, pedals = { 1.12, -0.3, 0.38, 0.56 } },
 	}),
 	quad = fourWheels({
+		price = 45,
+		level = 8,
 		slots = 6,
 		icon = "quad",
 		speed = 31,
@@ -534,6 +543,8 @@ Config.Vehicles = {
 		rider = { seat = { 2.5, 0.45, 0.5 }, lean = 10, steer = { 2.7, -1.45, 26 }, grip = { 1.06, 3.5, -0.92 }, foot = { 1.12, 1.22, -0.42, 4 }, knees = 0.55 },
 	}),
 	tractor = fourWheels({
+		price = 150,
+		level = 11,
 		slots = 10,
 		icon = "tracteur",
 		speed = 34,
@@ -546,6 +557,8 @@ Config.Vehicles = {
 		rider = { seat = { 3.4, 0.6 }, lean = 4, steer = { 4.95, -0.62, 50 }, ratio = 1.7, grip = { 0.68, 5.05, -0.72 }, foot = { 0.66, 2.42, -0.62, 12 } },
 	}),
 	pickup = fourWheels({
+		price = 525,
+		level = 15,
 		slots = 16,
 		icon = "pickup",
 		speed = 38,
@@ -559,6 +572,8 @@ Config.Vehicles = {
 		rider = { seat = { 2.75, 0.55 }, lean = 2, steer = { 4.3, -0.62, 62 }, ratio = 1.7, grip = { 0.68, 4.42, -0.68 }, foot = { 0.6, 1.8, -0.7, 14 } },
 	}),
 	truck = fourWheels({
+		price = 1900,
+		level = 19,
 		slots = 24,
 		icon = "camion",
 		speed = 41,
@@ -571,6 +586,8 @@ Config.Vehicles = {
 		rider = { seat = { 3.72, 0.5 }, lean = 3, steer = { 5.3, -0.62, 46 }, ratio = 1.7, grip = { 0.8, 5.4, -0.74 }, foot = { 0.66, 2.82, -0.62, 12 } },
 	}),
 	airship = fourWheels({
+		price = 7000,
+		level = 24,
 		slots = 40,
 		icon = "dirigeable",
 		speed = 46,
@@ -640,7 +657,8 @@ Config.Map = {
 	courier = { radius = 22.5, join = 32, aside = 2.7, stops = { 69, 54, 39, 24 } },
 	board = { -32, -24 }, -- tableau des prix
 	market = { 80, 80 }, -- étals autour du marchand
-	vehicleShop = { -86, 86 },
+	vehicleShop = { -86, 86 }, -- magasin de véhicules
+	shopReach = 40, -- on y achète à cette distance du comptoir au plus : jusqu'aux véhicules exposés dehors
 	rankings = { 82, -82 }, -- classements des joueurs
 	-- Dalle de chacun de ces trois lieux, depuis son centre : de from (vers la place) à to, width de large. road : une
 	-- route y mène, sinon une allée piétonne

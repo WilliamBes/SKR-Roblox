@@ -180,7 +180,7 @@ function Sons.start(ctx: any)
 	ctx.onEvent("bag", function()
 		ctx.sound("good")
 	end)
-	for _, kind in { "levelUp", "bought" } do
+	for _, kind in { "levelUp", "bought", "vehicleBought" } do
 		ctx.onEvent(kind, function()
 			ctx.sound("level")
 		end)

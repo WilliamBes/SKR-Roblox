@@ -1,4 +1,4 @@
--- La flèche et la traînée du tutoriel, façon dessin animé (voir direction-artistique.md) : une grosse
+-- La flèche et la traînée qui guident le joueur, façon dessin animé (voir direction-artistique.md) : une grosse
 -- flèche jaune à contour sombre qui rebondit au-dessus du but, un anneau qui bat à ses pieds, et des
 -- chevrons qui glissent au sol jusqu'à lui.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -98,8 +98,8 @@ function Fleche.prechauffer()
 end
 
 export type Guide = {
-	-- Montre target (nil : rien). La traînée part de from, dans le repère de la ferme farm.
-	show: (target: Vector3?, from: Vector3?, farm: CFrame?, clock: number) -> (),
+	-- Montre target (nil : rien). La traînée part de from, dans le repère de la ferme farm ; via : elle passe d'abord par là.
+	show: (target: Vector3?, from: Vector3?, farm: CFrame?, clock: number, via: Vector3?) -> (),
 }
 
 function Fleche.new(): Guide
@@ -126,7 +126,7 @@ function Fleche.new(): Guide
 	end
 
 	local lift = 2.2 -- hauteur de la pointe au-dessus du but
-	local function show(target: Vector3?, from: Vector3?, farm: CFrame?, clock: number)
+	local function show(target: Vector3?, from: Vector3?, farm: CFrame?, clock: number, via: Vector3?)
 		if not target then
 			folder.Parent = nil
 			return
@@ -151,10 +151,15 @@ function Fleche.new(): Guide
 
 		local points = {}
 		if from and farm then
-			local a, b = farm:PointToObjectSpace(from), farm:PointToObjectSpace(target)
+			local a, b = farm:PointToObjectSpace(from), farm:PointToObjectSpace(via or target)
 			local tutorial = Config.Tutorial
 			local offset = (clock * tutorial.speed) % tutorial.spacing
-			points = Chemin.spread(Chemin.route(Config, { a.X, a.Z }, { b.X, b.Z }), tutorial.spacing, 3 + offset, 3.5, tutorial.chevrons)
+			local route = Chemin.route(Config, { a.X, a.Z }, { b.X, b.Z })
+			if via then
+				local last = farm:PointToObjectSpace(target)
+				table.insert(route, { last.X, last.Z })
+			end
+			points = Chemin.spread(route, tutorial.spacing, 3 + offset, 3.5, tutorial.chevrons)
 		end
 		local character = game:GetService("Players").LocalPlayer.Character
 		params.FilterDescendantsInstances = { folder, character :: Instance }

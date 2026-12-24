@@ -12,14 +12,6 @@ function Arbre.cells(rank: number, max: number, shown: boolean): { string }
 	return cells
 end
 
--- Dessin de la case n d'une branche : dans celle des véhicules, chaque case montre le sien (0 : celui offert)
-function Arbre.icon(config: any, branch: any, n: number): string
-	if branch.key == "vehicle" then
-		return config.Vehicles[config.VehicleOrder[branch.values[n + 1]]].icon
-	end
-	return branch.icon
-end
-
 -- Distance du centre à la première case : assez loin pour que les cases de deux branches voisines
 -- ne se chevauchent pas. width : largeur d'une case.
 function Arbre.firstRadius(branches: number, width: number, minimum: number): number
@@ -123,8 +115,6 @@ function Arbre.effect(config: any, building: string, branch: any, value: number)
 		return seconds(config.Field.growSeconds / value)
 	elseif key == "speed" and config.Recipes[building] then
 		return seconds(config.Recipes[building].seconds / value)
-	elseif key == "vehicle" then
-		return tostring(config.Vehicles[config.VehicleOrder[value]].slots)
 	elseif key == "speed" or key == "worker" or key == "walk" then
 		return "×" .. value
 	elseif key == "pipes" and value == 0 then
