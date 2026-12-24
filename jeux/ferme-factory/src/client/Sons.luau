@@ -62,6 +62,15 @@ local function loop(name: string, info: any, target: SoundGroup, parent: Instanc
 	return sound
 end
 
+-- Un bruit qui vient d'une pièce du monde : on ne l'entend que de près
+local function near(name: string, info: any, target: SoundGroup, part: BasePart): Sound
+	local sound = loop(name, info, target, part)
+	sound.RollOffMode = Enum.RollOffMode.Linear
+	sound.RollOffMinDistance = info.near
+	sound.RollOffMaxDistance = info.range
+	return sound
+end
+
 -- Oiseaux et vent partout, poules près des poulaillers, eau près de la fontaine, des cascades et de la rivière, et la pluie
 -- quand elle tombe
 local function playAmbience(target: SoundGroup)
@@ -86,16 +95,11 @@ local function playAmbience(target: SoundGroup)
 		weather()
 	end
 
-	-- Bruits qui viennent d'un endroit du monde : on ne les entend que de près
 	for tag, info in { Caquet = settings.hens, Fontaine = settings.fountain, Cascade = settings.falls } do
 		local function place(source: Instance)
 			local part = if source:IsA("BasePart") then source else source:FindFirstChildWhichIsA("BasePart", true) or source:WaitForChild("Part", 5)
 			if part then
-				local sound = loop(tag, info, target, part)
-				sound.RollOffMode = Enum.RollOffMode.Linear
-				sound.RollOffMinDistance = info.near
-				sound.RollOffMaxDistance = info.range
-				sound:Play()
+				near(tag, info, target, part):Play()
 			end
 		end
 		CollectionService:GetInstanceAddedSignal(tag):Connect(place)
@@ -152,6 +156,11 @@ function Sons.start(ctx: any)
 			sounds[name] = sound
 		end
 		sound:Play()
+	end
+
+	-- info : une entrée de Config.Ambience ; part : d'où vient le bruit. Il reste à le lancer
+	function ctx.near(name: string, info: any, part: BasePart): Sound
+		return near(name, info, groups.ambience, part)
 	end
 
 	UI.onPress(function()

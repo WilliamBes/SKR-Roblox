@@ -511,6 +511,11 @@ end
 local MURS = { 9.2, 9.4, 11, 12 }
 local BAIES = { { -6, 6.5, -0.1, 0.42 }, { -6, 7, -0.3, 0.4 }, { -6, 8.4, -0.8, 0.48 }, { -6, 8.65, -0.4, 0.42 } }
 
+-- Où entre l'eau des tuyaux : au pied du mur, côté allée, face vers -Z (voir Irrigation)
+function Boulangerie.eau(_: number): CFrame
+	return CF(W / 2, 0, D - 1.4) * CFrame.Angles(0, -math.pi / 2, 0)
+end
+
 function Boulangerie.build(model: Instance, base: CFrame, ranks: { [string]: number }, look: number)
 	local parts = Bloc.moule(model, "boulangerie:" .. look, base, allures[look], { fondre = FONDRE })
 	if parts.verre then

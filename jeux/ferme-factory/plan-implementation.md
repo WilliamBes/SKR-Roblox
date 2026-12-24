@@ -228,8 +228,11 @@ Mesures hors de Studio, quatre fermes complètes : 10 761 pièces au lieu de 15 
 
 ### Lot 5. Eau et irrigation
 
-- [ ] Sortie d'eau à chaque étape du réservoir, réseau qui en part, arrivée du forage.
-- [ ] Arrosage visible de toutes les cases, selon les parcelles et le niveau des tuyaux.
+- [x] Sortie d'eau à chaque étape du réservoir, réseau qui en part, arrivée du forage : les 36 réservoirs possibles et les trois rangs de tuyaux contrôlés sur image.
+- [x] Arrosage visible de toutes les cases, selon les parcelles et le niveau des tuyaux : huit asperseurs par parcelle, dont l'eau atteint chaque case et retombe toujours dans le cadre.
+- [x] Poulailler et boulangerie raccordés au même réseau dès qu'il les abreuve.
+
+La pluie ne met pas les asperseurs en marche. Une parcelle où le blé pousse se rafraîchit de temps en temps, pour que l'eau se voie aussi entre deux arrosages.
 
 ### Lot 6. Convoyeurs et marchandises
 
