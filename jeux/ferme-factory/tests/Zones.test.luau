@@ -125,8 +125,8 @@ local left, right = garage.at[1] - garage.size[1] / 2, garage.at[1] + garage.siz
 local front, back = garage.at[2] - garage.size[2] / 2, garage.at[2] + garage.size[2] / 2
 assert(math.abs(front - (farm.garageRoad.court[2] + farm.garageRoad.court[4] / 2)) < 0.01, "le garage touche sa cour")
 for key, building in farm.buildings do
-	local reach = 8 * building.scale
-	assert(key == "field" or building.at[1] - reach > right or building.at[2] - reach > back, "garage contre : " .. key)
+	local span = 8 * building.scale
+	assert(key == "field" or building.at[1] - span > right or building.at[2] - span > back, "garage contre : " .. key)
 end
 for name in garage.places do
 	for _, kind in Config.VehicleOrder do

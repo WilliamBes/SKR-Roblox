@@ -239,9 +239,9 @@ end
 function MagasinVehicules.start(ctx: any)
 	local fenetres = ctx.fenetres
 	local choose: (string) -> ()
-	local window = fenetres.lazy("MagasinVehicules", "sign_vehicles", "vendeur", LEFT + SHEET + MARGIN, HEADER + 14 + BODY + 18, "info", function(window: Fenetres.Window)
+	local window = fenetres.lazy("MagasinVehicules", "sign_vehicles", "vendeur", LEFT + SHEET + MARGIN, HEADER + 14 + BODY + 18, "info", function(built: Fenetres.Window)
 		local show
-		choose, show = draw(window, ctx)
+		choose, show = draw(built, ctx)
 		return show
 	end)
 
