@@ -92,7 +92,7 @@ Changelog.upcoming = {
 		"Realistic lighting with long shadows, soft clouds and a warm sun.",
 		"Smoother on phones and computers, with every little detail still there when you walk up.",
 		"Day turns into night: golden sunsets, moonlit fields and fireflies. Street lamps, windows and headlights light up in the evening, one after another.",
-		"The whole valley is ringed by high mountains: snowy peaks, tall cliffs, pine forests, a red canyon with a stone arch, a gorge with a rope bridge and a glacier.",
+		"The whole valley is ringed by high mountains: sharp peaks, snowy domes and long ridges, cliffs cut by terraces and pine slopes, streams that turn into waterfalls, a red canyon with a stone arch, a gorge with a rope bridge and a glacier.",
 		"Coins fly to your wallet when you sell, and a building you improve bursts into dust and golden stars.",
 		"Sunshine after the rain? Look for the rainbow over the valley.",
 		"A river runs all around the valley, fed by eleven waterfalls. Walk up to the bank, sit on a bench and enjoy the view.",

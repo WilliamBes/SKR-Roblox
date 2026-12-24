@@ -840,48 +840,62 @@ Config.Relief = {
 		{ angle = 45, haut = 150, ocre = true, arche = { u = 50, rang = 8, fleche = 34 }, axe = { { -4, 0, 78 }, { 34, 4, 50 }, { 86, 14, 37 }, { 150, 36, 32 }, { 215, 30, 30 }, { 280, -14, 32 }, { 340, -80, 34 } } },
 		{ angle = 225, haut = 122, passerelle = 58, axe = { { -4, 0, 56 }, { 30, 0, 34 }, { 80, 3, 25 }, { 140, -2, 24 }, { 185, 0, 27 } } },
 	},
-	glaciers = { { angle = 315, demi = 7.5, front = 27, pente = 0.3 } },
+	-- demi : sa demi-largeur, en degrés ; front : la hauteur de sa langue ; fond : où il commence, sous les crêtes ; profil : de combien
+	-- il monte de sa langue (0) au fond (1)
+	glaciers = { { angle = 315, demi = 7.5, front = 27, fond = 1010, profil = { { 0, 0 }, { 0.26, 12 }, { 0.5, 66 }, { 0.72, 82 }, { 1, 168 } } } },
 	-- Cascades : large de large, en tant de bonds ; gorge : au fond de celle de cet angle ; arc : son arc-en-ciel
 	chutes = {
-		{ angle = 356, large = 14, bonds = 2 },
+		{ angle = 355, large = 14, bonds = 2 },
 		{ angle = 4, large = 9, bonds = 1 },
-		{ angle = 93, large = 18, bonds = 1 },
+		{ angle = 88, large = 18, bonds = 1 },
 		{ angle = 116, large = 9, bonds = 3 },
 		{ angle = 135, large = 38, bonds = 2, arc = true },
 		{ angle = 150, large = 10, bonds = 1 },
-		{ angle = 184, large = 14, bonds = 3 },
+		{ angle = 186, large = 14, bonds = 3 },
 		{ angle = 225, large = 19, bonds = 2, gorge = true },
-		{ angle = 266, large = 17, bonds = 1 },
-		{ angle = 275, large = 8, bonds = 2 },
-		{ angle = 338, large = 11, bonds = 2 },
+		{ angle = 264, large = 17, bonds = 1 },
+		{ angle = 272, large = 9, bonds = 2 },
+		{ angle = 339, large = 11, bonds = 2 },
 	},
 	-- Points de vue sur la rive, où l'on s'assoit : le canyon, la grande cascade, la gorge et le glacier. Chalets au bord des
 	-- falaises. Tous se donnent par leur angle
 	belvederes = { 45, 135, 225, 315 },
 	chalets = { 21, 112, 292 },
-	-- Première chaîne. sommets = { angle, distance, hauteur } ; pas : degrés entre deux arêtes ou ravins ; rangs : du haut des
-	-- falaises à la crête ; cols : hauteur des cols, en part du sommet voisin ; pied, creux : pente du bas, puis raideur du haut ;
-	-- pli : de combien les arêtes avancent et montent
+	-- Première chaîne (voir shared/Sommets). sommets = { angle, distance, hauteur, et s'il le faut sa forme : 0 une corne, 0.5 une
+	-- crête, 1 un dôme }. colonnes, rangs : ses mailles, tout autour et
+	-- de la vallée à la crête. pied : d'où s'élève un sommet au-dessus des falaises ; pente : studs de large par stud de haut,
+	-- plus assise ; montee : pente du sol entre les sommets ; bosses : ses irrégularités ; lisiere : où il sort de dessous les
+	-- falaises ; revers : ce qu'on voit derrière la crête ; contreforts : hauteur et rayon des collines devant
 	massif = {
 		sommets = {
-			{ 9, 930, 306 }, { 24, 985, 384 }, { 37, 940, 262 }, { 56, 955, 338 }, { 72, 930, 276 }, { 87, 1000, 402 }, { 102, 930, 288 },
+			{ 9, 930, 306 }, { 24, 985, 384, 0.5 }, { 37, 940, 262 }, { 56, 955, 338 }, { 72, 930, 276 }, { 87, 1000, 402, 0.1 }, { 102, 930, 288 },
 			{ 118, 960, 336 }, { 135, 990, 468 }, { 152, 950, 332 }, { 168, 930, 284 }, { 184, 1000, 410 }, { 200, 935, 300 }, { 214, 965, 340 },
 			{ 237, 950, 328 }, { 252, 930, 274 }, { 267, 995, 420 }, { 284, 930, 302 }, { 300, 955, 376 }, { 330, 965, 392 }, { 346, 930, 296 },
 		},
-		pas = 2.1, rangs = 10, cols = { 0.56, 0.72 }, pied = 0.34, creux = 2.4, pli = { 30, 15 },
+		colonnes = 190, rangs = 14, pied = 10, pente = 0.78, assise = 60, montee = 0.16, bosses = 15, lisiere = 34, revers = 45,
+		contreforts = { haut = { 40, 105 }, rayon = { 75, 130 } },
 	},
 	-- Seconde chaîne, au loin
 	lointain = {
 		sommets = {
-			{ 16, 1450, 560 }, { 45, 1560, 770 }, { 74, 1480, 610 }, { 104, 1500, 660 }, { 150, 1480, 600 }, { 178, 1460, 570 }, { 206, 1540, 710 },
-			{ 240, 1480, 620 }, { 276, 1460, 560 }, { 314, 1540, 800 }, { 346, 1480, 600 },
+			{ 16, 1450, 560, 0.6 }, { 45, 1560, 770, 0 }, { 74, 1480, 610, 0.5 }, { 104, 1500, 660, 0 }, { 150, 1480, 600, 0.6 }, { 178, 1460, 570, 0 },
+			{ 206, 1540, 710, 0.5 }, { 240, 1480, 620, 0 }, { 276, 1460, 560, 0.6 }, { 314, 1540, 800, 0 }, { 346, 1480, 600, 0.5 },
 		},
-		pas = 4.2, rangs = 6, cols = { 0.55, 0.7 }, pied = 0.4, creux = 1.8, pli = { 60, 26 }, de = 1130, bas = 160,
+		colonnes = 126, rangs = 10, pied = 0, pente = 0.8, assise = 70, montee = 0.2, bosses = 30, lisiere = 280, revers = 90, de = 1130, bas = 150,
 	},
-	-- La neige commence à la hauteur de, à écart près ; les bois s'arrêtent à bois ; loin : la neige de la seconde chaîne
-	neige = { de = 215, ecart = 34, bois = 178, loin = 330 },
-	-- Sapins de la montagne : un bouquet de tant d'arbres pour tant de studs carrés de bois ; clairiere : plus haut, moins de bois
-	bois = { arbres = 7, surface = 700, clairiere = -0.35 },
+	-- La neige commence à la hauteur de, à écart près ; les bois s'arrêtent à bois. Sur la seconde chaîne, elle commence à loin, et la
+	-- roche la perce là où la pente dépasse raide (1 : à plat, 0 : à pic)
+	neige = { de = 215, ecart = 34, bois = 178, loin = 330, raide = 0.5 },
+	-- Sapins : un bouquet de tant d'arbres pour tant de studs carrés de bois, sur la montagne, sur les pentes des falaises et sur
+	-- leurs terrasses. clairiere : plus haut, moins de bois ; torrent, chalet : studs dégagés autour
+	bois = {
+		montagne = { arbres = 7, surface = 760 },
+		falaise = { arbres = 7, surface = 560 },
+		terrasse = { arbres = 3, surface = 420 },
+		clairiere = -0.35,
+		torrent = 15,
+		chalet = 30,
+	},
 	-- Le lointain est peint à travers cette couleur (la brume de Roblox n'y suffit pas) ; voile : sa part sur la première chaîne
 	air = { 158, 196, 220 },
 	voile = 0.24,

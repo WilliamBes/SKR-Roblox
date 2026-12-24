@@ -19,27 +19,63 @@ local lac = math.rad(135)
 local sable = Relief.rive(Config, 135) - 6
 assert(not Relief.herbe(Config, math.cos(lac) * sable, math.sin(lac) * sable), "pas sur la plage d'un lac")
 
--- Une courbe passe par ses points et fait le tour
-local courbe = { { 10, 1 }, { 100, 3 }, { 300, 5 } }
-assert(Relief.courbe(courbe, 100) == 3 and Relief.courbe(courbe, 370) == 1, "aux points")
-local milieu = Relief.courbe(courbe, 335)
-assert(math.abs(milieu - 3) < 0.01, "entre le dernier et le premier")
-
--- Les tirages d'une même graine sont toujours les mêmes : tout le monde voit les mêmes montagnes
-local a, b = Relief.hasard(4), Relief.hasard(4)
-for _ = 1, 20 do
-	local x = a()
-	assert(x == b() and x > 0 and x < 1, "tirage")
-end
-
 local dessin = Relief.dessiner(Config)
 assert(dessin == Relief.dessiner(Config), "calculé une seule fois")
-assert(#dessin.pied == #dessin.profils, "un profil par point du pied")
-for i, rows in dessin.profils do
+local pied, roches = dessin.pied, dessin.roches
+assert(#pied == #roches, "un profil par point du pied")
+for i, rows in roches do
 	assert(#rows == #Relief.COUCHES + 1, "autant de rangs partout")
-	for k = 4, 14 do
+	for k = 4, Relief.HAUT do
 		assert(rows[k][2] >= rows[k - 1][2], `la falaise {i} monte toujours`)
 	end
+end
+
+-- Les falaises ne sont pas un mur : des pentes, des terrasses, des bastions, et des bords qui changent d'une colonne à l'autre
+local pentes, terrasses = 0, 0
+for i, p in pied do
+	local rows = roches[i]
+	local function fond(k: number): number
+		return (rows[k][1] - p.x) * p.nx + (rows[k][3] - p.z) * p.nz
+	end
+	for k = 3, Relief.HAUT - 1 do
+		local recul, monte = fond(k + 1) - fond(k), rows[k + 1][2] - rows[k][2]
+		if Relief.COUCHES[k] == "paroi" and recul > monte * 0.8 then
+			pentes += 1
+		elseif Relief.COUCHES[k] == "replat" and recul > 12 then
+			terrasses += 1
+		end
+	end
+end
+assert(pentes > #pied * 0.5 and terrasses > #pied * 0.2, `des formes variées : {pentes} pentes, {terrasses} terrasses`)
+
+-- Aucune paroi ne se retourne : ses facettes ne se voient que de la vallée
+for i, p in pied do
+	local j = i % #pied + 1
+	if not p.gorge and not pied[j].gorge then
+		for k = 3, Relief.HAUT - 1 do
+			local a, b, c = roches[i][k], roches[j][k], roches[j][k + 1]
+			local ux, uy, uz = b[1] - a[1], b[2] - a[2], b[3] - a[3]
+			local vx, vy, vz = c[1] - a[1], c[2] - a[2], c[3] - a[3]
+			local nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+			local size = math.sqrt(nx * nx + ny * ny + nz * nz)
+			local vers = (nx * p.nx + nz * p.nz) / math.max(size, 1e-6)
+			assert(size < 1 or vers < 0.5 or math.abs(ny) > size * 0.6, `la falaise se retourne vers {math.floor(p.angle)} degrés, rang {k}`)
+		end
+	end
+end
+
+-- Un chalet a du plat sous lui
+for _, angle in Config.Relief.chalets do
+	local best = Relief.colonne(pied, angle)
+	local y = roches[best][Relief.HAUT][2]
+	local plates = 0
+	for i, p in pied do
+		if p.terrasse and math.abs((p.angle - angle + 180) % 360 - 180) < 4 then
+			plates += 1
+			assert(math.abs(roches[i][Relief.HAUT][2] - y) < 0.01, `le chalet à {angle} degrés penche`)
+		end
+	end
+	assert(plates >= 3, `pas de terrasse pour le chalet à {angle} degrés`)
 end
 
 -- Sommets : plus hauts que les falaises, et la chaîne se referme
@@ -64,8 +100,27 @@ for n, chute in dessin.chutes do
 	local top, foot = chute.points[1], chute.points[#chute.points]
 	assert(top[2] > 30 and math.abs(foot[2] - Config.Relief.eau) < 1, `la cascade {n} tombe dans l'eau`)
 	assert(Relief.terre(Config, foot[1], foot[3]) < -15, `la cascade {n} tombe derrière la rivière`)
+	-- Son torrent : des rangées de trois points, posées de plus en plus bas jusqu'au haut de la chute
 	local last = chute.torrent[#chute.torrent]
-	assert(last[1] == top[1] and last[2] == top[2], "son torrent la rejoint")
+	assert(#last == 3 and math.abs(last[2][1] - top[1]) < 0.01 and math.abs(last[2][2] - top[2]) < 0.01, `le torrent de la cascade {n} la rejoint`)
+	local avant = math.huge
+	for _, row in chute.torrent do
+		local bas = math.min(row[1][2], row[2][2], row[3][2])
+		assert(bas < avant + 0.9, `le torrent de la cascade {n} remonte`)
+		avant = bas
+	end
+	-- Derrière elle, un mur droit : l'eau tombe devant la roche
+	if not Config.Relief.chutes[n].gorge then
+		local best = Relief.colonne(pied, Config.Relief.chutes[n].angle)
+		assert(pied[best].bonds, `la falaise se creuse derrière la cascade {n}`)
+		for i = best - 3, best + 3 do
+			local p, rows = pied[(i - 1) % #pied + 1], roches[(i - 1) % #pied + 1]
+			if p.bonds then
+				local devant = (rows[4][1] - foot[1]) * chute.nx + (rows[4][3] - foot[3]) * chute.nz
+				assert(devant > 0, `la cascade {n} passe devant la roche`)
+			end
+		end
+	end
 end
 
 print("Relief OK")

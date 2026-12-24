@@ -202,6 +202,8 @@ Démarrage : fabriquer une forme prend une vingtaine de millisecondes, quel que 
 - [x] Fluide sur téléphone, beau de partout (village, fermes, dirigeable) : quatre quarts de tour toujours affichés, même en qualité minimale ; sapins par bouquets, que les petits réglages ne montrent que de près.
 - [x] En plus : quatre points de vue avec bancs et lanterne, trois chalets au bord des falaises, eau animée, bruit des cascades et de la rivière.
 
+- [x] Retour de jeu du 24 décembre : plus d'effet de traits verticaux. Sommets tous différents (pointes, dômes, longues crêtes, épaules), contreforts boisés devant, falaises en blocs décalés coupées de pentes boisées et de terrasses, torrents qui nourrissent les cascades. Mesuré hors Studio : 126 000 triangles au lieu de 116 000 pour tout le pays ; les vides de l'ancien décor (1 000 studs carrés vus du ciel) sont fermés.
+
 Rien n'a bougé dans la carte : la rivière passe à 45 studs derrière la clôture du fond, à la place des anciennes collines.
 
 Distances d'affichage mesurées dans Studio, jusqu'au bord le plus proche de la pièce, quelle que soit sa taille : environ 500 studs en qualité 1, 850 en 2, 1 200 en 3, 1 500 de 4 à 10. La brume de Roblox ne change presque rien à ces distances : le lointain est peint dans les couleurs.

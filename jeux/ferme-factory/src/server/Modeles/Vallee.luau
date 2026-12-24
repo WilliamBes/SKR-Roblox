@@ -127,8 +127,10 @@ end
 -- L'eau au fond d'une gorge, d'une paroi à l'autre. Un peu plus haute : elle coule vers la rivière
 local function fond(m: any, g: any)
 	local rows = {}
-	local last = g.axe[#g.axe]
+	local first, last = g.axe[1], g.axe[#g.axe]
 	local axe = table.clone(g.axe)
+	-- Elle avance un peu sur la rivière, dont le bord s'arrondit
+	table.insert(axe, 1, { x = first.x - first.tx * 13, z = first.z - first.tz * 13, tx = first.tx, tz = first.tz, w = first.w * 0.94, u = first.u - 13 })
 	table.insert(axe, { x = last.x + last.tx * last.w, z = last.z + last.tz * last.w, tx = last.tx, tz = last.tz, w = last.w * 0.8, u = last.u + last.w })
 	for i, p in axe do
 		local line = {}
@@ -144,12 +146,12 @@ end
 -- L'écume le long des grèves, à la ligne de l'eau, dans la rivière comme dans les gorges
 local function ecume(m: any, quart: number)
 	local dessin = Relief.dessiner(Config)
-	local list, profils = dessin.pied, dessin.profils
+	local list, roches = dessin.pied, dessin.roches
 	-- Où l'eau touche la grève, puis de large plus loin
 	local function at(i: number, wide: number): Vector3
-		local p, a, b = list[i], profils[i][1], profils[i][2]
-		local d = a[1] + (b[1] - a[1]) * (EAU - a[2]) / (b[2] - a[2]) - wide
-		return V(p.x + p.nx * d, EAU + 0.1, p.z + p.nz * d)
+		local p, a, b = list[i], roches[i][1], roches[i][2]
+		local t = (EAU - a[2]) / (b[2] - a[2])
+		return V(a[1] + (b[1] - a[1]) * t - p.nx * wide, EAU + 0.1, a[3] + (b[3] - a[3]) * t - p.nz * wide)
 	end
 	local function large(i: number): number
 		return 1.5 + (bruit(list[i].long * 0.06, 13.7) + 1) * 1.1
@@ -162,28 +164,34 @@ local function ecume(m: any, quart: number)
 	end
 end
 
--- Un ruban d'eau blanche en brins, du haut vers le bas. side : direction de sa largeur ; out : d'où on le voit ;
--- wide(t) : largeur, de 0 en haut à 1 en bas. Il reste clair même quand la falaise est à l'ombre
+-- De l'eau blanche en brins, du haut vers le bas : lignes[b] suit le bord du b-ième brin ; out : d'où on la voit. Elle reste
+-- claire même quand la falaise est à l'ombre
 local BRINS = { C.neige, C.neige:Lerp(C.eau, 0.34), C.neige:Lerp(C.eau, 0.08), C.neige:Lerp(C.eau, 0.5), C.neige:Lerp(C.eau, 0.2) }
 local JOUR = V(-0.35, 1, 0.1).Unit
-local function ruban(m: any, points: { Vector3 }, side: Vector3, out: Vector3, wide: (number) -> number, brins: number, graine: number)
+local function ruban(m: any, lignes: { { Vector3 } }, out: Vector3, graine: number)
 	local tirage = Relief.hasard(graine)
-	local edges = {}
+	for b = 1, #lignes - 1 do
+		local left, right = lignes[b], lignes[b + 1]
+		local color = BRINS[(b * 2 - 2 + graine) % #BRINS + 1]
+		for i = 1, #left - 1 do
+			m.lisse:face({ left[i], left[i + 1], right[i + 1], right[i] }, out + Vector3.yAxis * 0.4, ton(color, 0.95 + tirage() * 0.07), JOUR)
+		end
+	end
+end
+
+-- Les bords des brins d'une chute large de wide au milieu, qui s'évase en tombant ; ils ondulent, sauf aux deux bouts
+local function chevelure(points: { Vector3 }, side: Vector3, wide: number, brins: number, graine: number): { { Vector3 } }
+	local tirage = Relief.hasard(graine + 60)
+	local lignes = {}
 	for b = 0, brins do
 		local line = {}
 		for i, p in points do
 			local wander = if b == 0 or b == brins then 0 else (tirage() - 0.5) * 0.9 / brins
-			line[i] = p + side * (b / brins - 0.5 + wander) * wide((i - 1) / (#points - 1))
+			line[i] = p + side * ((b / brins - 0.5 + wander) * wide * (0.8 + 0.32 * (i - 1) / (#points - 1)))
 		end
-		edges[b] = line
+		lignes[b + 1] = line
 	end
-	for b = 0, brins - 1 do
-		local color = BRINS[(b * 2 + graine) % #BRINS + 1]
-		for i = 1, #points - 1 do
-			local tone = ton(color, 0.95 + tirage() * 0.07)
-			m.lisse:face({ edges[b][i], edges[b][i + 1], edges[b + 1][i + 1], edges[b + 1][i] }, out + Vector3.yAxis * 0.4, tone, JOUR)
-		end
-	end
+	return lignes
 end
 
 local function cascades(m: any, quart: number)
@@ -195,26 +203,29 @@ local function cascades(m: any, quart: number)
 		local out, side = V(-chute.nx, 0, -chute.nz), V(-chute.nz, 0, chute.nx)
 		local wide = chute.large
 		local points = {}
-		for i, p in chute.points do
-			points[i] = V(p[1], p[2], p[3])
+		for _, p in chute.points do
+			-- Un long bond se fait en plusieurs fois : ses brins ondulent
+			local before, at = points[#points], V(p[1], p[2], p[3])
+			local parts = if before then math.max(1, math.round((at - before).Magnitude / 15)) else 1
+			for k = 1, parts do
+				table.insert(points, if before then before:Lerp(at, k / parts) else at)
+			end
 		end
-		ruban(m, points, side, out, function(t)
-			return wide * (0.8 + 0.32 * t)
-		end, math.clamp(math.round(wide / 1.3), 5, 20), n)
-		-- Le torrent qui l'alimente, dans son ravin
-		local stream = {}
-		for i, p in chute.torrent do
-			stream[i] = V(p[1], p[2], p[3])
+		ruban(m, chevelure(points, side, wide, math.clamp(math.round(wide / 1.3), 5, 20), n), out, n)
+		-- Le torrent qui l'alimente, posé dans son lit
+		local lit: { { Vector3 } } = { {}, {}, {} }
+		for i, row in chute.torrent do
+			for b, p in row do
+				lit[b][i] = V(p[1], p[2], p[3])
+			end
 		end
-		if #stream > 1 then
-			ruban(m, stream, side, out * 0.4 + Vector3.yAxis, function(t)
-				return math.min(wide, 9) * (0.55 + 0.45 * t) + (if t == 1 then wide * 0.8 - math.min(wide, 9) else 0)
-			end, 3, n + 20)
-		end
-		-- Le bassin où elle tombe, au creux de la falaise
+		ruban(m, lit, Vector3.yAxis, n + 20)
+		-- Le bassin où elle tombe, du creux de la falaise à la rivière
 		local at = V(foot[1], EAU, foot[3])
 		local bassin = {}
-		for k, d in { 9, 3.5, -7 } do
+		local reglage = Config.Relief.chutes[n]
+		local bord = if reglage.gorge then 9 else math.max(9, V(foot[1], 0, foot[3]).Magnitude - Relief.base(Config, reglage.angle) - 1)
+		for k, d in { bord, 3.5, -7 } do
 			local line = {}
 			for j, s in { -1, -0.5, 0, 0.5, 1 } do
 				line[j] = { at + out * d + side * s * (wide * 0.6 + 14) + V(0, 0.03, 0), if k == 1 then CLAIRE:Lerp(MOYENNE, 0.6) else CLAIRE:Lerp(ECUME, 0.7 - math.abs(s) * 0.6) }
@@ -222,7 +233,7 @@ local function cascades(m: any, quart: number)
 			bassin[k] = line
 		end
 		m.eau:nappe(bassin, CFrame.identity)
-		-- Bouillons au pied et sur chaque gradin
+		-- Bouillons au pied, gerbes sur chaque gradin
 		local tirage = Relief.hasard(n + 40)
 		local function bouillon(center: Vector3, size: number)
 			m.lisse:boule(V(size * 1.35, size * 0.85, size), CF(center) * CFrame.Angles(0, tirage() * 6, 0), ton(ECUME, 0.95 + tirage() * 0.07), "boule", { finesse = 0, uni = true })
@@ -237,11 +248,14 @@ local function cascades(m: any, quart: number)
 			end
 		end
 		for k = 3, #points - 2 do
-			-- Un vrai gradin : l'eau y avance de plus de trois studs
+			-- Un gradin, où l'eau avance de plus de trois studs : elle y gicle, tout blanc
 			local step = points[k + 1] - points[k]
 			if V(step.X, 0, step.Z).Magnitude > 3 then
-				for i = 0, math.ceil(wide / 2.4) do
-					bouillon(points[k] + step * 0.35 + side * (i / math.ceil(wide / 2.4) - 0.5) * wide, 1.5 + tirage() * 1.4)
+				local gerbes = math.ceil(wide / 1.7)
+				for i = 1, gerbes do
+					local pied = points[k] + out * (0.4 + tirage() * 1.4) + side * ((i - 0.5) / gerbes - 0.5) * wide * 1.06
+					local half = side * (wide / gerbes * (0.6 + tirage() * 0.5))
+					m.lisse:face({ pied - half, pied + half, pied + side * (tirage() - 0.5) + out + V(0, 1.6 + tirage() * 2.4, 0) }, out, ton(ECUME, 0.96 + tirage() * 0.06), JOUR)
 				end
 			end
 		end
