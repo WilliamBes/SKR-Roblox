@@ -85,7 +85,7 @@ La section « Recommended for You » de l'Accueil utilise surtout ces signaux.
 - [x] Plusieurs miniatures pour que Roblox les personnalise par joueur, toutes fidèles au jeu.
 - [x] Titre clair, sans mots répétés ni excès d'emojis.
 - [x] Description : la première phrase résume le jeu, les mots-clés utiles n'y sont pas répétés.
-- [ ] Genre et sous-genre exacts.
+- [ ] Genre et sous-genre exacts. Choix et textes de la page : `PUBLICATION.md`.
 - [ ] Aucune promesse d'argent ou de cadeau en tête du titre, de la description ou des visuels.
 - [ ] Titre, description, passes et produits traduits (onglet *Localization*).
 

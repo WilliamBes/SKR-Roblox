@@ -1,11 +1,14 @@
--- Les missions courtes, les récompenses de famille, les cadeaux de temps joué et le jouet du jour à trouver. Règles dans shared/Missions et shared/Quotidien.
+-- Les missions courtes, les récompenses de famille, les cadeaux de temps joué, le jouet du jour à trouver et le changement
+-- du jouet de la semaine. Règles dans shared/Missions, shared/Quotidien et shared/Semaine.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Collection = require(ReplicatedStorage.Shared.Collection)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Jouets = require(ReplicatedStorage.Shared.Jouets)
 local Missions = require(ReplicatedStorage.Shared.Missions)
 local Presse = require(ReplicatedStorage.Shared.Presse)
 local Quotidien = require(ReplicatedStorage.Shared.Quotidien)
+local Semaine = require(ReplicatedStorage.Shared.Semaine)
 local Session = require(script.Parent.Session)
 local StatsService = require(script.Parent.StatsService)
 
@@ -18,6 +21,16 @@ end
 
 local function refresh(data: any)
 	Quotidien.refresh(Config, data, os.time(), Presse.families(Config, data))
+end
+
+-- Nouvelle semaine, nouveau jouet : le joueur l'apprend, sauf pendant le tutoriel
+local function refreshWeek(player: Player, data: any)
+	if Semaine.refresh(Config, data, os.time()) then
+		if data.tutorial == 0 then
+			Session.notify(player, "week_new", { Jouets.name(Semaine.toy(Config, data.weekly.week), Config.Weekly.rarity) }, "good")
+		end
+		Session.changed(player)
+	end
 end
 
 -- Le joueur vient de faire quelque chose qui peut compter (voir Missions.progress)
@@ -41,13 +54,15 @@ function MissionService.kept(player: Player, data: any, toy: any)
 end
 
 function MissionService.init()
-	Session.onJoin(function(_, data)
+	Session.onJoin(function(player, data)
 		Missions.fill(Config, data, rng)
 		refresh(data)
+		refreshWeek(player, data)
 	end)
 	Session.onTick(1, function(dt)
-		for _, data in Session.all() do
+		for player, data in Session.all() do
 			refresh(data)
+			refreshWeek(player, data)
 			data.today.seconds += dt
 		end
 	end)

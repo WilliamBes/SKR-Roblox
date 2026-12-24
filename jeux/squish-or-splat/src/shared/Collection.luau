@@ -1,4 +1,4 @@
--- La collection : 40 jouets en version normale et en version crêpe, plus un jouet secret par famille. Module pur.
+-- La collection : 40 jouets en version normale et en version crêpe, plus un jouet secret par famille, et l'album des jouets de la semaine à part. Module pur.
 -- data.seen[clé] = true à la première découverte ; data.pancakes[clé] = nombre de crêpes en réserve (échangeables).
 -- data.bought[clé] = true : découvert par un achat, il ne compte pas pour les récompenses de famille tant que la presse ne l'a pas donné.
 -- data.sets.f1 = nombre de récompenses déjà prises pour la famille 1.
@@ -60,6 +60,19 @@ function Collection.hasSecret(config: any, data: any, family: number): boolean
 	return data.seen[Collection.key(family, config.Secret.rarity)] == true
 end
 
+-- Jouet de la semaine n° index déjà trouvé ?
+function Collection.hasWeekly(config: any, data: any, index: number): boolean
+	return data.seen[Collection.key(index, config.Weekly.rarity)] == true
+end
+
+function Collection.weeklyCount(config: any, data: any): number
+	local count = 0
+	for index = 1, config.Weekly.count do
+		count += if Collection.hasWeekly(config, data, index) then 1 else 0
+	end
+	return count
+end
+
 -- Jouets d'une famille gagnés en jouant, en version normale ou en crêpe
 function Collection.earned(config: any, data: any, family: number, flat: boolean?): number
 	local count = 0
@@ -101,6 +114,7 @@ function Collection.claim(config: any, data: any, family: any): any
 	return reward
 end
 
+-- Sans les jouets de la semaine : personne ne peut tous les avoir au début
 function Collection.count(config: any, data: any): number
 	local count = 0
 	for family = 1, config.Families do
@@ -115,7 +129,7 @@ end
 
 -- Gains en plus grâce à la collection (0.12 = +12 %)
 function Collection.bonus(config: any, data: any): number
-	local bonus = 0
+	local bonus = Collection.weeklyCount(config, data) * config.Collection.perWeekly
 	for family = 1, config.Families do
 		local count = Collection.familyCount(config, data, family)
 		bonus += count * config.Collection.perToy

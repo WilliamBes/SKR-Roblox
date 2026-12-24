@@ -9,6 +9,7 @@ local Economie = require(ReplicatedStorage.Shared.Economie)
 local Jouets = require(ReplicatedStorage.Shared.Jouets)
 local Tirages = require(ReplicatedStorage.Shared.Tirages)
 local Presse = require(ReplicatedStorage.Shared.Presse)
+local Semaine = require(ReplicatedStorage.Shared.Semaine)
 local BonusService = require(script.Parent.BonusService)
 local DuelService = require(script.Parent.DuelService)
 local MissionService = require(script.Parent.MissionService)
@@ -116,6 +117,9 @@ function PressService.give(player: Player, data: any, toy: any, from: string?, b
 		Session.broadcast("secret", player.UserId, player.DisplayName, toy.f)
 		StatsService.event(player, "SecretToy", toy.f)
 	elseif toy.r >= ANNOUNCE and not toy.flat then
+		if toy.r == Config.Weekly.rarity then
+			StatsService.event(player, "WeeklyToy", toy.f)
+		end
 		Session.broadcast("announce", player.DisplayName, Jouets.name(toy.f, toy.r), toy.r)
 	end
 	Session.changed(player)
@@ -178,6 +182,10 @@ local function press(player: Player, data: any)
 	if number == 1 then
 		local block = round.block :: Presse.Block
 		round.toy = Presse.first(Config, data.upgrades.power, block, rng)
+		-- Pas pendant les premiers gestes du tutoriel, qui attendent un jouet à presser encore
+		if round.toy.r ~= Config.Secret.rarity and (data.tutorial == 0 or data.tutorial > 5) then
+			round.toy = Semaine.draw(Config, data, data.upgrades.power, block.kind, rng) or round.toy
+		end
 		special = Presse.variant(Config, round.toy, rng)
 		cash = round.toy.v * Config.Press.pop * (Config.Blocks[block.kind].pop or 1) * multiplier(player, data)
 		data.money += cash
@@ -368,6 +376,11 @@ function PressService.init()
 			if Config.Blocks[kind] then
 				table.insert(data.gifts, kind)
 			end
+		end)
+		-- Le prochain bloc donne le jouet de la semaine
+		Session.onAction("testWeekly", function(_, data)
+			data.weekly.found = false
+			data.weekly.blocks = Config.Weekly.sure
 		end)
 	end
 end

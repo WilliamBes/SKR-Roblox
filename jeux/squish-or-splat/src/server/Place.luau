@@ -1,5 +1,5 @@
--- Ce que la place ajoute au décor : la machine à capsules et les trois écrans de classement.
--- Les textes et ce qui bouge sont dessinés par chaque client (client/Capsules, client/Classements).
+-- Ce que la place ajoute au décor : la machine à capsules, les trois écrans de classement et le socle du jouet de la semaine.
+-- Les textes et ce qui bouge sont dessinés par chaque client (client/Capsules, client/Classements, client/Hebdo).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Carte = require(ReplicatedStorage.Shared.Carte)
@@ -124,10 +124,42 @@ local function ranking(parent: Instance, index: number)
 	end
 end
 
+-- Socle en gâteau, sous une arche d'ampoules. Le jouet, qui change chaque semaine, est posé par le client.
+local function weekly(parent: Instance)
+	local o = Pieces.new(parent, "SocleSemaine", Carte.week())
+	local coral, gold, cream = hex("ff603c"), hex("ffd43b"), hex("fff3fb")
+	Pieces.solid(o:cyl(0.9, 12.5, CFrame.new(0, 0.3, 0), hex("5a22c4")))
+	Pieces.solid(o:cyl(1.3, 10.8, CFrame.new(0, 1.1, 0), cream))
+	Pieces.solid(o:cyl(1.3, 8.6, CFrame.new(0, 2.2, 0), coral))
+	o:ring(4.35, 0.5, 20, CFrame.new(0, 2.85, 0), { gold }, FOIL)
+	o:cyl(0.3, 6.6, CFrame.new(0, 2.8, 0), cream)
+	-- Glaçage qui coule du deuxième étage, perles autour du premier
+	for i = 1, 16 do
+		local a = i / 16 * 2 * math.pi
+		o:ball(Vector3.new(1.3, 0.9 + i % 3 * 0.45, 0.6), CFrame.Angles(0, a, 0) * CFrame.new(0, 1.55, 5.35), CANDY[i % #CANDY + 1])
+		o:ball(0.7, CFrame.new(math.sin(a) * 5.95, 0.95, math.cos(a) * 5.95), hex("fff2a8"), NEON)
+	end
+	-- Arche derrière le jouet : rayée, avec ses ampoules et une étoile au sommet
+	for _, side in { -1, 1 } do
+		Pieces.solid(o:cyl(1, 2.2, CFrame.new(side * 5.4, 0.9, 1.6), gold))
+		for i = 0, 3 do
+			o:cyl(1.55, 1.05, CFrame.new(side * 5.4, 2 + i * 1.5, 1.6), if i % 2 == 0 then cream else coral)
+		end
+	end
+	for i = 0, 12 do
+		local a = i / 12 * math.pi
+		local at = CFrame.new(math.cos(a) * 5.4, 7.2 + math.sin(a) * 5.4, 1.6) * CFrame.Angles(0, 0, a)
+		o:cyl(1.55, 1.05, at, if i % 2 == 0 then coral else cream)
+		o:ball(0.62, at * CFrame.new(0, 0, -0.65), hex("fff2a8"), NEON)
+	end
+	o:star(3.6, CFrame.new(0, 13.4, 1), hex("ffe14a"), NEON)
+end
+
 function Place.build()
 	local folder = Instance.new("Folder")
 	folder.Name = "Place"
 	machine(folder)
+	weekly(folder)
 	for i = 1, 3 do
 		ranking(folder, i)
 	end
