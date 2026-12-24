@@ -10,7 +10,7 @@ local UI = require(script.Parent.Composants)
 local Objectifs = {}
 
 local ROW = 34
-local TALL = 790 -- hauteur d'écran, à l'échelle 1, à partir de laquelle les missions tiennent sous l'argent
+local TALL = 814 -- hauteur de l'interface, à l'échelle 1, à partir de laquelle les missions tiennent entre l'argent et le menu
 
 function Objectifs.start(ctx: any)
 	local holder = UI.make("Frame", { Name = "Missions", BackgroundTransparency = 1, Visible = false, Parent = ctx.gui })
@@ -29,11 +29,10 @@ function Objectifs.start(ctx: any)
 		rows[i] = { button = button, bar = bar, text = text, count = count, scale = UI.make("UIScale", { Parent = button }), ready = false }
 	end
 
-	-- Sous l'argent sur un grand écran, à côté sur un téléphone
-	local camera = workspace.CurrentCamera
+	-- Sous l'argent sur un grand écran, à côté sur un téléphone ou une tablette
 	local under = true
 	local function place()
-		under = camera.ViewportSize.Y / ctx.scale.Scale >= TALL
+		under = ctx.gui.AbsoluteSize.Y / ctx.scale.Scale >= TALL
 		holder.Position = if under then UDim2.fromOffset(14, 98) else UDim2.fromOffset(272, 8)
 		holder.Size = UDim2.fromOffset(if under then 250 else 208, (ROW + 4) * Config.Missions.count)
 		local friends = ctx.friendsPill
@@ -42,7 +41,7 @@ function Objectifs.start(ctx: any)
 		end
 	end
 	ctx.scale:GetPropertyChangedSignal("Scale"):Connect(place)
-	camera:GetPropertyChangedSignal("ViewportSize"):Connect(place)
+	ctx.gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
 	place()
 
 	-- Pas pendant les tout premiers gestes. Sur téléphone, la bulle du guide ou le duel prend leur place.
@@ -97,7 +96,7 @@ function Objectifs.start(ctx: any)
 			if root and (root.Position - center).Magnitude < Config.Giant.reach then
 				task.wait(0.1) -- la vue de la presse rend la main
 				local away = (root.Position - center) * Vector3.new(1, 0, 1)
-				camera.CFrame = CFrame.lookAt(root.Position + away.Unit * 16 + Vector3.new(0, 9, 0), center + Vector3.new(0, 8, 0))
+				workspace.CurrentCamera.CFrame = CFrame.lookAt(root.Position + away.Unit * 16 + Vector3.new(0, 9, 0), center + Vector3.new(0, 8, 0))
 				break
 			end
 		end
