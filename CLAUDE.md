@@ -45,6 +45,7 @@ Pendant le travail :
 
 À la publication (« publie le jeu », « déploie ») :
 
+- D'abord, faire ce que demande la section « Avant de publier » de `jeux/<jeu>/CLAUDE.md`, s'il y en a une, et relire la checklist du jeu.
 - Sur une branche `chore/<jeu>-version-X.Y.Z`, déplacer le contenu de `upcoming` dans une nouvelle entrée en tête de `entries`, avec le numéro et la date du jour, puis vider `upcoming`. Fusionner les notes qui parlent de la même chose.
 - Numéro : au moins une nouveauté → mineure (`1.2.0` → `1.3.0`). Seulement des corrections, visuels ou réglages → correctif (`1.2.0` → `1.2.1`). Gros jalon ou refonte → majeure. Première publication : `1.0.0`.
 

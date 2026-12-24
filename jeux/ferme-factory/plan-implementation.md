@@ -306,7 +306,8 @@ Demandée par Florian le 24 décembre 2026 : fluide sur ordinateur et téléphon
 - [x] Mesurer dans Studio, ferme complète : démarrage, scripts, mémoire. Triangles, ombres et ordres de dessin comptés hors de Studio, depuis sept endroits.
 - [x] Alléger dans l'ordre de ce qui coûte le plus : objets remplacés de loin par une version allégée, rien ne bouge hors de l'écran, formes envoyées triées et fabriquées deux par deux.
 - [x] Mesurer de nouveau, aux mêmes endroits (tableau ci-dessous).
-- [ ] Images par seconde sur ordinateur et téléphone, avec une image à l'écran.
+- [x] Images par seconde sur ordinateur et téléphone, avec une image à l'écran. Le téléphone est simulé par Studio, avec la puissance du PC : reste à essayer sur un vrai.
+- [ ] Raccourcir l'entrée dans le jeu, encore lente et saccadée : enregistrer les objets 3D sur un compte Roblox. Tout est prêt, mais en attente à la demande de Florian : question à reposer à l'équipe avant de publier (voir `CLAUDE.md`).
 
 | Ferme complète | Avant | Après |
 | --- | --- | --- |
@@ -316,6 +317,10 @@ Demandée par Florian le 24 décembre 2026 : fluide sur ordinateur et téléphon
 | Village complet après Play (Studio, ferme neuve) | 13,4 s | 12,4 s |
 | Tout est arrivé chez le joueur (Studio, ferme neuve) | 63 s | 47 s |
 | Pire endroit : ordres de dessin, triangles | | 838 et 652 000 (Roblox conseille 1 000 et 1 000 000 au plus) |
+| Images par seconde, ordinateur : ferme et village, jour et nuit | | 57 à 60 |
+| Images par seconde, ordinateur : trajet en véhicule, réglage moyen puis maximal | | 59 puis 53 |
+| Images par seconde, vue téléphone : ferme, vue de dessus, village, trajet | 56, 44, 47, 51 | 58, 60, 55, 56 |
+| Entrée dans le jeu, ferme complète (Studio) | | jeu visible à 19 s, puis dix secondes de saccades |
 
 ## Contrôles à chaque étape
 

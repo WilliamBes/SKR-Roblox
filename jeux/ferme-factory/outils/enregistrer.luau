@@ -11,7 +11,7 @@
 -- fois : après un arrêt, relancer envoie ce qui manque.
 --
 -- L'avancée se lit dans les attributs de ServerStorage.RegistreNouveau.
-local COMPTE = 1042054034 -- SoakerTV, à qui appartient le jeu : aucun partage à régler
+local COMPTE = 1042054034 -- celui qui gardera les formes : SoakerTV, à qui appartient le jeu. À confirmer avant chaque envoi
 local PAR_MINUTE = 150 -- Roblox en accepte 200
 local ENSEMBLE = 8 -- envois en route, au plus
 local REFUS = 10 -- de suite : Roblox a un problème, inutile d'insister
