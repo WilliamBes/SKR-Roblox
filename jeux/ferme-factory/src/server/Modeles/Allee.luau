@@ -30,7 +30,7 @@ local function barriere(parent: Instance, cf: CFrame)
 				m.bois:pave(V((width - 0.8) / stripes, 0.52, 0.2), CF(x, y, -0.42), if i % 2 == 0 then C.creme else C.rouge, { arete = 0.04, force = 0.5 })
 			end
 		end
-	end, { ombre = true })
+	end, { fondre = { "metal", "pierre" } })
 	Bloc.mur(parent, V(width, 2.6, 0.5), cf * CF(0, 1.3, -0.3), Enum.Material.Wood)
 end
 

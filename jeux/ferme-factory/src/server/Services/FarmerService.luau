@@ -18,6 +18,7 @@ local Session = require(script.Parent.Session)
 local FarmerService = {}
 
 local TOOLS = { "hoe", "seed", "can", "sickle" }
+FarmerService.TOOLS = TOOLS
 
 type Farmer = {
 	anchor: Part,

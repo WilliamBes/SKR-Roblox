@@ -46,7 +46,7 @@ local function carreaux(parent: Instance, width: number, height: number, cf: CFr
 	gui.Parent = plate
 end
 
--- hat : "straw" (paille), "cap" ou "chef"
+-- hat : "straw" (paille), "fleurs" (paille fleurie et tresses, pour une marchande), "cap" ou "chef"
 function Personnage.build(parent: Instance, name: string, shirt: Color3, hat: string): Model
 	local model = Bloc.model(nil, name)
 	local root = Bloc.ghost(Bloc.part(model, Vector3.new(1, 0.2, 1), CFrame.new(0, 0.1, 0), C.peau))
@@ -62,9 +62,10 @@ function Personnage.build(parent: Instance, name: string, shirt: Color3, hat: st
 		return CFrame.new(x, y, z)
 	end
 
-	local marchand = hat == "straw"
+	local marchande = hat == "fleurs"
+	local marchand = hat == "straw" or marchande
 	local cuisinier = hat == "chef"
-	local hair = if marchand then C.boisSombre else C.cheveux
+	local hair = if marchande then C.orange:Lerp(C.boisSombre, 0.35) elseif marchand then C.boisSombre else C.cheveux
 
 	-- Grosses bottes et jambes courtes
 	for _, side in { -1, 1 } do
@@ -111,7 +112,7 @@ function Personnage.build(parent: Instance, name: string, shirt: Color3, hat: st
 	local head = at(0, 4.12 + Visage.TETE.Y / 2 + 0.12, 0)
 	Visage.humain(function(part: BasePart)
 		part.Parent = model
-	end, head, { moustache = marchand or cuisinier, cheveux = hair })
+	end, head, { moustache = (marchand and not marchande) or cuisinier, cheveux = hair })
 	box(1.86, 1.35, 0.35, head * at(0, 0.25, 0.78), hair, { arete = 0.1 })
 	for _, side in { -1, 1 } do
 		box(0.18, 0.95, 1.02, head * at(side * 0.91, 0.4, 0.38), hair, { arete = 0.05 })
@@ -120,13 +121,33 @@ function Personnage.build(parent: Instance, name: string, shirt: Color3, hat: st
 		box(lock[2], 0.36, 0.24, head * at(lock[1], 0.74, -0.78) * CFrame.Angles(0, 0, lock[3]), Palette.clair(hair, (i % 2) * 0.08), { arete = 0.06 })
 	end
 
+	if marchande then
+		-- Deux tresses, nouées d'un ruban
+		for _, side in { -1, 1 } do
+			for i = 0, 3 do
+				box(0.42 - i * 0.03, 0.4, 0.42 - i * 0.03, head * at(side * (0.98 + (i % 2) * 0.05), -0.12 - i * 0.36, 0.1 - i * 0.07) * CFrame.Angles(0, i * 0.5, 0), Palette.clair(hair, (i % 2) * 0.1), { arete = 0.1 })
+			end
+			box(0.48, 0.18, 0.48, head * at(side * 1, -1.4, -0.12), C.rouge, { arete = 0.05 })
+			box(0.3, 0.32, 0.3, head * at(side * 1, -1.64, -0.14), hair, { arete = 0.08 })
+		end
+	end
+
 	-- Chapeau posé en arrière, pour laisser le visage à la lumière
 	local top = head * at(0, 0.9, 0.14) * CFrame.Angles(math.rad(9), 0, 0)
-	if hat == "straw" then
+	if marchand then
 		Bloc.ghost(Bloc.cylinder(model, 0.2, 3.4, top * at(0, 0.12, 0), C.paille))
 		box(1.9, 0.9, 1.8, top * at(0, 0.6, 0), C.paille, { arete = 0.14, haut = { 0.8, 0.8 } })
-		box(1.96, 0.28, 1.86, top * at(0, 0.35, 0), C.rouge, { arete = 0.06 })
-		for i = 0, 2 do
+		box(1.96, 0.28, 1.86, top * at(0, 0.35, 0), if marchande then C.sapin else C.rouge, { arete = 0.06 })
+		if marchande then
+			-- Couronne de fleurs
+			for i, petal in { C.rose, C.jaune, C.creme, C.violet, C.rouge } do
+				local angle = math.rad(-150 + i * 40)
+				local flower = top * at(math.cos(angle) * 1.12, 0.42, math.sin(angle) * 1.08) * CFrame.Angles(0, -angle, math.rad(-20))
+				box(0.2, 0.5, 0.5, flower, petal, { arete = 0.12 })
+				box(0.26, 0.2, 0.2, flower, if petal == C.jaune then C.orange else C.jaune, { arete = 0.05 })
+			end
+		end
+		for i = 0, if marchande then -1 else 2 do
 			box(0.26, 0.26, 0.24, top * at(1.02 + i * 0.07, 0.6 + i * 0.22, -0.28) * CFrame.Angles(0, 0, -0.35), C.jaune, { arete = 0.03, haut = { 1.3, 1.3 } })
 		end
 	elseif cuisinier then

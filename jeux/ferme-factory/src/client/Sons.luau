@@ -60,7 +60,7 @@ local function loop(name: string, info: any, target: SoundGroup, parent: Instanc
 	return sound
 end
 
--- Oiseaux et vent partout, poules près des poulaillers, et la pluie quand elle tombe
+-- Oiseaux et vent partout, poules près des poulaillers, eau près de la fontaine, et la pluie quand elle tombe
 local function playAmbience(target: SoundGroup)
 	local settings = Config.Ambience
 	local birds = loop("Oiseaux", settings.birds, target, SoundService)
@@ -83,19 +83,22 @@ local function playAmbience(target: SoundGroup)
 		weather()
 	end
 
-	local function cluck(hen: Instance)
-		local part = hen:FindFirstChildWhichIsA("BasePart", true) or hen:WaitForChild("Part", 5)
-		if part then
-			local sound = loop("Poules", settings.hens, target, part)
-			sound.RollOffMode = Enum.RollOffMode.Linear
-			sound.RollOffMinDistance = 8
-			sound.RollOffMaxDistance = settings.hens.range
-			sound:Play()
+	-- Bruits qui viennent d'un endroit du monde : on ne les entend que de près
+	for tag, info in { Caquet = settings.hens, Fontaine = settings.fountain } do
+		local function place(source: Instance)
+			local part = source:FindFirstChildWhichIsA("BasePart", true) or source:WaitForChild("Part", 5)
+			if part then
+				local sound = loop(tag, info, target, part)
+				sound.RollOffMode = Enum.RollOffMode.Linear
+				sound.RollOffMinDistance = info.near
+				sound.RollOffMaxDistance = info.range
+				sound:Play()
+			end
 		end
-	end
-	CollectionService:GetInstanceAddedSignal("Caquet"):Connect(cluck)
-	for _, hen in CollectionService:GetTagged("Caquet") do
-		task.spawn(cluck, hen)
+		CollectionService:GetInstanceAddedSignal(tag):Connect(place)
+		for _, source in CollectionService:GetTagged(tag) do
+			task.spawn(place, source)
+		end
 	end
 end
 

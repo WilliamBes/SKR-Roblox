@@ -7,6 +7,8 @@ local Allee = require(Modeles.Allee)
 local Batiments = require(Modeles.Batiments)
 local Caisse = require(Modeles.Caisse)
 local Decor = require(Modeles.Decor)
+local Outils = require(Modeles.Outils)
+local Portage = require(Modeles.Portage)
 local Vehicules = require(Modeles.Vehicules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Services = script.Parent.Services
@@ -57,6 +59,13 @@ local function essai()
 	Decor.fieldBorder(bin, CFrame.identity, Config.Field.size * Config.Farm.tile + 2)
 	Decor.stump(bin, Vector3.zero, Random.new(1))
 	Decor.log(bin, Vector3.zero, Random.new(1))
+	-- Terrains et bâtiments pas encore achetés, outils des fermiers, charrettes et véhicules des livreurs
+	Batiments.fallow(bin, CFrame.identity, Config.Field.size * Config.Farm.tile, 1)
+	Batiments.ruin(bin, "tank", CFrame.identity, 1)
+	for _, kind in FarmerService.TOOLS do
+		Outils.build(kind).Parent = bin
+	end
+	Portage.templates(bin)
 	for _, kind in Config.VehicleOrder do
 		Vehicules.build(kind, bin, CFrame.identity)
 	end

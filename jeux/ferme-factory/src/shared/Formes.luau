@@ -41,6 +41,13 @@ local active = 0 -- maillages modifiables en mémoire en ce moment
 -- ouvre que quelques-uns à la fois. Le serveur n'a pas cette limite.
 local LIMIT = if RunService:IsServer() then 40 else 3
 
+-- Dans Studio : une forme à ajouter à celles que Formes.preparer fabrique toutes ensemble
+local function signaler(quand: string, key: string)
+	if RunService:IsStudio() then
+		warn(`Forme fabriquée {quand} : {key}`)
+	end
+end
+
 -- Copie de la forme demandée, ou nil s'il faut se contenter d'une pièce simple. collision : précision des chocs
 local function obtain(key: string, make: () -> ({ Face }, Tint?), collision: Enum.CollisionFidelity?): MeshPart?
 	local function build()
@@ -66,11 +73,12 @@ local function obtain(key: string, make: () -> ({ Face }, Tint?), collision: Enu
 	end
 	if not cache[key] and not pending[key] then
 		if open and not batch then
+			signaler("seule au démarrage", key) -- tout le monde attend, le temps de cette forme
 			build()
 		else
-			if not open and RunService:IsStudio() then
-				-- À ajouter aux formes préparées au démarrage : la première apparition est en pièces simples
-				warn(`Forme fabriquée en cours de partie : {key}`)
+			if not open then
+				-- La première apparition est en pièces simples
+				signaler("en cours de partie", key)
 			end
 			task.spawn(build)
 		end
@@ -336,14 +344,15 @@ end
 
 -- Objet moulé (voir Moule) : une pièce par matière, avec son centre dans le repère de l'objet. make remplit le moule ; il
 -- n'est appelé qu'une fois par key, qui doit donc dire tout ce qui change la forme ou les couleurs. Une matière refusée par
--- l'appareil revient en pièces simples.
+-- l'appareil revient en pièces simples. fondre : matières rangées avec « lisse » (voir Moule.confondre)
 type Morceau = { part: BasePart, centre: CFrame, matiere: string }
 local moules: { [string]: { Moule.Couche } } = {}
 local BOITE = Enum.CollisionFidelity.Box
-function Formes.moule(key: string, make: (Moule.Moule) -> (), collisions: { [string]: Enum.CollisionFidelity }?): { Morceau }
+function Formes.moule(key: string, make: (Moule.Moule) -> (), collisions: { [string]: Enum.CollisionFidelity }?, fondre: { string }?): { Morceau }
 	local couches = moules[key]
 	if not couches then
 		local moule = Moule.new()
+		Moule.confondre(moule, fondre or {})
 		make(moule)
 		couches = Moule.couches(moule)
 		moules[key] = couches

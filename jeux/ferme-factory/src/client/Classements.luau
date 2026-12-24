@@ -1,0 +1,110 @@
+-- Les classements du village. Sur chaque écran, une ligne par joueur : sa médaille, son portrait, son nom et son score,
+-- rangés par le serveur dans l'attribut « Lignes » (voir Services/RankingService). Au-dessus du podium, le nom et le
+-- score des trois premiers.
+local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Flottant = require(script.Parent.Flottant)
+local Panneaux = require(script.Parent.Panneaux)
+local UI = require(script.Parent.Composants)
+
+local Classements = {}
+
+local PIXELS = 40 -- pixels par stud sur l'écran
+local TITLE = 54
+local GAP = 6
+local MEDALS = { "sel", "off", "orange" } -- or, argent, bronze
+local ABOVE = 6.4 -- studs au-dessus d'une marche : juste au-dessus de la tête du vainqueur
+local REACH = 90
+
+local function board(ctx: any, screen: BasePart)
+	local gui = UI.make("SurfaceGui", {
+		Name = "Classement",
+		Face = Enum.NormalId.Front,
+		SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
+		PixelsPerStud = PIXELS,
+		LightInfluence = 0,
+		Parent = screen,
+	})
+	local title = UI.text({ Position = UDim2.fromOffset(12, 9), Size = UDim2.new(1, -24, 0, 38), Max = 34, Parent = gui })
+	local function name()
+		title.Text = ctx.tr(`sign_top_{screen:GetAttribute("Stat")}`)
+	end
+	name()
+	screen.Destroying:Once(ctx.onLanguage(name))
+
+	local count = Config.Rankings.size
+	local height = (screen.Size.Y * PIXELS - TITLE - GAP) / count - GAP
+	local rows = {}
+	for i = 1, count do
+		local tone = MEDALS[i] or "card"
+		local row = UI.make("Frame", {
+			Position = UDim2.fromOffset(14, TITLE + (i - 1) * (height + GAP)),
+			Size = UDim2.new(1, -28, 0, height),
+			BackgroundColor3 = UI.Colors.cream,
+			Parent = gui,
+		}, { UI.corner(14), UI.stroke(UI.Colors.line, 2) })
+		UI.pill({ Position = UDim2.new(0, 6, 0.5, -16), Size = UDim2.fromOffset(40, 32), Max = 22, Parent = row }, tostring(i), tone)
+		local face = UI.make("ImageLabel", {
+			Position = UDim2.new(0, 54, 0.5, -18),
+			Size = UDim2.fromOffset(36, 36),
+			BackgroundColor3 = UI.Colors.track,
+			Image = "",
+			ZIndex = 2,
+			Parent = row,
+		}, { UI.corner(18) })
+		local name = UI.text({ Position = UDim2.new(0, 100, 0.5, -14), Size = UDim2.new(1, -262, 0, 28), Max = 22, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Parent = row })
+		local score = UI.pill({ Position = UDim2.new(1, -152, 0.5, -15), Size = UDim2.fromOffset(144, 30), Max = 20, Parent = row }, "", "dark", UI.Colors.cash)
+		rows[i] = { face = face, name = name, score = score }
+	end
+
+	local function write()
+		local text: any = screen:GetAttribute("Lignes") or "[]"
+		local ok, lines = pcall(HttpService.JSONDecode, HttpService, text)
+		for i, row in rows do
+			local line = if ok then lines[i] else nil
+			row.name.Text = if line then line.name else "———"
+			row.score.frame.Visible = line ~= nil
+			row.face.Visible = line ~= nil
+			if line then
+				row.score.set(line.text)
+				row.face.Image = `rbxthumb://type=AvatarHeadShot&id={line.id}&w=48&h=48`
+			end
+		end
+	end
+	write()
+	screen:GetAttributeChangedSignal("Lignes"):Connect(write)
+end
+
+-- Nom et score au-dessus d'une marche du podium
+local function winner(step: BasePart)
+	local tone = MEDALS[step:GetAttribute("Rang") :: any] or "card"
+	local sign = Flottant.new(step, "Vainqueur", 220, 58, step.Size.Y / 2 + ABOVE, REACH)
+	local name = UI.text({ Size = UDim2.new(1, 0, 0, 26), Max = 22, Parent = sign.root })
+	local score = UI.pill({ Position = UDim2.new(0.5, -64, 0, 28), Size = UDim2.fromOffset(128, 28), Max = 19, Parent = sign.root }, "", tone)
+	local function write()
+		local text: any, amount: any = step:GetAttribute("Nom"), step:GetAttribute("Score")
+		sign.root.Visible = text ~= nil
+		name.Text = text or ""
+		score.set(amount or "")
+	end
+	write()
+	step:GetAttributeChangedSignal("Nom"):Connect(write)
+	step:GetAttributeChangedSignal("Score"):Connect(write)
+end
+
+function Classements.start(ctx: any)
+	Panneaux.watch("Classement", function(screen)
+		if screen:IsA("BasePart") then
+			board(ctx, screen)
+		end
+	end)
+	Panneaux.watch("Podium", function(step)
+		if step:IsA("BasePart") then
+			winner(step)
+		end
+	end)
+end
+
+return Classements

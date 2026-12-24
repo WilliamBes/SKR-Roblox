@@ -17,7 +17,7 @@ Changelog.sections = {
 Changelog.upcoming = {
 	features = {
 		"Explore a big village and four spacious farms linked by paved roads. Yours is waiting to be restored.",
-		"The village has market stalls, a vehicle shop with its own street and a rankings corner.",
+		"The village has a market square, a vehicle shop with its own street, and a rankings corner where the three richest farmers of all servers stand on the podium.",
 		"The main road of your farm starts as a dirt track. It gets paved once your porters work with a cart.",
 		"Work your field: hoe the soil, plant wheat seeds, water them and watch them grow.",
 		"Pack your harvest into crates and carry them in your arms.",
@@ -86,6 +86,9 @@ Changelog.upcoming = {
 		"Water barrels with steel hoops and a red valve wheel, plus a new wooden bucket and seed bag.",
 		"A real main road on your farm: sidewalks, markings, stone curbs, crossings, street lamps, little lights and a barrier.",
 		"Sidewalks line every street, around a paved village square.",
+		"A three-tier fountain with real waterfalls stands in the middle of the village. You can hear it from the square.",
+		"Every village house has its own look: thatched cottage, chalet, timber-framed, brick, stone and even one with a tower, each with a garden.",
+		"Flower beds, pots, hedges and little flowery paths all over the village.",
 		"Dirt paths with wheel ruts, tire tracks, pebbles and wild grass on the edges.",
 		"Seven kinds of trees, from birches to blossoming cherry trees.",
 		"Your helpers use sidewalks, paths and roads, with natural turns, and your driver parks in reverse.",

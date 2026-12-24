@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Formes = require(ReplicatedStorage.Shared.Formes)
 local Palette = require(ReplicatedStorage.Shared.Palette)
+local Plan = require(ReplicatedStorage.Shared.Plan)
 local Prairie = require(ReplicatedStorage.Shared.Prairie)
 
 local Herbe = {}
@@ -49,6 +50,8 @@ local function lawn(x: number, z: number, params: RaycastParams): Vector3?
 		if not Prairie.free(Config, spot.X, spot.Z, 0.5) then
 			return nil
 		end
+	elseif math.max(math.abs(x), math.abs(z)) < Config.Map.ring and Plan.pave(Config, x, z, 0.4) then
+		return nil -- les chemins du village ont des bords fleuris, plus larges que ce qui porte le joueur
 	end
 	return hit.Position
 end
