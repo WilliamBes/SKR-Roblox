@@ -4,7 +4,7 @@
 -- Chaque forme est fabriquée une fois, puis copiée. Le moteur n'en fait qu'une quarantaine par seconde : on les lui
 -- demande d'avance, toutes ensemble, par des constructions à blanc (voir Formes.demander). Après Formes.fermer(), des
 -- joueurs sont là : une forme pas encore prête est remplacée par une pièce simple de même taille, le temps de la
--- fabriquer, les calculs s'étalent sur plusieurs images et le moteur ne reçoit qu'une forme par image.
+-- fabriquer, les calculs s'étalent sur plusieurs images et le moteur ne reçoit que deux formes à la fois.
 -- Même repli si l'appareil ou le réglage du jeu (« Mesh / Image APIs ») refuse la fabrication.
 -- Le serveur fabrique aussi celles que dessinent les appareils : ils les reçoivent toutes faites (voir Formes.partager). En
 -- dernier et sans se presser, il donne aux objets détaillés une version allégée, que les appareils montrent de loin (voir
@@ -107,13 +107,14 @@ local function souffler()
 end
 Moule.souffler = souffler
 
--- Le moteur s'arrête une quinzaine de millisecondes pour figer chaque maillage, petit ou grand, et ne va pas plus vite s'il en a
--- plusieurs : il les fait à la suite, dans la même image. Quand des joueurs jouent, on les lui remet donc un par un, chacun dès
--- que le précédent est prêt : le même débit, sans arrêt qui se voie.
+-- Le moteur prend une image pour figer un maillage, petit ou grand. Il en fait deux à la fois sans peine ; au-delà, il va moins
+-- vite, et s'arrête un long moment s'il en a trop. Quand des joueurs jouent, on les lui remet donc deux par deux, chacun dès
+-- qu'un autre est prêt (mesuré dans Studio : 8 ms par maillage, contre 17 un par un).
+local ENSEMBLE = 2
 local chezLui = 0 -- maillages remis au moteur
 local suivants: { thread } = {} -- ceux qui attendent leur tour, dans l'ordre
 local function permis(): boolean
-	return open or attentes > 0 or chezLui == 0
+	return open or attentes > 0 or chezLui < ENSEMBLE
 end
 local function figer(mesh: EditableMesh): Content
 	if not permis() then
@@ -207,7 +208,10 @@ local function alleger(objet: Objet, dossier: Folder)
 		local numero, leger = objet.numeros[couche.matiere], legeres[couche.matiere]
 		local entiere = cache[`moule:{objet.key}:{couche.matiere}`]
 		local poids = if leger then leger.poids else 0
-		if not numero or not entiere or couche.poids - poids < FAR.least or poids > couche.poids * FAR.share then
+		local gain = couche.poids - poids
+		if not numero or not entiere or gain < FAR.least or poids > couche.poids * FAR.share then
+			continue
+		elseif leger and gain * objet.poses < FAR.worth then
 			continue
 		end
 		local forme: Instance

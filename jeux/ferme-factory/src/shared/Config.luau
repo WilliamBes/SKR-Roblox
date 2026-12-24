@@ -1725,8 +1725,9 @@ Config.Readable = { computer = 5, phone = 3.5 }
 -- De loin, chaque objet détaillé laisse la place à une version allégée (voir Formes.leger et client/Lointain), à qui il manque
 -- les détails de moins de grain studs. L'échange se fait quand ces détails ne font plus que pixels points à l'écran ; margin :
 -- le retour attend un peu plus loin, pour ne pas hésiter. side : côté des carrés du monde qui changent d'un coup, en studs.
--- cells, swaps : carrés regardés et pièces changées à chaque image. Un objet n'a de version allégée que s'il y gagne au moins
--- least triangles et n'en garde que la part share ; rest : secondes entre deux versions que fabrique le serveur.
+-- cells : ceux qu'on regarde à chaque image, puis les objets mobiles ; swaps : pièces changées à chaque image. Un objet n'a de
+-- version allégée que s'il y gagne au moins least triangles, worth en comptant tous ses exemplaires, et n'en garde que la part
+-- share : chacune se fabrique, s'envoie et se charge. rest : secondes entre deux versions que fabrique le serveur.
 -- rhythm : sous slow images par seconde pendant window secondes, les distances raccourcissent de step, jusqu'à la part nearest ;
 -- elles se rallongent après patience mesures au-dessus de smooth, plus longtemps à chaque nouvelle rechute.
 Config.Far = {
