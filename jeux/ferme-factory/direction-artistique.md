@@ -75,6 +75,7 @@ C'est `src/shared/Visage.luau` : ne pas redessiner un visage à la main.
 | --- | --- |
 | Bâtiments | soubassement en pierre, murs en planches, poteaux et poutres apparents, toit en bardeaux à rives crème, fenêtres à croisillons, volets et jardinières |
 | Machines | corps turquoise ou rouge sur pieds `fer`, pièces mobiles jaunes, cuves à pans, tuyaux à 6 pans |
+| Véhicules | fidèles à un vrai modèle ancien : châssis, essieux, moteur, tableau de bord, feux, plaque ; carrosserie tendue (`peau`) d'une couleur franche par véhicule, chrome en `acier` clair, épi doré en emblème ; peu de motifs répétés sur une roue (moins de huit), sinon elle semble tourner à l'envers |
 | Nature | troncs et feuillages à facettes, herbe **lisse** couverte d’une prairie de touffes pointues (`client/Herbe`), fleurs cubiques |
 | Sol | herbe lisse ; chemins et cour en terre battue lisse, bords irréguliers, ornières, traces de pneus et cailloux ; terre des champs en `Ground` ; trottoirs en grandes dalles à joints, bordure de pierre |
 | Montagnes | falaises en gradins, chaque pilier décale ses couches de roche ; roche grise en `Slate`, rouge dans les canyons ; herbe sur les replats ; arêtes et ravins un sur deux, neige sur les sommets et les pentes douces ; côté ombre, la roche se refroidit ; plus c'est loin, plus la couleur est peinte vers le ciel (`Config.Relief.air`) |
@@ -99,6 +100,7 @@ Construire avec elles : c'est ce qui garantit la famille.
 | `Bloc.mur` | sol ou obstacle invisible et simple, sous un modèle moulé sans collision |
 | `Batir` | éléments de bâtiments à ajouter dans un moule : soubassement, planches, briques, enduit, poutres, toits (tuiles, chaume, croupe, flèche), lucarnes, fenêtres, portes, cheminées, lanternes, auvents, lierre, fanions |
 | `Voirie` | routes, trottoirs, bordures, virages, chemins, cours, dalles, lampadaires, bornes, touffes d'herbe |
+| `Roues` | pièces des véhicules : roues et pneus à crampons, ailes, phares, feux, siège, volant, pédalier, épi, et ce qui tourne en roulant (`Tour`) ou avec le guidon (`Direction`) |
 | `Jardins`, `Mobilier` | parterres, pots, bacs, haies, murets, palissades, arches, potager, puits ; bancs, charrettes |
 | `Nature` | arbres (sept espèces), buissons, rochers, clôtures, palissades |
 | `Decor` | fleurs, paille, tonneaux, souches, bordure de champ |

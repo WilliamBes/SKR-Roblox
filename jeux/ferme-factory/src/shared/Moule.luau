@@ -663,6 +663,62 @@ function Couche.nappe(self: any, rows: { { { any } } }, cf: CFrame)
 	simple(self, "Block", V(size.X, math.max(size.Y, 0.05), size.Z), cf * CF((low + high) / 2), rows[1][math.ceil(#rows[1] / 2)][2])
 end
 
+-- Peau tendue sur des sections qui ont toutes le même nombre de points : capot, selle, coque de bateau. Chaque face regarde
+-- à l'opposé du cœur des sections. o.boucle : chaque section se referme sur elle-même ; o.bouts : ferme la première et la
+-- dernière section, planes et convexes ; o.teintes : couleur de certaines bandes, par rang du point d'où elles partent
+function Couche.peau(self: any, sections: { { Vector3 } }, color: Color3, o: any?)
+	local options = o or {}
+	local tints: { [number]: Color3 } = options.teintes or {}
+	local count = #sections[1]
+	local hearts = {}
+	for i, points in sections do
+		local sum = Vector3.zero
+		for _, point in points do
+			sum += point / count
+		end
+		hearts[i] = sum
+	end
+	-- Toutes les facettes tournent dans le même sens : side dit si c'est celui du dehors
+	local quads, side = {}, 0
+	for i = 1, #sections - 1 do
+		local a, b = sections[i], sections[i + 1]
+		local heart = (hearts[i] + hearts[i + 1]) / 2
+		for j = 1, if options.boucle then count else count - 1 do
+			local k = j % count + 1
+			local normal = (b[k] - a[j]):Cross(a[k] - b[j])
+			side += normal:Dot((a[j] + b[j] + b[k] + a[k]) / 4 - heart)
+			table.insert(quads, { a[j], b[j], b[k], a[k], normal, tints[j] or color })
+		end
+	end
+	local sign = if side < 0 then -1 else 1
+	local faces: { Face } = {}
+	for _, q in quads :: { any } do
+		-- Deux triangles : les quatre coins sont rarement dans le même plan. Le pli est du côté bombé
+		local out = q[5] * sign
+		local fold = out:Dot(q[1] + q[3] - q[2] - q[4]) >= 0
+		local halves: { { Vector3 } } = { { q[1], q[2], if fold then q[3] else q[4] }, { if fold then q[1] else q[2], q[3], q[4] } }
+		for _, t in halves do
+			local normal = (t[2] - t[1]):Cross(t[3] - t[1])
+			if normal.Magnitude > 1e-5 then
+				table.insert(faces, { points = t, out = normal * sign, color = q[6] })
+			end
+		end
+	end
+	if options.bouts then
+		local last = #sections
+		table.insert(faces, { points = table.clone(sections[1]), out = hearts[1] - hearts[2], color = color })
+		table.insert(faces, { points = table.clone(sections[last]), out = hearts[last] - hearts[last - 1], color = color })
+	end
+	pour(self, faces, if options.uni then 0 else options.force or 0.8)
+	local low, high = V(math.huge, math.huge, math.huge), V(-math.huge, -math.huge, -math.huge)
+	for _, points in sections do
+		for _, point in points do
+			low, high = low:Min(point), high:Max(point)
+		end
+	end
+	simple(self, "Block", (high - low):Max(V(0.05, 0.05, 0.05)), CF((low + high) / 2), color)
+end
+
 -- Face libre, plate et convexe : elle regarde vers out. jour : éclairée comme si elle regardait par là (une chute d'eau
 -- reste claire même à l'ombre)
 function Couche.face(self: any, points: { Vector3 }, out: Vector3, color: Color3, jour: Vector3?)

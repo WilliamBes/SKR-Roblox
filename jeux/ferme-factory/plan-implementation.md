@@ -208,9 +208,9 @@ Distances d'affichage mesurées dans Studio, jusqu'au bord le plus proche de la 
 
 ### Lot 3. Véhicules, magasin et garage
 
-- [ ] Les huit véhicules refaits, fidèles à leur vrai modèle.
-- [ ] Pose de conduite réglée pour chaque véhicule.
-- [ ] Roues avant qui braquent avec le volant ou le guidon, roues selon la vitesse, marche arrière comprise, chez le livreur et les autres joueurs aussi.
+- [x] Les huit véhicules refaits, fidèles à leur vrai modèle.
+- [x] Pose de conduite réglée pour chaque véhicule, calculée d'après les mesures de l'avatar ; livreur compris, avec une casquette qui tient dans les cabines.
+- [x] Roues avant qui braquent avec le volant ou le guidon, roues selon la vitesse, marche arrière comprise, chez le livreur et les autres joueurs aussi.
 - [ ] Magasin refait en vrai concessionnaire, avec un vendeur et un menu complet.
 - [ ] Achat des véhicules au magasin, gyropode offert, prix et niveaux réglés par la simulation, véhicules déjà débloqués gardés.
 - [ ] Arbre du personnage : la partie véhicule renvoie au magasin et montre le chemin.

@@ -1,5 +1,5 @@
--- Le véhicule côté écran : le bouton pour monter et descendre, puis, pour chaque joueur qui conduit, sa pose
--- (debout sur le gyropode, assis sur le vélo en pédalant), les roues qui tournent et la remorque qui suit.
+-- Le véhicule côté écran : le bouton pour monter et descendre, puis, pour chaque joueur qui conduit, sa position de conduite
+-- (voir Conducteur), les roues qui tournent et braquent, et la remorque qui suit.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -7,22 +7,25 @@ local RunService = game:GetService("RunService")
 local Conduite = require(ReplicatedStorage.Shared.Conduite)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Progression = require(ReplicatedStorage.Shared.Progression)
+local Conducteur = require(script.Parent.Conducteur)
 local Pilotage = require(script.Parent.Pilotage)
 local UI = require(script.Parent.Composants)
 
 local Vehicule = {}
 
-local rad = math.rad
+local STEERING = 9 -- vivacité du guidon et des roues qui braquent
+local SLOW = 1.5 -- studs/s : plus lent, on ne devine plus le braquage d'un autre joueur
 
+-- Une pièce qui bouge en roulant (voir server/Modeles/Roues) : roll, radians par stud parcouru ; steer, part du braquage
+type Mobile = { weld: Weld, rest: CFrame, roll: number, steer: number, angle: number }
 type Trailer = { weld: Weld, rest: CFrame, length: number, angle: number }
+export type Train = { mobiles: { Mobile }, pedals: Mobile?, trailer: Trailer?, steer: number, shown: number }
 type Rider = {
-	model: Instance,
+	model: Model,
 	kind: string,
-	joints: { [string]: Instance },
-	spins: { { weld: Weld, rest: CFrame, rate: number, angle: number } },
+	rig: any, -- le personnage mesuré (voir Conducteur)
+	train: Train,
 	stale: boolean, -- des pièces sont arrivées depuis qu'on a cherché les roues
-	distance: number,
-	trailer: Trailer?,
 	yaw: number,
 }
 
@@ -43,29 +46,62 @@ function Vehicule.armsFull(character: Model): boolean
 	return crates ~= nil and crates:GetAttribute("Arms") == true
 end
 
--- Ce qui tourne en roulant (voir server/Modeles/Roues)
-function Vehicule.spins(model: Instance): { any }
-	local found = {}
+-- Ce qui bouge sur un véhicule en roulant : roues, pédalier, hélice, guidon ou volant, et remorque
+function Vehicule.train(model: Instance): Train
+	local train: Train = { mobiles = {}, pedals = nil, trailer = nil, steer = 0, shown = 0 }
 	for _, group in model:GetDescendants() do
-		local rate = group:GetAttribute("Tour")
-		local hub = rate and group:FindFirstChild("Moyeu")
+		local hub = if group:IsA("Model") then group.PrimaryPart else nil
 		local weld = hub and hub:FindFirstChild("Attache")
-		if weld and weld:IsA("Weld") then
-			table.insert(found, { weld = weld, rest = weld:GetAttribute("Repos") or weld.C0, rate = rate, angle = 0 })
+		if not weld or not weld:IsA("Weld") then
+			continue
+		end
+		local rest = weld:GetAttribute("Repos") or weld.C0
+		local length = group:GetAttribute("Longueur")
+		if length then
+			train.trailer = { weld = weld, rest = rest, length = length, angle = 0 }
+		end
+		local roll, steer = group:GetAttribute("Tour") or 0, group:GetAttribute("Direction") or 0
+		if roll ~= 0 or steer ~= 0 then
+			local mobile = { weld = weld, rest = rest, roll = roll, steer = steer, angle = 0 }
+			table.insert(train.mobiles, mobile)
+			if group.Name == "Pedalier" then
+				train.pedals = mobile
+			end
 		end
 	end
-	return found
+	return train
 end
 
--- La remorque, et la longueur de l'attelage à son essieu
-local function trailerOf(model: Instance): Trailer?
-	local group = model:FindFirstChild("Remorque")
-	local hub = group and group:IsA("Model") and group.PrimaryPart
-	local weld = hub and hub:FindFirstChild("Attache")
-	if not group or not weld or not weld:IsA("Weld") then
-		return nil
+-- Fait rouler un véhicule. step : studs parcourus, négatif en reculant ; turned : radians tournés, positif à gauche ; steer :
+-- angle voulu des roues avant
+function Vehicule.roll(train: Train, step: number, turned: number, steer: number, dt: number)
+	-- La remorque garde son cap quand le tracteur tourne, puis s'aligne en roulant
+	local trailer = train.trailer
+	if trailer and (step ~= 0 or turned ~= 0) then
+		local pull = step / trailer.length * math.sin(trailer.angle)
+		trailer.angle = math.clamp(trailer.angle - turned - pull, -1, 1)
+		trailer.weld.C0 = trailer.rest * CFrame.Angles(0, trailer.angle, 0)
 	end
-	return { weld = weld, rest = weld:GetAttribute("Repos") or weld.C0, length = group:GetAttribute("Longueur") :: number, angle = 0 }
+	train.steer += (steer - train.steer) * math.min(1, dt * STEERING)
+	if step == 0 and turned == 0 and math.abs(train.steer - train.shown) < 1e-3 then
+		return
+	end
+	train.shown = train.steer
+	-- Chaque roue fait juste le chemin de son côté : en virage, celle du dehors tourne plus vite, et sur place les deux vont
+	-- en sens inverse
+	for _, mobile in train.mobiles do
+		local path = step + turned * mobile.rest.X
+		mobile.angle = (mobile.angle + path * mobile.roll) % (2 * math.pi)
+		-- Le haut d'une roue qui avance va vers l'avant
+		mobile.weld.C0 = mobile.rest * CFrame.Angles(0, train.steer * mobile.steer, 0) * CFrame.Angles(-mobile.angle, 0, 0)
+	end
+end
+
+-- Le sol sous le conducteur, vu de la pièce qui porte le véhicule
+function Vehicule.ground(model: Model): CFrame?
+	local seat = model.PrimaryPart
+	local weld = seat and seat:FindFirstChild("Attache")
+	return if seat and weld and weld:IsA("Weld") then weld.C0 * seat.PivotOffset else nil
 end
 
 -- Au volant d'un grand véhicule, les invites répondent d'un peu plus loin (le serveur l'accepte aussi)
@@ -78,79 +114,6 @@ local function reachOut(extra: number)
 		end
 	end
 end
-
--- Pose de chaque véhicule. set(articulation, avant-arrière, côté), en degrés ; arms : les mains sont libres
-local POSES: { [string]: (Rider, (string, number, number?) -> (), boolean) -> () } = {}
-
-function POSES.gyro(_rider, set, arms)
-	set("Root", 0)
-	set("Waist", -4)
-	set("Neck", 4)
-	for _, side in { { "Left", -1 }, { "Right", 1 } } do
-		local name, sign = side[1] :: string, side[2] :: number
-		set(name .. "Hip", 7, sign * 3)
-		set(name .. "Knee", -14)
-		set(name .. "Ankle", 7)
-		if arms then
-			set(name .. "Shoulder", 30, sign * 5)
-			set(name .. "Elbow", 38)
-			set(name .. "Wrist", -8)
-		end
-	end
-end
-
-function POSES.bike(rider, set)
-	local phase = rider.distance * Config.Bike.pedal * 2 * math.pi
-	set("Root", 0)
-	set("Waist", -14)
-	set("Neck", 10)
-	for _, side in { { "Left", 0, -1 }, { "Right", math.pi, 1 } } do
-		local name, offset, sign = side[1] :: string, side[2] :: number, side[3] :: number
-		set(name .. "Hip", 62 + 18 * math.sin(phase + offset), sign * 4)
-		set(name .. "Knee", -72 - 24 * math.sin(phase + offset + 1.2))
-		set(name .. "Ankle", 10)
-		set(name .. "Shoulder", 56, sign * 6)
-		set(name .. "Elbow", 22)
-		set(name .. "Wrist", 0)
-	end
-end
-
-POSES.trike = POSES.bike
-POSES.airship = POSES.gyro
-
--- À califourchon, les mains au guidon
-function POSES.quad(_rider, set)
-	set("Root", 0)
-	set("Waist", -10)
-	set("Neck", 8)
-	for _, side in { { "Left", -1 }, { "Right", 1 } } do
-		local name, sign = side[1] :: string, side[2] :: number
-		set(name .. "Hip", 64, sign * 16)
-		set(name .. "Knee", -78)
-		set(name .. "Ankle", 12)
-		set(name .. "Shoulder", 54, sign * 6)
-		set(name .. "Elbow", 24)
-		set(name .. "Wrist", 0)
-	end
-end
-
--- Assis au volant
-function POSES.tractor(_rider, set)
-	set("Root", 0)
-	set("Waist", -3)
-	set("Neck", 3)
-	for _, side in { { "Left", -1 }, { "Right", 1 } } do
-		local name, sign = side[1] :: string, side[2] :: number
-		set(name .. "Hip", 80, sign * 5)
-		set(name .. "Knee", -66)
-		set(name .. "Ankle", 4)
-		set(name .. "Shoulder", 50, sign * -4)
-		set(name .. "Elbow", 34)
-		set(name .. "Wrist", 0)
-	end
-end
-POSES.pickup = POSES.tractor
-POSES.truck = POSES.tractor
 
 function Vehicule.start(ctx: any)
 	Pilotage.start(ctx)
@@ -235,7 +198,7 @@ function Vehicule.start(ctx: any)
 			local character = player.Character
 			local model = character and character:FindFirstChild("Vehicule")
 			local root = character and character:FindFirstChild("HumanoidRootPart")
-			if not character or not model or not root or not root:IsA("BasePart") then
+			if not character or not model or not model:IsA("Model") or not root or not root:IsA("BasePart") then
 				riders[player] = nil
 				continue
 			end
@@ -244,11 +207,9 @@ function Vehicule.start(ctx: any)
 				rider = {
 					model = model,
 					kind = model:GetAttribute("Kind") :: string,
-					joints = Vehicule.joints(character),
-					spins = {},
-					stale = true,
-					distance = 0,
-					trailer = nil,
+					rig = nil,
+					train = Vehicule.train(model),
+					stale = false,
 					yaw = select(2, root.CFrame:ToEulerAnglesYXZ()),
 				}
 				riders[player] = rider
@@ -260,10 +221,7 @@ function Vehicule.start(ctx: any)
 			-- Le véhicule arrive du serveur en plusieurs morceaux : on cherche ses roues à chaque arrivée
 			if rider.stale then
 				rider.stale = false
-				rider.spins = Vehicule.spins(model)
-			end
-			if not rider.trailer and model:FindFirstChild("Remorque") then
-				rider.trailer = trailerOf(model)
+				rider.train = Vehicule.train(model)
 			end
 			-- Pas de bruits de pas en roulant : le son de marche du personnage est coupé tant qu'il roule
 			local steps = root:FindFirstChild("Running")
@@ -273,31 +231,29 @@ function Vehicule.start(ctx: any)
 			end
 			-- Vitesse vers l'avant, négative en reculant
 			local speed = root.AssemblyLinearVelocity:Dot(root.CFrame.LookVector)
-			rider.distance += speed * dt
 			local yaw = select(2, root.CFrame:ToEulerAnglesYXZ())
 			local turned = Conduite.angle(yaw - rider.yaw)
-			-- La remorque garde son cap quand le tracteur tourne, puis s'aligne en roulant
-			local trailer = rider.trailer
-			if trailer then
-				local pull = speed / trailer.length * math.sin(trailer.angle) * dt
-				trailer.angle = math.clamp(trailer.angle - turned - pull, -1, 1)
-				trailer.weld.C0 = trailer.rest * CFrame.Angles(0, trailer.angle, 0)
-			end
 			rider.yaw = yaw
-			-- Chaque roue fait juste le chemin de son côté : en virage, celle du dehors tourne plus vite, et sur
-			-- place les deux vont en sens inverse
-			for _, spin in rider.spins do
-				local path = speed * dt + turned * spin.rest.X
-				spin.angle = (spin.angle + path * spin.rate) % (2 * math.pi)
-				spin.weld.C0 = spin.rest * CFrame.Angles(spin.angle, 0, 0)
+			-- Le joueur de cet appareil : ce que ses commandes demandent ; les autres : ce que leur trajet montre
+			local car, train = Config.Vehicles[rider.kind], rider.train
+			local steer = train.steer
+			if player == Players.LocalPlayer then
+				steer = Conduite.lock(car, speed, Pilotage.wheel())
+			elseif math.abs(speed) > SLOW then
+				steer = Conduite.guess(car, turned / (speed * dt))
 			end
-			local joints = rider.joints
-			POSES[rider.kind](rider, function(name: string, x: number, z: number?)
-				local joint = joints[name]
-				if joint then
-					(joint :: any).Transform = CFrame.Angles(rad(x), 0, rad(z or 0))
-				end
-			end, not Vehicule.armsFull(character))
+			Vehicule.roll(train, speed * dt, turned, steer, dt)
+
+			-- Un personnage dont l'apparence vient d'arriver a changé de pièces : on le mesure à nouveau
+			local rig = rider.rig
+			if not rig or rig.joints.Root.Parent == nil then
+				rig = Conducteur.personnage(character, Vehicule.joints(character))
+				rider.rig = rig
+			end
+			local ground = Vehicule.ground(model)
+			if rig and ground then
+				Conducteur.appliquer(rig, Conducteur.pose(rig.corps, rider.kind, ground, train.steer, if train.pedals then train.pedals.angle else 0, not Vehicule.armsFull(character)))
+			end
 		end
 	end)
 end

@@ -420,6 +420,7 @@ local function fourWheels(own: { [string]: any }): { [string]: any }
 		travel = 1.2,
 		upright = 30,
 		handlebar = 0.75,
+		lock = 0.6,
 	}
 	for key, value in own do
 		car[key] = value
@@ -435,7 +436,8 @@ Config.Vehicles = {
 	-- grip : adhérence de côté, lean : inclinaison maximale (radians). wheels : roues avant et arrière,
 	-- en studs depuis le milieu. suspension : raideur, step : marche franchie, travel : débattement.
 	-- spin : tourne sur place, comme un gyropode dont les deux roues vont en sens inverse.
-	-- upright : vivacité du redressement. handlebar : part de turn quand le joueur conduit au guidon.
+	-- upright : vivacité du redressement. handlebar : part de turn quand le joueur conduit au guidon. lock : braquage
+	-- maximal des roues avant (radians).
 	-- slots : caisses emportées ; arms : pas de porte-caisses, la caisse reste dans les bras ; icon : son dessin ;
 	-- lift : hauteur du plancher, où le joueur est debout ou assis ; tilt : penché vers l'avant en pleine
 	-- vitesse (radians).
@@ -443,6 +445,12 @@ Config.Vehicles = {
 	-- départ ; zoom : recul de la caméra ; reach : studs ajoutés à la distance des invites ; hover : flottement
 	-- de haut en bas (studs), pour un engin qui vole : il passe au-dessus de ce qui le gêne, jusqu'à climb
 	-- studs plus haut que lui, et le voit venir ahead secondes à l'avance.
+	-- rider : la place du conducteur (voir client/Conducteur), en studs depuis le sol sous lui, avant vers -Z. Le modèle est
+	-- dessiné autour des mêmes nombres. seat : dessus de l'assise { hauteur, recul, part de cuisse posée dessus }, absent :
+	-- debout ; lean : buste penché, en degrés ; steer : un point de l'axe du guidon ou du volant { hauteur, recul }, puis cet
+	-- axe, couché vers l'arrière, en degrés ; ratio : ce dont il tourne quand les roues tournent de 1 ; grip : la poignée
+	-- droite { x, hauteur, recul } ; foot : la semelle droite { x, hauteur, recul, pointe levée en degrés } ; pedals : axe du
+	-- pédalier { hauteur, recul }, longueur d'une manivelle, écart d'une pédale ; knees : genoux écartés.
 	-- Le gyropode n'a pas de porte-caisses : le joueur y monte avec une caisse dans les bras
 	gyro = {
 		slots = 1,
@@ -470,6 +478,8 @@ Config.Vehicles = {
 		travel = 1,
 		upright = 40,
 		handlebar = 0.7,
+		lock = 0.4,
+		rider = { lean = 7, foot = { 0.52, 0.8, -0.02 }, steer = { 0.9, -0.95, 90 }, ratio = 0.45, grip = { 0.9, 2.95, -0.76 } },
 	},
 	bike = {
 		slots = 2,
@@ -493,12 +503,73 @@ Config.Vehicles = {
 		travel = 1,
 		upright = 40,
 		handlebar = 0.65,
+		lock = 0.6,
+		rider = { seat = { 2.22, 0.5, 0.55 }, lean = 13, steer = { 2.3, -1.66, 24 }, grip = { 1, 3.32, -0.92 }, pedals = { 1.12, -0.3, 0.38, 0.56 } },
 	},
-	trike = fourWheels({ slots = 4, icon = "triporteur", speed = 28, reverse = 7, turn = 2.6, lean = 0.08, wheels = { 3.95, 2.2 }, body = { 4.4, 1.8 }, park = 1, zoom = 14 }),
-	quad = fourWheels({ slots = 6, icon = "quad", speed = 31, accel = 26, turn = 2.6, lift = 0.35, wheels = { 2.7, 2.6 }, body = { 3.6, 2 }, park = 0.6, zoom = 14 }),
-	tractor = fourWheels({ slots = 10, icon = "tracteur", speed = 34, lift = 1.5, wheels = { 4.7, 0.75 }, body = { 3.6, 3 }, park = 1, zoom = 22, reach = 2 }),
-	pickup = fourWheels({ slots = 16, icon = "pickup", speed = 38, accel = 22, lift = 0.9, wheels = { 3.9, 7 }, body = { 4.6, 3 }, park = 1.2, zoom = 22, reach = 4 }),
-	truck = fourWheels({ slots = 24, icon = "camion", speed = 41, lift = 1.9, wheels = { 2.2, 9.7 }, body = { 5.6, 4 }, park = 2.4, zoom = 27, reach = 5 }),
+	trike = fourWheels({
+		slots = 4,
+		icon = "triporteur",
+		speed = 28,
+		reverse = 7,
+		turn = 2.6,
+		lean = 0.08,
+		lock = 0.36, -- plus, les roues avant toucheraient le bac
+		wheels = { 3.95, 2.2 },
+		body = { 4.4, 1.8 },
+		park = 1,
+		zoom = 14,
+		rider = { seat = { 2.22, 0.5, 0.55 }, lean = 13, steer = { 2.2, -1.46, 14 }, grip = { 1, 3.32, -0.92 }, pedals = { 1.12, -0.3, 0.38, 0.56 } },
+	}),
+	quad = fourWheels({
+		slots = 6,
+		icon = "quad",
+		speed = 31,
+		accel = 26,
+		turn = 2.6,
+		lift = 0.35,
+		wheels = { 2.7, 2.6 },
+		body = { 3.6, 2 },
+		park = 0.6,
+		zoom = 14,
+		rider = { seat = { 2.5, 0.45, 0.5 }, lean = 10, steer = { 2.7, -1.45, 26 }, grip = { 1.06, 3.5, -0.92 }, foot = { 1.12, 1.22, -0.42, 4 }, knees = 0.55 },
+	}),
+	tractor = fourWheels({
+		slots = 10,
+		icon = "tracteur",
+		speed = 34,
+		lift = 1.5,
+		wheels = { 4.7, 0.75 },
+		body = { 3.6, 3 },
+		park = 1,
+		zoom = 22,
+		reach = 2,
+		rider = { seat = { 3.4, 0.6 }, lean = 4, steer = { 4.95, -0.62, 50 }, ratio = 1.7, grip = { 0.68, 5.05, -0.72 }, foot = { 0.66, 2.42, -0.62, 12 } },
+	}),
+	pickup = fourWheels({
+		slots = 16,
+		icon = "pickup",
+		speed = 38,
+		accel = 22,
+		lift = 0.9,
+		wheels = { 3.9, 7 },
+		body = { 4.6, 3 },
+		park = 1.2,
+		zoom = 22,
+		reach = 4,
+		rider = { seat = { 2.75, 0.55 }, lean = 2, steer = { 4.3, -0.62, 62 }, ratio = 1.7, grip = { 0.68, 4.42, -0.68 }, foot = { 0.6, 1.8, -0.7, 14 } },
+	}),
+	truck = fourWheels({
+		slots = 24,
+		icon = "camion",
+		speed = 41,
+		lift = 1.9,
+		wheels = { 2.2, 9.7 },
+		body = { 5.6, 4 },
+		park = 2.4,
+		zoom = 27,
+		reach = 5,
+		rider = { seat = { 3.72, 0.5 }, lean = 3, steer = { 5.3, -0.62, 46 }, ratio = 1.7, grip = { 0.8, 5.4, -0.74 }, foot = { 0.66, 2.82, -0.62, 12 } },
+	}),
 	airship = fourWheels({
 		slots = 40,
 		icon = "dirigeable",
@@ -522,6 +593,7 @@ Config.Vehicles = {
 		park = 3,
 		zoom = 36,
 		reach = 8,
+		rider = { lean = 2, foot = { 0.52, 4.6, 0 }, steer = { 7.3, -1.5, 84 }, ratio = 1.6, grip = { 0.84, 7.75, -1.42 } },
 	}),
 }
 
