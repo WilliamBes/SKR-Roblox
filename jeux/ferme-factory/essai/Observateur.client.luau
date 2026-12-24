@@ -11,11 +11,15 @@ local function dire(texte: string)
 end
 dire(string.format("premier script du joueur (horloge %.2f)", debut))
 
-local secondes: { { images: number, pire: number, formes: number } } = {}
+local Stats = game:GetService("Stats")
+local DUREE = tonumber(workspace:GetAttribute("EssaiDuree")) or 110
+type Seconde = { images: number, pire: number, formes: number, neuves: number, rendu: number, gpu: number, coeur: number, physique: number }
+local secondes: { Seconde } = {}
+local maillages: { [string]: boolean } = {}
 local function seconde()
 	local i = math.floor(os.clock() - debut) + 1
 	for k = #secondes + 1, i do
-		secondes[k] = { images = 0, pire = 0, formes = 0 }
+		secondes[k] = { images = 0, pire = 0, formes = 0, neuves = 0, rendu = 0, gpu = 0, coeur = 0, physique = 0 }
 	end
 	return secondes[i]
 end
@@ -24,7 +28,13 @@ workspace.DescendantAdded:Connect(function(x)
 	if x:IsA("BasePart") then
 		pieces += 1
 		if x:IsA("MeshPart") then
-			seconde().formes += 1
+			local s = seconde()
+			s.formes += 1
+			local id = tostring(x.MeshId)
+			if not maillages[id] then
+				maillages[id] = true
+				s.neuves += 1
+			end
 		end
 	end
 end)
@@ -36,6 +46,11 @@ RunService.RenderStepped:Connect(function()
 	rendu = now
 	s.images += 1
 	s.pire = math.max(s.pire, now - avant)
+	-- Où passe le temps d'une image, d'après le moteur (secondes, additionnées sur la seconde)
+	s.rendu += Stats.RenderCPUFrameTime
+	s.gpu += Stats.RenderGPUFrameTime
+	s.coeur += Stats.HeartbeatTime
+	s.physique += Stats.PhysicsStepTime
 	avant = now
 end)
 
@@ -49,7 +64,7 @@ end
 local leve: number? = nil
 task.spawn(function()
 	local screens = player:WaitForChild("PlayerGui")
-	while os.clock() - debut < 110 do
+	while os.clock() - debut < DUREE do
 		local character = player.Character
 		if character and character:FindFirstChild("HumanoidRootPart") then
 			une("personnage")
@@ -95,6 +110,12 @@ task.spawn(function()
 		table.insert(texte, string.format("%d:%d/%d/%d", i - 1, s.images, math.round(s.pire * 1000), s.formes))
 	end
 	print("[mesure] par seconde, images / pire image en ms / formes recues : " .. table.concat(texte, " "))
+	local temps = {}
+	for i, s in secondes do
+		table.insert(temps, string.format("%d:%d/%.0f/%.0f/%.0f/%.0f", i - 1, s.neuves, s.rendu, s.gpu, s.coeur, s.physique))
+	end
+	print("[mesure] par seconde, maillages nouveaux / rendu / carte graphique / coeur / physique (sommes brutes du moteur) : " .. table.concat(temps, " "))
+	print(string.format("[mesure] derniere image selon le moteur : rendu %.3f, carte graphique %.3f, coeur %.3f, physique %.3f, image %.3f", Stats.RenderCPUFrameTime, Stats.RenderGPUFrameTime, Stats.HeartbeatTime, Stats.PhysicsStepTime, Stats.FrameTime))
 	if leve then
 		local function moyenne(de: number, a: number): string
 			local n, total, pire, lentes = 0, 0, 0, 0

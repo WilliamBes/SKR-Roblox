@@ -1852,4 +1852,13 @@ Config.Reminders = {
 	poll = 60,
 }
 
+-- ESSAI : réglages essayés sans reconstruire le fichier. À retirer avant la fusion
+if workspace then
+	local essai = workspace:GetAttribute("Essai")
+	for cle, valeur in string.gmatch(if type(essai) == "string" then essai else "", "(%w+)=([%w%.]+)") do
+		local table = (if (Config.Loading :: any)[cle] ~= nil then Config.Loading else Config.Shapes) :: any
+		table[cle] = tonumber(valeur) or valeur
+	end
+end
+
 return Config

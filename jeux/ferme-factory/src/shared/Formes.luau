@@ -154,7 +154,8 @@ local ENSEMBLE = 2
 local chezLui = 0 -- maillages remis au moteur
 local suivants: { thread } = {} -- ceux qui attendent leur tour, dans l'ordre
 local function permis(): boolean
-	return not tranquille() or chezLui < ENSEMBLE
+	local S = Config.Shapes :: any
+	return chezLui < (if tranquille() then S.together or ENSEMBLE else S.rush or 40)
 end
 -- Une forme nouvelle fige un instant l'image de chaque appareil qui la découvre : pendant que des joueurs jouent, on les espace
 local prochaine = 0 -- pas de remise au moteur avant cet instant
@@ -173,6 +174,7 @@ local function figer(mesh: EditableMesh): Content
 		coroutine.yield()
 	end
 	chezLui += 1
+	_G.chez, _G.calme = math.max(_G.chez or 0, chezLui), tranquille() -- ESSAI
 	espacer()
 	local ok, content = interroger(function()
 		local _, content = AssetService:CreateDataModelContentAsync(Content.fromObject(mesh))
@@ -764,7 +766,7 @@ function Formes._fondre(trace: Trace, collision: Enum.CollisionFidelity): MeshPa
 		if ok then
 			local content = result
 			ok, result = interroger(function()
-				return AssetService:CreateMeshPartAsync(content, { CollisionFidelity = collision })
+				return AssetService:CreateMeshPartAsync(content, { CollisionFidelity = collision, RenderFidelity = if (Config.Shapes :: any).precise then Enum.RenderFidelity.Precise else Enum.RenderFidelity.Automatic }) -- ESSAI
 			end)
 		end
 		mesh:Destroy()
@@ -775,7 +777,8 @@ function Formes._fondre(trace: Trace, collision: Enum.CollisionFidelity): MeshPa
 	end
 	part.Anchored = true
 	part.Material = Enum.Material.SmoothPlastic
-	if EN_ESSAI and not prise then
+	_G.faites = (_G.faites or 0) + 1 -- ESSAI
+	if EN_ESSAI and not prise and (Config.Shapes :: any).reserve ~= 0 then
 		garer(part, reserve())
 	end
 	return part
