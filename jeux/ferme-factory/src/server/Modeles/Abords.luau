@@ -613,7 +613,8 @@ function objets.maison2(m)
 		for _, y in { stone + 0.22, top - 0.5 } do
 			Batir.poutre(m, { -half, y }, { half, y }, 0.48, face[1], C.boisSombre)
 		end
-		for _, x in if i % 2 == 1 then { -3.4, 0.2, 3.4 } else { -1.6, 1.6 } do
+		local posts: { number } = if i % 2 == 1 then { -3.4, 0.2, 3.4 } else { -1.6, 1.6 }
+		for _, x in posts do
 			if i ~= 1 or x ~= 0.2 then
 				Batir.poutre(m, { x, stone }, { x, top - 0.4 }, 0.4, face[1], C.boisSombre)
 			end

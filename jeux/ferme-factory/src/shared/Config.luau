@@ -188,6 +188,10 @@ Config.Levels = {
 -- icon : dessin des cases ; tone : teinte des cases (voir client/Composants) ; name : textes de la branche dans
 -- Lang (branch_, up_, upinfo_, unit_) quand sa clé ne suffit pas.
 
+-- Allure des bâtiments qui transforment (voir Progression.look) : part des améliorations achetées à partir de laquelle le
+-- bâtiment est refait, plus grand et plus riche. Une allure de plus que de seuils
+Config.Looks = { 0.15, 0.4, 0.75 }
+
 local OUTPUT = "info"
 local INPUT = "go"
 local SPEED = "red"
@@ -880,7 +884,8 @@ Config.Farm = {
 	zone = { 9, 6 }, -- zone où l'on dépose : largeur, profondeur (celles où l'on prend : Config.Storage)
 	-- Centre de chaque parcelle, dans l'ordre d'achat
 	parcels = { { 34, -112 }, { 80, -112 }, { 34, -38 }, { 80, -38 }, { 34, 36 }, { 80, 36 } },
-	-- at : centre ; turn : orientation en degrés (0 = façade vers la route) ; scale : taille du modèle ;
+	-- at : centre ; turn : orientation en degrés (0 = façade vers la route) ; scale : place qu'il prend, en multiple d'un
+	-- bâtiment de 12 studs de côté (sa façade ne dépasse pas 8 × scale devant le centre : voir tests/Zones) ;
 	-- input, output : zones de chargement et de déchargement ; outputTurn : orientation de la sortie, dont
 	-- les étagères sont au fond ; panel : panneau d'améliorations ;
 	-- label : { x, z, hauteur } du niveau écrit au-dessus du bâtiment

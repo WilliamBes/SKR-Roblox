@@ -73,20 +73,6 @@ function PlotService.onRelease(fn: (Farm) -> ())
 	table.insert(releaseHandlers, fn)
 end
 
-local function signature(key: string, data: any): string
-	if not data or not data.owned[key] then
-		return "ruine"
-	end
-	local parts: { any } = {}
-	for _, branch in Config.Trees[key] do
-		table.insert(parts, Progression.rank(data, key, branch.key))
-	end
-	if key == "field" and data.owned.farmer then
-		table.insert(parts, "fermier")
-	end
-	return table.concat(parts, ".")
-end
-
 local function setBuild(farm: Farm, key: string, wanted: string, make: () -> Instance?)
 	local current = farm.builds[key]
 	if current and current.signature == wanted then
@@ -106,16 +92,8 @@ end
 function PlotService.refresh(farm: Farm, data: any)
 	local buildings = farm.folder:FindFirstChild("Batiments") :: Folder
 	for _, key in Config.BuildingOrder do
-		local wanted = signature(key, data)
-		setBuild(farm, key, wanted, function()
-			local base = PlotService.buildingCFrame(farm, key)
-			if wanted == "ruine" then
-				if key == "field" then
-					return nil
-				end
-				return Batiments.ruin(buildings, key, base, Config.Farm.buildings[key].scale)
-			end
-			return Batiments.build(buildings, key, base, data.upgrades[key] or {}, data.owned, Config.Farm.buildings[key].scale)
+		setBuild(farm, key, Batiments.signature(key, data), function()
+			return Batiments.build(buildings, key, PlotService.buildingCFrame(farm, key), data)
 		end)
 	end
 	local decor = farm.folder:FindFirstChild("Decor") :: Folder
@@ -139,7 +117,7 @@ function PlotService.refresh(farm: Farm, data: any)
 	for i, spot in Config.Farm.parcels do
 		setBuild(farm, "friche" .. i, if i > plots then "friche" else "defrichee", function()
 			if i > plots then
-				return Batiments.fallow(buildings, PlotService.at(farm, spot), Config.Field.size * Config.Farm.tile, farm.index * 10 + i)
+				return Batiments.fallow(buildings, PlotService.at(farm, spot), farm.index * 5 + i)
 			end
 			return nil
 		end)

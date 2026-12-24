@@ -194,6 +194,22 @@ function Progression.count(config: any, data: any, building: string): (number, n
 	return bought, total
 end
 
+-- Allure d'un bâtiment, de 1 (tout juste acheté) à 4 : elle monte à chaque part de ses améliorations fixée par Config.Looks
+function Progression.look(config: any, data: any, building: string): number
+	local bought, total = 0, 0
+	for _, branch in config.Trees[building] do
+		bought += math.min(Progression.rank(data, building, branch.key), #branch.costs)
+		total += #branch.costs
+	end
+	local look = 1
+	for _, share in config.Looks do
+		if bought >= share * total then
+			look += 1
+		end
+	end
+	return look
+end
+
 function Progression.button(config: any, key: string): any
 	for _, button in config.Buttons do
 		if button.key == key then

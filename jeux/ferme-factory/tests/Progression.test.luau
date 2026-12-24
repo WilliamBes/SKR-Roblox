@@ -65,6 +65,28 @@ data.xp.player = 100000
 assert(Progression.walkSpeed(Config, data) == Config.WalkSpeed, "marche de départ")
 assert(Progression.upgrade(Config, data, "player", "walk") and Progression.walkSpeed(Config, data) > Config.WalkSpeed, "marche plus vite")
 
+-- L'allure d'un bâtiment grandit avec ses améliorations : quatre, dans l'ordre, la première à l'achat et la dernière avant la fin
+for _, building in { "coop", "mill", "bakery" } do
+	local farm: any = { upgrades = { [building] = {} } }
+	assert(Progression.look(Config, farm, building) == 1, building .. " : modeste à l'achat")
+	local seen, last, steps = 1, 1, 0
+	for level = 1, 6 do
+		for _, branch in Config.Trees[building] do
+			if level <= #branch.costs then
+				farm.upgrades[building][branch.key] = level
+				steps += 1
+				local look = Progression.look(Config, farm, building)
+				assert(look == last or look == last + 1, building .. " : une allure à la fois")
+				if look > last then
+					assert(steps >= 3, building .. " : pas dès le premier achat")
+					last, seen = look, seen + 1
+				end
+			end
+		end
+	end
+	assert(seen == 4 and seen == #Config.Looks + 1, building .. " : quatre allures")
+end
+
 -- Arroser puis récolter un champ entier donne au personnage le même niveau qu'au champ
 data = Donnees.new(Config)
 Progression.addXp(Config, data, "tank", 81)
