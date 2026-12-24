@@ -859,16 +859,18 @@ Config.Relief = {
 	-- falaises. Tous se donnent par leur angle
 	belvederes = { 45, 135, 225, 315 },
 	chalets = { 21, 112, 292 },
-	-- Première chaîne. sommets = { angle, distance, hauteur } ; pas : degrés entre deux arêtes ou ravins ; rangs : du haut des
-	-- falaises à la crête ; cols : hauteur des cols, en part du sommet voisin ; pied, creux : pente du bas, puis raideur du haut ;
-	-- pli : de combien les arêtes avancent et montent
+	-- Première chaîne (voir shared/Sommets). sommets = { angle, distance, hauteur }. colonnes, rangs : ses mailles, tout autour et
+	-- de la vallée à la crête. pied : d'où s'élève un sommet au-dessus des falaises ; pente : studs de large par stud de haut,
+	-- plus assise ; montee : pente du sol entre les sommets ; bosses : ses irrégularités ; lisiere : où il sort de dessous les
+	-- falaises ; revers : ce qu'on voit derrière la crête ; contreforts : hauteur et rayon des collines devant
 	massif = {
 		sommets = {
 			{ 9, 930, 306 }, { 24, 985, 384 }, { 37, 940, 262 }, { 56, 955, 338 }, { 72, 930, 276 }, { 87, 1000, 402 }, { 102, 930, 288 },
 			{ 118, 960, 336 }, { 135, 990, 468 }, { 152, 950, 332 }, { 168, 930, 284 }, { 184, 1000, 410 }, { 200, 935, 300 }, { 214, 965, 340 },
 			{ 237, 950, 328 }, { 252, 930, 274 }, { 267, 995, 420 }, { 284, 930, 302 }, { 300, 955, 376 }, { 330, 965, 392 }, { 346, 930, 296 },
 		},
-		pas = 2.1, rangs = 10, cols = { 0.56, 0.72 }, pied = 0.34, creux = 2.4, pli = { 30, 15 },
+		colonnes = 190, rangs = 14, pied = 10, pente = 0.78, assise = 60, montee = 0.16, bosses = 15, lisiere = 34, revers = 45,
+		contreforts = { haut = { 40, 105 }, rayon = { 75, 130 } },
 	},
 	-- Seconde chaîne, au loin
 	lointain = {
@@ -876,7 +878,7 @@ Config.Relief = {
 			{ 16, 1450, 560 }, { 45, 1560, 770 }, { 74, 1480, 610 }, { 104, 1500, 660 }, { 150, 1480, 600 }, { 178, 1460, 570 }, { 206, 1540, 710 },
 			{ 240, 1480, 620 }, { 276, 1460, 560 }, { 314, 1540, 800 }, { 346, 1480, 600 },
 		},
-		pas = 4.2, rangs = 6, cols = { 0.55, 0.7 }, pied = 0.4, creux = 1.8, pli = { 60, 26 }, de = 1130, bas = 160,
+		colonnes = 104, rangs = 8, pied = 0, pente = 0.8, assise = 70, montee = 0.2, bosses = 26, lisiere = 60, revers = 90, de = 1130, bas = 160,
 	},
 	-- La neige commence à la hauteur de, à écart près ; les bois s'arrêtent à bois ; loin : la neige de la seconde chaîne
 	neige = { de = 215, ecart = 34, bois = 178, loin = 330 },

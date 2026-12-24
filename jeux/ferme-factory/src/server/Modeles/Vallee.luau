@@ -144,12 +144,12 @@ end
 -- L'écume le long des grèves, à la ligne de l'eau, dans la rivière comme dans les gorges
 local function ecume(m: any, quart: number)
 	local dessin = Relief.dessiner(Config)
-	local list, profils = dessin.pied, dessin.profils
+	local list, roches = dessin.pied, dessin.roches
 	-- Où l'eau touche la grève, puis de large plus loin
 	local function at(i: number, wide: number): Vector3
-		local p, a, b = list[i], profils[i][1], profils[i][2]
-		local d = a[1] + (b[1] - a[1]) * (EAU - a[2]) / (b[2] - a[2]) - wide
-		return V(p.x + p.nx * d, EAU + 0.1, p.z + p.nz * d)
+		local p, a, b = list[i], roches[i][1], roches[i][2]
+		local t = (EAU - a[2]) / (b[2] - a[2])
+		return V(a[1] + (b[1] - a[1]) * t - p.nx * wide, EAU + 0.1, a[3] + (b[3] - a[3]) * t - p.nz * wide)
 	end
 	local function large(i: number): number
 		return 1.5 + (bruit(list[i].long * 0.06, 13.7) + 1) * 1.1
