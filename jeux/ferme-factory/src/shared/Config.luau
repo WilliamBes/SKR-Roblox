@@ -1515,7 +1515,7 @@ Config.Sun = {
 	seconds = 90,
 	pause = { 420, 780 },
 	pace = 2,
-	look = { width = 64, height = 16, rate = 26, phone = 14, life = { 3, 5 }, speed = 1.6, size = 0.3, color = { 255, 212, 96 } },
+	look = { width = 64, height = 16, rate = 46, phone = 22, life = { 3, 5 }, speed = 1.6, size = 0.42, color = { 255, 212, 96 } },
 }
 -- L'averse : secondes avant la première, durée, pause entre deux (tirée entre les deux nombres), secondes entre deux
 -- arrosages. look : gouttes autour de l'objectif (le ciel : voir Config.DayNight.rain)

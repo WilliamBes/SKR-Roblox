@@ -15,7 +15,7 @@ local MAX = 2 -- messages à la fois, sans compter l'annonce ; un seul sur tél�
 local TOP, TOP_WITH_GOAL = 8, 94 -- hauteur des messages, sans ou avec la carte d'objectif au-dessus
 local HEIGHT, HEIGHT_LONG = 30, 46 -- hauteur d'un message sur une ligne, sur deux lignes
 local WIDTH_MAX = 480
-local READABLE = 0.72 -- échelle minimale des messages : en dessous, le texte serait illisible sur téléphone
+local READABLE = 0.82 -- échelle minimale des messages : en dessous, le texte serait illisible sur téléphone
 local ROW = 48 -- hauteur d'une ligne de la fenêtre
 -- Types d'événements gardés dans les notifications, chacun avec sa couleur et son icône
 local TYPES = {
