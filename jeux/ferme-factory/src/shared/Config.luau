@@ -484,6 +484,8 @@ Config.Bike = { pedal = 0.055 }
 -- Conduite au choix du joueur (menu Réglages) : "vehicle", les touches de
 -- déplacement tournent le guidon, avancent et freinent ; "camera", on va là où l'on pousse. La première est celle de départ
 Config.Steerings = { "vehicle", "camera" }
+-- Vitesse que rien ne dépasse, bonus et boosts compris : au volant, et pour le livreur
+Config.TopSpeed = { player = 75, courier = 90 }
 -- Vivacité de la caméra qui suit le véhicule au guidon : plus bas, elle tourne plus doucement et plus tard
 Config.VehicleCamera = 4
 
@@ -1178,6 +1180,20 @@ Config.Income = { base = 0.25, power = 0.57, minimum = 0.2 }
 -- Boosts de durée limitée, qui ne s'écoulent qu'en jeu
 Config.Boosts = { xp = { factor = 2 }, production = { factor = 2 } }
 Config.BoostOrder = { "xp", "production" }
+-- Boosts de serveur (voir Bienfaits) : un joueur paie, tous ceux du serveur en profitent pendant seconds secondes. effects :
+-- ce que chacun multiplie. Deux boosts sur le même effet s'ajoutent (×2 et ×2 font ×3) ; le total se combine avec les bonus
+-- du joueur. rain : il pleut sur tous les champs. id, price : comme pour les achats en Robux, plus bas
+Config.ServerBoosts = {
+	party = { id = 0, price = 249, icon = "🎉", seconds = 900, effects = { xp = 2, sales = 2, production = 2 } },
+	sales = { id = 0, price = 149, icon = "💰", seconds = 900, effects = { sales = 2 } },
+	production = { id = 0, price = 99, icon = "⚡", seconds = 900, effects = { production = 2 } },
+	xp = { id = 0, price = 79, icon = "⭐", seconds = 900, effects = { xp = 2 } },
+	staff = { id = 0, price = 79, icon = "👷", seconds = 900, effects = { staff = 1.5 } },
+	growth = { id = 0, price = 59, icon = "🌾", seconds = 900, effects = { growth = 2 } },
+	speed = { id = 0, price = 49, icon = "💨", seconds = 900, effects = { speed = 1.25 } },
+	rain = { id = 0, price = 49, icon = "🌧️", seconds = 300, effects = { rain = 2 } },
+}
+Config.ServerBoostOrder = { "party", "sales", "production", "xp", "staff", "growth", "speed", "rain" }
 
 -- Dessin de chaque sorte de mission
 Config.MissionIcons = { field = "🌾", tank = "💧", coop = "🥚", mill = "🥣", bakery = "🍞", earned = "💰", sales = "🛒", upgrades = "🔨", play = "🌙" }
@@ -1252,20 +1268,54 @@ Config.Badges = {
 	{ key = "streak", id = 0, streak = 7 },
 }
 
--- Achats en Robux. Ni argent, ni graines, ni chances. id : numéro sur Roblox, 0 tant qu'il n'est pas créé ; price : prix
--- conseillé en Robux (le vrai se règle sur Roblox) ; factor : multiplicateur
+-- Achats en Robux. Ni argent, ni graines, ni chances. id : numéro sur Roblox, 0 tant qu'il n'est pas créé (l'article reste
+-- caché) ; price : prix conseillé en Robux (le vrai se règle sur Roblox) ; factor : multiplicateur
 Config.PassOrder = { "sales", "staff", "vehicle", "seeds" }
 Config.Passes = {
 	sales = { id = 2132179457, price = 399, icon = "💰", factor = 2 }, -- ventes du joueur et du livreur
 	staff = { id = 2128811884, price = 299, icon = "👷", factor = 1.5 }, -- vitesse de tous les employés
-	vehicle = { id = 2128225784, price = 149, icon = "🚲", factor = 1.3 }, -- vitesse des véhicules
+	vehicle = { id = 2128225784, price = 149, icon = "🚲", factor = 1.5 }, -- vitesse des véhicules
 	seeds = { id = 2130367577, price = 99, icon = "🌱", factor = 2 }, -- réserve de graines
 }
+-- Ce que donne un produit : boosts = { [sorte] = secondes } pour le joueur, server = un boost de serveur, passes = des bonus
+-- permanents. Un pack réunit les trois, d'autant plus avantageux qu'il est gros
 Config.ProductOrder = { "production", "xp" }
+Config.PackOrder = { "starter", "farmer", "tycoon" }
 Config.Products = {
-	production = { id = 3750645258, price = 49, icon = "⚡", boost = "production", seconds = 1800 },
-	xp = { id = 3750645361, price = 49, icon = "⭐", boost = "xp", seconds = 1800 },
-}
+	production = { id = 3750645258, price = 49, icon = "⚡", boosts = { production = 1800 } },
+	xp = { id = 3750645361, price = 49, icon = "⭐", boosts = { xp = 1800 } },
+	starter = { id = 0, price = 249, icon = "🎁", tone = "go", passes = { "vehicle", "seeds" }, boosts = { xp = 3600 } },
+	farmer = { id = 0, price = 499, icon = "🏠", tone = "info", passes = { "vehicle", "seeds", "staff" }, boosts = { xp = 3600, production = 3600 } },
+	tycoon = {
+		id = 0,
+		price = 899,
+		icon = "👑",
+		tone = "sel",
+		passes = { "vehicle", "seeds", "staff", "sales" },
+		boosts = { xp = 7200, production = 7200 },
+		server = "production",
+	},
+} :: { [string]: any }
+-- Chaque boost de serveur est aussi un produit, « server_ » devant son nom
+for kind, boost in Config.ServerBoosts do
+	Config.Products["server_" .. kind] = { id = boost.id, price = boost.price, icon = boost.icon, server = kind }
+end
+
+-- Titres au-dessus du personnage (voir Titres). Celui de bienfaiteur se gagne en offrant un boost de serveur : il porte leur
+-- nombre et change de style à chaque palier de tiers. Les autres sont gratuits, un exploit chacun, avec les mêmes critères que
+-- les badges ; vehicle : ce véhicule acheté
+Config.Titles = {
+	{ key = "benefactor", icon = "🎁", tiers = { 1, 3, 5, 10, 25, 50, 100 } },
+	{ key = "sprout", icon = "🌱", counter = "sales", target = 10 },
+	{ key = "greenThumb", icon = "🌾", counter = "field", target = 5000 },
+	{ key = "baker", icon = "🍞", counter = "bakery", target = 1000 },
+	{ key = "pilot", icon = "dirigeable", vehicle = "airship" },
+	{ key = "legend", icon = "⭐", rarity = 3 },
+	{ key = "loyal", icon = "🔥", streak = 7 },
+	{ key = "tycoon", icon = "💰", counter = "earned", target = 25000 },
+	{ key = "master", icon = "👑", counter = "upgrades", target = 150 },
+} :: { any }
+Config.GiverTitle = "benefactor"
 
 -- Classements du village : début du nom de leurs DataStores, joueurs affichés, secondes avant le premier affichage,
 -- puis entre deux mises à jour. podium : classement dont les trois premiers montent sur le podium, et leur pose

@@ -38,7 +38,11 @@ function Donnees.new(config: any): any
 		streak = { last = 0, count = 0 }, -- série quotidienne : dernier jour encaissé et nombre de jours
 		index = {}, -- index[article] = { 1 ou 0 par rareté } : déjà obtenu ? (voir Cadeaux)
 		codes = {}, -- codes déjà utilisés
-		purchases = {}, -- reçus des boosts payés en Robux : numéro du reçu = date
+		purchases = {}, -- reçus des produits payés en Robux : numéro du reçu = date
+		granted = {} :: { [string]: boolean }, -- bonus permanents reçus dans un pack
+		serverBoosts = {} :: { [string]: number }, -- boosts de serveur payés : secondes qui restent (voir Bienfaits)
+		given = 0, -- boosts de serveur offerts depuis le début
+		title = "", -- titre montré au-dessus du personnage ("" : aucun, voir Titres)
 		courier = { above = 0 }, -- règle de vente du livreur (voir Livraison)
 		carried = {}, -- caisses portées par le joueur ou son véhicule
 		vehicles = {} :: { [string]: boolean }, -- véhicules achetés au magasin
@@ -59,10 +63,15 @@ end
 -- Améliorations passées d'un bâtiment au personnage : { bâtiment, ancienne branche, nouvelle branche }
 local MOVED = { { "field", "tools", "tools" }, { "field", "input", "seeds" }, { "tank", "bucket", "bucket" } }
 
--- Une sauvegarde neuve pour qui recommence : elle garde les réglages, et ce qui a été payé en Robux
+-- Ce que garde un joueur qui recommence : ses réglages, et ce qu'il a payé en Robux
+local KEPT = { "settings", "purchases", "boosts", "granted", "serverBoosts", "given" }
+
+-- Une sauvegarde neuve pour qui recommence
 function Donnees.restart(config: any, old: any): any
 	local data = Donnees.new(config)
-	data.settings, data.purchases, data.boosts = old.settings, old.purchases, old.boosts
+	for _, key in KEPT do
+		data[key] = old[key]
+	end
 	return data
 end
 

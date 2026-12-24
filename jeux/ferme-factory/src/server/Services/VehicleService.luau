@@ -151,6 +151,14 @@ local function walk(humanoid: Humanoid, data: any)
 	humanoid.WalkSpeed = Progression.walkSpeed(Config, data)
 end
 
+-- La vitesse de marche du joueur a changé : amélioration achetée, ou boost de serveur
+function VehicleService.stride(player: Player, data: any)
+	local _, humanoid = body(player)
+	if humanoid then
+		walk(humanoid, data)
+	end
+end
+
 -- Après une montée ou une descente : véhicule garé, caisses et état du joueur
 local function changed(player: Player, data: any)
 	local farm = PlotService.get(player)
@@ -316,10 +324,7 @@ local function refresh(farm: PlotService.Farm, data: any)
 		store(farm)
 	else
 		swap(player, farm, data)
-		local _, humanoid = body(player)
-		if humanoid then
-			walk(humanoid, data)
-		end
+		VehicleService.stride(player, data)
 	end
 	showParked(farm, data)
 end

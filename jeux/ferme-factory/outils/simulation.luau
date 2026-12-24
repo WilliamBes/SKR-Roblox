@@ -4,11 +4,16 @@
 -- Modèle simplifié : les raretés sont remplacées par leur gain moyen, les trajets par des durées fixes.
 -- S'arrête au dernier employé. Avec « complet », continue jusqu'à ce que tout soit acheté (arbres et véhicules, de 10 à 12 h
 -- de jeu visées), en comptant aussi ce que le jeu offre chaque jour.
+-- Pour juger un prix en Robux, un effet peut durer toute la partie : passes=sales,staff (bonus permanents), boosts=xp (ceux
+-- du joueur), serveur=party,growth (boosts de serveur).
+local Achats = require("../src/shared/Achats")
+local Bienfaits = require("../src/shared/Bienfaits")
 local Config = require("../src/shared/Config")
 local Donnees = require("../src/shared/Donnees")
 local Garage = require("../src/shared/Garage")
 local Livraison = require("../src/shared/Livraison")
 local Progression = require("../src/shared/Progression")
+local Recompenses = require("../src/shared/Recompenses")
 local Trajets = require("../src/shared/Trajets")
 
 -- Le joueur moyen
@@ -21,7 +26,12 @@ local RARITY_BONUS = 1.3 -- gain moyen dû aux produits rares et légendaires
 -- tout le champ au fermier dès qu'il l'engage (connecté, mais sans travailler).
 local ACTIVE = true
 local SIZE = Config.CrateSize
-local COMPLET = ... == "complet"
+local OPTIONS: { [string]: any } = {}
+for _, argument in { ... } do
+	local name, list = string.match(argument, "^(%a+)=(.*)$")
+	OPTIONS[name or argument] = if list then string.split(list, ",") else true
+end
+local COMPLET = OPTIONS.complet
 
 -- Une séance de jeu par jour : chaque $ gagné en vaut un peu plus, avec les quêtes, les cadeaux, la série et la nuit
 -- d'absence, comptés en minutes de revenus. Les missions et les amis ne sont pas comptés.
@@ -43,6 +53,22 @@ local BONUS = if COMPLET then 1 + offered() else 1
 
 local data = Donnees.new(Config)
 data.seeds = { Config.StartSeeds, 0, 0 }
+
+-- Les effets payés en Robux, tout du long
+local passes, server = {}, Bienfaits.new()
+for _, key in OPTIONS.passes or {} do
+	passes[key] = true
+end
+for _, kind in OPTIONS.boosts or {} do
+	data.boosts[kind] = math.huge
+end
+for _, kind in OPTIONS.serveur or {} do
+	server.running[kind] = {}
+end
+Achats.setPasses(data, passes)
+Recompenses.share(data, Bienfaits.effects(Config, server))
+local RAIN = server.running.rain ~= nil
+
 local time = 0
 local milestones: { { any } } = {}
 local income = 0
@@ -82,9 +108,9 @@ local function addEarnings(amount: number)
 	income += amount
 end
 
--- Seaux et réservoir : l'eau coûte tant qu'il n'y a pas de forage
+-- Seaux et réservoir : l'eau coûte tant qu'il n'y a pas de forage, sauf sous la pluie
 local function payWater(units: number)
-	if value("tank", "drill") == 0 then
+	if value("tank", "drill") == 0 and not RAIN then
 		data.money = math.max(0, data.money - units * Config.Field.waterPrice)
 	end
 	Progression.addXp(Config, data, "tank", units)
@@ -156,14 +182,14 @@ end
 local function carriers()
 	local perSecond = 0
 	if data.owned.porter then
-		perSecond = value("barn", "porters") * value("barn", "cart") * SIZE * value("barn", "speed") / Config.Workers.porter.tripSeconds
+		perSecond = value("barn", "porters") * value("barn", "cart") * SIZE * Progression.staffSpeed(Config, data, "barn", "speed") / Config.Workers.porter.tripSeconds
 	end
 	for _, building in WORKSHOPS do
 		if data.owned[building] then
 			-- L'employé apporte une caisse par course, plus vite avec ses soins. L'artisan et le boulanger n'ont pas
 			-- encore leurs réglages : ceux de l'éleveur.
 			local worker = Config.Workers[EMPLOYEE[building]] or Config.Workers.keeper
-			local employee = if data.owned[EMPLOYEE[building]] then SIZE * value(building, "worker") / worker.tripSeconds else 0
+			local employee = if data.owned[EMPLOYEE[building]] then SIZE * Progression.staffSpeed(Config, data, building, "worker") / worker.tripSeconds else 0
 			for item in Config.Recipes[building].inputs do
 				local room = value(building, "input") - inp[building][item]
 				local speed = perSecond + employee
@@ -253,7 +279,7 @@ local function sell(slots: number): number
 		while slots > 0 and sellable(item) >= 1 do
 			local n = math.min(box, sellable(item))
 			takeFromStock(item, n)
-			amount += n * Config.Items[item].price * RARITY_BONUS
+			amount += n * Config.Items[item].price * RARITY_BONUS * Progression.saleFactor(Config, data)
 			slots -= 1
 		end
 	end
@@ -342,7 +368,7 @@ local function start(seconds: number, fn: () -> ())
 end
 
 local function speed(): number
-	return Config.Vehicles[Garage.driven(Config, data, "player")].speed
+	return Config.Vehicles[Garage.driven(Config, data, "player")].speed * Progression.rideBoost(Config, data)
 end
 
 local function slots(): number
@@ -422,7 +448,7 @@ local function choose()
 			tiles = math.min(tiles, 12)
 		end
 		-- Les parcelles reliées aux tuyaux s'arrosent seules
-		local dry = tiles * math.max(0, plots - value("tank", "pipes")) / plots
+		local dry = if RAIN then 0 else tiles * math.max(0, plots - value("tank", "pipes")) / plots
 		local hoe = tiles / hoeTool.hoe ^ 2
 		local seed = tiles / value("player", "seeder") ^ 2
 		local pour = dry / bucket.pour ^ 2

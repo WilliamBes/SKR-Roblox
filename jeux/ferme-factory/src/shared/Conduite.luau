@@ -66,6 +66,18 @@ function Conduite.steer(car: any, speed: number, throttle: number, turn: number)
 	return if gap >= 0 then math.min(car.accel, gap * 4) else math.max(-car.brake, gap * 2), rotation, wheel
 end
 
+-- Les réglages d'un véhicule dont le moteur est poussé par boost, sans dépasser top (studs/s). Pour rester aussi facile à
+-- conduire, il s'arrête sur la même distance, s'élance et tourne à peine plus large.
+local TUNED = { speed = 1, accel = 2, brake = 2, drag = 2, cornering = 2 }
+function Conduite.tune(car: any, boost: number, top: number): any
+	local gain = math.max(1, math.min(boost, top / car.speed))
+	local tuned = table.clone(car)
+	for key, power in TUNED do
+		tuned[key] = car[key] * gain ^ power
+	end
+	return tuned
+end
+
 -- Angle des roues avant (radians, positif à gauche) quand le guidon est à la place wheel. Lancé, on braque moins.
 function Conduite.lock(car: any, speed: number, wheel: number): number
 	return wheel * car.lock * (1 - 0.4 * math.min(1, math.abs(speed) / car.speed))

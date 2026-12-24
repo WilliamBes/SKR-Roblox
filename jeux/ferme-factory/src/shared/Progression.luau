@@ -88,7 +88,7 @@ function Progression.growSeconds(config: any, data: any): number
 	if data.sales == 0 then
 		return config.Field.firstGrowSeconds
 	end
-	return config.Field.growSeconds / Progression.value(config, data, "field", "speed") / Recompenses.factor(config, data, "production")
+	return config.Field.growSeconds / Progression.value(config, data, "field", "speed") / Recompenses.factor(config, data, "production") / Recompenses.factor(config, data, "growth")
 end
 
 -- Branches qui ajoutent des fournées menées en même temps
@@ -278,9 +278,15 @@ function Progression.farmCycle(config: any, data: any): (number, number)
 	return plots * size ^ 2, math.max(work, Progression.growSeconds(config, data))
 end
 
--- Allure d'un employé : son amélioration (branche key du bâtiment), et le pass qui les accélère tous
+-- Allure d'un employé : son amélioration (branche key du bâtiment), le bonus permanent et le boost de serveur qui les
+-- accélèrent tous
 function Progression.staffSpeed(config: any, data: any, building: string, key: string): number
-	return Progression.value(config, data, building, key) * Achats.factor(config, data, "staff")
+	return Progression.value(config, data, building, key) * Achats.factor(config, data, "staff") * Recompenses.factor(config, data, "staff")
+end
+
+-- Multiplicateur des ventes : amis présents, bonus permanent et boosts de serveur
+function Progression.saleFactor(config: any, data: any): number
+	return Progression.friendBonus(config, data) * Achats.factor(config, data, "sales") * Recompenses.factor(config, data, "sales")
 end
 
 -- Multiplicateur des ventes et de l'XP selon les amis présents sur le serveur
@@ -299,7 +305,12 @@ end
 
 -- Vitesse du joueur à pied, en studs par seconde
 function Progression.walkSpeed(config: any, data: any): number
-	return config.WalkSpeed * Progression.value(config, data, "player", "walk")
+	return config.WalkSpeed * Progression.value(config, data, "player", "walk") * Recompenses.factor(config, data, "speed")
+end
+
+-- Ce qui multiplie la vitesse de ses véhicules : le moteur turbo et le boost de serveur
+function Progression.rideBoost(config: any, data: any): number
+	return Achats.factor(config, data, "vehicle") * Recompenses.factor(config, data, "speed")
 end
 
 -- Caisses que le joueur peut emporter, selon ce qu'il conduit

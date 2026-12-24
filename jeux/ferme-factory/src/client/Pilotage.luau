@@ -5,9 +5,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local Achats = require(ReplicatedStorage.Shared.Achats)
 local Conduite = require(ReplicatedStorage.Shared.Conduite)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Progression = require(ReplicatedStorage.Shared.Progression)
 
 local Pilotage = {}
 
@@ -21,6 +21,7 @@ type Ride = {
 	humanoid: Humanoid,
 	root: BasePart,
 	car: any,
+	boost: number, -- ce qui pousse son moteur (voir Progression.rideBoost)
 	yaw: number,
 	lean: number,
 	tilt: number,
@@ -47,8 +48,7 @@ local function yawOf(cf: CFrame): number
 end
 
 local function mount(character: Model, humanoid: Humanoid, root: BasePart, kind: string, boost: number): Ride
-	local car = table.clone(Config.Vehicles[kind])
-	car.speed *= boost -- pass des véhicules
+	local car = Conduite.tune(Config.Vehicles[kind], boost, Config.TopSpeed.player)
 	humanoid.PlatformStand = true
 	local center = Instance.new("Attachment")
 	center.Name = "Pilotage"
@@ -112,6 +112,7 @@ local function mount(character: Model, humanoid: Humanoid, root: BasePart, kind:
 		humanoid = humanoid,
 		root = root,
 		car = car,
+		boost = boost,
 		yaw = yawOf(root.CFrame),
 		lean = 0,
 		tilt = 0,
@@ -267,9 +268,15 @@ function Pilotage.start(ctx: any)
 		if not riding then
 			return
 		end
-		ride = ride or mount(character :: Model, humanoid :: Humanoid, root :: BasePart, kind :: string, Achats.factor(Config, ctx.state, "vehicle"))
+		local boost = Progression.rideBoost(Config, ctx.state)
+		local now = ride or mount(character :: Model, humanoid :: Humanoid, root :: BasePart, kind :: string, boost)
+		ride = now
+		-- Un boost de serveur commence ou finit en pleine route
+		if now.boost ~= boost then
+			now.boost, now.car = boost, Conduite.tune(Config.Vehicles[kind :: string], boost, Config.TopSpeed.player)
+		end
 		local manual = ctx.settings.steering == "vehicle"
-		drive(ride :: Ride, wanted(manual), manual, math.min(dt, 1 / 20))
+		drive(now, wanted(manual), manual, math.min(dt, 1 / 20))
 	end)
 	-- Conduite au guidon : la caméra tourne avec le véhicule. Juste avant celle de Roblox, qui repart de là.
 	RunService:BindToRenderStep("CameraVehicule", Enum.RenderPriority.Camera.Value - 1, function(dt)
