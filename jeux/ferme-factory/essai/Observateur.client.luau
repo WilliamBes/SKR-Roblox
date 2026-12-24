@@ -1,0 +1,117 @@
+-- Mesure d'essai de l'entrée dans le jeu, vue de l'appareil. Jamais livrée : à retirer avant la fusion.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local debut = os.clock()
+local player = Players.LocalPlayer
+local lignes: { string } = {}
+local function dire(texte: string)
+	table.insert(lignes, string.format("%.2f %s", os.clock() - debut, texte))
+	print(string.format("[mesure] %.2f %s", os.clock() - debut, texte))
+end
+dire(string.format("premier script du joueur (horloge %.2f)", debut))
+
+local secondes: { { images: number, pire: number, formes: number } } = {}
+local function seconde()
+	local i = math.floor(os.clock() - debut) + 1
+	for k = #secondes + 1, i do
+		secondes[k] = { images = 0, pire = 0, formes = 0 }
+	end
+	return secondes[i]
+end
+local pieces = 0
+workspace.DescendantAdded:Connect(function(x)
+	if x:IsA("BasePart") then
+		pieces += 1
+		if x:IsA("MeshPart") then
+			seconde().formes += 1
+		end
+	end
+end)
+local avant = os.clock()
+local rendu = 0
+RunService.RenderStepped:Connect(function()
+	local now = os.clock()
+	local s = seconde()
+	rendu = now
+	s.images += 1
+	s.pire = math.max(s.pire, now - avant)
+	avant = now
+end)
+
+local vus: { [string]: boolean } = {}
+local function une(cle: string, texte: string?)
+	if not vus[cle] then
+		vus[cle] = true
+		dire(texte or cle)
+	end
+end
+local leve: number? = nil
+task.spawn(function()
+	local screens = player:WaitForChild("PlayerGui")
+	while os.clock() - debut < 110 do
+		local character = player.Character
+		if character and character:FindFirstChild("HumanoidRootPart") then
+			une("personnage")
+		end
+		if player:GetAttribute("Pret") then
+			une("pret", `le serveur a fini l'entree ({pieces} pieces sur l'appareil)`)
+		end
+		local interface = screens:FindFirstChild("Interface")
+		if interface then
+			une("interface creee")
+			if interface:GetAttribute("Prete") or #interface:GetDescendants() > 400 then
+				une("interface prete")
+			end
+		end
+		if screens:FindFirstChild("Chargement") then
+			une("ecran de chargement")
+		elseif vus["ecran de chargement"] then
+			if not leve then
+				leve = os.clock() - debut
+			end
+			une("leve", `=== ECRAN LEVE : le joueur joue ({pieces} pieces sur l'appareil)`)
+			if not screens:FindFirstChild("ChargementLeve") then
+				une("ecran retire")
+			end
+		end
+		for _, x in ReplicatedStorage:GetChildren() do
+			if string.match(x.Name, "^Formes[PL]") then
+				une("livraison " .. x.Name)
+			end
+		end
+		local monde = workspace:FindFirstChild("Monde")
+		if monde then
+			for _, x in monde:GetChildren() do
+				if x:IsA("Folder") or x:IsA("Model") then
+					une("zone " .. x.Name)
+				end
+			end
+		end
+		RunService.Heartbeat:Wait()
+	end
+	local texte = {}
+	for i, s in secondes do
+		table.insert(texte, string.format("%d:%d/%d/%d", i - 1, s.images, math.round(s.pire * 1000), s.formes))
+	end
+	print("[mesure] par seconde, images / pire image en ms / formes recues : " .. table.concat(texte, " "))
+	if leve then
+		local function moyenne(de: number, a: number): string
+			local n, total, pire, lentes = 0, 0, 0, 0
+			for i = math.floor(leve :: number + de) + 2, math.floor(leve :: number + a) + 1 do
+				local s = secondes[i]
+				if s then
+					n += 1
+					total += s.images
+					pire = math.max(pire, s.pire)
+					if s.images < 30 then
+						lentes += 1
+					end
+				end
+			end
+			return string.format("%d a %d s : %.0f images par seconde, pire image %d ms, %d secondes sous 30", de, a, total / math.max(1, n), math.round(pire * 1000), lentes)
+		end
+		print("[mesure] apres le lever, " .. moyenne(0, 5) .. " | " .. moyenne(5, 15) .. " | " .. moyenne(15, 30) .. " | " .. moyenne(30, 60))
+	end
+	print(`[mesure] fin : {pieces} pieces recues, dernier rendu il y a {math.round((os.clock() - rendu) * 1000)} ms`)
+end)
