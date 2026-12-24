@@ -157,7 +157,7 @@ function DessinTitre.new(parent: GuiObject, position: UDim2, height: number, zIn
 			frame.Size = UDim2.fromOffset(total, height)
 			badge.Position = UDim2.new(0, side / 2, 0.5, 0)
 			label.Position = UDim2.new(0, side + gap + width / 2, 0.5, 0)
-			label.Size = UDim2.fromOffset(width, height)
+			label.Size = UDim2.fromOffset(width * 1.02 + 2, height * 1.3) -- un peu de marge : rien n'est coupé
 			if plate then
 				plate.Size = UDim2.fromOffset(total + height * 0.9, height * 1.5)
 			end

@@ -88,7 +88,7 @@ function Fenetres.tabs(ctx: any, window: Window, tone: string, list: { { key: st
 	local pages: { [string]: Frame }, dots: { [string]: Frame } = {}, {}
 	local actions: { [string]: Action } = {}
 	local hidden: { [string]: boolean } = {}
-	local shown = ""
+	local shown, chosen = "", false -- chosen : le joueur, ou un bouton, a demandé cet onglet
 	local function show(key: string)
 		shown = key
 		for _, tab in list do
@@ -115,12 +115,14 @@ function Fenetres.tabs(ctx: any, window: Window, tone: string, list: { { key: st
 				i += 1
 			end
 		end
-		if first and (shown == "" or hidden[shown]) then
+		-- Tant que personne n'a choisi, c'est le premier de la liste, même s'il arrive après les autres
+		if first and (not chosen or hidden[shown]) then
 			show(first)
 		end
 	end
 	for _, tab in list do
 		local action = Fenetres.action(window.face, UDim2.new(), UDim2.new(), "card", function()
+			chosen = true
 			show(tab.key)
 		end, 18)
 		action.button.Name = "Onglet_" .. tab.key
@@ -132,7 +134,10 @@ function Fenetres.tabs(ctx: any, window: Window, tone: string, list: { { key: st
 	return {
 		pages = pages,
 		dots = dots,
-		show = show,
+		show = function(key: string)
+			chosen = true
+			show(key)
+		end,
 		allow = function(key: string, allowed: boolean)
 			hidden[key] = not allowed
 			arrange()

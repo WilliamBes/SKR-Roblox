@@ -2,6 +2,7 @@
 -- appareil tire les siens.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
@@ -13,13 +14,14 @@ local DRAG = 1.9 -- l'air qui freine les étincelles
 local FUSES = 4 -- fusées réutilisées tour à tour, une seule à la fois dans le ciel ou presque
 local GOLD = Color3.fromRGB(255, 226, 150)
 
-type Fuse = { part: Part, trail: ParticleEmitter, bursts: { ParticleEmitter } }
+type Fuse = { part: Part, trail: ParticleEmitter, bursts: { ParticleEmitter }, flash: ParticleEmitter }
 
 local function emitter(parent: Instance, props: { [string]: any }): ParticleEmitter
 	local made: any = Instance.new("ParticleEmitter")
 	made.Texture = TEXTURE
-	made.LightEmission = 1
+	made.LightEmission = look.glow
 	made.LightInfluence = 0
+	made.Rate = 0
 	for key, value in props do
 		made[key] = value
 	end
@@ -43,22 +45,23 @@ local function fuse(): Fuse
 			Acceleration = Vector3.new(0, -5, 0),
 			SpreadAngle = Vector2.new(180, 180),
 			Lifetime = NumberRange.new(1.1, 1.7),
-			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.4), NumberSequenceKeypoint.new(0.6, 1.5), NumberSequenceKeypoint.new(1, 0) }),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, look.size), NumberSequenceKeypoint.new(0.6, look.size * 0.6), NumberSequenceKeypoint.new(1, 0) }),
 			Rotation = NumberRange.new(0, 360),
-			Rate = 0,
 		})
 	end
 	part.Parent = workspace
 	return {
 		part = part,
 		bursts = bursts,
+		-- L'éclair du départ
+		flash = emitter(part, { Speed = NumberRange.new(0), Lifetime = NumberRange.new(0.3), Size = NumberSequence.new(look.reach * 1.1, 0), LightEmission = 1 }),
 		trail = emitter(part, {
 			Color = ColorSequence.new(GOLD),
 			Speed = NumberRange.new(1, 3),
 			SpreadAngle = Vector2.new(25, 25),
 			EmissionDirection = Enum.NormalId.Bottom,
 			Lifetime = NumberRange.new(0.35, 0.6),
-			Size = NumberSequence.new(1.1, 0),
+			Size = NumberSequence.new(1.6, 0),
 			Rate = 50,
 			Enabled = false,
 		}),
@@ -75,7 +78,7 @@ local function color(): Color3
 end
 
 -- Monte en ralentissant, puis éclate
-local function launch(one: Fuse)
+local function launch(one: Fuse, sparks: number)
 	local camera = workspace.CurrentCamera
 	local _, yaw = camera.CFrame:ToOrientation()
 	local turn = yaw + (math.random() - 0.5) * 1.5
@@ -93,21 +96,23 @@ local function launch(one: Fuse)
 		RunService.Heartbeat:Wait()
 	end
 	one.trail.Enabled = false
+	one.flash:Emit(1)
 	for i, burst in one.bursts do
-		burst.Color = ColorSequence.new(Color3.new(1, 1, 1), color())
-		burst:Emit(if i == 1 then look.sparks else look.sparks // 2)
+		burst.Color = ColorSequence.new(color())
+		burst:Emit(if i == 1 then sparks else sparks // 2)
 	end
 end
 
 function Fete.start(ctx: any)
 	local party, celebrating = false, false
 	local fuses: { Fuse } = {}
+	local sparks = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then look.phone else look.sparks
 	local function celebrate()
 		local turn = 0
 		while party do
 			turn = turn % FUSES + 1
 			fuses[turn] = fuses[turn] or fuse()
-			task.spawn(launch, fuses[turn])
+			task.spawn(launch, fuses[turn], sparks)
 			task.wait(between(look.pause))
 		end
 		celebrating = false

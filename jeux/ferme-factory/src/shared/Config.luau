@@ -1196,15 +1196,19 @@ Config.ServerBoosts = {
 Config.ServerBoostOrder = { "party", "sales", "production", "xp", "staff", "growth", "speed", "rain" }
 
 -- Feux d'artifice pendant le jour de fête (boost), dans le ciel devant le joueur : pause, secondes entre deux ; away, height :
--- où ils éclatent, en studs ; rise : secondes de montée ; sparks : étincelles de chacun ; reach : leur portée, en studs
+-- où ils éclatent, en studs ; rise : secondes de montée ; sparks : étincelles de chacun (phone : sur téléphone) ; size,
+-- reach : leur taille et leur portée, en studs ; glow : 0, des couleurs franches sur un ciel clair, à 1, de la lumière
 Config.Fireworks = {
 	boost = "party",
 	pause = { 1.1, 2.8 },
-	away = { 70, 130 },
-	height = { 44, 76 },
+	away = { 65, 115 },
+	height = { 44, 72 },
 	rise = 0.9,
-	sparks = 46,
-	reach = 17,
+	sparks = 64,
+	phone = 36,
+	size = 3.8,
+	reach = 25,
+	glow = 0.25,
 	colors = { { 255, 92, 120 }, { 255, 190, 60 }, { 120, 230, 110 }, { 90, 200, 255 }, { 190, 130, 255 }, { 255, 130, 210 } },
 }
 

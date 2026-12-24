@@ -267,10 +267,11 @@ function FenetreAchats.start(ctx: any)
 		if kind == Config.ServerBoostOrder[1] then -- le plus complet, mis en avant
 			UI.make("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 240, 186), WHITE), Parent = card })
 		end
-		badge(card, Config.ServerBoosts[kind].icon, 36, tall / 2, 54, "sel")
-		local title = UI.text({ Position = UDim2.fromOffset(72, 7), Size = UDim2.new(1, -262, 0, 23), Max = 18, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
-		local time = UI.pill({ Position = UDim2.new(1, -188, 0, 8), Size = UDim2.fromOffset(62, 21), Max = 15, Parent = card }, "", "card")
-		local text = UI.note({ Position = UDim2.fromOffset(72, 30), Size = UDim2.new(1, -198, 0, 32), Max = 13, TextWrapped = true, TextColor3 = UI.Colors.soft, TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
+		-- La durée, ou le temps qui reste, au pied du dessin
+		badge(card, Config.ServerBoosts[kind].icon, 40, 25, 46, "sel")
+		local time = UI.pill({ Position = UDim2.fromOffset(8, tall - 23), Size = UDim2.fromOffset(64, 20), Max = 15, ZIndex = 5, Parent = card }, "", "card")
+		local title = UI.text({ Position = UDim2.fromOffset(80, 6), Size = UDim2.new(1, -206, 0, 24), Max = 19, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
+		local text = UI.note({ Position = UDim2.fromOffset(80, 29), Size = UDim2.new(1, -206, 0, 34), Max = 14, TextWrapped = true, TextColor3 = UI.Colors.soft, TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
 		local item: Item
 		local action = buyButton(card, "server_" .. kind, UDim2.new(1, -118, 0.5, -23), UDim2.fromOffset(106, 41), function()
 			if ctx.state and ctx.state.waiting[kind] then
