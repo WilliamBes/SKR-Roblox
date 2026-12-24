@@ -153,9 +153,18 @@ end
 local ENSEMBLE = 2
 local chezLui = 0 -- maillages remis au moteur
 local suivants: { thread } = {} -- ceux qui attendent leur tour, dans l'ordre
+local retenues = 0 -- joueurs dont l'appareil finit de montrer ce qu'il a reçu : on ne lui envoie rien de plus
 local function permis(): boolean
 	local S = Config.Shapes :: any
+	if retenues > 0 and attentes == 0 then
+		return false
+	end
 	return chezLui < (if tranquille() then S.together or ENSEMBLE else S.rush or 40)
+end
+local function relancer()
+	while suivants[1] and permis() do
+		task.spawn(table.remove(suivants, 1) :: thread)
+	end
 end
 -- Une forme nouvelle fige un instant l'image de chaque appareil qui la découvre : pendant que des joueurs jouent, on les espace
 local prochaine = 0 -- pas de remise au moteur avant cet instant
@@ -181,9 +190,7 @@ local function figer(mesh: EditableMesh): Content
 		return content
 	end)
 	chezLui -= 1
-	while suivants[1] and permis() do
-		task.spawn(table.remove(suivants, 1) :: thread)
-	end
+	relancer()
 	if not ok then
 		error(content, 0)
 	end
@@ -420,6 +427,13 @@ end
 -- Un joueur attend devant son écran de chargement (true), ou n'attend plus (false)
 function Formes.hater(attend: boolean)
 	attentes += if attend then 1 else -1
+	relancer()
+end
+
+-- Son appareil finit de montrer ce qu'il a reçu (true), ou c'est fait (false)
+function Formes.retenir(retient: boolean)
+	retenues += if retient then 1 else -1
+	relancer()
 end
 
 -- Un travail long se fait en plusieurs fois quand des joueurs jouent. Renvoie de quoi le couper : à appeler souvent, attendre
@@ -765,6 +779,9 @@ function Formes._fondre(trace: Trace, collision: Enum.CollisionFidelity): MeshPa
 		local ok, result = pcall(figer, mesh)
 		if ok then
 			local content = result
+			if ((Config.Shapes :: any).cure or 0) > 0 then
+				task.wait((Config.Shapes :: any).cure) -- ESSAI : la première utilisation arrête moins le jeu quand elle attend un peu
+			end
 			ok, result = interroger(function()
 				return AssetService:CreateMeshPartAsync(content, { CollisionFidelity = collision, RenderFidelity = if (Config.Shapes :: any).precise then Enum.RenderFidelity.Precise else Enum.RenderFidelity.Automatic }) -- ESSAI
 			end)

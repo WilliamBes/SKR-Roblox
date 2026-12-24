@@ -262,6 +262,28 @@ local function accueillir(player: Player, data: any)
 			task.wait()
 		end
 	end
+	if (Config.Shapes :: any).hold then -- ESSAI
+		Formes.hater(false)
+		if personne then
+			personne = false
+			Formes.hater(false)
+		end
+		Formes.retenir(true)
+		task.spawn(function()
+			local fin = os.clock() + Config.Loading.entry
+			while player.Parent and not player:GetAttribute("Entre") and os.clock() < fin do
+				task.wait()
+			end
+			Formes.retenir(false)
+			attendus -= 1
+			for _, une in etapes do
+				if une.rang == Arrivage.UTILE and not une.finie then
+					task.spawn(lancer, une, true)
+				end
+			end
+		end)
+		return
+	end
 	attendus -= 1
 	-- Ce qu'il regardera en premier passe devant le reste de sa ferme : ses cultures, et l'horizon derrière lui
 	for _, une in etapes do

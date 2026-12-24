@@ -151,8 +151,13 @@ end
 -- Le serveur peut ralentir : il fabriquait à plein régime pour ce joueur
 local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 local action = remotes and remotes:FindFirstChild("Action")
-if action and action:IsA("RemoteEvent") then
-	action:FireServer("entered")
+local function entrer()
+	if action and action:IsA("RemoteEvent") then
+		action:FireServer("entered")
+	end
+end
+if not (Config.Shapes :: any).hold then -- ESSAI
+	entrer()
 end
 
 -- Chaque objet nouveau fige l'image un instant : on ne se lève qu'une fois l'appareil au calme
@@ -162,6 +167,10 @@ end
 local limit, calm = os.clock() + settings.calm, 0
 while calm < STEADY and os.clock() < limit do
 	calm = if task.wait() < SMOOTH then calm + 1 else 0
+end
+print(string.format("[mesure] au calme apres %.2f s (%s)", os.clock() - limit + settings.calm, if calm >= STEADY then "vraiment" else "fin de l'attente")) -- ESSAI
+if (Config.Shapes :: any).hold then -- ESSAI
+	entrer()
 end
 local left = settings.minimum - (os.clock() - started)
 if left > 0 then
