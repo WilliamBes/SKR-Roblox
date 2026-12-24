@@ -98,8 +98,9 @@ local function monts(reglage: any, graine: number, depart: Depart): { Mont }
 		end
 		local _, sol = depart(pic[1])
 		local bas = sol + reglage.pied
-		-- Une corne, une longue crête ou un dôme
+		-- Une corne, une longue crête ou un dôme : au hasard, ou selon Config
 		local genre = tirage()
+		genre = pic[4] or genre
 		local etroit = if genre < 0.4 then entre(1, 1.2) elseif genre < 0.75 then entre(1.45, 2) else entre(1.05, 1.3)
 		local creux = if genre < 0.4 then entre(1.2, 1.45) elseif genre < 0.75 then entre(1, 1.2) else entre(0.8, 0.95)
 		local axe = a + math.pi / 2 + entre(-0.6, 0.6)
@@ -239,7 +240,7 @@ function Sommets.chaine(reglage: any, graine: number, depart: Depart, retouche: 
 		return false
 	end
 
-	-- Chaque pointe prend le coin de maille le plus proche
+	-- Chaque pointe prend le coin de maille le plus proche : sans lui, elle serait rabotée
 	local pris: { [Point]: boolean } = {}
 	table.sort(tous, function(a, b)
 		return a.y > b.y
@@ -257,10 +258,18 @@ function Sommets.chaine(reglage: any, graine: number, depart: Depart, retouche: 
 		table.sort(choix, function(a, b)
 			return a.d < b.d
 		end)
+		local coin = choix[1] and grid[choix[1].k][choix[1].i]
+		local atteinte = false
 		for n = 1, math.min(3, #choix) do
 			if pousser(choix[n].k, choix[n].i, m.x, m.z) then
-				pris[grid[choix[n].k][choix[n].i]] = true
+				coin, atteinte = grid[choix[n].k][choix[n].i], true
 				break
+			end
+		end
+		if coin then
+			pris[coin] = true
+			if not atteinte then
+				m.x, m.z = coin.x, coin.z -- aucun coin ne peut aller jusqu'à elle : c'est le mont qui se décale
 			end
 		end
 	end

@@ -284,7 +284,11 @@ local function massif(m: any, quart: number)
 	local tirage = Relief.hasard(57 + quart)
 	chaine(m, Relief.dessiner(Config).massif, quart, tirage, function(center, up)
 		if glacier(center) then
-			return GLACE[1 + math.floor(tirage() * #GLACE)]:Lerp(C.neige, 0.45), false
+			-- La glace vive se montre dans les ressauts ; plus haut, la neige la couvre et quelques rochers percent
+			if center.Y > 105 and bruit(center.X * 0.019, center.Z * 0.019, 13) > 0.32 then
+				return voile(ton(GRIS[math.floor(center.Y / 24) % #GRIS + 1]:Lerp(C.acier, 0.25), 0.95), center), true
+			end
+			return voile(GLACE[1 + math.floor(tirage() * #GLACE)]:Lerp(C.neige, math.clamp(0.95 - (0.985 - up) * 5, 0.12, 0.8)), center), false
 		end
 		-- La neige ne tient pas sur les parois ; elle s'arrête partout à peu près à la même hauteur, sans coulée jusqu'en bas
 		local line = NEIGE.de + bruit(center.X * 0.006, center.Z * 0.006, 2) * NEIGE.ecart + bruit(center.X * 0.021, center.Z * 0.021, 7) * NEIGE.ecart * 0.5
@@ -297,10 +301,11 @@ local function massif(m: any, quart: number)
 		return voile(ton(band:Lerp(C.acier, 0.25), 0.95), center), true
 	end)
 	chaine(m, Relief.dessiner(Config).lointain, quart, tirage, function(center, up)
-		if center.Y + math.min((up - 0.6) * 160, 30) + bruit(center.X * 0.006, center.Z * 0.006, 4) * 60 > NEIGE.loin then
-			return C.neige:Lerp(AIR, 0.22), false
+		-- La neige tient sur ce qui n'est pas trop raide : la roche perce jusque près des cimes
+		if center.Y + math.min((up - 0.6) * 700, 40) + bruit(center.X * 0.009, center.Z * 0.009, 4) * 110 > NEIGE.loin then
+			return C.neige:Lerp(AIR, 0.14), false
 		end
-		return C.roche:Lerp(AIR, 0.55), false
+		return C.roche:Lerp(AIR, 0.4), false
 	end)
 end
 

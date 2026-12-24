@@ -39,4 +39,15 @@ function Hasard.courbe(points: { { number } }, angle: number): number
 	return points[count][2]
 end
 
+-- Pareil, d'un bout à l'autre, sans faire le tour
+function Hasard.rampe(points: { { number } }, at: number): number
+	for i = 1, #points - 1 do
+		local from, to = points[i], points[i + 1]
+		if at <= to[1] then
+			return from[2] + (to[2] - from[2]) * doux((at - from[1]) / (to[1] - from[1]))
+		end
+	end
+	return points[#points][2]
+end
+
 return Hasard

@@ -34,20 +34,18 @@ for nom, graine in { massif = 5, lointain = 9 } do
 		end
 	end
 
-	-- Chaque sommet a sa pointe, à sa hauteur
-	local pointes = 0
+	-- Chaque sommet a sa pointe, à sa hauteur et à moins d'une maille de sa place
 	for _, pic in reglage.sommets do
 		local x, z = math.cos(math.rad(pic[1])) * pic[2], math.sin(math.rad(pic[1])) * pic[2]
+		local pointe = false
 		for _, line in grid do
 			for i = 1, #line - 1 do
 				local p = line[i]
-				if math.abs(p.x - x) < 0.5 and math.abs(p.z - z) < 0.5 and math.abs(p.y - pic[3]) < 2 then
-					pointes += 1
-				end
+				pointe = pointe or math.abs(p.x - x) < 50 and math.abs(p.z - z) < 50 and math.abs(p.y - pic[3]) < 2
 			end
 		end
+		assert(pointe, `{nom} : le sommet à {pic[1]}° est raboté`)
 	end
-	assert(pointes >= #reglage.sommets * 0.8, `{nom} : {pointes} pointes sur {#reglage.sommets}`)
 end
 
 -- Aucun trait ne descend du sommet à la vallée : sous chaque pointe, toutes les descentes tournent ou changent de pente

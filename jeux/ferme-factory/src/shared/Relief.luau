@@ -727,7 +727,10 @@ function Relief.dessiner(config: any): Dessin
 		for _, glacier in relief.glaciers do
 			local away = math.abs((angle - glacier.angle + 180) % 360 - 180) / glacier.demi
 			if away < 1.8 then
-				local bed = glacier.front - 3 + math.max(math.sqrt(x * x + z * z) - Relief.base(config, angle) - 20, 0) * glacier.pente
+				local r, start = math.sqrt(x * x + z * z), Relief.base(config, angle) + 20
+				local t = math.clamp((r - start) / (glacier.fond - start), 0, 1)
+				-- Une langue plate, une chute de glace, un replat, puis le cirque : ses bords se relèvent, sa crête ondule
+				local bed = glacier.front - 3 + Hasard.rampe(glacier.profil, t) + (bruit(x * 0.021, z * 0.021, 23) * 26 + math.min(away, 1) ^ 2 * 46) * doux((t - 0.55) / 0.45)
 				y = bed + (math.max(y, bed) - bed) * doux((away - 0.75) / 0.95)
 			end
 		end
