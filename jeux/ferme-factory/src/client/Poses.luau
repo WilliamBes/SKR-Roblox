@@ -36,7 +36,8 @@ local function step(p: any, phase: number, reach: number, lift: number)
 	p.shinL, p.shinR = -math.max(0, -back) * lift, -math.max(0, back) * lift
 end
 
-local VILLAGE: { [string]: (any, number, number) -> () } = {
+local VILLAGE: { [string]: (any, number, number) -> () } = {}
+VILLAGE = {
 	-- Se promène, bras ballants, en regardant autour de lui
 	stroll = function(p, phase, clock)
 		step(p, phase, 31, 42)
@@ -61,6 +62,14 @@ local VILLAGE: { [string]: (any, number, number) -> () } = {
 		p.bend = -3 + math.sin(clock * 1.7)
 		p.headYaw, p.headPitch = math.sin(clock * 0.5) * 26, 3
 	end,
+	-- Assis, il bavarde avec son voisin : il parle, puis il écoute
+	chat = function(p, phase, clock)
+		VILLAGE.sit(p, phase, clock)
+		local said = smooth(math.clamp(math.sin(clock * 0.62) * 2 + 0.5, 0, 1))
+		p.armR, p.foreR = mix(p.armR, 30 + math.sin(clock * 4.6) * 9, said), mix(p.foreR, 74 + math.sin(clock * 5.7) * 13, said)
+		p.headYaw = math.sin(clock * 0.31) * 8
+		p.headPitch = said * math.sin(clock * 3.6) * 5 + (1 - said) * math.max(0, math.sin(clock * 2.4)) * 7
+	end,
 	-- Regarde quelque chose, les mains dans le dos
 	look = function(p, _phase, clock)
 		p.bend = 2 + math.sin(clock * 1.8) * 1.2
@@ -78,7 +87,7 @@ local VILLAGE: { [string]: (any, number, number) -> () } = {
 	-- Joue de la guitare : la main gauche sur le manche, la droite sur les cordes, un pied qui bat la mesure
 	guitar = function(p, _phase, clock)
 		p.armL, p.foreL, p.rollL = 40, 78 + math.sin(clock * 1.3) * 7, -28
-		p.armR, p.foreR, p.rollR = 20, 66 + math.sin(clock * 11) * 11, -10
+		p.armR, p.foreR, p.rollR = 27, 66 + math.sin(clock * 11) * 11, -26
 		p.turn, p.bend = math.sin(clock * 1.6) * 6, 3 + math.sin(clock * 3.2) * 1.5
 		p.headYaw, p.headPitch = math.sin(clock * 0.8) * 16, 5 + math.sin(clock * 3.2) * 5
 		p.thighR, p.shinR = math.max(0, math.sin(clock * 6.4)) * 9, -math.max(0, math.sin(clock * 6.4)) * 4
@@ -86,7 +95,7 @@ local VILLAGE: { [string]: (any, number, number) -> () } = {
 	-- Verse son arrosoir devant lui
 	pour = function(p, _phase, clock)
 		local sway = math.sin(clock * 2.6)
-		p.armR, p.foreR, p.rollR = 46 + sway * 4, 34, -8 + sway * 7
+		p.armR, p.foreR, p.rollR = 66 + sway * 4, 22, -8 + sway * 7
 		p.armL, p.foreL, p.rollL = 12, 26, -16
 		p.bend, p.headPitch, p.turn = 17, 14, sway * 6
 		p.thighL, p.shinL, p.thighR = 12, -14, -8

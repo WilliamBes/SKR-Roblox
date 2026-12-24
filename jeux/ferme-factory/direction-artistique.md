@@ -105,6 +105,7 @@ Construire avec elles : c'est ce qui garantit la famille.
 | `Logos` | logo d'un produit dans son rond : en relief (`pastille`) sur les machines, ou imprimé à plat (`imprime`) sur un emballage |
 | `Visage.humain`, `Visage.oeil` | visage commun, dessiné dans un moule |
 | `Tenues`, `Textures` (côté client) | garde-robe des personnages qui marchent, employés et villageois : tissu, coiffe, coiffure, objet tenu ; treize pièces par personnage, motifs compris. Leurs gestes sont dans `Poses` |
+| `Figurine`, `Accessoires`, `Chien` (côté client) | tout ce que l'appareil du joueur anime lui-même : une pièce par articulation, dessinée dans un moule ; objets tenus par les villageois, toujours d'aplomb ; le chien |
 | `Animaux` | les animaux de la ferme |
 
 Ce que les scripts côté client construisent suit les mêmes règles avec `Formes`, `Palette` et `Visage`.

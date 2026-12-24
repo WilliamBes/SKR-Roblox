@@ -10,6 +10,7 @@ local Conduite = require(ReplicatedStorage.Shared.Conduite)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Trajets = require(ReplicatedStorage.Shared.Trajets)
 local Conducteur = require(script.Parent.Conducteur)
+local Figurine = require(script.Parent.Figurine)
 local Lumieres = require(script.Parent.Lumieres)
 local ModeleFermier = require(script.Parent.ModeleFermier)
 local Poses = require(script.Parent.Poses)
@@ -32,11 +33,10 @@ local WATER = Color3.fromRGB(110, 190, 245)
 local SEED = Color3.fromRGB(245, 205, 90)
 local WHEAT = Color3.fromRGB(240, 200, 80)
 
-type Piece = { part: BasePart, joint: string, offset: CFrame }
 type Rig = {
 	kind: string,
 	model: Model,
-	pieces: { Piece },
+	pieces: { Figurine.Piece },
 	tools: { [string]: { model: Model, parts: { BasePart }, offsets: { CFrame } } },
 	bits: { BasePart }, -- gouttes, graines ou brins qui volent ; créés au premier geste qui en a besoin
 	flying: boolean, -- s'en voit-il en ce moment ?
@@ -395,10 +395,7 @@ function Fermiers.start(ctx: any)
 				seated, base = drive(rig, anchor, base, step, turned, dt, parts, frames)
 			end
 			local joints = Poses.solve(base, p, seated)
-			for _, piece in rig.pieces do
-				table.insert(parts, piece.part)
-				table.insert(frames, joints[piece.joint] * piece.offset)
-			end
+			Figurine.poser(rig.pieces, joints, parts, frames)
 
 			-- L'outil du geste en cours ; le sac de graines se tient à gauche
 			local wanted = if rig.kind == "porter" or driving then "" elseif rig.kind ~= "farmer" then KEEPER_TOOL_OF[action] or "" else TOOL_OF[action] or "hoe"

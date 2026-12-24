@@ -121,6 +121,7 @@ end
 function Quartiers.build(parent: Instance)
 	local folder = Bloc.folder(parent, "Quartiers")
 	local random = Random.new(23)
+	local gates = {}
 	for i = 1, #MAP.houses do
 		local house = Plan.maison(Config, i)
 		local style = STYLES[(i - 1) % #STYLES + 1]
@@ -129,13 +130,14 @@ function Quartiers.build(parent: Instance)
 		Maisons.maison(folder, cf, house.model, style.wall, style.roof, style.lit)
 		jardin(folder, i, house, cf, random)
 		Voirie.dalles(folder, sol(house.path[1]), sol(house.path[2]), MAP.lane.door)
+		table.insert(gates, sol(house.path[2]))
 	end
 	-- Sentiers, allée et placette
 	for _, piece in Plan.village(Config) do
 		if piece.genre == "sentier" then
 			local along = CFrame.Angles(0, math.rad(piece.angle or 0), 0) * V(0, 0, piece.d / 2)
 			local at = V(piece.x, 0, piece.z)
-			Place.allee(folder, at - along, at + along, piece.w)
+			Place.allee(folder, at - along, at + along, piece.w, gates)
 		end
 	end
 	local hamlet = sol(MAP.hamlet.at)

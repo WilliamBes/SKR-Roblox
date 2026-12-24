@@ -1,9 +1,7 @@
 -- Un personnage qui marche (employé, villageois), construit sur chaque appareil : une pièce par articulation, dessinée par sa tenue
 -- (voir Tenues) et animée par Poses. Debout, pieds à l'origine, il regarde vers -Z.
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-local Formes = require(ReplicatedStorage.Shared.Formes)
 local Conducteur = require(script.Parent.Conducteur)
+local Figurine = require(script.Parent.Figurine)
 local Tenues = require(script.Parent.Tenues)
 
 local ModeleFermier = {}
@@ -74,15 +72,11 @@ function ModeleFermier.part(parent: Instance, size: Vector3, cf: CFrame, color: 
 	return part
 end
 
-export type Piece = { part: BasePart, joint: string, offset: CFrame }
-
--- Leurs grains se verraient à peine sur un personnage : tout est lisse, donc une seule pièce par articulation
-local TOUT = { "bois", "metal", "pierre", "terre" }
 -- Trop petits pour que leur ombre compte
 local SANS_OMBRE = { foreL = true, foreR = true, footL = true, footR = true }
 
 -- Construit le personnage qui porte cette tenue (voir Tenues). Renvoie le modèle et ses pièces, avec l'articulation de chacune.
-function ModeleFermier.build(parent: Instance?, name: string): (Model, { Piece })
+function ModeleFermier.build(parent: Instance?, name: string): (Model, { Figurine.Piece })
 	local tenue = Tenues.employes[name] or Tenues.villageois[name] or Tenues.employes.farmer
 	local model = Instance.new("Model")
 	model.Name = "Fermier"
@@ -90,8 +84,7 @@ function ModeleFermier.build(parent: Instance?, name: string): (Model, { Piece }
 	for _, joint in ModeleFermier.joints do
 		pivots[joint.name] = joint.at
 	end
-	local scale = tenue.size or 1
-	local pieces: { Piece } = {}
+	local pieces: { Figurine.Piece } = {}
 	for _, joint in ModeleFermier.joints do
 		local dessin = Tenues.dessins[joint.name]
 		local source = dessin.from or joint.name
@@ -100,27 +93,9 @@ function ModeleFermier.build(parent: Instance?, name: string): (Model, { Piece }
 		if dessin.turned then
 			origin = CFrame.Angles(0, math.pi, 0) * origin
 		end
-		local morceaux = Formes.moule("personne:" .. Tenues.cle(source, tenue), function(m)
-			draw(m.lisse, tenue)
-		end, nil, TOUT)
-		for _, morceau in morceaux do
-			local part = morceau.part
-			part.Name = joint.name
-			part.Anchored = true
-			part.CanCollide = false
-			part.CanQuery = false
-			part.CanTouch = false
-			part.CastShadow = not SANS_OMBRE[joint.name]
-			if part:IsA("MeshPart") then
-				part.Color = Color3.new(1, 1, 1) -- les couleurs sont dans la forme
-			end
-			part.Size *= scale
-			local offset = origin * morceau.centre
-			offset = CFrame.new(offset.Position * scale) * offset.Rotation
-			part.CFrame = CFrame.new(joint.at * scale) * offset
-			part.Parent = model
-			table.insert(pieces, { part = part, joint = joint.name, offset = offset })
-		end
+		Figurine.mouler(pieces, model, joint.name, "personne:" .. Tenues.cle(source, tenue), function(couche)
+			draw(couche, tenue)
+		end, origin, tenue.size or 1, not SANS_OMBRE[joint.name])
 	end
 	model.Parent = parent
 	return model, pieces

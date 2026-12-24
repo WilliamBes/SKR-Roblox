@@ -1,6 +1,7 @@
 -- Ce qui s'allume le soir, l'un après l'autre : lampes (étiquette « Lampe » ; avec l'attribut « Toujours », elles restent
--- allumées le jour), fenêtres (« Fenetre ») et phares des véhicules montés. Seules les lampes les plus proches éclairent vraiment autour d'elles : les autres brillent, sans plus, pour que
--- les téléphones suivent.
+-- allumées le jour), fenêtres (« Fenetre ») et phares des véhicules montés. Seules les lampes les plus proches éclairent
+-- vraiment autour d'elles : les autres brillent, sans plus, pour que les téléphones suivent. Ce qui brille au sol le jour
+-- (« Eclat ») s'adoucit la nuit.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -22,6 +23,7 @@ type Halo = { light: PointLight, spot: Attachment, lamp: Lampe?, power: number }
 
 local lampes: { [Instance]: Lampe } = {}
 local phares: { [SpotLight]: boolean } = {}
+local eclats: { [BasePart]: boolean } = {}
 local night = 0
 
 local function put(part: Instance, props: { [string]: any })
@@ -63,6 +65,16 @@ local function track(part: Instance, window: boolean)
 	end)
 end
 
+local function soften(part: Instance)
+	if part:IsA("BasePart") and not eclats[part] then
+		eclats[part] = true
+		part.LocalTransparencyModifier = night * LOOK.dim
+		part.Destroying:Once(function()
+			eclats[part] = nil
+		end)
+	end
+end
+
 -- Le phare d'un véhicule monté. main : la pièce qui le porte, dont le pivot est au sol, sous lui
 function Lumieres.phare(main: BasePart, kind: string)
 	local look = LOOK.headlight
@@ -87,6 +99,13 @@ function Lumieres.phare(main: BasePart, kind: string)
 	end)
 end
 
+-- Une pièce réunit parfois les lampes de tout un bâtiment : sa lumière part alors du bas, et va un peu plus loin
+local function hang(halo: Halo, part: BasePart)
+	local size = part.Size
+	halo.spot.WorldPosition = part.Position - Vector3.yAxis * math.max(0, size.Y / 2 - HALO.low)
+	halo.light.Range = math.min(HALO.range + size.Magnitude / 2, HALO.far)
+end
+
 -- Les vraies lumières passent d'une lampe à l'autre quand le joueur avance : la plus loin s'éteint, la plus proche s'allume
 local function halos(count: number)
 	local anchor = Instance.new("Part")
@@ -108,7 +127,8 @@ local function halos(count: number)
 	end
 	anchor.Parent = workspace
 
-	local waited, wanted = SEARCH, {} :: { [Lampe]: boolean }
+	-- Les lampes à éclairer, et la force de chacune, de 0 à 1
+	local waited, wanted = SEARCH, {} :: { [Lampe]: number }
 	RunService.Heartbeat:Connect(function(dt)
 		if night == 0 and next(wanted) == nil and list[1].power == 0 then
 			return
@@ -129,9 +149,11 @@ local function halos(count: number)
 			table.sort(near, function(a, b)
 				return a.far < b.far
 			end)
+			-- Plus elle est près de la première lampe sans lumière, plus elle est faible : rien ne s'allume d'un coup
+			local edge = if near[count + 1] then near[count + 1].far else HALO.view
 			wanted = {}
 			for i = 1, math.min(count, #near) do
-				wanted[near[i].lamp] = true
+				wanted[near[i].lamp] = math.clamp((edge - near[i].far) / HALO.soft, 0, 1)
 			end
 		end
 		-- Chaque halo garde sa lampe tant qu'elle est voulue ; libre, il prend la première sans halo
@@ -142,17 +164,15 @@ local function halos(count: number)
 			end
 		end
 		for _, halo in list do
-			local keep = halo.lamp ~= nil and wanted[halo.lamp] == true
-			halo.power = math.clamp(halo.power + (if keep then dt else -dt) / HALO.fade, 0, 1)
-			if halo.power == 0 and not keep then
+			local aim = if halo.lamp then wanted[halo.lamp] else nil
+			halo.power += math.clamp((aim or 0) - halo.power, -dt / HALO.fade, dt / HALO.fade)
+			if halo.power == 0 and not aim then
 				halo.lamp = nil
 				for lamp in wanted do
 					if not held[lamp] then
 						held[lamp] = true
 						halo.lamp = lamp
-						halo.spot.WorldPosition = lamp.part.Position
-						-- Une pièce réunit parfois plusieurs lampes : sa lumière va d'autant plus loin
-						halo.light.Range = HALO.range + lamp.part.Size.Magnitude / 2
+						hang(halo, lamp.part)
 						break
 					end
 				end
@@ -172,6 +192,10 @@ function Lumieres.start(ctx: any)
 			track(part, window)
 		end
 	end
+	CollectionService:GetInstanceAddedSignal("Eclat"):Connect(soften)
+	for _, part in CollectionService:GetTagged("Eclat") do
+		soften(part)
+	end
 	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	halos(if phone then HALO.phone else HALO.count)
 	ctx.onNight(function(level)
@@ -183,6 +207,9 @@ function Lumieres.start(ctx: any)
 		end
 		for light in phares do
 			light.Enabled = level > 0.5
+		end
+		for part in eclats do
+			part.LocalTransparencyModifier = level * LOOK.dim
 		end
 	end)
 end

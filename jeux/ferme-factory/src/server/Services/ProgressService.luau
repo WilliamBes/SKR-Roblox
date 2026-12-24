@@ -41,6 +41,7 @@ local function disc(parent: Instance, name: string, cf: CFrame, color: Color3, s
 	end
 	local top = Bloc.cylinder(model, 0.3, 6.4 * s, cf * CFrame.new(0, 0.6, 0), color, Enum.Material.Neon)
 	top.Name = "Dessus"
+	top:AddTag("Eclat") -- moins vif la nuit (voir client/Lumieres)
 	local anchor = Bloc.ghost(Bloc.part(model, Vector3.one, CFrame.new((cf * CFrame.new(0, 0.6, 0)).Position), color))
 	anchor.Name = "Repere_" .. name
 	anchor.Transparency = 1

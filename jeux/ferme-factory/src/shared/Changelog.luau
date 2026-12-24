@@ -18,6 +18,7 @@ Changelog.upcoming = {
 	features = {
 		"Explore a big village and four spacious farms linked by paved roads. Yours is waiting to be restored.",
 		"The village has a market square and a rankings corner where the three richest farmers of all servers stand on the podium.",
+		"The village is alive: grandparents chatting on their bench, children at play, a postman on his round, a gardener, a guitar player and a playful dog. They look up and wave as you pass, and open their umbrellas in the rain.",
 		"The main road of your farm starts as a dirt track. It gets paved once your porters work with a cart.",
 		"Work your field: hoe the soil, plant wheat seeds, water them and watch them grow.",
 		"Pack your harvest into crates and carry them in your arms.",
@@ -76,7 +77,7 @@ Changelog.upcoming = {
 		"Wear a title above your head: earn eight free ones with your farming feats, or a Big Heart that gets fancier with every server boost you offer.",
 		"A tidy Premium shop, with packs that show exactly what you already own. It never opens by itself.",
 		"Rain! Every now and then it falls on the whole server and waters every field for free.",
-		"Hear the farm: birds, wind, hens near the coop, and a sound for each tool. A new Ambience slider sets their volume.",
+		"Hear the farm: birds by day, crickets by night, wind, hens near the coop, and a sound for each tool. A new Ambience slider sets their volume.",
 	},
 	visuals = {
 		"A brand new look for every button, menu, message and price tag, with a clearer screen and a fold-out menu.",

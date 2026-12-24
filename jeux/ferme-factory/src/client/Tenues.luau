@@ -39,7 +39,8 @@ export type Tenue = {
 	moustache: boolean?,
 	beard: boolean?,
 	glasses: boolean?,
-	holds: string?, -- ce qu'il ne quitte pas : "cane", "basket", "can", "satchel" ou "guitar"
+	holds: string?, -- ce qu'il ne quitte pas : "satchel" ou "guitar", sur lui ; "cane", "basket" ou "can", en main (voir Accessoires)
+	umbrella: Color3?, -- son parapluie quand il pleut
 	size: number?, -- 1 : un adulte
 }
 
@@ -56,21 +57,21 @@ Tenues.employes = {
 -- Les villageois (voir Config.Villagers), chacun sa silhouette
 Tenues.villageois = {
 	-- Mamie : chignon, lunettes, châle et panier
-	grandma = { shirt = C.creme, motif = "dots", accent = C.violet, bottom = "skirt", cloth = sombre(C.violet, 0.35), shawl = C.violet, hat = "none", hair = GRIS, hairdo = "bun", glasses = true, holds = "basket", shoes = C.boisSombre },
+	grandma = { shirt = C.creme, motif = "dots", accent = C.violet, bottom = "skirt", cloth = sombre(C.violet, 0.35), shawl = C.violet, hat = "none", hair = GRIS, hairdo = "bun", glasses = true, holds = "basket", shoes = C.boisSombre, umbrella = C.violet },
 	-- Papi : béret, barbe blanche, gilet et canne
-	grandpa = { shirt = C.creme, motif = "plain", bottom = "trousers", cloth = C.boisSombre, vest = C.rougeSombre, hat = "beret", band = sombre(C.bleu, 0.45), hair = GRIS, moustache = true, beard = true, holds = "cane", scarf = C.jaune },
+	grandpa = { shirt = C.creme, motif = "plain", bottom = "trousers", cloth = C.boisSombre, vest = C.rougeSombre, hat = "beret", band = sombre(C.bleu, 0.45), hair = GRIS, moustache = true, beard = true, holds = "cane", scarf = C.jaune, umbrella = C.rougeSombre },
 	-- Fillette : couettes et robe jaune
 	girl = { shirt = C.jaune, motif = "plain", bottom = "skirt", cloth = C.jaune, hat = "none", hair = C.cheveux, hairdo = "pigtails", band = C.rouge, shoes = C.rouge, size = 0.74 },
 	-- Garçon : tricot rayé, culotte courte et casquette
 	boy = { shirt = C.creme, motif = "stripes", accent = C.rouge, bottom = "shorts", cloth = C.jean, hat = "cap", band = C.bleu, hair = C.boisSombre, skin = Color3.fromRGB(196, 128, 84), shoes = C.bleu, size = 0.78 },
 	-- Facteur : uniforme bleu, casquette et sacoche pleine de lettres
-	postman = { shirt = C.bleu, motif = "plain", bottom = "trousers", cloth = sombre(C.bleu, 0.45), hat = "cap", band = sombre(C.bleu, 0.45), hair = C.encre, skin = Color3.fromRGB(150, 96, 66), moustache = true, scarf = C.rouge, holds = "satchel", shoes = C.encre },
+	postman = { shirt = C.bleu, motif = "plain", bottom = "trousers", cloth = sombre(C.bleu, 0.45), hat = "cap", band = sombre(C.bleu, 0.45), hair = C.encre, skin = Color3.fromRGB(150, 96, 66), moustache = true, scarf = C.rouge, holds = "satchel", shoes = C.encre, umbrella = C.bleu },
 	-- Jardinière : chapeau fleuri, tablier vert et arrosoir
-	gardener = { shirt = C.creme, motif = "dots", accent = C.rouge, bottom = "overalls", cloth = C.sapin, hat = "flowers", band = C.sapin, hair = C.paille, hairdo = "long", holds = "can", gloves = true },
+	gardener = { shirt = C.creme, motif = "dots", accent = C.rouge, bottom = "overalls", cloth = C.sapin, hat = "flowers", band = C.sapin, hair = C.paille, hairdo = "long", holds = "can", gloves = true, umbrella = C.feuille },
 	-- Musicien : gilet, chapeau de paille et guitare
 	musician = { shirt = C.creme, motif = "stripes", accent = C.turquoise, bottom = "trousers", cloth = C.jean, vest = C.cuir, band = C.turquoise, hair = C.encre, skin = Color3.fromRGB(222, 152, 104), holds = "guitar" },
 	-- Promeneuse, avec son chien
-	walker = { shirt = C.rouge, motif = "plaid", bottom = "trousers", cloth = C.jean, hat = "none", hair = C.boisSombre, hairdo = "long", skin = Color3.fromRGB(176, 112, 74), scarf = C.creme, shoes = C.cuir },
+	walker = { shirt = C.rouge, motif = "plaid", bottom = "trousers", cloth = C.jean, hat = "none", hair = C.boisSombre, hairdo = "long", skin = Color3.fromRGB(176, 112, 74), scarf = C.creme, shoes = C.cuir, umbrella = C.rouge },
 } :: { [string]: Tenue }
 
 local function at(x: number, y: number, z: number): CFrame
@@ -225,7 +226,7 @@ local function buste(l: any, s: Tenue)
 		bloc(l, 0.2, 0.2, 0.06, bag * at(0, -0.06, 0.29), C.jaune, 0.03)
 	elseif s.holds == "guitar" then
 		-- Guitare en travers du ventre : caisse en deux ronds, manche et cordes
-		local box = at(-0.1, 2.5, -0.86) * CFrame.Angles(0, 0, math.rad(-62))
+		local box = at(0.1, 2.5, -0.86) * CFrame.Angles(0, 0, math.rad(62))
 		local belly = box * CFrame.Angles(math.rad(-90), 0, 0)
 		l:cylindre(0.34, 1.36, belly * CF(0, 0, 0.36), C.bois, 12)
 		l:cylindre(0.34, 1.06, belly * CF(0, 0, -0.42), C.bois, 12)
@@ -238,7 +239,7 @@ local function buste(l: any, s: Tenue)
 		for i = -1, 1 do
 			bloc(l, 0.025, 3.1, 0.02, box * at(i * 0.07, 0.98, -0.22), C.creme, 0)
 		end
-		bloc(l, 0.2, 2.4, 0.08, at(0, 3.02, 0.62) * CFrame.Angles(0, 0, 0.7), C.rouge, 0.03)
+		bloc(l, 0.2, 2.4, 0.08, at(0, 3.02, 0.62) * CFrame.Angles(0, 0, -0.7), C.rouge, 0.03)
 	end
 end
 
@@ -258,29 +259,6 @@ local function avantBras(l: any, s: Tenue, side: number)
 	local hand = if s.gloves then C.boisClair else s.skin or C.peau
 	bloc(l, 0.66, 0.6, 0.74, at(x, 1.74, -0.02), hand, 0.1)
 	bloc(l, 0.22, 0.36, 0.26, at(x - side * 0.34, 1.86, -0.24), hand, 0.05)
-	if s.holds == "cane" and side > 0 then
-		-- Canne à crosse, bout ferré
-		l:tube({ V(x, 1.72, 0.3), V(x, 1.98, 0.22), V(x, 2.06, -0.06), V(x, 1.96, -0.3), V(x, 1.6, -0.4), V(x, 0.16, -0.5) }, 0.17, C.bois, { rayon = 0.16, segments = 3, pans = 6 })
-		l:cylindre(0.16, 0.22, at(x, 0.1, -0.5), C.fer, 6, { uni = true })
-	elseif s.holds == "basket" and side < 0 then
-		-- Panier d'osier au bras, plein de légumes
-		local basket = at(x, 1.02, -0.12)
-		l:tube({ V(x, 1.2, -0.72), V(x, 1.72, -0.5), V(x, 1.9, -0.1), V(x, 1.72, 0.3), V(x, 1.2, 0.52) }, 0.12, C.boisClair, { rayon = 0.3, segments = 3, pans = 5, uni = true })
-		bloc(l, 1, 0.6, 1.4, basket * at(0, -0.08, 0) * CFrame.Angles(math.pi, 0, 0), C.boisClair, 0.1, { 0.82, 0.86 })
-		bloc(l, 1.1, 0.16, 1.5, basket * at(0, 0.2, 0), C.bois, 0.05)
-		for i, food in { { -0.2, -0.36, C.rouge }, { 0.2, -0.3, C.orange }, { -0.1, 0.1, C.feuille }, { 0.24, 0.24, C.rouge }, { -0.2, 0.46, C.orange } } do
-			l:pave(V(0.4, 0.36, 0.4), basket * at(food[1], 0.34 + (i % 2) * 0.05, food[2]) * CFrame.Angles(0.3, i, 0.2), food[3], { arete = 0.13 })
-		end
-	elseif s.holds == "can" and side > 0 then
-		-- Arrosoir turquoise, tenu par son anse
-		local can = at(x, 0.92, -0.2)
-		l:tronc(0.9, 1, 0.86, can, C.turquoise, 10)
-		l:cylindre(0.12, 1.06, can * CF(0, -0.36, 0), sombre(C.turquoise, 0.25), 10, { uni = true })
-		l:cylindre(0.12, 0.94, can * CF(0, 0.4, 0), clair(C.turquoise, 0.25), 10, { uni = true })
-		l:tube({ V(x, 1.2, 0.2), V(x, 1.66, 0.12), V(x, 1.72, -0.2), V(x, 1.5, -0.56) }, 0.13, sombre(C.turquoise, 0.25), { rayon = 0.2, segments = 3, pans = 5, uni = true })
-		l:tube({ V(x, 0.72, -0.6), V(x, 1, -1.1), V(x, 1.36, -1.42) }, 0.2, C.turquoise, { pans = 6, uni = true })
-		l:tronc(0.18, 0.24, 1.9, at(x, 1.4, -1.47) * CFrame.Angles(math.rad(-48), 0, 0), C.jaune, 8, { uni = true })
-	end
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -416,8 +394,8 @@ Tenues.dessins = {
 	head = { draw = tete, look = { "shirt", "hat", "band", "hair", "hairdo", "skin", "moustache", "beard", "glasses", "shawl" } },
 	armL = { draw = bras, look = { "shirt", "motif", "accent" } },
 	armR = { from = "armL", turned = true },
-	foreL = cote(avantBras, -1, { "shirt", "gloves", "skin", "holds" }),
-	foreR = cote(avantBras, 1, { "shirt", "gloves", "skin", "holds" }),
+	foreL = cote(avantBras, -1, { "shirt", "gloves", "skin" }),
+	foreR = cote(avantBras, 1, { "shirt", "gloves", "skin" }),
 	thighL = cote(cuisse, -1, { "bottom", "cloth" }),
 	thighR = cote(cuisse, 1, { "bottom", "cloth", "patch" }),
 	shinL = cote(tibia, -1, { "bottom", "cloth", "shoes", "skin" }),

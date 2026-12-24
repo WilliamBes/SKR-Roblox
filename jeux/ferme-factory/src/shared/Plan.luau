@@ -280,35 +280,42 @@ end
 
 ----------------------------------------------------------------------------------------------------
 
--- Hauteur du sol sous (x, z), dans le repère d'une ferme, village compris
-function Plan.hauteur(config: any, x: number, z: number, paved: boolean): number
-	local map, ground = config.Map, config.Ground
-	local list
-	local top = 0
-	if z > -map.farmDepth / 2 then
-		if math.abs(x) <= map.farmWidth / 2 and z <= map.farmDepth / 2 then
-			top = ground.lawn
-		end
-		list = Plan.ferme(config, paved)
-	else
-		-- Hors de la ferme : les quatre rues se valent, on se place dans celle de la première ferme
-		x, z = map.farmDistance + z, -x
-		local ring = Plan.boucle(config, x, z)
-		local half, walk = map.roadWidth / 2, map.sidewalk
-		if math.abs(ring - map.ring) <= half then
-			return ground.road
-		elseif math.abs(ring - map.ring) <= half + walk then
-			top = ground.walk
-		end
-		list = Plan.village(config)
-	end
+-- Le sol qui se voit en (x, z) parmi ceux de list, posé sur un fond : sa hauteur et son genre
+local function dessus(list: { Sol }, x: number, z: number, top: number, genre: string): (number, string)
 	for _, sol in list do
 		if Plan.dans(sol, x, z) then
 			-- Une route coupe le trottoir : elle passe devant, même plus basse
-			top = if sol.genre == "route" or sol.genre == "seuil" then sol.top else math.max(top, sol.top)
+			if sol.genre == "route" or sol.genre == "seuil" or sol.top >= top then
+				top, genre = sol.top, sol.genre
+			end
 		end
 	end
-	return top
+	return top, genre
+end
+
+-- Hauteur et genre du sol sous (x, z), depuis le centre du village
+function Plan.solVillage(config: any, x: number, z: number): (number, string)
+	local map, ground = config.Map, config.Ground
+	local ring = Plan.boucle(config, x, z)
+	local half, walk = map.roadWidth / 2, map.sidewalk
+	local top, genre = 0, "herbe"
+	if math.abs(ring - map.ring) <= half then
+		return ground.road, "route"
+	elseif math.abs(ring - map.ring) <= half + walk then
+		top, genre = ground.walk, "trottoir"
+	end
+	return dessus(Plan.village(config), x, z, top, genre)
+end
+
+-- Hauteur du sol sous (x, z), dans le repère d'une ferme, village compris
+function Plan.hauteur(config: any, x: number, z: number, paved: boolean): number
+	local map = config.Map
+	if z <= -map.farmDepth / 2 then
+		-- Hors de la ferme : les quatre rues se valent, on se place dans celle de la première ferme
+		return (Plan.solVillage(config, map.farmDistance + z, -x))
+	end
+	local inside = math.abs(x) <= map.farmWidth / 2 and z <= map.farmDepth / 2
+	return (dessus(Plan.ferme(config, paved), x, z, if inside then config.Ground.lawn else 0, "herbe"))
 end
 
 -- Un disque de rayon radius autour de (x, z) est-il hors de tous les sols de la ferme ?

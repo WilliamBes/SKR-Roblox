@@ -6,7 +6,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
-local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Relief = require(ReplicatedStorage.Shared.Relief)
@@ -118,29 +117,40 @@ local function near(name: string, info: any, target: SoundGroup, part: BasePart)
 	return sound
 end
 
--- Oiseaux et vent partout, poules près des poulaillers, eau près de la fontaine, des cascades et de la rivière, et la pluie
--- quand elle tombe
-local function playAmbience(target: SoundGroup)
+-- Partout : vent, oiseaux le jour, grillons la nuit, la pluie quand elle tombe, et la rivière près de sa rive. Autour de leur
+-- source : poules, fontaine et cascades
+local function playAmbience(ctx: any, target: SoundGroup)
 	local settings = Config.Ambience
-	local birds = loop("Oiseaux", settings.birds, target, SoundService)
-	local wind = loop("Vent", settings.wind, target, SoundService)
-	local rain = loop("BruitPluie", settings.rain, target, SoundService)
-	rain.Volume = 0
-	birds:Play()
-	wind:Play()
-	local info = TweenInfo.new(settings.fade)
-	local function weather()
-		local wet = workspace:GetAttribute("Pluie") == true
-		if wet then
-			rain:Play()
+	loop("Vent", settings.wind, target, SoundService):Play()
+	-- Ceux-ci rejoignent doucement le volume qui convient ; muets, ils s'arrêtent
+	local grounds: { [string]: { sound: Sound, level: number } } = {}
+	for key, name in { birds = "Oiseaux", crickets = "Grillons", rain = "BruitPluie", river = "Riviere" } do
+		grounds[key] = { sound = loop(name, settings[key], target, SoundService), level = 0 }
+	end
+	task.spawn(function()
+		while true do
+			local seconds = task.wait(0.1)
+			local wet = workspace:GetAttribute("Pluie") == true
+			local calm = if wet then settings.hush else 1
+			local at = workspace.CurrentCamera.Focus.Position
+			local wanted: { [string]: number } = {
+				birds = calm * (1 + (settings.night - 1) * ctx.night),
+				crickets = calm * ctx.night,
+				rain = if wet then 1 else 0,
+				-- Elle fait le tour de la carte : on l'entend d'autant plus qu'on approche de sa rive
+				river = math.clamp(1 - Relief.terre(Config, at.X, at.Z) / settings.river.range, 0, 1),
+			}
+			for key, ground in grounds do
+				local step = seconds / settings.fade
+				local level = ground.level + math.clamp(wanted[key] - ground.level, -step, step)
+				if level ~= ground.level then
+					ground.level = level
+					ground.sound.Volume = level * settings[key].volume
+					ground.sound.Playing = level > 0
+				end
+			end
 		end
-		TweenService:Create(rain, info, { Volume = if wet then settings.rain.volume else 0 }):Play()
-		TweenService:Create(birds, info, { Volume = settings.birds.volume * (if wet then settings.hush else 1) }):Play()
-	end
-	workspace:GetAttributeChangedSignal("Pluie"):Connect(weather)
-	if workspace:GetAttribute("Pluie") then
-		weather()
-	end
+	end)
 
 	for tag, info in { Caquet = settings.hens, Fontaine = settings.fountain, Cascade = settings.falls } do
 		local function place(source: Instance)
@@ -154,23 +164,6 @@ local function playAmbience(target: SoundGroup)
 			task.spawn(place, source)
 		end
 	end
-
-	-- La rivière fait le tour de la carte : elle s'entend d'autant plus qu'on approche de sa rive
-	local river = loop("Riviere", settings.river, target, SoundService)
-	river.Volume = 0
-	river:Play()
-	task.spawn(function()
-		local before = 0
-		while true do
-			local at = workspace.CurrentCamera.Focus.Position
-			local volume = settings.river.volume * math.clamp(1 - Relief.terre(Config, at.X, at.Z) / settings.river.range, 0, 1)
-			if math.abs(volume - before) > 0.003 then
-				before = volume
-				TweenService:Create(river, TweenInfo.new(0.5), { Volume = volume }):Play()
-			end
-			task.wait(0.5)
-		end
-	end)
 end
 
 function Sons.start(ctx: any)
@@ -267,7 +260,7 @@ function Sons.start(ctx: any)
 
 	-- Passe au morceau suivant
 	ctx.nextTrack = radio(groups.music)
-	task.spawn(playAmbience, groups.ambience)
+	task.spawn(playAmbience, ctx, groups.ambience)
 end
 
 return Sons

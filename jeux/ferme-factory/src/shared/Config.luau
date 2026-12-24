@@ -959,17 +959,18 @@ Config.Light = {
 -- serveur, qui s'ouvre au début du jour. steps : à la fin de chaque étape, l'heure du ciel (elle continue après 24) et ses
 -- couleurs ; ease : le soleil part et s'arrête en douceur. Le jour, l'heure bouge à peine : c'est l'éclairage choisi pour
 -- le jeu. looks : ce qui change par rapport à Config.Light (« day »). lamps : part des lampes et des fenêtres allumées.
+-- Le soir et le matin, le soleil reste près de l'horizon : au-dessous, le ciel est noir quelles que soient les couleurs.
 -- Avant l'aube, la lune s'éteint : on ne voit pas ses ombres faire demi-tour
 Config.DayNight = {
 	start = 13.4,
 	steps = {
 		{ seconds = 780, hour = 16.4, look = "day" },
-		{ seconds = 70, hour = 17.45, look = "golden" },
-		{ seconds = 50, hour = 18.35, look = "dusk" },
-		{ seconds = 40, hour = 20.5, look = "night" },
+		{ seconds = 70, hour = 17.1, look = "golden" },
+		{ seconds = 50, hour = 17.75, look = "dusk" },
+		{ seconds = 40, hour = 20.5, look = "night", ease = true },
 		{ seconds = 170, hour = 23.5, look = "night" },
-		{ seconds = 30, hour = 29.4, look = "darkest" },
-		{ seconds = 45, hour = 30.7, look = "dawn" },
+		{ seconds = 30, hour = 29.95, look = "darkest" },
+		{ seconds = 45, hour = 30.5, look = "dawn" },
 		{ seconds = 75, hour = 37.4, look = "day", ease = true },
 	},
 	looks = {
@@ -979,9 +980,9 @@ Config.DayNight = {
 			brightness = 2.7,
 			ambient = { 58, 42, 40 },
 			outdoorAmbient = { 142, 110, 112 },
-			atmosphere = { density = 0.29, haze = 1.3, glare = 0.45, color = { 255, 208, 164 }, decay = { 226, 146, 112 } },
+			atmosphere = { density = 0.33, haze = 2.6, glare = 0.6, color = { 255, 196, 140 }, decay = { 236, 130, 96 } },
 			sunRays = { intensity = 0.09 },
-			colors = { saturation = 0.14, tint = { 255, 233, 210 } },
+			colors = { saturation = 0.14, tint = { 255, 224, 194 } },
 		},
 		dusk = {
 			lamps = 0.8,
@@ -991,7 +992,7 @@ Config.DayNight = {
 			outdoorAmbient = { 122, 106, 150 },
 			diffuse = 0.7,
 			atmosphere = { density = 0.31, haze = 1.2, glare = 0.2, color = { 224, 166, 182 }, decay = { 132, 94, 142 } },
-			bloom = { intensity = 0.5, threshold = 1.4 },
+			bloom = { intensity = 0.4, threshold = 1.8 },
 			colors = { saturation = 0.12, tint = { 246, 228, 244 } },
 		},
 		night = {
@@ -1002,10 +1003,10 @@ Config.DayNight = {
 			outdoorAmbient = { 98, 110, 160 },
 			diffuse = 0.5,
 			atmosphere = { density = 0.29, haze = 0.6, glare = 0, color = { 122, 142, 200 }, decay = { 54, 64, 112 } },
-			bloom = { intensity = 0.65, threshold = 1.2 },
+			bloom = { intensity = 0.4, threshold = 1.8 },
 			sunRays = { intensity = 0 },
 			colors = { saturation = 0.08, contrast = 0.06, tint = { 218, 226, 255 } },
-			clouds = { cover = 0.45 },
+			clouds = { cover = 0.95, density = 0.12 }, -- un voile : sans lui, le ciel est tout noir
 		},
 		darkest = {
 			lamps = 1,
@@ -1015,20 +1016,20 @@ Config.DayNight = {
 			outdoorAmbient = { 110, 118, 168 },
 			diffuse = 0.5,
 			atmosphere = { density = 0.3, haze = 0.8, glare = 0, color = { 130, 140, 196 }, decay = { 62, 66, 116 } },
-			bloom = { intensity = 0.6, threshold = 1.25 },
+			bloom = { intensity = 0.4, threshold = 1.8 },
 			sunRays = { intensity = 0 },
 			colors = { saturation = 0.08, contrast = 0.06, tint = { 222, 228, 255 } },
-			clouds = { cover = 0.45 },
+			clouds = { cover = 0.95, density = 0.12 },
 		},
 		dawn = {
-			lamps = 0.5,
-			brightness = 1.8,
+			lamps = 0.15,
+			brightness = 1.5,
 			exposure = 0.18,
 			ambient = { 58, 50, 60 },
 			outdoorAmbient = { 136, 116, 136 },
 			diffuse = 0.75,
-			atmosphere = { density = 0.3, haze = 1.3, glare = 0.4, color = { 255, 206, 190 }, decay = { 214, 150, 160 } },
-			bloom = { intensity = 0.4, threshold = 1.55 },
+			atmosphere = { density = 0.3, haze = 2, glare = 0.4, color = { 255, 206, 190 }, decay = { 214, 150, 160 } },
+			bloom = { intensity = 0.4, threshold = 1.8 },
 			sunRays = { intensity = 0.08 },
 			colors = { saturation = 0.12, tint = { 255, 236, 226 } },
 		},
@@ -1040,12 +1041,14 @@ Config.DayNight = {
 }
 -- Ce qui s'allume le soir (voir client/Lumieres). window : couleur donnée au verre des fenêtres ; off : à celui d'une lampe
 -- éteinte. halo : vraie lumière des lampes les plus proches, au plus count (phone : sur téléphone), jusqu'à view studs ;
--- range : sa portée autour de la lampe. headlight : phare d'un véhicule monté, à la hauteur et à l'avancée de places, en
--- studs
+-- range : sa portée, un peu plus pour une grande pièce, au plus far ; low : hauteur de la lumière au-dessus du bas d'une
+-- grande pièce ; soft : studs sur lesquels elle s'éteint avant de passer à une autre lampe. dim : part effacée, la nuit, des
+-- pièces au sol qui brillent le jour. headlight : phare d'un véhicule monté, à la hauteur et à l'avancée de places, en studs
 Config.NightLights = {
 	window = { 255, 152, 48 },
 	off = { 214, 219, 224 },
-	halo = { count = 14, phone = 6, view = 110, range = 24, brightness = 1.3, color = { 255, 196, 120 }, fade = 0.6 },
+	halo = { count = 14, phone = 6, view = 110, range = 22, far = 28, low = 6, soft = 14, brightness = 0.75, color = { 255, 196, 120 }, fade = 0.6 },
+	dim = 0.55,
 	headlight = {
 		range = 46,
 		angle = 78,
@@ -1225,12 +1228,131 @@ Config.Music = {
 		{ id = 9043457202, seconds = 125, level = 1.3 }, -- Laid Back Country Cowboy, country calme
 	},
 }
+-- Les habitants du village (voir shared/Promenade, client/Tenues et client/Villageois). Chacun fait sa boucle, times fois par
+-- jour depuis la seconde from du cycle (voir DayNight) : elle part de chez lui (home : numéro dans Map.houses) et y revient ;
+-- le reste du temps, il est à l'intérieur. Une étape : by, les points { x, z } où passer, depuis le centre du village ; act, ce
+-- qu'il fait ensuite, jusqu'à la seconde till de la boucle ou pendant seconds, tourné vers look ou assis au banc bench, du
+-- côté side ; run : en courant. Un trajet nouveau se contrôle avec tests/Promenade.test.luau.
+Config.Villagers = {
+	walk = 5.4, -- studs par seconde
+	run = 11,
+	loop = 252, -- durée d'une boucle, la même pour tous : ils se retrouvent. Cinq fois la même font un jour et une nuit
+	from = 1165, -- au lever du jour
+	times = 4, -- rentrés avant la nuit
+	inside = 3.4, -- studs derrière la porte : on ne les voit plus
+	bench = { aside = 1.15, front = 2.4, height = 1.57 }, -- place de chacun depuis le milieu du banc, d'où il s'assoit, hauteur
+	view = { computer = 190, phone = 120 }, -- studs : au-delà, on ne les dessine pas
+	calm = 60, -- plus loin, ils ne bougent qu'une image sur deux
+	-- Le joueur à moins de near studs : on le regarde ; on le salue pendant wave secondes, pas plus d'une fois toutes les again
+	greet = { near = 15, wave = 2.4, again = 40 },
+	people = {
+		-- Mamie et papi se retrouvent sur leur banc
+		{
+			name = "grandma",
+			home = 18,
+			pace = 0.8,
+			steps = {
+				{ by = { { -67.4, -76 } }, act = "look", seconds = 7, look = { -74, -74 } },
+				{ by = { { -66, -66 }, { -39, -39 }, { -35, -36 }, { -26, -40.6 }, { -17.4, -41 }, { -16.4, -36 } }, act = "chat", bench = 8, side = 1, till = 170 },
+				{ by = { { -16.4, -36 }, { -17.4, -41 }, { -26, -40.6 }, { -35, -36 }, { -39, -39 }, { -66, -66 }, { -67.4, -76 } } },
+			},
+		},
+		{
+			name = "grandpa",
+			home = 17,
+			pace = 0.7,
+			steps = {
+				{ by = { { -78, -67.8 }, { -70.5, -67.2 }, { -66, -66 }, { -39, -39 }, { -35, -36 }, { -26, -40.6 }, { -17.4, -41 }, { -16.4, -36 } }, act = "chat", bench = 8, side = -1, till = 158 },
+				{ by = { { -16.4, -36 }, { -17.4, -41 }, { -26, -40.6 }, { -35, -36 }, { -39, -39 }, { -66, -66 }, { -70.5, -67.2 } }, act = "look", seconds = 6, look = { -74, -74 } },
+				{ by = { { -78, -67.8 } } },
+			},
+		},
+		-- Les enfants se courent après, sautent, vont lever les bras devant le podium et se reposent sur un banc
+		{
+			name = "girl",
+			home = 12,
+			steps = {
+				{ by = { { 103, -28 }, { 103, -10.8 }, { 56, -10.8 }, { 44, -11.2 }, { 33, -15 } }, run = true },
+				{ by = { { 30, -20 }, { 32, -26 }, { 28, -31 }, { 22, -31 }, { 20, -26 }, { 24, -20 }, { 30, -20 }, { 32, -26 }, { 28, -31 }, { 22, -31 }, { 20, -26 }, { 24, -20 }, { 30, -20 }, { 32, -26 }, { 28, -31 }, { 22, -31 } }, run = true, act = "jump", till = 48, look = { 27, -26 } },
+				{ by = { { 30, -31.5 }, { 39, -39 }, { 65, -65 } }, run = true, act = "cheer", till = 72, look = { 60, -56 } },
+				{ by = { { 39, -39 }, { 38.8, -33 }, { 40.6, -26.5 }, { 41.9, -18 }, { 40, -14.4 }, { 35, -15.4 } }, act = "sit", bench = 2, side = 1, till = 160 },
+				{ by = { { 35, -15.4 }, { 44, -11.2 }, { 56, -10.8 }, { 103, -10.8 }, { 103, -28 } }, run = true },
+			},
+		},
+		{
+			name = "boy",
+			home = 10,
+			steps = {
+				{ by = { { 103, -53 }, { 103, -10.8 }, { 56, -10.8 }, { 44, -11.2 }, { 33, -15 } }, run = true },
+				{ by = { { 30, -20 }, { 32, -26 }, { 28, -31 }, { 22, -31 }, { 20, -26 }, { 24, -20 }, { 30, -20 }, { 32, -26 }, { 28, -31 }, { 22, -31 }, { 20, -26 }, { 24, -20 }, { 30, -20 }, { 32, -26 } }, run = true, act = "jump", till = 49, look = { 22, -31 } },
+				{ by = { { 34, -34 }, { 39, -39 }, { 66, -63 } }, run = true, act = "cheer", till = 73, look = { 58, -58 } },
+				{ by = { { 39, -39 }, { 38.8, -33 }, { 40.6, -26.5 }, { 41.9, -18 }, { 40, -14.4 }, { 35, -15.4 } }, act = "sit", bench = 2, side = -1, till = 156 },
+				{ by = { { 35, -15.4 }, { 44, -11.2 }, { 56, -10.8 }, { 103, -10.8 }, { 103, -53 } }, run = true },
+			},
+		},
+		-- Le facteur glisse une lettre dans chaque boîte et traverse aux passages piétons
+		{
+			name = "postman",
+			home = 15,
+			pace = 1.12,
+			times = 3,
+			steps = {
+				{ by = { { 52, 103.4 }, { 55, 103.6 } }, act = "post", seconds = 3, look = { 55, 107 } },
+				{ by = { { 30, 103.6 } }, act = "post", seconds = 3, look = { 30, 107 } },
+				{ by = { { 10.8, 103 }, { 10.8, 125 }, { -10.8, 125 }, { -10.8, 103 }, { -25, 103.6 } }, act = "post", seconds = 3, look = { -25, 107 } },
+				{ by = { { -49, 103.6 } }, act = "post", seconds = 3, look = { -49, 107 } },
+				{ by = { { -10.8, 103 }, { -10.8, 57 }, { -11, 44 }, { -11, 31.5 }, { -23, 23 }, { -31, 11 }, { -30, -11 }, { -25, -19 }, { -18, -26 }, { -11, -30 }, { -11, -44 }, { -10.8, -57 }, { -10.8, -103 }, { -32, -103.6 } }, act = "post", seconds = 3, look = { -32, -107 } },
+				{ by = { { -55, -103.6 } }, act = "post", seconds = 3, look = { -55, -107 } },
+				{ by = { { -10.8, -103 }, { -10.8, -125 }, { 10.8, -125 }, { 10.8, -103 }, { 25, -103.6 } }, act = "post", seconds = 3, look = { 25, -107 } },
+				{ by = { { 49, -103.6 } }, act = "post", seconds = 3, look = { 49, -107 } },
+				{ by = { { 10.8, -103 }, { 10.8, -57 }, { 11, -44 }, { 11, -31 }, { 22.3, -22.3 }, { 30.5, -12 }, { 36, 0 }, { 42.6, 11 }, { 41.2, 18.5 }, { 37.4, 27 }, { 34.5, 33 }, { 28.3, 36.2 }, { 20.2, 41 }, { 12, 44 }, { 10.8, 57 }, { 10.8, 103 }, { 52, 103.4 } } },
+			},
+		},
+		-- La jardinière arrose les bacs de la place, puis se repose
+		{
+			name = "gardener",
+			home = 14,
+			pace = 0.95,
+			steps = {
+				{ by = { { 103, 26.3 }, { 103, 10.8 }, { 56, 10.8 }, { 46, 13.4 } }, act = "pour", seconds = 9, look = { 47.5, 17.3 } },
+				{ by = { { 45.4, 10 }, { 45.4, -10 }, { 46, -13.4 } }, act = "pour", seconds = 9, look = { 47.5, -17.3 } },
+				{ by = { { 43.4, -13.6 }, { 41.9, -18 }, { 40.6, -26.5 }, { 38.8, -33 }, { 36, -36 }, { 27.8, -39.4 }, { 18, -42 }, { 13.4, -44 }, { 13.6, -45.7 } }, act = "pour", seconds = 9, look = { 17.3, -47.5 } },
+				{ by = { { 10, -45.5 }, { -10, -45.5 }, { -13.6, -45.7 } }, act = "pour", seconds = 9, look = { -17.3, -47.5 } },
+				{ by = { { -10, -45.5 }, { 10, -44 }, { 13.6, -40.5 }, { 14.6, -36 } }, act = "sit", bench = 1, side = -1, till = 176 },
+				{ by = { { 14.6, -36 }, { 13.8, -31 }, { 22.3, -22.3 }, { 30.5, -12 }, { 36, 0 }, { 43, 10.2 }, { 56, 10.8 }, { 103, 10.8 }, { 103, 26.3 } } },
+			},
+		},
+		-- Le musicien joue le jour et le soir, dos à la fontaine
+		{
+			name = "musician",
+			home = 11,
+			times = 5,
+			steps = {
+				{ by = { { -28, 103 }, { -10.8, 103 }, { -10.8, 57 }, { -11, 44 }, { -11, 33 }, { -13.2, 29.4 } }, act = "guitar", till = 212, look = { -17.4, 41 } },
+				{ by = { { -11, 33 }, { -11, 44 }, { -10.8, 57 }, { -10.8, 103 }, { -28, 103 } } },
+			},
+		},
+		-- La promeneuse fait le tour du quartier avec son chien, de jour comme de nuit
+		{
+			name = "walker",
+			home = 3,
+			times = 5,
+			dog = true,
+			steps = {
+				{ by = { { -29.7, -103 }, { -10.8, -103 }, { -11, -130 }, { -14.6, -135 }, { -127, -135 }, { -132.6, -132.6 }, { -135, -127 }, { -135, -14.6 }, { -130, -11 }, { -57, -10.8 }, { -49, -9 }, { -45, -5.4 }, { -38, -5.4 }, { -36.6, -7 } }, act = "sit", bench = 7, side = 1, till = 168 },
+				{ by = { { -36.6, -7 }, { -30, -11 }, { -25, -19 } }, act = "look", seconds = 9, look = { 0, 0 } },
+				{ by = { { -18, -26 }, { -11, -30 }, { -11, -44 }, { -10.8, -57 }, { -10.8, -103 }, { -29.7, -103 } } },
+			},
+		},
+	},
+}
 -- Curseurs du menu Réglages, dans l'ordre. « master » règle tout, « effects » comprend les bruits de pas.
 Config.AudioChannels = { "master", "music", "effects", "ambience" }
--- Fond sonore, en boucle. les oiseaux baissent sous la pluie (hush) ; hens : autour du poulailler, entendu
--- jusqu'à range studs
+-- Fond sonore, en boucle. Oiseaux le jour, grillons la nuit : ils baissent sous la pluie (hush), et night est ce qui reste
+-- des oiseaux la nuit. hens : autour du poulailler, entendu jusqu'à range studs
 Config.Ambience = {
 	birds = { id = 9112832297, volume = 0.25 },
+	crickets = { id = 9112764040, volume = 0.3 },
 	wind = { id = 9112777914, volume = 0.12 },
 	rain = { id = 9112857054, volume = 0.35 },
 	hens = { id = 138824127068640, volume = 0.3, near = 8, range = 60 },
@@ -1240,7 +1362,8 @@ Config.Ambience = {
 	sprinklers = { id = 9126200774, volume = 0.22, near = 14, range = 75 }, -- les asperseurs d'une parcelle
 	river = { id = 9126198525, volume = 0.16, range = 55, pitch = 0.8 },
 	hush = 0.35,
-	fade = 4, -- secondes
+	night = 0.1,
+	fade = 4, -- secondes pour passer d'un volume à l'autre
 }
 -- Pluie sur tout le serveur : secondes avant la première, durée, pause entre deux (tirée entre les deux nombres),
 -- secondes entre deux arrosages. look : gouttes autour de l'objectif (le ciel : voir Config.DayNight.rain)
