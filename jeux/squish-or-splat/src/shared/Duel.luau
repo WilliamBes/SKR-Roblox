@@ -6,7 +6,8 @@ function Duel.score(config: any, toy: any): number
 	if toy.flat then
 		return toy.r * config.Duel.flat
 	end
-	return toy.r + (if toy.s then config.Duel.special else 0)
+	local rank = if toy.r == config.Weekly.rarity then config.Weekly.like else toy.r
+	return rank + (if toy.s then config.Duel.special else 0)
 end
 
 -- Le côté gagnant, "a" ou "b". nil : égalité. a, b : meilleurs scores, 0 si rien n'a été gardé

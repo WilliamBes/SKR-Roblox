@@ -91,7 +91,7 @@ function Boutique.start(ctx: any)
 
 	------------------------------------------------------------------------------------------------
 	-- Chances : 1re pression, puis chaque pression risquée
-	local odds = ctx.fenetres.create("Chances", ctx.tr("odds_title"), "dice", 640, 540, "mint")
+	local odds = ctx.fenetres.create("Chances", ctx.tr("odds_title"), "dice", 640, 580, "mint")
 	local oddsBody = UI.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = odds.face })
 	local oddsKey = ""
 	-- Le jouet secret : une chance fixe, tirée avant toutes les autres
@@ -112,7 +112,8 @@ function Boutique.start(ctx: any)
 		oddsBody:ClearAllChildren()
 		UI.text({ Position = UDim2.fromOffset(20, 8), Size = UDim2.fromOffset(290, 26), Max = 21, TextColor3 = UI.Colors.ink, Text = ctx.tr("odds_first"), Parent = oddsBody })
 		local chances = Presse.baseChances(Config, state.upgrades.power)
-		for i, rarity in Config.Rarities do
+		for i = 1, Config.Secret.rarity do
+			local rarity = Config.Rarities[i]
 			local y = 36 + (i - 1) * 31
 			local color = UI.rgb(rarity.color)
 			local row = UI.make("Frame", { Position = UDim2.fromOffset(20, y), Size = UDim2.fromOffset(290, 28), BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), 0.65), ZIndex = 2, Parent = oddsBody }, { UI.corner(10) })
@@ -129,6 +130,7 @@ function Boutique.start(ctx: any)
 		UI.note({ Position = UDim2.fromOffset(20, 353), Size = UDim2.fromOffset(290, 48), Max = 15, TextWrapped = true, Text = ctx.tr("odds_variant") .. " " .. table.concat(special, ", "), Parent = oddsBody })
 		UI.note({ Position = UDim2.fromOffset(20, 402), Size = UDim2.fromOffset(290, 34), Max = 15, TextWrapped = true, Text = ctx.tr("odds_safe", { Config.Press.gauge }), Parent = oddsBody })
 		UI.note({ Position = UDim2.fromOffset(20, 437), Size = UDim2.fromOffset(290, 36), Max = 15, TextWrapped = true, Text = ctx.tr("odds_secret", { secretOdds() }), Parent = oddsBody })
+		UI.note({ Position = UDim2.fromOffset(20, 474), Size = UDim2.fromOffset(600, 36), Max = 15, TextWrapped = true, Text = ctx.tr("odds_week", { math.floor(1 / Config.Weekly.chance + 0.5), Config.Weekly.sure }), Parent = oddsBody })
 
 		UI.text({ Position = UDim2.fromOffset(330, 8), Size = UDim2.fromOffset(290, 26), Max = 21, TextColor3 = UI.Colors.ink, Text = ctx.tr("odds_again"), Parent = oddsBody })
 		-- Sans et avec la chance améliorée, côte à côte

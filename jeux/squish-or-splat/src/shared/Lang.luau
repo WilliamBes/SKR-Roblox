@@ -223,6 +223,14 @@ Lang.en = {
 	duel_win = "YOU WIN!",
 	duel_lose = "So close!",
 	duel_draw = "DRAW!",
+	rarity_weekly = "Weekly",
+	week_title = "Toy of the week",
+	week_new = "New toy of the week: {1}!",
+	week_days = "Days left: {1}",
+	week_left = "Time left: {1}",
+	week_sure = "Guaranteed by block {1}",
+	week_got = "You got it! A new one comes next week",
+	odds_week = "Toy of the week: 1 in {1} new blocks, guaranteed by block {2} of the week. Nothing you buy changes this.",
 }
 
 Lang.fr = {
@@ -445,6 +453,14 @@ Lang.fr = {
 	duel_win = "GAGNÉ !",
 	duel_lose = "Presque !",
 	duel_draw = "ÉGALITÉ !",
+	rarity_weekly = "Hebdo",
+	week_title = "Jouet de la semaine",
+	week_new = "Nouveau jouet de la semaine : {1} !",
+	week_days = "Jours restants : {1}",
+	week_left = "Temps restant : {1}",
+	week_sure = "Garanti au plus tard au bloc {1}",
+	week_got = "Tu l'as ! Un nouveau arrive la semaine prochaine",
+	odds_week = "Jouet de la semaine : 1 nouveau bloc sur {1}, garanti au plus tard au bloc {2} de la semaine. Aucun achat n'y change rien.",
 }
 
 Lang.es = {
@@ -667,6 +683,14 @@ Lang.es = {
 	duel_win = "¡GANASTE!",
 	duel_lose = "¡Por poco!",
 	duel_draw = "¡EMPATE!",
+	rarity_weekly = "Semanal",
+	week_title = "Juguete de la semana",
+	week_new = "¡Nuevo juguete de la semana: {1}!",
+	week_days = "Días restantes: {1}",
+	week_left = "Tiempo restante: {1}",
+	week_sure = "Garantizado en el bloque {1}",
+	week_got = "¡Lo tienes! Llega uno nuevo la semana que viene",
+	odds_week = "Juguete de la semana: 1 de cada {1} bloques nuevos, garantizado en el bloque {2} de la semana. Ninguna compra cambia esto.",
 }
 
 Lang.pt = {
@@ -889,6 +913,14 @@ Lang.pt = {
 	duel_win = "VOCÊ GANHOU!",
 	duel_lose = "Quase!",
 	duel_draw = "EMPATE!",
+	rarity_weekly = "Semanal",
+	week_title = "Brinquedo da semana",
+	week_new = "Novo brinquedo da semana: {1}!",
+	week_days = "Dias restantes: {1}",
+	week_left = "Tempo restante: {1}",
+	week_sure = "Garantido até o bloco {1}",
+	week_got = "Você conseguiu! Um novo chega na semana que vem",
+	odds_week = "Brinquedo da semana: 1 em {1} blocos novos, garantido até o bloco {2} da semana. Nenhuma compra muda isso.",
 }
 
 Lang.de = {
@@ -1111,6 +1143,14 @@ Lang.de = {
 	duel_win = "DU GEWINNST!",
 	duel_lose = "So knapp!",
 	duel_draw = "UNENTSCHIEDEN!",
+	rarity_weekly = "Wöchentlich",
+	week_title = "Spielzeug der Woche",
+	week_new = "Neues Spielzeug der Woche: {1}!",
+	week_days = "Verbleibende Tage: {1}",
+	week_left = "Verbleibende Zeit: {1}",
+	week_sure = "Garantiert bis Block {1}",
+	week_got = "Geschafft! Nächste Woche kommt ein neues",
+	odds_week = "Spielzeug der Woche: 1 von {1} neuen Blöcken, garantiert bis Block {2} der Woche. Keine Einkäufe ändern das.",
 }
 
 Lang.it = {
@@ -1333,6 +1373,14 @@ Lang.it = {
 	duel_win = "HAI VINTO!",
 	duel_lose = "Quasi!",
 	duel_draw = "PAREGGIO!",
+	rarity_weekly = "Settimanale",
+	week_title = "Giocattolo della settimana",
+	week_new = "Nuovo giocattolo della settimana: {1}!",
+	week_days = "Giorni rimasti: {1}",
+	week_left = "Tempo rimasto: {1}",
+	week_sure = "Garantito entro il blocco {1}",
+	week_got = "Preso! La settimana prossima ne arriva uno nuovo",
+	odds_week = "Giocattolo della settimana: 1 su {1} blocchi nuovi, garantito entro il blocco {2} della settimana. Nessun acquisto cambia questo.",
 }
 
 Lang.ru = {
@@ -1555,6 +1603,14 @@ Lang.ru = {
 	duel_win = "ТЫ ПОБЕДИЛ!",
 	duel_lose = "Почти!",
 	duel_draw = "НИЧЬЯ!",
+	rarity_weekly = "Еженедельный",
+	week_title = "Игрушка недели",
+	week_new = "Новая игрушка недели: {1}!",
+	week_days = "Осталось дней: {1}",
+	week_left = "Осталось времени: {1}",
+	week_sure = "Гарантировано на блоке {1}",
+	week_got = "Есть! Новая игрушка будет на следующей неделе",
+	odds_week = "Игрушка недели: 1 из {1} новых блоков, гарантировано на {2}-м блоке недели. Покупки это не меняют.",
 }
 
 Lang.tr = {
@@ -1777,6 +1833,14 @@ Lang.tr = {
 	duel_win = "KAZANDIN!",
 	duel_lose = "Çok yaklaştın!",
 	duel_draw = "BERABERE!",
+	rarity_weekly = "Haftalık",
+	week_title = "Haftanın oyuncağı",
+	week_new = "Haftanın yeni oyuncağı: {1}!",
+	week_days = "Kalan gün: {1}",
+	week_left = "Kalan süre: {1}",
+	week_sure = "{1}. blokta garanti",
+	week_got = "Aldın! Haftaya yenisi geliyor",
+	odds_week = "Haftanın oyuncağı: {1} yeni bloktan 1'i, haftanın {2}. blokunda garanti. Hiçbir satın alma bunu değiştirmez.",
 }
 
 Lang.id = {
@@ -1999,6 +2063,14 @@ Lang.id = {
 	duel_win = "KAMU MENANG!",
 	duel_lose = "Hampir!",
 	duel_draw = "SERI!",
+	rarity_weekly = "Mingguan",
+	week_title = "Mainan minggu ini",
+	week_new = "Mainan minggu ini baru: {1}!",
+	week_days = "Sisa hari: {1}",
+	week_left = "Sisa waktu: {1}",
+	week_sure = "Dijamin di blok ke-{1}",
+	week_got = "Kamu dapat! Yang baru datang minggu depan",
+	odds_week = "Mainan minggu ini: 1 dari {1} blok baru, dijamin di blok ke-{2} minggu ini. Tidak ada pembelian yang mengubah ini.",
 }
 
 Lang.pl = {
@@ -2221,6 +2293,14 @@ Lang.pl = {
 	duel_win = "WYGRYWASZ!",
 	duel_lose = "Tak blisko!",
 	duel_draw = "REMIS!",
+	rarity_weekly = "Tygodniowa",
+	week_title = "Zabawka tygodnia",
+	week_new = "Nowa zabawka tygodnia: {1}!",
+	week_days = "Pozostało dni: {1}",
+	week_left = "Pozostało czasu: {1}",
+	week_sure = "Gwarantowane do bloku {1}",
+	week_got = "Masz ją! Nowa przyjdzie w przyszłym tygodniu",
+	odds_week = "Zabawka tygodnia: 1 na {1} nowych bloków, gwarantowana do bloku {2} tygodnia. Żaden zakup tego nie zmienia.",
 }
 
 Lang.ja = {
@@ -2443,6 +2523,14 @@ Lang.ja = {
 	duel_win = "かち！",
 	duel_lose = "おしい！",
 	duel_draw = "ひきわけ！",
+	rarity_weekly = "週替わり",
+	week_title = "今週のおもちゃ",
+	week_new = "今週の新しいおもちゃ：{1}！",
+	week_days = "残り{1}日",
+	week_left = "残り時間：{1}",
+	week_sure = "{1}個目のブロックで確定",
+	week_got = "ゲット！来週、新しいのが来るよ",
+	odds_week = "今週のおもちゃ：新しいブロック{1}個に1個。今週の{2}個目のブロックで確定。買い物では変わりません。",
 }
 
 Lang.ko = {
@@ -2665,6 +2753,14 @@ Lang.ko = {
 	duel_win = "승리!",
 	duel_lose = "아깝다!",
 	duel_draw = "무승부!",
+	rarity_weekly = "주간",
+	week_title = "이번 주 장난감",
+	week_new = "이번 주 새 장난감: {1}!",
+	week_days = "남은 날: {1}",
+	week_left = "남은 시간: {1}",
+	week_sure = "{1}번째 블록에서 확정",
+	week_got = "획득! 다음 주에 새 장난감이 와요",
+	odds_week = "이번 주 장난감: 새 블록 {1}개 중 1개, 이번 주 {2}번째 블록에서 확정. 어떤 구매로도 바뀌지 않아요.",
 }
 
 Lang.zh = {
@@ -2887,6 +2983,14 @@ Lang.zh = {
 	duel_win = "你赢了！",
 	duel_lose = "差一点！",
 	duel_draw = "平局！",
+	rarity_weekly = "每周",
+	week_title = "本周玩具",
+	week_new = "本周新玩具：{1}！",
+	week_days = "剩余天数：{1}",
+	week_left = "剩余时间：{1}",
+	week_sure = "第{1}个方块必定出现",
+	week_got = "拿到啦！下周会有新的",
+	odds_week = "本周玩具：每{1}个新方块中有1个，本周第{2}个方块必定出现。购买任何东西都不会改变这一点。",
 }
 
 Lang.vi = {
@@ -3109,6 +3213,14 @@ Lang.vi = {
 	duel_win = "BẠN THẮNG!",
 	duel_lose = "Suýt nữa!",
 	duel_draw = "HÒA!",
+	rarity_weekly = "Hằng tuần",
+	week_title = "Món đồ của tuần",
+	week_new = "Món đồ mới của tuần: {1}!",
+	week_days = "Còn {1} ngày",
+	week_left = "Còn lại: {1}",
+	week_sure = "Đảm bảo ở khối thứ {1}",
+	week_got = "Bạn đã có! Tuần sau sẽ có món mới",
+	odds_week = "Món đồ của tuần: 1 trên {1} khối mới, đảm bảo ở khối thứ {2} của tuần. Mua gì cũng không thay đổi.",
 }
 
 Lang.th = {
@@ -3331,6 +3443,14 @@ Lang.th = {
 	duel_win = "คุณชนะ!",
 	duel_lose = "เกือบแล้ว!",
 	duel_draw = "เสมอ!",
+	rarity_weekly = "รายสัปดาห์",
+	week_title = "ของเล่นประจำสัปดาห์",
+	week_new = "ของเล่นใหม่ประจำสัปดาห์: {1}!",
+	week_days = "เหลืออีก {1} วัน",
+	week_left = "เวลาที่เหลือ: {1}",
+	week_sure = "รับประกันที่บล็อกที่ {1}",
+	week_got = "ได้แล้ว! สัปดาห์หน้ามีอันใหม่",
+	odds_week = "ของเล่นประจำสัปดาห์: 1 ใน {1} บล็อกใหม่ รับประกันที่บล็อกที่ {2} ของสัปดาห์ ไม่มีการซื้อใดเปลี่ยนค่านี้ได้",
 }
 
 return Lang

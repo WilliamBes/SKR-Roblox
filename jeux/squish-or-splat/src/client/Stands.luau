@@ -469,6 +469,26 @@ local function secretParty(view: any, toy: any)
 	end
 end
 
+-- Le jouet de la semaine : une fête plus courte, sans rayon
+local function weeklyParty(view: any, toy: any)
+	local color = rarityColor(toy.r)
+	local bed = bedCFrame(view).Position
+	if view.mine then
+		task.spawn(ctx.big, ctx.tr("week_title"), Jouets.name(toy.f, toy.r), color)
+	end
+	for i = 1, 3 do
+		local hue = Color3.fromHSV(i / 18, 0.75, 1)
+		Effets.confetti(bed + Vector3.new(0, 3 + i, 0), if view.mine then 3 else 1)
+		Effets.sparkle(bed + Vector3.new(0, 5, 0), hue, if view.mine then 2 else 1)
+		Effets.wave(bed + Vector3.new(0, 0.3, 0), hue, 22 + i * 12)
+		if view.mine then
+			ctx.flash(hue)
+			ctx.sound("level", 0.9 + i * 0.12)
+		end
+		task.wait(0.3)
+	end
+end
+
 function ANIM.pop(view: any, info: any)
 	if view.chosen then
 		view.chosen.pate:destroy()
@@ -489,6 +509,8 @@ function ANIM.pop(view: any, info: any)
 	celebrate(view, info)
 	if info.toy.r == Config.Secret.rarity then
 		task.spawn(secretParty, view, info.toy)
+	elseif info.toy.r == Config.Weekly.rarity then
+		task.spawn(weeklyParty, view, info.toy)
 	end
 	reveal(view, info.toy, info.toy.r)
 end

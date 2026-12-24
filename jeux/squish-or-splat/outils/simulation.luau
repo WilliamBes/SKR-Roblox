@@ -7,6 +7,7 @@ local Economie = require("../src/shared/Economie")
 local Missions = require("../src/shared/Missions")
 local Presse = require("../src/shared/Presse")
 local Quotidien = require("../src/shared/Quotidien")
+local Semaine = require("../src/shared/Semaine")
 local Tirages = require("../src/shared/Tirages")
 
 local REACTION = 1.6 -- secondes de décision par écran
@@ -22,6 +23,7 @@ local function rebirths(seed: number, goal: number, passes: { [string]: boolean 
 	local reached = {} -- niveaux atteints au moment de chaque rebirth
 	Missions.fill(Config, data, rng)
 	Quotidien.refresh(Config, data, 0, 1)
+	Semaine.refresh(Config, data, Config.Weekly.start)
 	local function wait(seconds: number)
 		time += seconds
 		data.today.seconds += seconds
@@ -47,6 +49,9 @@ local function rebirths(seed: number, goal: number, passes: { [string]: boolean 
 		Tirages.progress(Config, data)
 		Missions.progress(Config, data, "press", 1)
 		local toy: any = Presse.first(Config, data.upgrades.power, block, rng)
+		if toy.r ~= Config.Secret.rarity then
+			toy = Semaine.draw(Config, data, data.upgrades.power, block.kind, rng) or toy
+		end
 		data.money += toy.v * Config.Press.pop * (Config.Blocks[block.kind].pop or 1) * Economie.multiplier(Config, data, bonus)
 		if Presse.variant(Config, toy, rng) then
 			Missions.progress(Config, data, "variant", 1)

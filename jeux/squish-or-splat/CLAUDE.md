@@ -6,7 +6,7 @@ Presser des blocs surprise, garder le jouet ou presser encore. Fonctionnalités 
 
 - `src/shared/Config.luau` : TOUS les réglages (chances, prix, rebirths, carte, sons). Sans API Roblox : couleurs en `{ r, g, b }`.
 - `src/shared/Lang.luau` : textes, 15 langues. Ne pas le lire en entier : agent `traducteur`.
-- `src/shared/{Presse,Economie,Collection,Echange,Quotidien,Achats,Missions,Duel}.luau` : logique pure, testée dans `tests/` et utilisée par la simulation.
+- `src/shared/{Presse,Economie,Collection,Echange,Quotidien,Semaine,Achats,Missions,Duel}.luau` : logique pure, testée dans `tests/` et utilisée par la simulation.
 - `src/shared/Carte.luau` : où se trouve chaque chose (stands, presses, place centrale).
 - `src/server/Services/Session.luau` : sauvegarde, messages, boucle. Les autres services s'y branchent (`onAction`, `onJoin`, `onState`).
 - `src/server/Decor/` : le décor de la carte. `src/server/Place.luau` : machine à capsules, classements et plaques.
@@ -14,6 +14,7 @@ Presser des blocs surprise, garder le jouet ou presser encore. Fonctionnalités 
 - `src/client/Contexte.luau` : ce que les modules d'interface partagent (`ctx.state`, `ctx.send`, `ctx.tr`, `ctx.sound`).
 - `src/client/Vue.luau` : caméra devant la presse, rendue au joueur dès qu'il marche.
 - `src/client/ModeleJouet.luau` et `Dessins/` : les 45 jouets (le neuvième de chaque famille est le secret). `Pate.luau` : ce qui les fait se déformer et s'aplatir.
+- Jouet de la semaine : règles dans `src/shared/Semaine.luau`, noms dans `Jouets.Weekly`, dessins dans `Dessins/Semaine.luau`, socle dans `Place.luau` et `src/client/Hebdo.luau`. En ajouter un : un nom, un dessin, `Config.Weekly.count`.
 - `outils/icones.js` et `outils/images.js` : dessinent les icônes de l'interface et les images de la page Roblox.
 - `outils/simulation.sh` : temps jusqu'à chaque rebirth.
 
@@ -26,6 +27,7 @@ Presser des blocs surprise, garder le jouet ou presser encore. Fonctionnalités 
 - Un ticket de capsule ne vient jamais d'un achat en Robux détourné (rebirth acheté, bloc géant offert) : il deviendrait un tirage payant sans chances affichées.
 - Jauge de crêpes, séries, missions et jouet du jour : seulement en jouant. Un jouet acheté ou récupéré ne compte pas (`MissionService.kept` n'est appelé que par la presse).
 - Jouet secret (`Config.Secret`) : seulement à la presse, chance affichée, jamais modifiée par un achat. `Config.MaxRarity` borne tout le reste.
+- Jouet de la semaine (`Config.Weekly`) : même règle que le secret, chance et garantie affichées, rien d'acheté n'y touche.
 - Récompenses de famille et duels : les jouets achetés ne comptent pas (`data.bought`, `DuelService.kept` n'est appelé que par la presse).
 - Aucune fenêtre d'achat ne s'ouvre toute seule.
 - Un article dont l'identifiant vaut 0 dans `Config` n'est pas vendu en ligne.

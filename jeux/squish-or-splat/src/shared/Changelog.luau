@@ -17,6 +17,7 @@ Changelog.upcoming = {
 		"Keep your toy, or press again for a rarer one. Miss, and it goes SPLAT!",
 		"Collect 40 toys, each in a normal and a pancake version. Complete a family to claim a reward.",
 		"Each family hides a secret toy. Super rare: the whole server hears about it when you find one!",
+		"Toy of the week: a new toy takes the stage every Friday. Find it before it leaves!",
 		"Fusion: three identical toys on your shelf merge into a Huge, then Gold, then Rainbow one.",
 		"Press duels: challenge a player, press at the same time, and the best toy wins a bonus. Nobody loses anything.",
 		"Grow your shelf up to 40 toys. Rebirths open new upgrade levels.",

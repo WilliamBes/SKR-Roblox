@@ -27,12 +27,25 @@ Config.Rarities = {
 	{ key = "cosmic", color = { 40, 230, 220 } },
 	{ key = "divine", color = { 40, 28, 60 } },
 	{ key = "secret", color = { 235, 60, 255 } }, -- le jouet secret de la famille : voir Config.Secret
+	{ key = "weekly", color = { 255, 96, 60 } }, -- le jouet de la semaine : voir Config.Weekly
 }
-Config.MaxRarity = 8 -- la plus haute que l'on atteint en pressant ; au-dessus, il n'y a que le jouet secret
+Config.MaxRarity = 8 -- la plus haute que l'on atteint en pressant ; au-dessus, il n'y a que le jouet secret et celui de la semaine
 
 -- Le jouet secret de chaque famille : il sort tout seul d'un bloc de sa famille, à la première pression.
 -- Rien de ce qui s'achète ne change cette chance, et il ne sort ni du bloc géant ni de la boutique.
 Config.Secret = { rarity = 9, chance = 0.001, value = 5 }
+
+-- Le jouet de la semaine : le même pour tous, il change chaque vendredi à minuit UTC (voir Semaine et Jouets.Weekly).
+-- Il sort d'un bloc neuf, comme le secret, et les achats n'y changent rien non plus.
+Config.Weekly = {
+	rarity = 10,
+	count = 8, -- jouets, chacun sa semaine, puis on recommence
+	start = 1798156800, -- vendredi 25 décembre 2026, 0 h UTC : semaine du premier
+	chance = 1 / 150, -- par bloc neuf
+	sure = 250, -- au plus tard à ce bloc de la semaine
+	like = 6, -- il rapporte autant qu'un jouet de cette rareté × value, et vaut cette rareté en duel
+	value = 2,
+}
 
 ----------------------------------------------------------------------------------------------------
 -- La presse
@@ -121,6 +134,7 @@ Config.FamiliesStart = 2 -- familles ouvertes au départ
 Config.Collection = {
 	perToy = 0.01, -- gains en plus par découverte
 	perSecret = 0.05, -- par jouet secret
+	perWeekly = 0.03, -- par jouet de la semaine
 	perFamily = 0.10, -- par famille complète (16)
 	-- Récompenses d'une famille : ses 8 jouets, puis ses 8 crêpes en plus. Un jouet acheté ne compte pas.
 	sets = { { tickets = 5, block = "golden" }, { tickets = 10, block = "golden" } },
@@ -336,6 +350,7 @@ Config.Map = {
 	capsules = 62, -- distances au centre : machine à capsules, classements, plaques d'achat
 	rankings = 66,
 	pads = 47,
+	week = { 300, 31 }, -- socle du jouet de la semaine : angle et distance au centre
 	standColors = {
 		{ 255, 92, 172 },
 		{ 255, 200, 40 },
