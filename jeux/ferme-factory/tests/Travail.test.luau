@@ -115,6 +115,9 @@ assert(data.plots[1][1].w and data.plots[1][1].t == 25, "les tuyaux arrosent le 
 work("hoe", 2, 0)
 work("seed", 2, 0)
 assert(data.plots[1][2].w and data.tankWater == 8, "puis chaque nouvelle graine")
+work("hoe", 3, 0)
+assert(work("seed", 3, 0).piped, "les asperseurs se mettent en marche")
+assert(Travail.growing(data, 1, 0) and not Travail.growing(data, 1, 1000), "ils rafraîchissent ce qui pousse encore, pas ce qui est mûr")
 -- Deux parcelles par rang : la troisième reste à arroser à la main
 data.upgrades.field = { plots = 2 }
 Travail.ensurePlots(Config, data)

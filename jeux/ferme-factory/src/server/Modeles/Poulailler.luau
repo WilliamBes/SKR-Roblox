@@ -342,6 +342,11 @@ local BAIES = { { 4.9, 5.3, -0.4, 0.6 }, { 6, 5.4, -1.2, 0.6 }, { 5.2, 4.2, -1.7
 -- Emprise des murs : largeur, hauteur, profondeur
 local MURS = { V(14.6, 11, 9.6), V(18.4, 13, 11.4), V(19, 15, 12.4), V(19, 16, 12.4) }
 
+-- Où entre l'eau des tuyaux : au pied du mur du fond, côté allée, face vers -Z (voir Irrigation)
+function Poulailler.eau(look: number): CFrame
+	return CF(MURS[look].X / 2 - 2.4, 0, 4.5 + MURS[look].Z / 2) * CFrame.Angles(0, math.pi, 0)
+end
+
 ----------------------------------------------------------------------------------------------------
 -- L'enclos et ses habitants
 

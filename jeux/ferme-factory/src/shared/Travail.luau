@@ -144,7 +144,7 @@ local function plant(config: any, data: any, p: number, cell: any, now: number):
 end
 
 -- Un geste sur la case index de la parcelle p, avec l'outil en main.
--- Renvoie { cells = cases modifiées, harvests = { { index, rarity } },
+-- Renvoie { cells = cases modifiées, harvests = { { index, rarity } }, piped = les tuyaux ont arrosé aussitôt,
 -- reason = nil, "full" (plus de place pour le blé), "noSeed" ou "noWater" }.
 function Travail.work(config: any, data: any, tool: string, p: number, index: number, now: number, random: () -> number): any
 	local result: any = { cells = {} :: { number }, harvests = {} :: { any } }
@@ -182,6 +182,7 @@ function Travail.work(config: any, data: any, tool: string, p: number, index: nu
 					break
 				end
 				table.insert(result.cells, i)
+				result.piped = result.piped or plot[i].w
 			end
 		end
 	elseif action == "water" then
@@ -243,7 +244,8 @@ end
 
 -- Le fermier fait le geste choisi, avec sa propre largeur de travail (branches farmer…) et non celle des
 -- outils du joueur. L'eau vient du seau du joueur.
--- Renvoie { cells = cases modifiées, harvests = { { index, rareté } }, reason = ce qui l'a arrêté ou nil }.
+-- Renvoie { cells = cases modifiées, harvests = { { index, rareté } }, piped = les tuyaux ont arrosé aussitôt,
+-- reason = ce qui l'a arrêté ou nil }.
 function Travail.farmerWork(config: any, data: any, task: any, now: number, random: () -> number): any
 	local result: any = { cells = {} :: { number }, harvests = {} :: { any } }
 	local plot = data.plots[task.p]
@@ -267,6 +269,7 @@ function Travail.farmerWork(config: any, data: any, task: any, now: number, rand
 				break
 			end
 			done = true
+			result.piped = result.piped or cell.w
 		elseif task.action == "water" and Champ.needsWater(cell, now) then
 			if data.can < 1 then
 				result.reason = "noWater"
@@ -308,6 +311,16 @@ function Travail.irrigate(config: any, data: any, now: number): { any }
 		end
 	end
 	return result
+end
+
+-- Quelque chose pousse encore sur cette parcelle
+function Travail.growing(data: any, p: number, now: number): boolean
+	for _, cell in data.plots[p] do
+		if cell.s == Champ.PLANTED and now < cell.t then
+			return true
+		end
+	end
+	return false
 end
 
 -- La pluie arrose tous les plants encore secs, sans eau du réservoir ni XP. Renvoie { { p, cells } }, comme irrigate.

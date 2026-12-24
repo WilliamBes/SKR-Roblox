@@ -127,6 +127,9 @@ local function step(player: Player, data: any, farm: PlotService.Farm, farmer: F
 		local result = Travail.farmerWork(Config, data, task, now, chance)
 		if #result.cells > 0 then
 			FieldService.repaint(farm, data, task.p, result.cells)
+			if result.piped then
+				FieldService.sprinkle(farm, task.p)
+			end
 			if #result.harvests > 0 then
 				FieldService.refreshOutput(player)
 			end

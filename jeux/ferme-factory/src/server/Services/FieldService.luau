@@ -23,8 +23,6 @@ local FieldService = {}
 
 local C = Palette.couleurs
 
-
-
 type Field = {
 	folder: Folder,
 	tiles: { [number]: { Part } },
@@ -100,6 +98,32 @@ local function showTank(farm: PlotService.Farm, data: any)
 		fill:SetAttribute("SignValue", math.floor(data.tankWater) .. " / " .. Progression.value(Config, data, "tank", "capacity"))
 	else
 		fill:SetAttribute("SignValue", nil)
+	end
+end
+
+-- Les asperseurs de la parcelle p, ou nil si aucun tuyau n'y va
+local function sprinklers(farm: PlotService.Farm, p: number): Instance?
+	local tank = farm.builds.tank
+	return tank and tank.model:FindFirstChild("Arrosage" .. p)
+end
+
+-- L'eau jaillit des asperseurs de la parcelle p : chaque appareil la dessine jusqu'à cette heure-là (voir client/Arrosage)
+function FieldService.sprinkle(farm: PlotService.Farm, p: number)
+	local ring = sprinklers(farm, p)
+	local now = workspace:GetServerTimeNow()
+	-- Un arrosage qui commence à peine n'est pas relancé à chaque graine
+	if ring and (ring:GetAttribute("Until") or 0) - now < Config.Irrigation.seconds / 2 then
+		ring:SetAttribute("Until", now + Config.Irrigation.seconds)
+	end
+end
+
+-- Au repos depuis un moment, les asperseurs rafraîchissent les plants qui poussent
+local function refreshPlants(farm: PlotService.Farm, data: any, now: number)
+	for p = 1, math.min(Travail.piped(Config, data), #data.plots) do
+		local ring = sprinklers(farm, p)
+		if ring and now - (ring:GetAttribute("Until") or 0) > Config.Irrigation.rest and Travail.growing(data, p, now) then
+			FieldService.sprinkle(farm, p)
+		end
 	end
 end
 
@@ -222,6 +246,9 @@ local function work(player: Player, data: any, tool: any, p: any, index: any)
 	for _, i in result.cells :: { number } do
 		paint(tiles[i], data.plots[p][i])
 	end
+	if result.piped then
+		FieldService.sprinkle(farm, p)
+	end
 	if #result.harvests == 0 then
 		Session.send(player, "gesture", tool) -- le bruit du geste (voir client/Sons)
 	end
@@ -294,7 +321,9 @@ function FieldService.init()
 				local watered = Travail.irrigate(Config, data, now)
 				for _, plot in watered do
 					FieldService.repaint(farm, data, plot.p, plot.cells)
+					FieldService.sprinkle(farm, plot.p)
 				end
+				refreshPlants(farm, data, now)
 				if #watered > 0 then
 					showTank(farm, data)
 					Session.changed(player)

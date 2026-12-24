@@ -830,6 +830,32 @@ Config.Waters = {
 	river = { ripples = 26, phone = 12, speed = 6, view = 120 },
 }
 
+-- Les asperseurs que les tuyaux alimentent autour de chaque parcelle (voir shared/Irrigation). ring : du milieu de la parcelle
+-- à sa conduite, entre les cases et le cadre ; pipe, head : hauteur de la conduite et des buses ; entry : où l'eau arrive, en z
+-- depuis le milieu de la rangée. Le jet : reach, sa portée ; flight, ses secondes de vol ; gravity, ce qui le fait retomber ;
+-- spray, de combien il s'ouvre, en degrés. period : secondes d'un aller et retour ; seconds : durée d'un arrosage ; rest :
+-- secondes de repos avant de rafraîchir des plants qui poussent. Eau dessinée par chaque appareil : drops, gouttes par seconde
+-- et par buse, sur les plots parcelles les plus proches, jusqu'à view studs (phone : sur téléphone). water : allure des
+-- gouttes ; slowest, vitesse des plus lentes, qui tombent plus près ; phase, décalage entre deux têtes, en tours
+Config.Irrigation = {
+	ring = 20.72,
+	pipe = 0.95,
+	head = 3.2,
+	entry = 2.5,
+	reach = 23,
+	flight = 0.85,
+	gravity = 40,
+	spray = 5,
+	period = 5,
+	seconds = 7,
+	rest = 25,
+	drops = 34,
+	plots = 3,
+	view = 170,
+	phone = { drops = 15, plots = 2, view = 110 },
+	water = { size = { 0.45, 0.75 }, squash = -1.4, transparency = { 0.1, 0.45 }, color = { 205, 232, 250 }, slowest = 0.35, phase = 0.13 },
+}
+
 -- Hauteur du dessus de chaque sol, en studs (voir shared/Plan). paint : épaisseur d'une marque au sol
 Config.Ground = { lawn = 0.07, yard = 0.11, path = 0.15, road = 0.2, paint = 0.03, walk = 0.5, curb = 0.56, plaza = 0.5 }
 
@@ -1011,6 +1037,7 @@ Config.Ambience = {
 	fountain = { id = 9126198525, volume = 0.4, near = 12, range = 75 },
 	-- La même eau, jouée plus grave : les cascades grondent. La rivière s'entend à moins de range studs de la rive
 	falls = { id = 9126198525, volume = 0.55, near = 30, range = 230, pitch = 0.55 },
+	sprinklers = { id = 9126200774, volume = 0.22, near = 14, range = 75 }, -- les asperseurs d'une parcelle
 	river = { id = 9126198525, volume = 0.16, range = 55, pitch = 0.8 },
 	hush = 0.35,
 	fade = 4, -- secondes

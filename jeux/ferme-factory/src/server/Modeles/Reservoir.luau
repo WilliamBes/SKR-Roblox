@@ -10,6 +10,7 @@ local Palette = require(ReplicatedStorage.Shared.Palette)
 local Annexes = require(script.Parent.Annexes)
 local Batir = require(script.Parent.Batir)
 local Bloc = require(script.Parent.Bloc)
+local Plomberie = require(script.Parent.Plomberie)
 local Roues = require(script.Parent.Roues)
 
 local Reservoir = {}
@@ -23,11 +24,11 @@ local DEBOUT = CFrame.identity
 
 local Z = 2.5 -- l'axe de la réserve et de ses tuyaux
 local ARRIVEE = V(-9, 0.95, Z) -- la bride où la machine de forage livre l'eau, l'axe le long de X
-local SORTIE = V(8.8, 1.35, Z) -- celle d'où part le réseau
+local SORTIE = V(8.8, 1.35, Z) -- celle d'où part le réseau (voir Irrigation)
 local FORAGE = CF(-14.4, 0, Z) -- le milieu de la machine
 
-local TUYAU = C.bleuClair
-local BRIDE = clair(C.acier, 0.1)
+local TUYAU, BRIDE = Plomberie.TUYAU, Plomberie.BRIDE
+local bride, tuyau, vanne, manometre, goutte = Plomberie.bride, Plomberie.tuyau, Plomberie.vanne, Plomberie.manometre, Plomberie.goutte
 local TOUT = { "bois", "pierre", "metal", "terre", "toit", "mur" }
 local DEMI = { "pierre", "metal", "terre", "toit", "mur" } -- garde les veines du bois
 
@@ -42,52 +43,7 @@ local function choix<T>(list: { T }, i: number): T
 end
 
 ----------------------------------------------------------------------------------------------------
--- Plomberie
-
--- Deux brides boulonnées l'une contre l'autre. axe : couche le disque (COUCHE le long de X, DEVANT de Z, DEBOUT de Y)
-local function bride(m: any, at: Vector3, axe: CFrame, diameter: number)
-	for i, s in { -1, 1 } do
-		m.lisse:cylindre(0.17, diameter * 1.62, CF(at) * axe * CF(0, s * 0.11, 0), if i == 1 then BRIDE else sombre(BRIDE, 0.08), 10, { uni = true })
-	end
-	for i = 0, 4 do
-		m.lisse:cylindre(0.56, 0.2, CF(at) * axe * tourne(0, i * 72, 0) * CF(diameter * 0.66, 0, 0), C.fer, 5, { uni = true })
-	end
-end
-
--- Tuyau coudé ; joints : numéros des points où poser un collier
-local function tuyau(m: any, points: { Vector3 }, diameter: number, color: Color3?)
-	m.lisse:tube(points, diameter, color or TUYAU, { rayon = diameter * 0.95, segments = 3, pans = 8, uni = true })
-end
-
--- Vanne à volant rouge sur un tuyau couché le long de X
-local function vanne(m: any, at: Vector3, diameter: number, wheel: number?, color: Color3?)
-	m.lisse:cylindre(diameter * 1.5, diameter * 1.42, CF(at) * COUCHE, color or C.turquoise, 9, { uni = true })
-	m.lisse:tour({ { diameter * 0.62, 0 }, { diameter * 0.52, diameter * 0.95 }, { diameter * 0.7, diameter * 0.95 }, { diameter * 0.7, diameter * 1.15 }, { 0, diameter * 1.15 } }, CF(at), color or C.turquoise, { pans = 8, uni = true })
-	m.lisse:cylindre(diameter * 0.9, 0.2, CF(at) * CF(0, diameter * 1.5, 0), C.acier, 5, { uni = true })
-	Annexes.volant(m.lisse, CF(at) * CF(0, diameter * 1.95, 0), wheel or 0.8, C.rouge)
-end
-
--- Manomètre rond, sur un petit col. cf : au pied du col, le cadran vers -Z
-local function manometre(m: any, cf: CFrame, size: number)
-	m.lisse:cylindre(size * 0.9, size * 0.24, cf * CF(0, size * 0.4, 0), C.jaune, 6, { uni = true })
-	local dial = cf * CF(0, size * 1.25, 0)
-	m.lisse:cylindre(size * 0.36, size * 1.3, dial * DEVANT, C.jaune, 12, { uni = true })
-	m.lisse:cylindre(size * 0.4, size * 1.06, dial * DEVANT, C.creme, 12, { uni = true })
-	for i = -2, 2 do
-		m.lisse:pave(V(0.06, 0.16, 0.05) * size, dial * CF(0, 0, -size * 0.21) * tourne(0, 0, i * 48) * CF(0, size * 0.4, 0), C.encre, { uni = true })
-	end
-	m.lisse:pave(V(0.09, 0.5, 0.06) * size, dial * CF(0, 0, -size * 0.23) * tourne(0, 0, -38) * CF(0, size * 0.16, 0), C.rouge, { uni = true })
-end
-
--- Goutte d'eau en relief. cf : son milieu, face vers -Z
-local function goutte(m: any, cf: CFrame, size: number, color: Color3?)
-	local points = { P(0, 1), P(-0.3, 0.46), P(-0.56, 0.02), P(-0.62, -0.36), P(-0.42, -0.74), P(0, -0.9), P(0.42, -0.74), P(0.62, -0.36), P(0.56, 0.02), P(0.3, 0.46) }
-	for i, point in points do
-		points[i] = point * size * 0.5
-	end
-	m.lisse:contour(points, 0.14, cf, color or C.bleu, { arete = 0.05, uni = true })
-	m.lisse:losange(V(size * 0.13, size * 0.3, 0.12), cf * CF(size * 0.15, -size * 0.14, -0.07) * tourne(0, 0, -16), C.creme, { uni = true })
-end
+-- Petites pièces
 
 -- Plaque de bois à la goutte d'eau
 local function plaque(m: any, cf: CFrame, size: number)
@@ -781,55 +737,6 @@ function objets.tige(m)
 end
 
 ----------------------------------------------------------------------------------------------------
--- Le départ du réseau
-
--- Chambre des vannes, à la sortie du réservoir : collecteur, manomètre, ventouse, et la conduite vers l'allée
-function objets.chambre(m)
-	local at = CF(SORTIE.X, 0, Z)
-	m.lisse:pave(V(7.4, 0.5, 4.2), at * CF(3.9, 0.25, 0), clair(C.pierre, 0.05), { arete = 0.12, force = 0.6 })
-	for _, s in { -1, 1 } do
-		m.lisse:pave(V(7.6, 0.5, 0.6), at * CF(3.9, 0.6, s * 2), C.pierre, { arete = 0.1 })
-	end
-	m.lisse:tube({ at * V(0.1, SORTIE.Y, 0), at * V(8.2, SORTIE.Y, 0) }, 1.1, TUYAU, { pans = 8, uni = true })
-	for _, x in { 1, 7 } do
-		m.lisse:pave(V(0.6, 0.7, 1.4), at * CF(x, 0.7, 0), C.pierre, { arete = 0.08 })
-	end
-	bride(m, at * V(7.6, SORTIE.Y, 0), COUCHE, 1.1)
-	manometre(m, at * CF(0.95, SORTIE.Y + 0.4, 0), 0.8)
-end
-
--- Une vanne du collecteur : une par rang de tuyaux
-function objets.vanne(m)
-	vanne(m, V(0, SORTIE.Y, 0), 1.1, 0.78)
-end
-
--- Conduite posée sur ses plots, longue de 1 : étirée à la pose
-function objets.conduite(m)
-	m.lisse:tube({ V(0, SORTIE.Y, 0), V(1, SORTIE.Y, 0) }, 1.1, TUYAU, { pans = 8, uni = true })
-end
-
--- Bouche où la conduite plonge sous le trottoir et l'allée : elle arrive de -X
-function objets.bouche(m)
-	m.lisse:pave(V(2.6, 0.9, 2.8), CF(1.1, 0.45, 0), C.pierre, { arete = 0.14, force = 0.6 })
-	m.lisse:pave(V(2.9, 0.3, 3.1), CF(1.1, 0.95, 0), clair(C.pierre, 0.2), { arete = 0.09, uni = true })
-	m.lisse:tube({ V(-0.6, SORTIE.Y, 0), V(1.1, SORTIE.Y, 0), V(1.1, 0.6, 0) }, 1.1, TUYAU, { rayon = 0.7, segments = 3, pans = 8, uni = true })
-	bride(m, V(-0.5, SORTIE.Y, 0), COUCHE, 1.1)
-	for i = -1, 1 do
-		m.lisse:pave(V(0.3, 0.1, 1.9), CF(1.9 + i * 0.01, 1.12, 0) * CF(i * 0.36, 0, 0), C.fer, { uni = true })
-	end
-end
-
--- Borne d'eau qui sort de terre près d'une rangée de parcelles, son bec vers +X
-function objets.borne(m)
-	m.lisse:tour({ { 1, 0 }, { 0.9, 0.35 }, { 0, 0.4 } }, CFrame.identity, C.pierre, { pans = 8 })
-	m.lisse:tour({ { 0.42, 0.3 }, { 0.42, 1.7 }, { 0.6, 1.8 }, { 0.6, 2.05 }, { 0.3, 2.35 }, { 0, 2.35 } }, CFrame.identity, TUYAU, { pans = 8, uni = true })
-	bride(m, V(0, 0.75, 0), DEBOUT, 0.8)
-	m.lisse:tube({ V(0, 1.4, 0), V(1.1, 1.4, 0), V(1.3, 1, 0) }, 0.55, TUYAU, { rayon = 0.3, segments = 2, pans = 7, uni = true })
-	m.lisse:cylindre(0.3, 0.8, CF(1.02, 1.4, 0) * COUCHE, C.jaune, 8, { uni = true })
-	Annexes.volant(m.lisse, CF(0, 2.6, 0), 0.62, C.rouge)
-end
-
-----------------------------------------------------------------------------------------------------
 -- Pose
 
 local function poser(parent: Instance, name: string, cf: CFrame, options: { [string]: any }?): { [string]: BasePart }
@@ -867,35 +774,6 @@ local MASSES = {
 	{ 0, Z, 11, 14, 11 },
 	{ 0, Z, 12, 16, 12 },
 }
-
--- Le réseau d'eau : la chambre des vannes, la conduite jusqu'au trottoir, et les bornes où l'eau ressort. Chaque rang mène
--- l'eau, sous la route, à la rangée de parcelles d'après ; le second, au poulailler aussi
-local function reseau(model: Instance, base: CFrame, pipes: number)
-	local farm = Config.Farm
-	local tank = farm.buildings.tank.at
-	local side = farm.laneWidth / 2 + farm.sidewalk
-	poser(model, "chambre", base)
-	for i = 1, pipes do
-		poser(model, "vanne", base * CF(SORTIE.X + 1 + i * 1.75, 0, Z))
-	end
-	local from, to = SORTIE.X + 7.9, -side - 3.2 - tank[1]
-	poser(model, "conduite", base * CF(from, 0, Z), { etire = V(to - from, 1, 1) })
-	poser(model, "bouche", base * CF(to, 0, Z))
-	local rows: { number } = {}
-	for _, parcel in farm.parcels do
-		local z = parcel[2] - tank[2] + Z
-		if not table.find(rows, z) then
-			table.insert(rows, z)
-		end
-	end
-	table.sort(rows)
-	for i = 1, math.min(pipes, #rows) do
-		poser(model, "borne", base * CF(side + 1.6 - tank[1], 0, rows[i]))
-	end
-	if pipes >= Config.Pipes.buildings then
-		poser(model, "borne", base * CF(-side - 1.8 - tank[1], 0, farm.buildings.coop.at[2] - tank[2] - 12) * tourne(0, 180, 0))
-	end
-end
 
 function Reservoir.build(model: Instance, base: CFrame, ranks: { [string]: number })
 	local capacity, drill = ranks.capacity or 0, ranks.drill or 0
@@ -942,9 +820,6 @@ function Reservoir.build(model: Instance, base: CFrame, ranks: { [string]: numbe
 		poser(model, "derrick", spot)
 		mobile(model, "tige", spot * CF(0, 9.6, 0) * tourne(90, 0, 0), 3)
 		Bloc.mur(model, V(8, 12, 9.6), spot * CF(0, 6, -0.4), Enum.Material.Metal)
-	end
-	if (ranks.pipes or 0) > 0 then
-		reseau(model, base, ranks.pipes)
 	end
 end
 

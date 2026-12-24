@@ -8,6 +8,7 @@ local Abords = require(script.Parent.Abords)
 local Bloc = require(script.Parent.Bloc)
 local Boulangerie = require(script.Parent.Boulangerie)
 local Grange = require(script.Parent.Grange)
+local Irrigation = require(script.Parent.Irrigation)
 local Moulin = require(script.Parent.Moulin)
 local Poulailler = require(script.Parent.Poulailler)
 local Reservoir = require(script.Parent.Reservoir)
@@ -17,6 +18,16 @@ local Batiments = {}
 
 -- Ceux qui transforment : leur allure suit la part de leurs améliorations achetées (voir Progression.look)
 local ATELIERS: { [string]: any } = { coop = Poulailler, mill = Moulin, bakery = Boulangerie }
+
+-- Parcelles achetées que les tuyaux arrosent
+local function arrosees(data: any): number
+	return math.min(Progression.value(Config, data, "field", "plots"), Progression.value(Config, data, "tank", "pipes"))
+end
+
+-- Les tuyaux mènent l'eau à ce bâtiment
+local function raccorde(key: string, data: any): boolean
+	return ATELIERS[key] ~= nil and ATELIERS[key].eau ~= nil and Progression.rank(data, "tank", "pipes") >= Config.Pipes.buildings
+end
 
 -- Ce dont dépend le dessin d'un bâtiment : s'il n'a pas changé, inutile de le refaire. data est nil pour une ferme libre
 function Batiments.signature(key: string, data: any): string
@@ -31,6 +42,10 @@ function Batiments.signature(key: string, data: any): string
 	if key == "field" then
 		table.insert(parts, Progression.rank(data, "player", "seeds"))
 		table.insert(parts, tostring(data.owned.farmer == true))
+	elseif key == "tank" then
+		table.insert(parts, arrosees(data))
+	elseif raccorde(key, data) then
+		table.insert(parts, "eau")
 	end
 	return table.concat(parts, ".")
 end
@@ -44,6 +59,9 @@ function Batiments.build(parent: Instance, key: string, base: CFrame, data: any)
 	local model = Bloc.model(parent, key)
 	if key == "tank" then
 		Reservoir.build(model, base, ranks)
+		if (ranks.pipes or 0) > 0 then
+			Irrigation.build(model, base, ranks.pipes, arrosees(data))
+		end
 	elseif key == "field" then
 		-- Les abords se placent depuis le centre de la ferme
 		local at = Config.Farm.buildings.field.at
@@ -51,7 +69,11 @@ function Batiments.build(parent: Instance, key: string, base: CFrame, data: any)
 	elseif key == "barn" then
 		Grange.build(model, base, ranks, data.owned)
 	else
-		ATELIERS[key].build(model, base, ranks, Progression.look(Config, data, key))
+		local look = Progression.look(Config, data, key)
+		ATELIERS[key].build(model, base, ranks, look)
+		if raccorde(key, data) then
+			Irrigation.branchement(model, base * ATELIERS[key].eau(look))
+		end
 	end
 	model.WorldPivot = base
 	return model
