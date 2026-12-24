@@ -219,9 +219,11 @@ function Fontaine.build(parent: Instance, cf: CFrame)
 	Bloc.moule(model, "fontaine:eau", cf, surfaces, { ombre = false })
 	-- Le verre cache les gouttes qui passent derrière lui : les rubans sont d'une matière simple
 	local falls = Bloc.moule(model, "fontaine:rubans", cf, rubans, { ombre = false }).eau
-	falls.Material = Enum.Material.SmoothPlastic
-	falls.Transparency = 0.22
-	falls.Reflectance = 0
+	if falls then -- absents de l'essai de démarrage, le temps que leur forme se fabrique
+		falls.Material = Enum.Material.SmoothPlastic
+		falls.Transparency = 0.22
+		falls.Reflectance = 0
+	end
 	-- Ce qui arrête le joueur : le bord du bassin, son fond, la colonne et la grande vasque
 	for i = 0, 15 do
 		local t = 11.25 + i * 22.5
