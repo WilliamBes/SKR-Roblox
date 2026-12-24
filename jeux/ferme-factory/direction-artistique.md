@@ -82,7 +82,7 @@ C'est `src/shared/Visage.luau` : ne pas redessiner un visage à la main.
 | Eau du paysage | opaque, plus claire au bord, écume blanche le long des grèves ; cascades en brins clairs, éclairées comme à plat (`jour` de `Couche:face`) pour rester lumineuses à l'ombre |
 | Personnages | jambes courtes, grosses bottes, mains pleines, chapeau à pans posé en arrière pour éclairer le visage |
 | Animaux | en blocs à arête cassée, couleurs franches, pattes et bec ou museau bien visibles |
-| Objets, outils, caisses | arête cassée, cerclages ou lattes, une couleur d'accent |
+| Objets, outils, caisses | arête cassée, cerclages ou lattes, une couleur d'accent ; chaque produit a son emballage (cagette, boîte à œufs, sac sur palette) et son logo dans un rond de couleur : blé vert, œuf orange, farine bleue, brioche rouge (`Modeles/Logos`) |
 | Interface | boutons en dégradé, bord fin de la même couleur, tranche et léger reflet en diagonale ; titres en Fredoka One, explications en Nunito ; argent toujours en jaune ; une teinte par sens (`Composants.Tones`) |
 
 ## Les briques
@@ -93,9 +93,7 @@ Construire avec elles : c'est ce qui garantit la famille.
 | --- | --- |
 | `Bloc.part` | pavé à arêtes vives : grand ou de taille variable |
 | `Bloc.box` | pavé à arête cassée : petit ou moyen, **de taille fixe** |
-| `Bloc.cylinder`, `Bloc.taper` | prisme et tronc de cône à pans |
-| `Bloc.ball`, `Bloc.facets` | boule et formes irrégulières à facettes |
-| `Bloc.planks`, `Bloc.roof`, `Bloc.timber`, `Bloc.window` | mur en planches, toit, ossature, fenêtre |
+| `Bloc.cylinder` | prisme à pans |
 | `Bloc.moule` | objet détaillé fondu en une pièce par matière : le moyen normal de faire un modèle riche |
 | `Bloc.mur` | sol ou obstacle invisible et simple, sous un modèle moulé sans collision |
 | `Batir` | éléments de bâtiments à ajouter dans un moule : soubassement, planches, briques, enduit, poutres, toits (tuiles, chaume, croupe, flèche), lucarnes, fenêtres, portes, cheminées, lanternes, auvents, lierre, fanions |
@@ -104,6 +102,7 @@ Construire avec elles : c'est ce qui garantit la famille.
 | `Jardins`, `Mobilier` | parterres, pots, bacs, haies, murets, palissades, arches, potager, puits ; bancs, charrettes |
 | `Nature` | arbres (sept espèces), buissons, rochers, clôtures, palissades |
 | `Decor` | fleurs, paille, tonneaux, souches, bordure de champ |
+| `Logos` | logo d'un produit dans son rond : en relief (`pastille`) sur les machines, ou imprimé à plat (`imprime`) sur un emballage |
 | `Visage.humain`, `Visage.oeil`, `Visage.pastille` | visage commun |
 | `Animaux` | les animaux de la ferme |
 

@@ -1,5 +1,5 @@
 -- Formes taillées à facettes plates, fabriquées en code (voir direction-artistique.md) : pavés à
--- arête cassée, prismes, troncs de cône, cailloux et feuillages.
+-- arête cassée, prismes, troncs de cône et cailloux.
 --
 -- Chaque forme est fabriquée une fois, puis copiée. Le moteur n'en fait qu'une quarantaine par seconde : on les lui
 -- demande d'avance, toutes ensemble, par des constructions à blanc (voir Formes.demander). Après Formes.fermer(), des
@@ -20,18 +20,16 @@ export type BoiteOptions = {
 	haut: { number }?, -- largeurs { x, z } du haut par rapport au bas, pour une forme évasée ou pointue
 	uni: boolean?, -- sans l'ombre peinte vers le bas (visages, vitres, lumières)
 }
--- color : couleur propre à la face, sous l'ombre peinte ; smooth : direction de la lumière en un point, pour une
--- surface lisse au lieu d'une facette. colors, normals : les mêmes, déjà calculées pour chaque point (voir Moule)
-type Face = { points: { Vector3 }, out: Vector3?, color: Color3?, smooth: ((Vector3) -> Vector3)?, colors: { Color3 }?, normals: { Vector3 }? }
+-- color : couleur propre à la face, sous l'ombre peinte. colors, normals : couleur et direction de la lumière déjà calculées
+-- pour chaque point (voir Moule)
+type Face = { points: { Vector3 }, out: Vector3?, color: Color3?, colors: { Color3 }?, normals: { Vector3 }? }
 type Tint = (center: Vector3, normal: Vector3, height: number) -> Color3
 
 local WHITE = Color3.new(1, 1, 1)
 local SHADE = Color3.fromRGB(188, 158, 160) -- ombre peinte au pied de chaque objet
-local LEAF_LOW = Color3.fromRGB(150, 176, 160)
-local LEAF_HIGH = Color3.fromRGB(255, 255, 206)
 local ROCK_LOW = Color3.fromRGB(176, 160, 168)
 local EDGE = 0.08
-local SEEDS = 5 -- variantes de chaque caillou ou feuillage
+local SEEDS = 5 -- variantes de caillou
 
 -- Une forme à fabriquer, ou toutes celles d'un objet moulé (objet : sa clé). calculer : renvoie leur géométrie ; formes :
 -- leurs noms ; prise : un ouvrier s'en occupe ; reste : combien ne sont pas encore sorties ; finie, réussie ou non
@@ -329,7 +327,7 @@ function Formes._assemble(faces: { Face }, tint: Tint?, collision: Enum.Collisio
 					local shade = if tint then tint(center, out, (point.Y - low) / span) else WHITE
 					colors[i] = colorId(Color3.new(shade.R * own.R, shade.G * own.G, shade.B * own.B))
 				end
-				normals[i] = normalId(if face.normals then face.normals[i] elseif face.smooth then face.smooth(point) else out)
+				normals[i] = normalId(if face.normals then face.normals[i] else out)
 			end
 			for i = 2, #points - 1 do
 				if (points[i] - points[1]):Cross(points[i + 1] - points[1]).Magnitude > 1e-7 then
@@ -483,48 +481,6 @@ function Formes.epi(dark: Color3, light: Color3, tip: Color3): BasePart
 	return part
 end
 
--- Œuf lisse, debout, de taille 1 : le gros bout en bas. À étirer avec Size.
-function Formes.oeuf(): BasePart
-	return obtain("oeuf", function()
-		local sides, rings = 14, 10
-		-- Rayon à la hauteur du parallèle j, puis direction de la surface à cet endroit
-		local function ring(j: number): (number, number)
-			local angle = j / rings * math.pi
-			local y = -math.cos(angle) / 2
-			return y, math.sin(angle) / 2 * (1 - 0.34 * y - 0.3 * y * y) / 1.013
-		end
-		local function at(i: number, j: number): Vector3
-			local y, radius = ring(j)
-			local turn = i / sides * math.pi * 2
-			return Vector3.new(math.cos(turn) * radius, y, math.sin(turn) * radius)
-		end
-		local function smooth(point: Vector3): Vector3
-			local flat = Vector3.new(point.X, 0, point.Z)
-			if flat.Magnitude < 1e-3 then
-				return Vector3.new(0, math.sign(point.Y), 0)
-			end
-			-- Pente du profil, mesurée autour du point
-			local j = math.acos(math.clamp(-point.Y * 2, -1, 1)) / math.pi * rings
-			local lowY, lowR = ring(j - 0.1)
-			local highY, highR = ring(j + 0.1)
-			return (flat.Unit * (highY - lowY) - Vector3.new(0, highR - lowR, 0)).Unit
-		end
-		local faces: { Face } = {}
-		for j = 0, rings - 1 do
-			for i = 1, sides do
-				local points = if j == 0
-					then { at(0, 0), at(i, 1), at(i + 1, 1) }
-					elseif j == rings - 1 then { at(i, j), at(0, rings), at(i + 1, j) }
-					else { at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j) }
-				table.insert(faces, { points = points, smooth = smooth })
-			end
-		end
-		return faces, function(_: Vector3, _: Vector3, height: number): Color3
-			return SHADE:Lerp(WHITE, 0.55 + 0.45 * math.clamp(height * 1.4, 0, 1))
-		end
-	end) or plain(Enum.PartType.Ball)
-end
-
 -- Objet moulé (voir Moule) : une pièce par matière, avec son centre dans le repère de l'objet. make remplit le moule ; il
 -- n'est appelé qu'une fois par key, qui doit donc dire tout ce qui change la forme ou les couleurs. Une matière refusée par
 -- l'appareil revient en pièces simples. fondre : matières rangées avec « lisse » (voir Moule.confondre)
@@ -638,7 +594,7 @@ function Formes.pastille(): BasePart
 	end) or plain(Enum.PartType.Block)
 end
 
--- Icosaèdre de départ des formes à facettes
+-- Icosaèdre de départ d'un caillou
 local G = (1 + math.sqrt(5)) / 2
 local CORNERS = {
 	Vector3.new(-1, G, 0), Vector3.new(1, G, 0), Vector3.new(-1, -G, 0), Vector3.new(1, -G, 0),
@@ -652,60 +608,26 @@ local TRIANGLES = {
 	{ 5, 10, 6 }, { 3, 5, 12 }, { 7, 3, 11 }, { 9, 7, 8 }, { 10, 9, 2 },
 }
 
--- Finesse (20, 80 ou 320 faces) et irrégularité de chaque genre
-local KINDS = {
-	boule = { level = 1, jitter = 0 },
-	caillou = { level = 0, jitter = 0.14 },
-	rocher = { level = 1, jitter = 0.14 },
-	feuillage = { level = 1, jitter = 0.14 },
-	colline = { level = 2, jitter = 0.05 },
-}
-
--- Forme ronde à facettes, de taille 1 : à étirer avec Size.
--- kind : "boule", "caillou", "rocher", "feuillage" ou "colline". seed : variante, n'importe quel entier.
-function Formes.facettes(kind: string, seed: number?): BasePart
-	local settings = KINDS[kind]
-	local variant = if settings.jitter > 0 then (seed or 0) % SEEDS else 0
-	return obtain(`{kind}:{variant}`, function()
+-- Caillou ou motte à facettes, de taille 1 : à étirer avec Size. seed : variante, n'importe quel entier.
+function Formes.caillou(seed: number?): BasePart
+	local variant = (seed or 0) % SEEDS
+	return obtain(`caillou:{variant}`, function()
 		local random = Random.new(variant * 17 + 3)
-		local moved: { [string]: Vector3 } = {}
-		local function at(direction: Vector3): Vector3
-			local d = direction.Unit
-			local key = string.format("%d,%d,%d", math.round(d.X * 500), math.round(d.Y * 500), math.round(d.Z * 500))
-			if not moved[key] then
-				moved[key] = d * 0.5 * random:NextNumber(1 - settings.jitter, 1)
-			end
-			return moved[key]
+		local corners = {}
+		for i, corner in CORNERS do
+			corners[i] = corner.Unit * 0.5 * random:NextNumber(0.86, 1)
 		end
 		local faces: { Face } = {}
-		local function split(a: Vector3, b: Vector3, c: Vector3, level: number)
-			if level == 0 then
-				table.insert(faces, { points = { at(a), at(b), at(c) } })
-				return
-			end
-			local ab, bc, ca = (a + b).Unit, (b + c).Unit, (c + a).Unit
-			split(a, ab, ca, level - 1)
-			split(ab, b, bc, level - 1)
-			split(ca, bc, c, level - 1)
-			split(ab, bc, ca, level - 1)
-		end
 		for _, t in TRIANGLES do
-			split(CORNERS[t[1]].Unit, CORNERS[t[2]].Unit, CORNERS[t[3]].Unit, settings.level)
-		end
-		if kind == "boule" then
-			return faces, painted
+			table.insert(faces, { points = { corners[t[1]], corners[t[2]], corners[t[3]] } })
 		end
 		-- Chaque facette a sa propre nuance, plus claire vers le ciel
 		local shades = Random.new(variant + 5)
-		local leafy = kind == "feuillage" or kind == "colline"
 		local last, nuance = Vector3.zero, 0
-		return faces, function(center: Vector3, normal: Vector3): Color3
+		return faces, function(center: Vector3): Color3
 			if center ~= last then
 				last = center
 				nuance = shades:NextNumber(-0.1, 0.12)
-			end
-			if leafy then
-				return LEAF_LOW:Lerp(LEAF_HIGH, math.clamp(0.37 + center.Y * 0.5 + normal.Y * 0.28 + nuance, 0, 1))
 			end
 			return ROCK_LOW:Lerp(WHITE, math.clamp(0.55 + center.Y * 0.5 + nuance, 0, 1))
 		end
@@ -742,14 +664,11 @@ end
 -- Fabrique d'avance toutes les formes étirables. À appeler au tout début du démarrage.
 function Formes.prechauffer()
 	Formes.pastille()
-	Formes.oeuf()
 	for _, sides in { 6, 8, 12 } do
 		Formes.prisme(sides)
 	end
-	for kind, settings in KINDS do
-		for seed = 0, if settings.jitter > 0 then SEEDS - 1 else 0 do
-			Formes.facettes(kind, seed)
-		end
+	for seed = 0, SEEDS - 1 do
+		Formes.caillou(seed)
 	end
 end
 

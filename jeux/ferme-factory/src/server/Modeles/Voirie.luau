@@ -715,30 +715,96 @@ end
 
 -- Pelouse nuancée, moulée en blanc et teintée à la pose : une seule forme couvre toute la carte. Ses bords ont partout la
 -- même valeur, deux pelouses se suivent donc sans couture. cf : au sol, au milieu. Elle ne porte personne.
+-- trous : rectangles { x0, x1, z0, z1 } laissés ouverts, leur bord à la même valeur que celui de la pelouse
 local PELOUSE = { 240, 320 }
-function Voirie.pelouse(parent: Instance, cf: CFrame, width: number, depth: number, color: Color3)
-	Bloc.moule(parent, "pelouse", cf, function(m)
+Voirie.LISIERE = 0.93
+
+-- Lignes de la grille le long d'un côté : régulières, et passant par les bords des trous
+local function lignes(size: number, count: number, bounds: { number }): { number }
+	local list = {}
+	for i = 0, count do
+		list[i + 1] = (i / count - 0.5) * size
+	end
+	local held: { [number]: boolean } = {}
+	for _, bound in bounds do
+		local best, gap = 0, size / count * 0.4
+		for i = 2, count do
+			if math.abs(list[i] - bound) < gap and not held[i] then
+				best, gap = i, math.abs(list[i] - bound)
+			end
+		end
+		if best > 0 then
+			list[best], held[best] = bound, true
+		else
+			table.insert(list, bound)
+		end
+	end
+	table.sort(list)
+	return list
+end
+
+function Voirie.pelouse(parent: Instance, cf: CFrame, width: number, depth: number, color: Color3, trous: { { number } }?)
+	local holes: { { number } } = trous or {}
+	Bloc.moule(parent, if trous then "pelouse:trous" else "pelouse", cf, function(m)
 		local random = Random.new(12)
-		local columns, rows = 20, 26
+		local besideX, besideZ = {}, {}
+		for _, hole in holes do
+			table.insert(besideX, hole[1])
+			table.insert(besideX, hole[2])
+			table.insert(besideZ, hole[3])
+			table.insert(besideZ, hole[4])
+		end
+		local xs, zs = lignes(PELOUSE[1], 20, besideX), lignes(PELOUSE[2], 26, besideZ)
+		-- (x, z) est-il dans un trou ? strict : ses bords n'en sont pas
+		local function open(x: number, z: number, strict: boolean): boolean
+			local room = if strict then -0.01 else 0.01
+			for _, hole in holes do
+				if x > hole[1] - room and x < hole[2] + room and z > hole[3] - room and z < hole[4] + room then
+					return true
+				end
+			end
+			return false
+		end
 		local grid = {}
-		for r = 0, rows do
+		for r, z0 in zs do
 			local line = {}
-			for c = 0, columns do
-				local x, z = (c / columns - 0.5) * PELOUSE[1], (r / rows - 0.5) * PELOUSE[2]
-				local edge = c == 0 or r == 0 or c == columns or r == rows
-				local tone = 0.93
-				if not edge then
+			for c, x0 in xs do
+				local x, z, tone = x0, z0, Voirie.LISIERE
+				if c > 1 and r > 1 and c < #xs and r < #zs and not open(x0, z0, false) then
 					-- Grandes taches douces, puis un grain plus fin
 					tone += math.sin(x * 0.055 + 1.3) * math.cos(z * 0.043 - 0.7) * 0.035 + random:NextNumber(-0.055, 0.055)
-					x += random:NextNumber(-3.6, 3.6)
-					z += random:NextNumber(-3.6, 3.6)
+					x += random:NextNumber(-0.3, 0.3) * math.min(xs[c + 1] - x0, x0 - xs[c - 1])
+					z += random:NextNumber(-0.3, 0.3) * math.min(zs[r + 1] - z0, z0 - zs[r - 1])
 				end
 				tone = math.min(tone, 1)
-				line[c + 1] = { V(x, 0, z), Color3.new(tone, tone, tone * 0.98) }
+				line[c] = { V(x, 0, z), Color3.new(tone, tone, tone * 0.98) }
 			end
-			grid[r + 1] = line
+			grid[r] = line
 		end
-		m.lisse:nappe(grid, CFrame.identity)
+		-- D'un seul tenant, sauf les rangs où s'ouvre un trou
+		local from = 1
+		for r = 1, #zs - 1 do
+			local z = (zs[r] + zs[r + 1]) / 2
+			local start, cut = 1, false
+			for c = 1, #xs - 1 do
+				if open((xs[c] + xs[c + 1]) / 2, z, true) then
+					if not cut and r > from then
+						m.lisse:nappe({ table.unpack(grid, from, r) }, CFrame.identity)
+					end
+					if c > start then
+						m.lisse:nappe({ { table.unpack(grid[r], start, c) }, { table.unpack(grid[r + 1], start, c) } }, CFrame.identity)
+					end
+					cut, start = true, c + 1
+				end
+			end
+			if cut then
+				m.lisse:nappe({ { table.unpack(grid[r], start) }, { table.unpack(grid[r + 1], start) } }, CFrame.identity)
+				from = r + 1
+			end
+		end
+		if from < #zs then
+			m.lisse:nappe({ table.unpack(grid, from) }, CFrame.identity)
+		end
 	end, { etire = V(width / PELOUSE[1], 1, depth / PELOUSE[2]), ombre = false, teinte = { lisse = color } })
 end
 

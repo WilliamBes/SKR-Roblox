@@ -1,9 +1,27 @@
 -- Où l'herbe d'une ferme est libre : ni route, ni trottoir, ni chemin, ni parcelle, ni bâtiment, ni abords du champ, ni
 -- zone au sol, ni convoyeur.
 -- Module pur : le décor du serveur et la prairie de chaque appareil s'en servent.
+local Convoyeurs = require("./Convoyeurs")
 local Plan = require("./Plan")
 
 local Prairie = {}
+
+local tapis: { [any]: { { number } } } = {}
+
+-- Ce que les convoyeurs occupent au sol, tous ensemble (calculé une fois)
+local function emprises(config: any): { { number } }
+	local list = tapis[config]
+	if not list then
+		list = {}
+		for _, key in config.BeltOrder do
+			for _, zone in Convoyeurs.emprises(config, key) do
+				table.insert(list, zone)
+			end
+		end
+		tapis[config] = list
+	end
+	return list
+end
 
 -- Vrai si un disque de rayon radius autour de (x, z), depuis le centre de la ferme, est sur l'herbe libre
 function Prairie.free(config: any, x: number, z: number, radius: number): boolean
@@ -56,13 +74,9 @@ function Prairie.free(config: any, x: number, z: number, radius: number): boolea
 			return false
 		end
 	end
-	local belt = config.BeltLook.width / 2 + 0.6
-	for _, line in config.Belts do
-		for i = 2, #line.path do
-			local a, b = line.path[i - 1], line.path[i]
-			if box((a[1] + b[1]) / 2, (a[2] + b[2]) / 2, math.abs(a[1] - b[1]) / 2 + belt, math.abs(a[2] - b[2]) / 2 + belt) then
-				return false
-			end
+	for _, zone in emprises(config) do
+		if x > zone[1] - radius and x < zone[2] + radius and z > zone[3] - radius and z < zone[4] + radius then
+			return false
 		end
 	end
 	return true

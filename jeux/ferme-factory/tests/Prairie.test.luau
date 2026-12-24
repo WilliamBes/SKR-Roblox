@@ -1,4 +1,5 @@
 local Config = require("../src/shared/Config")
+local Convoyeurs = require("../src/shared/Convoyeurs")
 local Prairie = require("../src/shared/Prairie")
 
 local farm = Config.Farm
@@ -19,9 +20,19 @@ end
 assert(not free(farm.signpost[1], farm.signpost[2]), "pas sur le poteau fléché")
 assert(not free(farm.character[1], farm.character[2]), "pas sur le panneau du personnage")
 assert(not free(Config.Map.farmWidth, 0), "pas hors de la ferme")
-for key, belt in Config.Belts do
-	local a, b = belt.path[2], belt.path[3]
-	assert(not free((a[1] + b[1]) / 2, (a[2] + b[2]) / 2), "pas sur le tapis " .. key)
+local look = Config.BeltLook
+for _, key in Config.BeltOrder do
+	local trace = Convoyeurs.trace(Config, key)
+	for distance = 0, trace.length do
+		local at = Convoyeurs.lieu(trace, distance)
+		assert(at[2] < 0 or at[2] > look.legs or not free(at[1], at[3]), "pas à travers le tapis " .. key)
+	end
+	for _, spot in Convoyeurs.appuis(Config, key) do
+		assert(not free(spot.x, spot.z), "pas dans un pied de pont : " .. key)
+	end
+end
+for _, hole in Convoyeurs.trous(Config) do
+	assert(not free((hole[1] + hole[2]) / 2, (hole[3] + hole[4]) / 2), "pas dans une tranchée")
 end
 
 print("Prairie OK")

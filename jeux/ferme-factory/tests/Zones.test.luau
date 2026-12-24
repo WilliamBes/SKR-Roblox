@@ -1,6 +1,7 @@
 -- Les zones de chargement et de déchargement, les panneaux, les boutons d'achat et les convoyeurs ne débordent ni sur les
 -- routes, ni sur les trottoirs, ni sur les chemins, ni les uns sur les autres.
 local Config = require("../src/shared/Config")
+local Convoyeurs = require("../src/shared/Convoyeurs")
 local Plan = require("../src/shared/Plan")
 
 local farm = Config.Farm
@@ -126,22 +127,34 @@ for key, building in farm.buildings do
 	end
 end
 
--- Les convoyeurs, larges de Config.BeltLook, évitent panneaux d'améliorations et parcelles
-local half = Config.BeltLook.width / 2 + 0.4
-for key, belt in Config.Belts do
-	for i = 1, #belt.path - 1 do
-		local a, b = belt.path[i], belt.path[i + 1]
-		assert(a[1] == b[1] or a[2] == b[2], "tronçon de travers : " .. key)
-		local left, right = math.min(a[1], b[1]) - half, math.max(a[1], b[1]) + half
-		local front, back = math.min(a[2], b[2]) - half, math.max(a[2], b[2]) + half
-		local function clear(spot: { number }, reach: number): boolean
-			return spot[1] + reach <= left or spot[1] - reach >= right or spot[2] + reach <= front or spot[2] - reach >= back
+-- Les convoyeurs évitent parcelles, panneaux d'améliorations, boutons d'achat et places des employés. Leurs bouts touchent
+-- les zones, sans mordre dessus
+local plot = Config.Field.size * farm.tile / 2 + 1.5 -- cadre de bois compris
+for _, key in Config.BeltOrder do
+	for _, zone in Convoyeurs.emprises(Config, key) do
+		local function clear(name: string, spot: { number }, halfWidth: number, halfDepth: number)
+			local x, z = spot[1], spot[2]
+			assert(x + halfWidth <= zone[1] or x - halfWidth >= zone[2] or z + halfDepth <= zone[3] or z - halfDepth >= zone[4], `{key} sur : {name}`)
 		end
 		for name, building in farm.buildings do
-			assert(clear(building.panel, Config.Pads.radius - 0.6), key .. " sur le panneau de " .. name)
+			clear("panneau, " .. name, building.panel, Config.Pads.radius - 0.6, Config.Pads.radius - 0.6)
+			for _, place in { "input", "output", "fill" } do
+				local size = if place == "output" then Config.Storage.zone else farm.zone
+				if building[place] then
+					clear(name .. "." .. place, building[place], size[1] / 2 - 0.35, size[2] / 2 - 0.35)
+				end
+			end
 		end
-		for _, parcel in farm.parcels do
-			assert(clear(parcel, Config.Field.size * farm.tile / 2), key .. " sur une parcelle")
+		for name, spot in farm.buttons do
+			clear("bouton " .. name, spot, Config.Pads.radius * Config.Pads.buttonSize, Config.Pads.radius * Config.Pads.buttonSize)
+		end
+		for i, parcel in farm.parcels do
+			clear("parcelle " .. i, parcel, plot, plot)
+		end
+		for name, spots in farm.staff do
+			for _, place in { "home", "feed", "collect" } do
+				clear(`place de l'employé, {name}.{place}`, spots[place], 1, 1)
+			end
 		end
 	end
 end

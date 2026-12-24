@@ -71,7 +71,7 @@ end
 
 -- Caillou ou motte à facettes
 local function rock(parent: Instance, size: Vector3, cf: CFrame, color: Color3, seed: number, material: Enum.Material)
-	local part = Formes.facettes("caillou", seed)
+	local part = Formes.caillou(seed)
 	part.CanCollide = false
 	part.CanQuery = false
 	part.CanTouch = false

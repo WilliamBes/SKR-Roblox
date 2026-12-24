@@ -13,6 +13,7 @@ local Modeles = script.Parent.Parent.Modeles
 local Allee = require(Modeles.Allee)
 local Batiments = require(Modeles.Batiments)
 local Caisse = require(Modeles.Caisse)
+local Convoyeur = require(Modeles.Convoyeur)
 local Decor = require(Modeles.Decor)
 local Marquage = require(Modeles.Marquage)
 local Outils = require(Modeles.Outils)
@@ -30,8 +31,6 @@ local FormesAppareil = require(StarterPlayer.StarterPlayerScripts.Jeu.FormesAppa
 local Chantier = {}
 
 local ID = CFrame.identity
-local CAPACITIES = { 50, 75, 100, 150 } -- contenance des caisses, selon les améliorations
-
 local complet = false -- toutes les formes du jeu sont prêtes
 
 -- Construit à blanc, puis jette : restent les formes demandées, ajoutées à lot
@@ -63,6 +62,11 @@ local function ferme(bin: Instance, data: any)
 		if data.owned.courier or data.garage.now.courier ~= "" then
 			vehicule(bin, Garage.driven(Config, data, "courier"))
 		end
+		for _, key in Config.BeltOrder do
+			if data.owned[key] then
+				Convoyeur.build(bin, ID, key)
+			end
+		end
 	end
 end
 
@@ -86,10 +90,7 @@ function Chantier.depart(): Formes.Lot
 		end
 		for item in Config.Items do
 			Caisse.build(bin, { item = item, rarity = 1, n = 0, cap = Config.CrateSize }, ID)
-		end
-		for _, cap in CAPACITIES do
-			Caisse.build(bin, { item = "wheat", rarity = 1, n = 0, cap = cap }, ID)
-			Caisse.light(bin, { item = "wheat", rarity = 1, n = 0, cap = cap }, ID)
+			Caisse.light(bin, { item = item, rarity = 1, n = 0, cap = Config.CrateSize }, ID)
 		end
 		Portage.templates(bin)
 		WorldService.paysage(bin)
@@ -151,6 +152,12 @@ function Chantier.suite(village: Formes.Lot)
 	for _, essai in Batiments.essais() do
 		task.wait()
 		blanc(lot, essai)
+	end
+	for _, key in Config.BeltOrder do
+		task.wait()
+		blanc(lot, function(bin)
+			Convoyeur.build(bin, ID, key)
+		end)
 	end
 	task.wait()
 	blanc(lot, function(bin)

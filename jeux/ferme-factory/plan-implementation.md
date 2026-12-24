@@ -236,10 +236,12 @@ La pluie ne met pas les asperseurs en marche. Une parcelle où le blé pousse se
 
 ### Lot 6. Convoyeurs et marchandises
 
-- [ ] Tapis au-dessus des chemins de terre, sous l'allée centrale.
-- [ ] Modèles des tapis refaits.
-- [ ] Objets toujours visibles, à l'arrêt aussi.
-- [ ] Boîtes à œufs et sacs de farine avec leur logo, partout où ils apparaissent.
+- [x] Tapis au-dessus des chemins de terre, sous l'allée centrale : la hauteur des ponts et la profondeur de la tranchée sont calculées d'après les véhicules et les caisses, et testées.
+- [x] Modèles des tapis refaits : longerons, rouleaux, moteurs à courroie, carters à témoin vert ou rouge, chevalets, garde-corps, tranchée maçonnée.
+- [x] Objets toujours visibles, à l'arrêt aussi : la distance se mesure objet par objet, et tous les joueurs voient la même chose.
+- [x] Boîtes à œufs et sacs de farine avec leur logo, partout où ils apparaissent (tapis, étagères, bras, charrettes, véhicules).
+
+Quatre boutons d'achat ont été décalés de quelques pas pour laisser passer les tapis. Rien d'autre n'a bougé.
 
 ### Lot 7. Seau
 
