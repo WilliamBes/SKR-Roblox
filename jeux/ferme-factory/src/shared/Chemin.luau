@@ -1,6 +1,8 @@
 -- Le chemin que suit la traînée du tutoriel, au sol. Module pur.
 -- Tout est repéré depuis une ferme : { x, z }, x sur sa largeur, z négatif vers la route. Le centre
 -- du village est donc en { 0, -farmDistance }.
+local Plan = require("./Plan")
+
 local Chemin = {}
 
 local function inside(config: any, point: { number }): boolean
@@ -45,17 +47,33 @@ local function crosses(a: { number }, b: { number }, centre: { number }, half: n
 	return enter < leave
 end
 
+-- Des haies ferment le garage de trois côtés : on y entre et on en sort par sa cour, au bout de sa route
+local function yard(config: any, p: { number }): { number }?
+	return if Plan.auGarage(config, p[1], p[2]) then { p[1], config.Farm.garageRoad.z } else nil
+end
+
 -- Ajoute à points le chemin dans la ferme jusqu'à b : tout droit, ou par l'allée centrale si un bâtiment
 -- barre le passage
 local function across(config: any, points: { { number } }, b: { number })
 	local a = points[#points]
+	local out, into = yard(config, a), yard(config, b)
+	if (out == nil) == (into == nil) then
+		out, into = nil, nil -- d'un bout à l'autre du garage, ou loin de lui
+	elseif out then
+		table.insert(points, out)
+		a = out
+	end
+	local goal = into or b
 	for key, building in config.Farm.buildings do
-		if key ~= "field" and crosses(a, b, building.at, config.Tutorial.around * building.scale) then
+		if key ~= "field" and crosses(a, goal, building.at, config.Tutorial.around * building.scale) then
 			local lane = if building.at[1] < 0 then -config.Tutorial.corridor else config.Tutorial.corridor
 			table.insert(points, { lane, a[2] })
-			table.insert(points, { lane, b[2] })
+			table.insert(points, { lane, goal[2] })
 			break
 		end
+	end
+	if into then
+		table.insert(points, into)
 	end
 	table.insert(points, b)
 end

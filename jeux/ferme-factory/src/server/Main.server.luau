@@ -9,6 +9,7 @@ local Caisse = require(Modeles.Caisse)
 local Decor = require(Modeles.Decor)
 local Outils = require(Modeles.Outils)
 local Portage = require(Modeles.Portage)
+local Stations = require(Modeles.Stations)
 local Vehicules = require(Modeles.Vehicules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Services = script.Parent.Services
@@ -29,6 +30,7 @@ local KeeperService = require(Services.KeeperService)
 local StockageService = require(Services.StockageService)
 local PorterService = require(Services.PorterService)
 local ConcessionService = require(Services.ConcessionService)
+local GarageService = require(Services.GarageService)
 local CourierService = require(Services.CourierService)
 local FriendService = require(Services.FriendService)
 local SettingsService = require(Services.SettingsService)
@@ -69,7 +71,9 @@ local function essai()
 	Portage.templates(bin)
 	for _, kind in Config.VehicleOrder do
 		Vehicules.build(kind, bin, CFrame.identity)
+		Stations.build(bin, CFrame.identity, kind, 1)
 	end
+	Stations.build(bin, CFrame.identity, "libre", 1)
 	bin:Destroy()
 end
 
@@ -84,6 +88,7 @@ AbsenceService.init()
 PlotService.init()
 -- Avant CarryService : à l'arrivée, la sauvegarde doit dire « à pied » avant que les caisses s'affichent
 VehicleService.init()
+GarageService.init()
 CarryService.init()
 FieldService.init()
 MarketService.init()

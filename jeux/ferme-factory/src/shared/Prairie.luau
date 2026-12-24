@@ -19,7 +19,9 @@ function Prairie.free(config: any, x: number, z: number, radius: number): boolea
 	if not Plan.libreFerme(config, x, z, radius + 0.6) then
 		return false
 	end
-	if box(farm.garage[1], farm.garage[2], 19, 17) or box(farm.character[1], farm.character[2], 6, 6) then
+	-- Le garage et ses haies, le panneau du personnage, le poteau fléché
+	local garage = farm.garage
+	if box(garage.at[1], garage.at[2], garage.size[1] / 2 + 3, garage.size[2] / 2 + 3) or box(farm.character[1], farm.character[2], 6, 6) or box(farm.signpost[1], farm.signpost[2], 3, 3) then
 		return false
 	end
 	local parcel = config.Field.size * farm.tile / 2 + 2

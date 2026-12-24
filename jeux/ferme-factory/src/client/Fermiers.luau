@@ -18,6 +18,7 @@ local Fermiers = {}
 
 local rad = math.rad
 local GESTURE = 0.62 -- durée d'un geste à l'écran, en secondes
+local SWAP = 12 -- studs : le livreur qui change de véhicule au garage se retrouve aussitôt dans l'autre
 local STATUS = { noSeed = "🌱", noWheat = "🌾", noFlour = "🥣", noEgg = "🥚", full = "📦", noWater = "seau", price = "💰" } -- ce qui l'arrête, en bulle
 -- L'outil de chaque geste ; "" : les mains libres. Seul le fermier garde sa houe au repos.
 local TOOL_OF = { hoe = "hoe", plant = "seed", water = "can", harvest = "sickle", idle = "hoe", take = "" }
@@ -399,6 +400,11 @@ local function move(rig: Rig, anchor: BasePart, now: number, dt: number): (numbe
 	local goal = anchor:GetAttribute("Goal") :: CFrame
 	local offset = goal.Position - rig.position
 	local distance = offset.Magnitude
+	if rig.kind == "courier" and distance < SWAP then
+		-- À sa place au garage : chaque véhicule a la sienne
+		rig.position = goal.Position
+		distance = 0
+	end
 	-- D'une case à sa voisine, il glisse sans interrompre son geste, et se hâte quand on le devance
 	local step = math.min(distance, math.max(Config.Workers.farmer.walkSpeed, distance / 0.15) * dt)
 	local walking = distance > Config.Farm.tile * 1.3

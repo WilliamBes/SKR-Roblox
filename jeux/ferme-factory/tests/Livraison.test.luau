@@ -31,10 +31,13 @@ end
 local last = Config.CourierRules[#Config.CourierRules]
 assert(last < Config.Market.max, "chaque règle peut être atteinte")
 
--- Il remplit le véhicule que le joueur lui laisse, son vélo de service sinon
+-- Il remplit le véhicule que le joueur lui laisse, son vélo de service sinon, et roule à son allure
+local slow = Livraison.speed(Config, data)
 assert(Livraison.slots(Config, data) == Config.Vehicles.bike.slots, "un vélo au départ")
 data.garage.now.courier = "quad"
 assert(Livraison.slots(Config, data) == Config.Vehicles.quad.slots, "celui qu'on lui a donné")
+local fast = Livraison.speed(Config, data)
+assert(math.abs(fast / slow - Config.Vehicles.quad.speed / Config.Vehicles.bike.speed) < 1e-9 and fast > slow, "un meilleur véhicule va plus vite")
 data.garage.now.courier = ""
 
 -- Rien au stockage, puis tout à vendre : les caisses qui rapportent le plus d'abord

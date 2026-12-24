@@ -34,12 +34,68 @@ local function barriere(parent: Instance, cf: CFrame)
 	Bloc.mur(parent, V(width, 2.6, 0.5), cf * CF(0, 1.3, -0.3), Enum.Material.Wood)
 end
 
--- Route du garage, de l'allée à la cour devant l'abri. x0 : où elle part, depuis l'axe de l'allée
+-- Peinture de la cour du garage : l'axe de la route se partage vers les deux places, une flèche devant chacune ; un trait fait
+-- le tour, et des hachures gardent libre le coin où l'on manœuvre. Repère : au milieu de la cour, le garage vers +Z
+local function marquage(m: any)
+	local road, spots = Config.Farm.garageRoad, Config.Farm.garage.places
+	local court = road.court
+	local halfWidth, halfDepth = court[3] / 2, court[4] / 2
+	local axis = road.z - court[2]
+	local high = Config.Ground.road + Config.Ground.paint
+	local yellow, white = C.jaune:Lerp(C.orange, 0.2), C.creme
+	local up = Vector3.yAxis
+	local function trait(a: Vector2, b: Vector2, wide: number, color: Color3)
+		local side = Vector2.new(a.Y - b.Y, b.X - a.X).Unit * wide / 2
+		m.lisse:face({ V(a.X - side.X, high, a.Y - side.Y), V(b.X - side.X, high, b.Y - side.Y), V(b.X + side.X, high, b.Y + side.Y), V(a.X + side.X, high, a.Y + side.Y) }, up, color)
+	end
+	-- Pointillés de l'axe, courbés vers la place, puis la pointe de la flèche
+	local bend = 6
+	for _, spot in spots do
+		local x = spot[1] - court[1]
+		local path = {}
+		for i = 0, 6 do
+			local angle = math.rad(i * 15)
+			table.insert(path, Vector2.new(x + bend - math.sin(angle) * bend, axis + bend - math.cos(angle) * bend))
+		end
+		table.insert(path, Vector2.new(x, halfDepth - 1.7))
+		for i = 1, #path - 1 do
+			if i % 3 ~= 0 then
+				trait(path[i], path[i + 1], 0.42, yellow)
+			end
+		end
+		local tip = V(x, high, halfDepth - 0.5)
+		m.lisse:face({ tip, tip + V(1.15, 0, -1.7), tip + V(-1.15, 0, -1.7) }, up, yellow)
+	end
+	local from, to = halfWidth - 1, spots.courier[1] - court[1] + bend
+	for i = 0, math.floor((from - to) / 5) do
+		trait(Vector2.new(from - i * 5, axis), Vector2.new(math.max(to, from - i * 5 - 3), axis), 0.42, yellow)
+	end
+	-- Trait de rive, du bord de la route à celui du garage
+	local rim = { Vector2.new(halfWidth - 0.8, axis - road.width / 2), Vector2.new(halfWidth - 0.8, 0.8 - halfDepth), Vector2.new(0.8 - halfWidth, 0.8 - halfDepth), Vector2.new(0.8 - halfWidth, halfDepth - 0.8) }
+	for i = 1, #rim - 1 do
+		trait(rim[i], rim[i + 1], 0.34, white)
+	end
+	-- Hachures dans le coin du fond
+	local corner, size = Vector2.new(1.5 - halfWidth, 1.5 - halfDepth), Vector2.new(13, 11)
+	trait(corner, corner + Vector2.new(size.X, 0), 0.34, yellow)
+	trait(corner, corner + Vector2.new(0, size.Y), 0.34, yellow)
+	for i = 1, 5 do
+		trait(corner + Vector2.new(size.X * i / 5, 0), corner + Vector2.new(0, size.Y * i / 5), 0.42, yellow)
+	end
+	-- Taches d'huile et traces de pneus
+	local asphalt = C.goudron
+	for i, spot in { V(9, 0, -4.6), V(-6.4, 0, 5.6), V(3.2, 0, 6.6) } do
+		m.lisse:tour({ { 0.5 + i * 0.24, 0 }, { 0, 0.002 } }, CF(spot.X, high - 0.012, spot.Z) * CFrame.Angles(0, i, 0), Palette.sombre(asphalt, 0.13), { pans = 7, ouvert = true, uni = true })
+	end
+end
+
+-- Route du garage, de l'allée à la cour devant lui. x0 : où elle part, depuis l'axe de l'allée
 local function garage(parent: Instance, cf: CFrame, x0: number, paved: boolean)
 	local road = Config.Farm.garageRoad
 	local court, half = road.court, road.width / 2
 	local left, right = court[1] - court[3] / 2, court[1] + court[3] / 2
 	local back, front = court[2] + court[4] / 2, court[2] - court[4] / 2
+	local slab = Config.Farm.garage
 	local function at(x: number, z: number): Vector3
 		return (cf * CF(x, 0, z)).Position
 	end
@@ -50,15 +106,23 @@ local function garage(parent: Instance, cf: CFrame, x0: number, paved: boolean)
 	end
 	Voirie.route(parent, at(x0, road.z), at(right, road.z), road.width)
 	Voirie.carrefour(parent, at(right, court[2]), at(left, court[2]), court[4])
-	-- Bordures : le long de la route, ouvertes devant le véhicule garé, puis autour de la cour
+	-- Bordures : le long de la route, puis autour de la cour
 	local ahead, aside = cf.LookVector, cf.RightVector
 	Voirie.bordure(parent, at(x0, road.z + half), at(right, road.z + half), -ahead)
-	Voirie.bordure(parent, at(x0, road.z - half), at(road.gap[2], road.z - half), ahead)
-	Voirie.bordure(parent, at(road.gap[1], road.z - half), at(right, road.z - half), ahead)
+	Voirie.bordure(parent, at(x0, road.z - half), at(right, road.z - half), ahead)
 	Voirie.bordure(parent, at(right, road.z - half), at(right, front), aside)
 	Voirie.bordure(parent, at(right, road.z + half), at(right, back), aside)
 	Voirie.bordure(parent, at(right, front), at(left, front), ahead)
 	Voirie.bordure(parent, at(left, front), at(left, back), -aside)
+	Bloc.moule(parent, "cour:marquage", cf * CF(court[1], 0, court[2]), marquage, { ombre = false })
+	Voirie.plaque(parent, at(court[1] + 3, court[2] - 5.4))
+	-- Deux lampadaires l'éclairent, côté rue
+	for _, x in { left + 12, right - 13 } do
+		Voirie.lampadaire(parent, at(x, front - 2) + V(0, Config.Ground.lawn, 0), -ahead)
+	end
+	-- Au fond de la cour, de part et d'autre de la dalle du garage
+	Voirie.bordure(parent, at(left, back), at(slab.at[1] - slab.size[1] / 2, back), -ahead)
+	Voirie.bordure(parent, at(slab.at[1] + slab.size[1] / 2, back), at(right, back), -ahead)
 end
 
 -- cf : centre de la ferme au sol ; from, to : début et fin de l'allée, en z depuis ce centre

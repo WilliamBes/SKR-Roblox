@@ -713,30 +713,6 @@ function Batiments.chauffer()
 	bin:Destroy()
 end
 
--- Abri à véhicules, à l'entrée de la ferme
-function Batiments.garage(parent: Instance, base: CFrame): Model
-	local model = Bloc.model(parent, "Garage")
-	local function at(x: number, y: number, z: number): CFrame
-		return base * CFrame.new(x, y, z)
-	end
-	Bloc.part(model, Vector3.new(36, 0.5, 32), at(0, 0.1, 0), C.goudron)
-	for _, x in { -15, -5, 5, 15 } do
-		thin(model, Vector3.new(0.4, 0.05, 20), at(x, 0.38, -4), C.creme)
-	end
-	for _, x in { -16.5, 0, 16.5 } do
-		for _, z in { 2, 14 } do
-			Bloc.part(model, Vector3.new(0.9, 9, 0.9), at(x, 4.5, z), C.bois, WOOD)
-			Bloc.box(model, Vector3.new(1.5, 0.9, 1.5), at(x, 0.75, z), C.pierre, SLATE)
-		end
-		thin(model, Vector3.new(0.6, 0.6, 12), at(x, 8.6, 8), C.boisSombre, WOOD)
-	end
-	for _, z in { 2, 14 } do
-		thin(model, Vector3.new(34, 0.6, 0.6), at(0, 8.6, z), C.boisSombre, WOOD)
-	end
-	Bloc.roof(model, 36, 3.5, 16, at(0, 9, 8), C.rouge)
-	return model
-end
-
 -- Bâtiment pas encore racheté : murs écroulés, planches et mauvaises herbes
 function Batiments.ruin(parent: Instance, key: string, base: CFrame, scale: number): Model
 	local model = Bloc.model(parent, key .. "Ruine")

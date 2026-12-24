@@ -222,10 +222,10 @@ end
 -- Ardoise sur chevalet, avec des traits de craie
 local function ardoise(m: any, cf: CFrame, chalk: Color3)
 	for _, s in { -1, 1 } do
-		m.bois:pave(V(0.2, 3.4, 0.2), cf * CF(s * 0.95, 1.65, 0) * tourne(-9, 0, 0), C.boisClair, { axe = 2, arete = 0.04, uni = true })
-		m.bois:pave(V(0.18, 3.2, 0.18), cf * CF(s * 0.8, 1.55, 0.95) * tourne(14, 0, 0), C.bois, { axe = 2, uni = true })
+		m.bois:pave(V(0.2, 3.4, 0.2), cf * CF(s * 0.95, 1.65, 0) * tourne(9, 0, 0), C.boisClair, { axe = 2, arete = 0.04, uni = true })
+		m.bois:pave(V(0.18, 3.2, 0.18), cf * CF(s * 0.8, 1.55, 0.95) * tourne(-14, 0, 0), C.bois, { axe = 2, uni = true })
 	end
-	local board = cf * CF(0, 1.95, -0.02) * tourne(-9, 0, 0)
+	local board = cf * CF(0, 1.95, 0.02) * tourne(9, 0, 0)
 	m.lisse:pave(V(1.8, 2.1, 0.14), board, sombre(C.sapin, 0.4), { uni = true })
 	for _, s in { -1, 1 } do
 		m.bois:pave(V(2.1, 0.18, 0.24), board * CF(0, s * 1.1, 0), C.boisClair, { axe = 1, arete = 0.04, uni = true })
@@ -317,7 +317,7 @@ local function graines(m: any)
 	end
 	-- Pelle et petits sachets
 	for i = 0, 4 do
-		local at = CF(1.2 + i * 0.55, 3.74, -3.1) * tourne(-14, 0, 0)
+		local at = CF(1.2 + i * 0.55, 3.74, -3.1) * tourne(14, 0, 0)
 		m.lisse:pave(V(0.46, 0.7, 0.08), at * CF(0, 0.36, 0), choix({ C.creme, clair(C.jaune, 0.3), clair(C.rose, 0.3), clair(C.bleuClair, 0.3) }, i), { uni = true })
 		m.lisse:losange(V(0.28, 0.28, 0.06), at * CF(0, 0.36, -0.06), choix({ C.rouge, C.orange, C.violet, C.jaune, C.rose }, i), { uni = true })
 	end
@@ -485,5 +485,8 @@ function Etals.marche(parent: Instance, base: CFrame)
 	-- Au milieu, un bac fleuri où l'on se donne rendez-vous
 	Jardins.bac(model, floor * CF(0, 0, -5))
 end
+
+-- Marchandises et ardoise, pour garnir d'autres lieux (voir Stations)
+Etals.cagette, Etals.sac, Etals.ardoise = cagette, sac, ardoise
 
 return Etals

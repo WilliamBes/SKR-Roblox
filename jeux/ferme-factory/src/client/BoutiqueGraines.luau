@@ -3,7 +3,6 @@
 -- chaque graine se retourne et montre sa rareté ; un gros achat montre le total par rareté. De là, on peut
 -- racheter le même nombre d'un appui.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Boutique = require(ReplicatedStorage.Shared.Boutique)
@@ -18,6 +17,7 @@ local BoutiqueGraines = {}
 local WIDTH, HEIGHT = 376, 500
 local INNER = WIDTH - 44
 local GRID = Vector2.new(616, 236) -- place des graines dans la fenêtre d'ouverture
+local LEAVE = Config.PromptReach / 2 -- studs : plus loin de l'étal, la boutique se ferme
 
 function BoutiqueGraines.start(ctx: any)
 	local fenetres = ctx.fenetres
@@ -121,7 +121,7 @@ function BoutiqueGraines.start(ctx: any)
 	end)
 	again.button.Name = "Racheter"
 	local ok = Fenetres.action(pack.face, UDim2.new(1, -138, 1, -78), UDim2.fromOffset(116, 52), "info", function()
-		fenetres.open(shop)
+		fenetres.openHere(shop, LEAVE)
 	end)
 	ok.set(ctx.tr("ui_ok"), "info")
 	ok.button.Name = "OK"
@@ -228,7 +228,7 @@ function BoutiqueGraines.start(ctx: any)
 		grid:ClearAllChildren()
 		summary.Text = ctx.tr("bag_summary", totals)
 		setBuy(again, bought, ctx.tr("bag_again", { bought }))
-		fenetres.open(pack)
+		fenetres.openHere(pack, LEAVE)
 		if seeds then
 			showSeeds(seeds)
 		else
@@ -236,27 +236,9 @@ function BoutiqueGraines.start(ctx: any)
 		end
 	end)
 
-	----------------------------------------------------------------------------------------------------
-	-- La boutique se ferme quand on s'éloigne de l'étal
-
-	local openedAt: Vector3? = nil
-	local function position(): Vector3?
-		local character = ctx.player.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart")
-		return if root and root:IsA("BasePart") then root.Position else nil
-	end
 	ctx.onEvent("seedShop", function()
-		openedAt = position()
 		choose(math.min(Config.SeedPurchase.amounts[1], math.max(1, most)))
-		fenetres.open(shop)
-	end)
-	RunService.Heartbeat:Connect(function()
-		if openedAt and (fenetres.isOpen(shop) or fenetres.isOpen(pack)) then
-			local here = position()
-			if here and (here - openedAt).Magnitude > Config.PromptReach / 2 then
-				fenetres.close()
-			end
-		end
+		fenetres.openHere(shop, LEAVE)
 	end)
 end
 

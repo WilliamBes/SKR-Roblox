@@ -8,7 +8,7 @@ local Prairie = require(ReplicatedStorage.Shared.Prairie)
 local Bloc = require(script.Parent.Bloc)
 local Decor = require(script.Parent.Decor)
 local Nature = require(script.Parent.Nature)
-local Vehicules = require(script.Parent.Vehicules)
+local Outillage = require(script.Parent.Outillage)
 local Voirie = require(script.Parent.Voirie)
 
 local Jardin = {}
@@ -32,6 +32,43 @@ local function sow(cf: CFrame, random: Random, count: number, radius: number, pl
 			place((cf * CF(x, Config.Ground.lawn, z)).Position, placed)
 		end
 	end
+end
+
+-- Poteau de bois au coin de la route du garage : une planche en flèche pointée vers -X, lisible des deux côtés, l'emblème
+-- du garage au-dessus et quelques fleurs au pied. cf : au sol
+local function signpost(parent: Instance, cf: CFrame)
+	local tilt = CF(0, 6, 0) * CFrame.Angles(0, 0, math.rad(-3))
+	Bloc.moule(parent, "jardin:fleche", cf, function(m)
+		for i = 0, 6 do
+			local turn = CFrame.Angles(0, i * math.pi * 2 / 7, 0)
+			local tint = if i % 3 == 0 then clair(C.pierre, 0.12) elseif i % 3 == 1 then C.pierre else sombre(C.pierre, 0.08)
+			m.lisse:pave(V(0.92, 0.7 + i % 2 * 0.16, 0.7), turn * CF(0, 0.32, 0.72), tint, { arete = 0.12, uni = true })
+		end
+		m.bois:pave(V(0.72, 7.6, 0.72), CF(0, 3.8, 0), C.bois, { arete = 0.1, force = 0.5 })
+		m.lisse:pave(V(1, 0.24, 1), CF(0, 7.7, 0), C.fer, { arete = 0.06, uni = true })
+		-- Deux épaisseurs : une planche sombre, une rouge plus petite sur chaque face
+		local function arrow(grow: number): { Vector2 }
+			local w, h = 2.35 + grow, 0.72 + grow
+			return { Vector2.new(w, -h), Vector2.new(w - 0.45, 0), Vector2.new(w, h), Vector2.new(-w + 0.3, h), Vector2.new(-w - 0.75 - grow, 0), Vector2.new(-w + 0.3, -h) }
+		end
+		m.lisse:contour(arrow(0.16), 0.3, tilt * CF(0, 0, -0.5), C.boisSombre, { arete = 0.05, uni = true })
+		m.lisse:contour(arrow(0.16), 0.3, tilt * CF(0, 0, 0.5), C.boisSombre, { arete = 0.05, uni = true })
+		m.lisse:contour(arrow(0), 0.1, tilt * CF(0, 0, -0.68), C.rouge, { arete = 0.03, uni = true })
+		m.lisse:contour(arrow(0), 0.1, tilt * CF(0, 0, 0.68), C.rouge, { arete = 0.03, uni = true })
+		for _, x in { -1.75, 1.75 } do
+			for _, z in { -0.76, 0.76 } do
+				m.lisse:boule(V(0.2, 0.2, 0.12), tilt * CF(x, 0, z), Outillage.LAITON, "boule", { finesse = 0 })
+			end
+		end
+		Outillage.embleme(m, CF(0, 8.75, 0), 0.92)
+	end, { fondre = { "metal" } })
+	for _, z in { -0.74, 0.74 } do
+		local board = Bloc.ghost(Bloc.part(parent, V(3.1, 1.05, 0.05), cf * tilt * CF(0, 0, z), C.rouge))
+		Bloc.lettres(board, "sign_garage", if z < 0 then Enum.NormalId.Front else Enum.NormalId.Back, clair(C.creme, 0.3))
+	end
+	Bloc.mur(parent, V(1.6, 7.6, 1.6), cf * CF(0, 3.8, 0))
+	Decor.flowers(parent, (cf * CF(1.5, 0, -0.7)).Position, Random.new(5))
+	Decor.flowers(parent, (cf * CF(-1.4, 0, -0.9)).Position, Random.new(9))
 end
 
 -- Pièces de bois d'un pilier du portail : socle maçonné, poteau, ferrures, contrefiche et lanterne. s : côté
@@ -179,7 +216,7 @@ function Jardin.build(parent: Instance, cf: CFrame, seed: number, halfGate: numb
 	for i, spot in { { 29.6, -155.4, 1.8 }, { 32, -153.9, 2.4 }, { 29.7, -152.6, 1.4 } } do
 		Decor.pumpkin(garden, at(spot[1], spot[2], i * 50), spot[3])
 	end
-	Vehicules.parking(garden, cf * CF(Config.Farm.vehicleSpot[1], 0, Config.Farm.vehicleSpot[2]))
+	signpost(garden, cf * CF(Config.Farm.signpost[1], Config.Ground.lawn, Config.Farm.signpost[2]))
 
 	return gate(parent, cf * CF(0, 0, -halfDepth), halfGate)
 end

@@ -75,6 +75,21 @@ function Plan.trottoirs(config: any, side: number): { { number } }
 	return list
 end
 
+-- Où se gare un véhicule du garage, à la place "player" ou "courier" : { x, z } du point au sol autour duquel il est
+-- dessiné. inward : entré le nez vers le fond ; il tient alors au même endroit, à l'envers.
+function Plan.garee(config: any, place: string, kind: string, inward: boolean?): { number }
+	local spot, vehicle = config.Farm.garage.places[place], config.Vehicles[kind]
+	local _, ahead, behind = table.unpack(vehicle.size)
+	return { spot[1], spot[2] + vehicle.park + (if inward then behind - ahead else 0) }
+end
+
+-- (x, z) est-il dans le garage ou dans sa cour ?
+function Plan.auGarage(config: any, x: number, z: number): boolean
+	local garage, court = config.Farm.garage, config.Farm.garageRoad.court
+	return math.abs(x - garage.at[1]) <= garage.size[1] / 2 and math.abs(z - garage.at[2]) <= garage.size[2] / 2
+		or math.abs(x - court[1]) <= court[3] / 2 and math.abs(z - court[2]) <= court[4] / 2
+end
+
 local fermes: { [any]: { [boolean]: { Sol } } } = {}
 
 -- Tous les sols d'une ferme. paved : allée goudronnée. Les derniers passent par-dessus les premiers à hauteur égale.
@@ -112,7 +127,8 @@ function Plan.ferme(config: any, paved: boolean): { Sol }
 		local half = slab.width / 2
 		table.insert(list, rect("dalles", math.min(slab.from[1], slab.to[1]), math.max(slab.from[1], slab.to[1]), slab.from[2] - half, slab.from[2] + half, ground.path))
 	end
-	local road, court = farm.garageRoad, farm.garageRoad.court
+	local road, court, garage = farm.garageRoad, farm.garageRoad.court, farm.garage
+	table.insert(list, { genre = "garage", x = garage.at[1], z = garage.at[2], w = garage.size[1], d = garage.size[2], top = ground.road })
 	for _, pad in farm.pads do
 		table.insert(list, { genre = "cour", x = pad[1], z = pad[2], w = pad[3], d = pad[4], top = ground.yard })
 	end

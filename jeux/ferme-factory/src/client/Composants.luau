@@ -341,6 +341,27 @@ function Composants.recolor(holder: GuiObject, tone: string)
 	end
 end
 
+-- Fond clair, ciel en haut et sol en bas, où poser le dessin d'un véhicule
+function Composants.backdrop(parent: GuiObject, position: UDim2, size: UDim2, radius: number): Frame
+	return make("Frame", { Name = "Vitrine", Position = position, Size = size, BackgroundColor3 = WHITE, ZIndex = 2, Parent = parent }, {
+		Composants.corner(radius),
+		make("UIGradient", { Rotation = 90, Color = ColorSequence.new(hex("d8ecfd"), hex("fff6df")) }),
+	})
+end
+
+-- Vitesse d'un véhicule et nombre de caisses, côte à côte ; x, y : le milieu du premier signe. Renvoie de quoi les écrire.
+function Composants.vehicleStats(parent: GuiObject, x: number, y: number): (any) -> ()
+	local labels = {}
+	for i, icon in { "⚡", "📦" } do
+		local left = x + (i - 1) * 54
+		Composants.emoji(parent, icon, UDim2.fromOffset(left, y), 18)
+		labels[i] = Composants.text({ Position = UDim2.fromOffset(left + 11, y - 10), Size = UDim2.fromOffset(28, 19), Max = 15, Text = "", TextColor3 = Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Parent = parent })
+	end
+	return function(vehicle: any)
+		labels[1].Text, labels[2].Text = tostring(vehicle.speed), tostring(vehicle.slots)
+	end
+end
+
 local pressListeners: { () -> () } = {}
 
 -- fn() chaque fois qu'un bouton est activé

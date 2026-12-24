@@ -10,6 +10,7 @@ local Modeles = script.Parent.Parent.Modeles
 local Allee = require(Modeles.Allee)
 local Batiments = require(Modeles.Batiments)
 local Bloc = require(Modeles.Bloc)
+local Garage = require(Modeles.Garage)
 local Jardin = require(Modeles.Jardin)
 local Voirie = require(Modeles.Voirie)
 local Session = require(script.Parent.Session)
@@ -148,15 +149,14 @@ function PlotService.refresh(farm: Farm, data: any)
 	end
 end
 
--- Ce qui ne change jamais sur une ferme : garage, chemins, pelouse, clôture, objets et portail. Renvoie la planche du
+-- Ce qui ne change jamais sur une ferme : garage (ses deux stations : voir GarageService), chemins, pelouse, clôture, objets et portail. Renvoie la planche du
 -- portail. cf : centre de la ferme au sol
 function PlotService.terrain(decor: Instance, cf: CFrame, index: number): Part
 	local function at(spot: { number }): Vector3
 		return (cf * CFrame.new(spot[1], 0, spot[2])).Position
 	end
 	-- Garage, allées de terre entre les rangées, petits chemins (l'allée principale et la route du garage : voir refresh)
-	local garage = Config.Farm.garage
-	Batiments.garage(decor, cf * CFrame.new(garage[1], 0, garage[2]))
+	Garage.build(decor, cf * CFrame.new(Config.Farm.garage.at[1], 0, Config.Farm.garage.at[2]))
 	local lane = Config.Farm.laneWidth / 2
 	for _, z in Config.Farm.paths do
 		for _, side in { -1, 1 } do

@@ -1,10 +1,12 @@
--- Le véhicule du joueur (voir shared/Garage). Il attend là où le joueur en est descendu, et d'abord à sa place près de
--- l'entrée ; le bouton de l'écran le fait venir sous le joueur.
+-- Le véhicule du joueur (voir shared/Garage). Il attend à la première place du garage, ou là où le joueur en est descendu.
+-- Descendu au garage ou dans sa cour, il se range tout seul ; oublié hors de la ferme, il y revient. Le bouton de l'écran
+-- le fait venir sous le joueur.
 -- data.vehicle dit ce qu'il conduit ("" : à pied), data.cargo les caisses restées dessus quand il est garé.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Garage = require(ReplicatedStorage.Shared.Garage)
+local Plan = require(ReplicatedStorage.Shared.Plan)
 local Progression = require(ReplicatedStorage.Shared.Progression)
 local Travail = require(ReplicatedStorage.Shared.Travail)
 local Modeles = script.Parent.Parent.Modeles
@@ -21,11 +23,14 @@ local COOLDOWN = 0.5 -- secondes entre deux montées ou descentes
 local DROP = 60 -- studs : le sol est cherché jusque-là sous le joueur qui descend
 local ASIDE = 1.5 -- studs entre le véhicule et le joueur qui vient d'en descendre
 local BODY = Vector3.new(1.8, 4, 1.8) -- la place qu'il lui faut
+local FORGOTTEN = 130 -- studs : laissé hors de la ferme et le joueur plus loin que ça, le véhicule rentre au garage
 
 type Parked = { model: Model, look: string }
 
 local parked: { [number]: Parked } = {} -- véhicule garé de chaque ferme, et ce qu'il montre
-local places: { [number]: CFrame } = {} -- où il attend, au sol ; absent : à sa place près de l'entrée
+local places: { [number]: CFrame } = {} -- où il attend, au sol ; absent : au garage
+local inward: { [number]: boolean } = {} -- rangé au garage le nez vers le fond
+local arriving: { [number]: CFrame } = {} -- d'où il vient de rentrer, pour qu'on le voie se ranger
 local last: { [Player]: number } = {}
 
 local function body(player: Player): (Model?, Humanoid?, BasePart?)
@@ -75,15 +80,22 @@ local function detach(character: Model)
 	end
 end
 
+-- Sa place au garage, au sol, avant vers -Z. back : le nez vers le fond, au lieu de la sortie
+local function bay(farm: PlotService.Farm, kind: string, back: boolean?): CFrame
+	return PlotService.at(farm, Plan.garee(Config, "player", kind, back), Config.Ground.road) * CFrame.Angles(0, if back then math.pi else 0, 0)
+end
+
 -- Où est le véhicule garé, au sol, avant vers -Z
 function VehicleService.parkedCFrame(farm: PlotService.Farm): CFrame
-	if places[farm.index] then
-		return places[farm.index]
-	end
-	-- Les plus larges s'écartent de la barre en bois
 	local data = farm.owner and Session.data(farm.owner)
-	local kind = if data then mine(data) else Config.VehicleOrder[1]
-	return PlotService.at(farm, Config.Farm.vehicleSpot, 0.3) * CFrame.new(0, 0, Config.Vehicles[kind].park or 0) * CFrame.Angles(0, math.rad(-90), 0)
+	return places[farm.index] or bay(farm, if data then mine(data) else Config.VehicleOrder[1], inward[farm.index])
+end
+
+-- Le renvoie au garage
+local function store(farm: PlotService.Farm)
+	places[farm.index] = nil
+	inward[farm.index] = nil
+	arriving[farm.index] = nil
 end
 
 local function showParked(farm: PlotService.Farm, data: any)
@@ -109,6 +121,12 @@ local function showParked(farm: PlotService.Farm, data: any)
 	local kind = mine(data)
 	local base = VehicleService.parkedCFrame(farm)
 	local model = Vehicules.build(kind, farm.folder, base)
+	-- Les appareils le font rouler jusqu'à sa place (voir client/Vehicule)
+	if arriving[farm.index] then
+		model:SetAttribute("Depuis", arriving[farm.index])
+		model:AddTag("Rentre")
+		arriving[farm.index] = nil
+	end
 	local racks = Vehicules.racks(kind, Caisse.SIZE.Y / 2)
 	for i, crate in data.cargo do
 		if racks[i] then
@@ -122,7 +140,8 @@ local function showParked(farm: PlotService.Farm, data: any)
 	press:SetAttribute("Icon", Config.Vehicles[kind].icon)
 	press.Triggered:Connect(function(player)
 		if farm.owner == player and Session.near(player, main.Position, Config.PromptReach) then
-			VehicleService.ride(player, base)
+			-- On sort du garage en marche avant, même s'il y est entré le nez vers le fond
+			VehicleService.ride(player, if places[farm.index] then base else bay(farm, kind))
 		end
 	end)
 	parked[farm.index] = { model = model, look = look }
@@ -210,8 +229,15 @@ local function beside(kind: string, character: Model, base: CFrame, stand: numbe
 	return nil
 end
 
--- Fait descendre le joueur : le véhicule reste là, avec ses caisses, et le joueur se retrouve à côté.
--- Renvoie true s'il est à pied en sortant.
+-- Le véhicule posé à base recouvre-t-il ce point ?
+local function covers(kind: string, base: CFrame, position: Vector3): boolean
+	local width, ahead, behind = table.unpack(Config.Vehicles[kind].size)
+	local spot = base:PointToObjectSpace(position)
+	return math.abs(spot.X) < width / 2 + 1 and spot.Z > -ahead - 1 and spot.Z < behind + 1
+end
+
+-- Fait descendre le joueur : le véhicule reste là, avec ses caisses, et le joueur se retrouve à côté. Au garage ou dans sa
+-- cour, le véhicule va se ranger à sa place. Renvoie true s'il est à pied en sortant.
 function VehicleService.dismount(player: Player): boolean
 	local data = Session.data(player)
 	if not data or data.vehicle == "" then
@@ -232,12 +258,24 @@ function VehicleService.dismount(player: Player): boolean
 		if hit then
 			base += Vector3.new(0, hit.Position.Y - base.Position.Y, 0)
 		end
-		if farm then
-			places[farm.index] = base
-		end
 		detach(character)
 		walk(humanoid, data)
 		local spot = beside(kind, character, base, stand)
+		if farm then
+			store(farm)
+			local here, ahead = farm.cf:PointToObjectSpace(base.Position), farm.cf:VectorToObjectSpace(base.LookVector)
+			if Plan.auGarage(Config, here.X, here.Z) then
+				inward[farm.index] = ahead.Z > 0
+				arriving[farm.index] = base
+				-- Il ne passe pas sur le joueur
+				local final = bay(farm, kind, ahead.Z > 0)
+				if spot and covers(kind, final, spot.Position) then
+					spot = beside(kind, character, final, stand)
+				end
+			else
+				places[farm.index] = base
+			end
+		end
 		if spot then
 			root.CFrame = spot
 		end
@@ -246,8 +284,7 @@ function VehicleService.dismount(player: Player): boolean
 	return true
 end
 
--- Met en service le véhicule que le joueur a choisi, dès que l'ancien est vide : sous lui s'il conduisait, sinon à sa place
--- près de l'entrée
+-- Met en service le véhicule que le joueur a choisi, dès que l'ancien est vide : sous lui s'il conduisait, sinon au garage
 local function swap(player: Player, farm: PlotService.Farm, data: any)
 	-- Sans livreur, son véhicule est libre tout de suite
 	if not data.owned.courier then
@@ -257,7 +294,7 @@ local function swap(player: Player, farm: PlotService.Farm, data: any)
 		return
 	end
 	if data.vehicle == "" then
-		places[farm.index] = nil
+		store(farm)
 	else
 		local old, kind = data.vehicle, mine(data)
 		data.vehicle = kind
@@ -276,7 +313,7 @@ end
 local function refresh(farm: PlotService.Farm, data: any)
 	local player = farm.owner
 	if not data or not player then
-		places[farm.index] = nil
+		store(farm)
 	else
 		swap(player, farm, data)
 		local _, humanoid = body(player)
@@ -302,13 +339,37 @@ function VehicleService.init()
 			VehicleService.dismount(player)
 		end
 	end)
-	-- Un véhicule choisi attend que l'ancien soit vide (et rendu par le livreur)
+	-- « Ranger » : le véhicule laissé ailleurs rentre au garage
+	Session.onAction("storeVehicle", function(player, data)
+		local farm = PlotService.get(player)
+		if farm and data.vehicle == "" and places[farm.index] then
+			store(farm)
+			changed(player, data)
+		end
+	end)
+	Session.onState(function(player, _, state)
+		local farm = PlotService.get(player)
+		state.vehicleAway = farm ~= nil and places[farm.index] ~= nil
+	end)
+	-- Un véhicule choisi attend que l'ancien soit vide (et rendu par le livreur) ; oublié hors de la ferme, il rentre
 	Session.onTick(0.5, function()
 		for player, data in Session.all() do
 			local farm = PlotService.get(player)
-			if farm and data.garage.want.player ~= data.garage.now.player then
+			if not farm then
+				continue
+			end
+			if data.garage.want.player ~= data.garage.now.player then
 				swap(player, farm, data)
 				showParked(farm, data)
+			end
+			local left = places[farm.index]
+			local _, _, root = body(player)
+			if left and root and data.vehicle == "" and (root.Position - left.Position).Magnitude > FORGOTTEN then
+				local here = farm.cf:PointToObjectSpace(left.Position)
+				if math.abs(here.X) > Config.Map.farmWidth / 2 or math.abs(here.Z) > Config.Map.farmDepth / 2 then
+					store(farm)
+					changed(player, data)
+				end
 			end
 		end
 	end)
@@ -320,7 +381,7 @@ function VehicleService.init()
 			if data.vehicle ~= "" then
 				data.vehicle = ""
 				if farm then
-					places[farm.index] = nil
+					store(farm)
 				end
 			end
 			if farm then
@@ -345,7 +406,7 @@ function VehicleService.init()
 		local farm = PlotService.get(player)
 		last[player] = nil
 		if farm then
-			places[farm.index] = nil
+			store(farm)
 			showParked(farm, data)
 		end
 	end)

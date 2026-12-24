@@ -1,7 +1,4 @@
--- Les véhicules du joueur (Config.Vehicles) : leur modèle, leurs porte-caisses et la place où ils attendent.
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-local Palette = require(ReplicatedStorage.Shared.Palette)
+-- Les véhicules du joueur (Config.Vehicles) : leur modèle et leurs porte-caisses.
 local Bloc = require(script.Parent.Bloc)
 local Camion = require(script.Parent.Camion)
 local Dirigeable = require(script.Parent.Dirigeable)
@@ -13,9 +10,6 @@ local Triporteur = require(script.Parent.Triporteur)
 local Velo = require(script.Parent.Velo)
 
 local Vehicules = {}
-
-local C = Palette.couleurs
-local WOOD = Enum.Material.Wood
 
 local KINDS: { [string]: { build: (Model, CFrame) -> (), racks: (number) -> { CFrame } } } = {
 	gyro = Gyropode,
@@ -64,28 +58,6 @@ function Vehicules.fix(main: BasePart, model: Instance)
 			joint:SetAttribute("Repos", joint.C0)
 			Vehicules.fix(hub, child)
 		end
-	end
-end
-
--- La place des véhicules : dalle de pierre, barre en bois et panneau. cf : au sol, au milieu ; le véhicule s'y
--- gare le long de X, la barre et le panneau du côté de la route.
-function Vehicules.parking(parent: Instance, cf: CFrame)
-	local model = Bloc.model(parent, "PlaceVehicule")
-	local function at(x: number, y: number, z: number): CFrame
-		return cf * CFrame.new(x, y, z)
-	end
-	Bloc.part(model, Vector3.new(9, 0.3, 6), at(0, 0.15, 0), C.pierre, Enum.Material.Slate)
-	for _, z in { -2.1, 2.1 } do
-		Bloc.ghost(Bloc.part(model, Vector3.new(7.6, 0.06, 0.3), at(0, 0.31, z), C.creme))
-	end
-	for _, x in { -3.2, 0, 3.2 } do
-		Bloc.box(model, Vector3.new(0.6, 2.2, 0.6), at(x, 1.4, -2.7), C.bois, WOOD)
-	end
-	Bloc.box(model, Vector3.new(7.4, 0.45, 0.45), at(0, 2.3, -2.7), C.boisClair, WOOD)
-	Bloc.box(model, Vector3.new(0.6, 5, 0.6), at(-4.4, 2.5, -2.7), C.boisSombre, WOOD)
-	local board = Bloc.part(model, Vector3.new(2.8, 2.2, 0.5), at(-4.4, 5.6, -2.7), Palette.clair(C.boisClair, 0.45), WOOD)
-	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
-		Bloc.paint(board, "gyropode", face, C.encre)
 	end
 end
 

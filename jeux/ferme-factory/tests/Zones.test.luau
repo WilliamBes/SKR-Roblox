@@ -55,7 +55,32 @@ local button = 4 * Config.Pads.buttonSize - 1
 for name, spot in farm.buttons do
 	clearOfWays("bouton " .. name, spot[1], spot[2], button, button)
 end
-clearOfWays("véhicule garé", farm.vehicleSpot[1], farm.vehicleSpot[2], 5, 2.4)
+clearOfWays("poteau fléché", farm.signpost[1], farm.signpost[2], 1, 1)
+
+-- Le garage : chaque véhicule tient dans chacune des deux places, dans les deux sens, sans toucher la borne ni la cour
+local garage = farm.garage
+clearOfWays("garage", garage.at[1], garage.at[2], garage.size[1] / 2, garage.size[2] / 2)
+local left, right = garage.at[1] - garage.size[1] / 2, garage.at[1] + garage.size[1] / 2
+local front, back = garage.at[2] - garage.size[2] / 2, garage.at[2] + garage.size[2] / 2
+assert(math.abs(front - (farm.garageRoad.court[2] + farm.garageRoad.court[4] / 2)) < 0.01, "le garage touche sa cour")
+for key, building in farm.buildings do
+	local reach = 8 * building.scale
+	assert(key == "field" or building.at[1] - reach > right or building.at[2] - reach > back, "garage contre : " .. key)
+end
+for name in garage.places do
+	for _, kind in Config.VehicleOrder do
+		local width, ahead, behind = table.unpack(Config.Vehicles[kind].size)
+		for _, inward in { false, true } do
+			local spot = Plan.garee(Config, name, kind, inward)
+			local nose, tail = if inward then behind else ahead, if inward then ahead else behind
+			local where = `{kind} garé ({name}, {if inward then "nez au fond" else "nez vers la sortie"})`
+			assert(spot[1] - width / 2 > left + 1 and spot[1] + width / 2 < right - 1, where .. " : trop large")
+			assert(spot[2] - nose > front + 1 and spot[2] + tail < back - 0.1, where .. " : trop long")
+			assert(math.abs(spot[1] - garage.kiosk[1]) > width / 2 + 3, where .. " : contre la borne")
+		end
+	end
+end
+assert(Plan.auGarage(Config, garage.at[1], garage.at[2]) and Plan.auGarage(Config, garage.at[1], farm.garageRoad.court[2]) and not Plan.auGarage(Config, 0, garage.at[2]), "dans le garage ou sa cour")
 
 -- Le panneau du personnage : entre la route du garage et la clôture, sans les toucher
 local character, pad = farm.character, 4

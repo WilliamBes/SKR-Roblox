@@ -12,6 +12,7 @@ local Batir = require(script.Parent.Batir)
 local Bloc = require(script.Parent.Bloc)
 local Jardins = require(script.Parent.Jardins)
 local Marquage = require(script.Parent.Marquage)
+local Outillage = require(script.Parent.Outillage)
 local Personnage = require(script.Parent.Personnage)
 local Roues = require(script.Parent.Roues)
 local Vehicules = require(script.Parent.Vehicules)
@@ -42,7 +43,7 @@ local PLANCHES = C.creme:Lerp(C.jaune, 0.1) -- bardage peint
 local ENDUIT = clair(C.creme, 0.3) -- murs du dedans
 local ROUGE = C.rouge
 local TOIT = C.bleu:Lerp(C.encre, 0.32):Lerp(C.pierre, 0.14)
-local LAITON = C.jaune:Lerp(C.orange, 0.3)
+local LAITON = Outillage.LAITON
 local PIERRES = { C.pierre, clair(C.pierre, 0.14), sombre(C.pierre, 0.09), C.pierre:Lerp(C.creme, 0.35) }
 local FANIONS = { C.rouge, C.jaune, C.bleu, C.feuille, C.orange }
 local DEMI_TOUR = tourne(0, 180, 0)
@@ -225,57 +226,10 @@ end
 ----------------------------------------------------------------------------------------------------
 -- Enseigne et accueil
 
--- L'emblème de la maison : une roue et deux épis. cf : au centre, face vers -Z ; r : rayon de la roue
-local function embleme(m: any, cf: CFrame, r: number)
-	local wheel = cf * tourne(90, 0, 0)
-	m.lisse:anneau(r * 0.84, r * 0.32, wheel, Roues.GOMME, 14, 6)
-	m.lisse:tour({ { r * 0.7, -0.1 }, { r * 0.7, 0.12 }, { r * 0.52, 0.12 }, { r * 0.52, -0.1 } }, wheel, C.creme, { pans = 14, boucle = true, uni = true })
-	for i = 0, 5 do
-		m.lisse:pave(V(r * 0.15, r * 0.5, 0.16), cf * tourne(0, 0, i * 60) * CF(0, r * 0.34, 0), LAITON, { uni = true })
-	end
-	m.lisse:tour({ { r * 0.24, -0.12 }, { r * 0.24, 0.16 }, { 0, 0.28 } }, cf * DEVANT, C.jaune, { pans = 8, uni = true })
-	for _, s in { -1, 1 } do
-		-- Tige courbe et grains, de part et d'autre
-		local function at(t: number): Vector3
-			local a = math.rad(-62 + t * 118)
-			return V(s * math.cos(a) * r * 1.28, math.sin(a) * r * 1.28, 0)
-		end
-		m.lisse:tube({ cf * at(0), cf * at(0.33), cf * at(0.66), cf * at(1) }, r * 0.07, sombre(C.ble, 0.15), { pans = 4, uni = true })
-		for i = 0, 6 do
-			local t = 0.3 + i * 0.115
-			local point = at(t)
-			local angle = math.deg(math.atan2(point.Y, point.X))
-			m.lisse:losange(V(r * 0.22, r * 0.42, r * 0.2), cf * CF(point * (1 + (i % 2 - 0.5) * 0.15)) * tourne(0, 0, angle + s * ((i % 2 - 0.5) * 50)), if i % 2 == 0 then C.ble else clair(C.ble, 0.25), { uni = true })
-		end
-	end
-end
-
--- Panneau de l'enseigne : fond rouge, cadre crème, ampoules tout autour. cf : au centre, face vers -Z
-local function panneau(m: any, cf: CFrame, width: number, height: number)
-	local w, h, cut = width / 2, height / 2, 0.5
-	local function shape(grow: number): { Vector2 }
-		local x, y = w + grow, h + grow
-		return { P(-x + cut, -y), P(x - cut, -y), P(x, -y + cut), P(x, y - cut), P(x - cut, y), P(-x + cut, y), P(-x, y - cut), P(-x, -y + cut) }
-	end
-	m.lisse:contour(shape(0.3), 0.4, cf * CF(0, 0, 0.12), C.creme, { arete = 0.1, uni = true })
-	m.lisse:contour(shape(-0.12), 0.4, cf, C.rougeSombre, { arete = 0.06, uni = true })
-	local n = math.round(width / 0.95)
-	for i = 0, n do
-		for _, s in { -1, 1 } do
-			m.lumiere:losange(V(0.24, 0.24, 0.24), cf * CF(-w + 0.45 + i * (width - 0.9) / n, s * (h + 0.09), -0.16), C.lampe, { uni = true })
-		end
-	end
-	for i = 1, math.round(height / 0.95) - 1 do
-		for _, s in { -1, 1 } do
-			m.lumiere:losange(V(0.24, 0.24, 0.24), cf * CF(s * (w + 0.09), -h + i * height / math.round(height / 0.95), -0.16), C.lampe, { uni = true })
-		end
-	end
-end
-
 local ENSEIGNE = { 12.4, 2.5, 10.9 } -- largeur, hauteur et altitude du panneau au-dessus du porche
 
 local function enseigne(m: any)
-	panneau(m, CF(0, ENSEIGNE[3], SEUIL - 0.65), ENSEIGNE[1], ENSEIGNE[2])
+	Outillage.enseigne(m, CF(0, ENSEIGNE[3], SEUIL - 0.65), ENSEIGNE[1], ENSEIGNE[2])
 	for _, s in { -1, 1 } do
 		-- Col de cygne et son abat-jour, au-dessus du panneau
 		local x = s * 4.1
@@ -283,7 +237,7 @@ local function enseigne(m: any)
 		m.metal:tour({ { 0.62, -0.42 }, { 0.42, -0.1 }, { 0.14, 0.12 }, { 0, 0.14 } }, CF(x, 13, SEUIL - 2.05) * tourne(-18, 0, 0), C.sapin, { pans = 8, ouvert = true, uni = true })
 		m.lumiere:losange(V(0.42, 0.42, 0.42), CF(x, 12.7, SEUIL - 1.98), C.lampe, { uni = true })
 	end
-	embleme(m, CF(0, 14.35, SEUIL - 0.4), 1.62)
+	Outillage.embleme(m, CF(0, 14.35, SEUIL - 0.4), 1.62)
 	-- Lanternes des poteaux
 	for _, s in { -1, 1 } do
 		Batir.lanterne(m, CF(s * 8.1, 6.6, SEUIL - 0.02), 1.2)
@@ -304,15 +258,6 @@ local function coupe(m: any, cf: CFrame, size: number)
 	for _, s in { -1, 1 } do
 		m.lisse:tube({ cf * (V(s * 0.38, 1.2, 0) * size), cf * (V(s * 0.66, 1.14, 0) * size), cf * (V(s * 0.6, 0.86, 0) * size), cf * (V(s * 0.3, 0.8, 0) * size) }, 0.08 * size, LAITON, { pans = 4, uni = true })
 	end
-end
-
--- Suspension d'atelier : câble, abat-jour émaillé et ampoule. at : en haut du câble
-local function suspension(m: any, at: Vector3, drop: number, color: Color3)
-	m.lisse:tube({ at, at - V(0, drop, 0) }, 0.08, C.fer, { pans = 3, uni = true, ouvert = true })
-	local lamp = CF(at - V(0, drop, 0))
-	m.lisse:tour({ { 0.95, -0.55 }, { 0.8, -0.3 }, { 0.3, -0.02 }, { 0.2, 0.2 }, { 0, 0.24 } }, lamp, color, { pans = 10, ouvert = true, uni = true })
-	m.lisse:tour({ { 0.93, -0.54 }, { 0.28, -0.04 }, { 0, 0 } }, lamp, C.creme, { pans = 10, ouvert = true, uni = true })
-	m.lumiere:boule(V(0.5, 0.5, 0.5), lamp * CF(0, -0.42, 0), C.lampe, "boule", { finesse = 0 })
 end
 
 local COMPTOIR = { 9.4, 3.3, 3.9 } -- largeur, hauteur au-dessus du plancher, et sa place
@@ -393,9 +338,7 @@ local function accueil(m: any)
 	-- Casques, sur l'étagère du haut et entre les coupes
 	for i, spot in { { 5.85, 4.7, C.bleu }, { 7.15, 6.6, C.rouge }, { 4.55, 6.6, C.jaune } } do
 		local at = wall * CF(spot[1] :: number, spot[2] :: number, -0.55) * tourne(0, i * 20 - 40, 0)
-		m.lisse:tour({ { 0.42, 0.06 }, { 0.46, 0.34 }, { 0.36, 0.66 }, { 0, 0.82 } }, at, spot[3] :: Color3, { pans = 8, uni = true })
-		m.lisse:pave(V(0.66, 0.24, 0.2), at * CF(0, 0.36, -0.4), C.encre, { arete = 0.05, uni = true })
-		m.lisse:pave(V(0.12, 0.1, 0.9), at * CF(0, 0.82, 0), C.creme, { uni = true })
+		Outillage.casque(m, at, spot[3] :: Color3)
 	end
 	-- Horloge à dix heures dix, diplôme encadré
 	local clock = wall * CF(-5.8, 7, -0.1)
@@ -414,7 +357,7 @@ local function accueil(m: any)
 	m.lisse:tour({ { 0.2, 0 }, { 0, 0.05 } }, wall * CF(-5.2, 4.32, -0.25) * DEVANT, ROUGE, { pans = 8, uni = true, ouvert = true })
 
 	for _, x in { -3.1, 3.1 } do
-		suspension(m, V(x, MURS, z - 0.4), 1.6, C.sapin)
+		Outillage.suspension(m, V(x, MURS, z - 0.4), 1.6, C.sapin)
 	end
 end
 
@@ -523,7 +466,7 @@ local function hall(m: any)
 		m.lisse:losange(V(0.6, 1.3, 0.24), CF(tip) * tourne(0, -math.deg(a), 0) * tourne(0, 0, -34), if i % 2 == 0 then C.feuille else C.sapin, { uni = true })
 	end
 	for _, spot in { { 12.4, 8 }, { 20.4, 8 }, { 16.3, 14.5 } } do
-		suspension(m, V(spot[1], MURS + 0.8, spot[2]), 2, ROUGE)
+		Outillage.suspension(m, V(spot[1], MURS + 0.8, spot[2]), 2, ROUGE)
 	end
 end
 
@@ -531,21 +474,6 @@ end
 -- Atelier
 
 local PONT = { -16.6, 11.6, 2.9 } -- x, z du pont élévateur, et hauteur où il lève le quad
-
--- Clé plate accrochée au mur. cf : au milieu, face vers -Z
-local function clePlate(m: any, cf: CFrame, size: number)
-	m.lisse:pave(V(0.18, 1.1, 0.08) * size, cf, clair(C.acier, 0.15), { uni = true })
-	for _, s in { -1, 1 } do
-		for _, t in { -1, 1 } do
-			m.lisse:pave(V(0.15, 0.32, 0.08) * size, cf * CF(t * 0.14 * size, s * 0.66 * size, 0) * tourne(0, 0, s * t * 18), clair(C.acier, 0.15), { uni = true })
-		end
-	end
-end
-
--- Pneu posé à plat. cf : au sol
-local function pneu(m: any, cf: CFrame, radius: number)
-	m.lisse:tour({ { radius * 0.56, 0.08 }, { radius * 0.9, 0 }, { radius, 0.16 }, { radius, radius * 0.5 }, { radius * 0.9, radius * 0.66 }, { radius * 0.56, radius * 0.58 } }, cf, Roues.GOMME, { pans = 11, boucle = true, uni = true })
-end
 
 local function atelier(m: any)
 	-- Sol de béton : dalle claire, taches d'huile, seuil rayé
@@ -601,79 +529,17 @@ local function atelier(m: any)
 		m.lisse:tube({ on * V(2.5 + i * 0.1, 0.1, -0.4), on * V(2.3 + i * 0.28, 1.05, -0.5 + i * 0.12) }, 0.09, choix({ C.boisClair, C.jaune, C.acier }, i), { pans = 4, uni = true })
 	end
 	m.lisse:pave(V(1.1, 0.5, 0.7), on * CF(4, 0.25, 0), C.brique, { arete = 0.05, uni = true })
-	local board = CF(-16.4, F + 6.2, DOS - 0.8)
-	m.bois:pave(V(8.6, 3.2, 0.2), board, C.boisClair, { arete = 0.05, uni = true })
-	for i = 0, 4 do
-		clePlate(m, board * CF(-3.8 + i * 0.62, 0.5 - i * 0.05, -0.16), 1.2 - i * 0.12)
-	end
-	-- Marteau, scie, équerre, serre-joint
-	m.lisse:pave(V(0.16, 1.5, 0.12), board * CF(-0.1, 0.1, -0.18), C.bois, { uni = true })
-	m.lisse:pave(V(0.8, 0.34, 0.26), board * CF(-0.1, 0.95, -0.2), C.fer, { arete = 0.05, uni = true })
-	m.lisse:contour({ P(0, 0), P(2.1, 0.12), P(2.1, 0.34), P(0, 0.72) }, 0.06, board * CF(0.7, 0.3, -0.16), clair(C.acier, 0.2), { uni = true })
-	m.lisse:pave(V(0.5, 0.85, 0.16), board * CF(0.56, 0.62, -0.18), C.orange, { arete = 0.06, uni = true })
-	m.lisse:pave(V(0.16, 1.5, 0.06), board * CF(3.3, 0.2, -0.16), LAITON, { uni = true })
-	m.lisse:pave(V(1, 0.16, 0.06), board * CF(3.72, -0.5, -0.16), LAITON, { uni = true })
-	for i = 0, 6 do
-		m.lisse:pave(V(0.13, 0.62 - i * 0.03, 0.1), board * CF(0.7 + i * 0.32, -0.9, -0.16), choix({ ROUGE, C.jaune, C.bleu }, i), { uni = true })
-		m.lisse:pave(V(0.06, 0.4, 0.06), board * CF(0.7 + i * 0.32, -1.32, -0.16), C.acier, { uni = true })
-	end
+	Outillage.panneau(m, CF(-16.4, F + 6.2, DOS - 0.8))
 	-- Rayonnage à pneus contre le mur du bout
-	local rack = CF(-COTE + 1.5, F, 16.6) * tourne(0, -90, 0)
-	for _, x in { -2.2, 2.2 } do
-		for _, z in { -0.7, 0.7 } do
-			m.metal:pave(V(0.2, 5.4, 0.2), rack * CF(x, 2.7, z), C.bleu, { uni = true })
-		end
-	end
-	for level = 0, 1 do
-		for _, z in { -0.62, 0.62 } do
-			m.metal:tube({ rack * V(-2.2, 0.7 + level * 2.6, z), rack * V(2.2, 0.7 + level * 2.6, z) }, 0.2, C.bleu, { pans = 4, uni = true })
-		end
-		for i = 0, 4 do
-			pneu(m, rack * CF(-1.6 + i * 0.8 - 0.32, 1.72 + level * 2.6, 0) * tourne(0, 0, -90), 1.1 - (i % 2) * 0.06)
-		end
-	end
+	Outillage.rayonnage(m, CF(-COTE + 1.5, F, 16.6) * tourne(0, -90, 0), C.bleu)
 	-- Servante d'atelier, tonneau d'huile et ses bidons, compresseur, chandelle et moteur pendu à la grue
-	local cart = CF(-11.4, F, 7.6) * tourne(0, 24, 0)
-	m.metal:pave(V(1.9, 2.4, 1.3), cart * CF(0, 1.65, 0), ROUGE, { arete = 0.09, uni = true })
-	for i = 0, 4 do
-		m.metal:carreau(V(1.7, 0.38, 0.1), cart * CF(0, 0.75 + i * 0.44, -0.66), clair(ROUGE, 0.12), { arete = 0.05, uni = true })
-		m.metal:pave(V(1, 0.08, 0.1), cart * CF(0, 0.86 + i * 0.44, -0.74), Roues.CHROME, { uni = true })
-	end
-	for _, x in { -0.7, 0.7 } do
-		for _, z in { -0.45, 0.45 } do
-			m.metal:cylindre(0.2, 0.44, cart * CF(x, 0.22, z) * COUCHE, C.encre, 7, { uni = true })
-		end
-	end
-	clePlate(m, cart * CF(0.2, 2.92, 0) * tourne(90, 30, 0), 1)
-	for i, spot in { { -9.8, 12.2, C.bleu }, { -9.9, 14.4, C.orange } } do
-		local at = CF(spot[1] :: number, F, spot[2] :: number)
-		m.metal:tour({ { 0.84, 0 }, { 0.9, 0.08 }, { 0.84, 0.16 }, { 0.84, 0.95 }, { 0.9, 1.05 }, { 0.84, 1.15 }, { 0.84, 1.95 }, { 0.9, 2.05 }, { 0.84, 2.6 }, { 0.78, 2.66 }, { 0.74, 2.56 }, { 0, 2.56 } }, at, spot[3] :: Color3, { pans = 10, uni = true })
-		m.lisse:pave(V(0.7, 0.7, 0.06), at * tourne(0, 90 - i * 14, 0) * CF(0, 1.5, -0.86), C.creme, { uni = true })
-	end
-	local pump = CF(-22.2, F, 11.8) * tourne(0, -90, 0)
-	m.metal:cylindre(2.6, 1.3, pump * CF(0, 1.3, 0) * COUCHE, ROUGE, 10, { uni = true })
-	m.metal:pave(V(1.1, 0.8, 0.8), pump * CF(-0.3, 2.3, 0), C.fer, { arete = 0.1, uni = true })
-	m.metal:cylindre(0.24, 1.1, pump * CF(0.8, 2.4, -0.2) * DEVANT, C.encre, 9, { uni = true })
-	for _, s in { -1, 1 } do
-		m.metal:cylindre(0.3, 0.8, pump * CF(s * 0.9, 0.4, 0.5) * COUCHE, C.encre, 8, { uni = true })
-		m.metal:pave(V(0.2, 0.8, 0.2), pump * CF(s * 0.9, 0.4, -0.4), C.fer, { uni = true })
-	end
-	local crane = CF(-21.2, F, 7.4) * tourne(0, -36, 0)
-	m.metal:tube({ crane * V(0, 0.4, 0.9), crane * V(0, 5.4, 0.9), crane * V(0, 6, -1.4) }, 0.4, C.orange, { pans = 5, uni = true })
-	m.metal:tube({ crane * V(0, 2.6, 0.7), crane * V(0, 5.3, -0.5) }, 0.26, C.acier, { pans = 5, uni = true })
-	for _, s in { -1, 1 } do
-		m.metal:tube({ crane * V(0, 0.34, 0.9), crane * V(s * 1.2, 0.3, -1.6) }, 0.32, C.orange, { pans = 4, uni = true })
-		m.lisse:cylindre(0.24, 0.5, crane * CF(s * 1.2, 0.25, -1.6) * COUCHE, C.encre, 7, { uni = true })
-	end
-	m.lisse:tube({ crane * V(0, 6, -1.4), crane * V(0, 4.3, -1.4) }, 0.1, C.fer, { pans = 3, uni = true })
-	local engine = crane * CF(0, 3.3, -1.4)
-	m.lisse:pave(V(1.2, 1.3, 1.6), engine, C.acier, { arete = 0.12, uni = true })
-	for _, s in { -1, 1 } do
-		m.lisse:pave(V(0.5, 0.6, 1.4), engine * CF(s * 0.62, 0.62, 0) * tourne(0, 0, -s * 28), ROUGE, { arete = 0.08, uni = true })
-	end
-	m.lisse:cylindre(0.24, 1, engine * CF(0, -0.1, -0.92) * DEVANT, C.encre, 9, { uni = true })
+	Outillage.servante(m, CF(-11.4, F, 7.6) * tourne(0, 24, 0))
+	Outillage.tonneau(m, CF(-9.8, F, 12.2), C.bleu, 76)
+	Outillage.tonneau(m, CF(-9.9, F, 14.4), C.orange, 62)
+	Outillage.compresseur(m, CF(-22.2, F, 11.8) * tourne(0, -90, 0))
+	Outillage.grue(m, CF(-21.2, F, 7.4) * tourne(0, -36, 0))
 	for _, spot in { { -12.6, 7 }, { -20.4, 15.6 } } do
-		suspension(m, V(spot[1], MURS + 0.8, spot[2]), 2, C.sapin)
+		Outillage.suspension(m, V(spot[1], MURS + 0.8, spot[2]), 2, C.sapin)
 	end
 end
 
@@ -747,8 +613,8 @@ local function parc(m: any)
 	for _, x in { -2.3, 2.3 } do
 		m.bois:pave(V(0.6, 11.6, 0.6), TOTEM * CF(x, 5.8, 0.4), BOIS, { axe = 2, arete = 0.1, force = 0.4 })
 	end
-	panneau(m, TOTEM * CF(0, 8.9, 0), 5.6, 3)
-	embleme(m, TOTEM * CF(0, 12.4, 0.2), 1.5)
+	Outillage.enseigne(m, TOTEM * CF(0, 8.9, 0), 5.6, 3)
+	Outillage.embleme(m, TOTEM * CF(0, 12.4, 0.2), 1.5)
 	m.pierre:pave(V(6.4, 1.1, 2), TOTEM * CF(0, 0.55, 0.4), C.pierre, { arete = 0.12, force = 0.6 })
 	m.lisse:pave(V(5.9, 0.2, 1.5), TOTEM * CF(0, 1.05, 0.4), C.terre, { uni = true })
 	Jardins.semer(m.lisse, 14, function(i: number): Vector3
@@ -757,40 +623,14 @@ local function parc(m: any)
 
 	-- Îlot de la pompe : bordure, pompe ancienne à globe, bidons d'huile, seau et raclette
 	m.pierre:pave(V(3, 0.4, 6.4), POMPE * CF(0, 0.3, 0), clair(C.pierre, 0.2), { arete = 0.12, force = 0.5 })
-	local pump = POMPE * CF(0, 0.5, -0.4) * tourne(0, 90, 0)
-	m.lisse:pave(V(2, 0.4, 1.7), pump * CF(0, 0.2, 0), C.fer, { arete = 0.08, uni = true })
-	m.lisse:pave(V(1.7, 3.4, 1.4), pump * CF(0, 2.1, 0), ROUGE, { arete = 0.16, force = 0.4 })
-	m.lisse:pave(V(1.5, 1.9, 1.25), pump * CF(0, 4.6, 0), ROUGE, { arete = 0.16, haut = { 0.8, 0.86 }, uni = true })
-	m.lisse:pave(V(1.8, 0.24, 1.5), pump * CF(0, 3.74, 0), C.creme, { arete = 0.06, uni = true })
-	for _, s in { 0, 180 } do
-		local face = pump * tourne(0, s, 0)
-		m.lisse:tour({ { 0.6, 0 }, { 0.56, 0.12, C.creme }, { 0, 0.12 } }, face * CF(0, 4.7, -0.56) * DEVANT, LAITON, { pans = 10, uni = true })
-		m.lisse:pave(V(0.07, 0.44, 0.05), face * CF(0, 4.7, -0.7) * tourne(0, 0, -40) * CF(0, 0.18, 0), C.encre, { uni = true })
-		m.lisse:pave(V(1.1, 0.6, 0.08), face * CF(0, 2.9, -0.7), C.creme, { arete = 0.03, uni = true })
-		for i = 0, 2 do
-			m.lisse:pave(V(0.24, 0.4, 0.06), face * CF(-0.33 + i * 0.33, 2.9, -0.74), C.encre, { uni = true })
-		end
-		Roues.epi(m.lisse, face * CF(0, 1.6, -0.74), 1)
-	end
-	m.lisse:tour({ { 0.4, 0 }, { 0.3, 0.3 } }, pump * CF(0, 5.5, 0), C.creme, { pans = 8, uni = true, ouvert = true })
-	m.lumiere:boule(V(1.5, 1.5, 1.5), pump * CF(0, 6.5, 0), C.lampe, "boule", { finesse = 1 })
-	m.lisse:tube({ pump * V(0.86, 3.4, 0), pump * V(1.6, 2.6, 0.2), pump * V(1.5, 0.9, 0.5), pump * V(1.1, 1.2, 0.9), pump * V(0.96, 2.4, 0.5) }, 0.2, C.encre, { rayon = 0.4, segments = 2, pans = 5, uni = true })
-	m.lisse:pave(V(0.24, 0.9, 0.3), pump * CF(1, 2.6, 0.5) * tourne(24, 0, 0), C.acier, { arete = 0.05, uni = true })
-	for i = 0, 4 do
-		m.lisse:tour({ { 0.26, 0 }, { 0.26, 0.6 }, { 0.1, 0.78 }, { 0.1, 0.9 }, { 0, 0.9 } }, POMPE * CF(-0.7 + (i % 3) * 0.7, if i < 3 then 1.66 else 0.7, 1.9), choix({ C.jaune, C.bleu, C.feuille, ROUGE }, i), { pans = 7, uni = true })
-	end
-	for k = 0, 1 do
-		m.lisse:pave(V(2.2, 0.12, 0.7), POMPE * CF(0, 0.62 + k * 0.98, 1.9), C.acier, { uni = true })
-	end
-	for _, x in { -1.05, 1.05 } do
-		m.lisse:pave(V(0.12, 2.1, 0.7), POMPE * CF(x, 1.4, 1.9), C.acier, { uni = true })
-	end
+	Outillage.pompe(m, POMPE * CF(0, 0.5, -0.4) * tourne(0, 90, 0))
+	Outillage.bidons(m, POMPE * CF(0, 0.5, 1.9))
 	m.lisse:tour({ { 0.34, 0 }, { 0.46, 0.8 }, { 0.4, 0.8 }, { 0, 0.7, C.eau } }, POMPE * CF(0.7, 0.5, -2.3), C.bleu, { pans = 8, uni = true })
 	m.lisse:tube({ POMPE * V(0.8, 0.9, -2.3), POMPE * V(0.4, 2.4, -2) }, 0.1, C.boisClair, { pans = 4, uni = true })
 
 	-- Pneus empilés au coin de l'atelier
 	for i, spot in { { -25, 1.6, 0 }, { -25.1, 1.5, 0.74 }, { -24.9, 1.7, 1.48 }, { -25, -0.8, 0 }, { -24.9, -0.7, 0.74 } } do
-		pneu(m, CF(spot[1], SOL + spot[3], spot[2]) * tourne(0, i * 13, 0), 1.12)
+		Outillage.pneu(m, CF(spot[1], SOL + spot[3], spot[2]) * tourne(0, i * 13, 0), 1.12)
 	end
 end
 
@@ -816,9 +656,9 @@ local PLAQUE = Vector2.new(3.1, 1.7)
 local function etiquette(parent: Instance, cf: CFrame, kind: string)
 	Bloc.moule(parent, "concession:pupitre", cf, function(m)
 		m.lisse:tour({ { 0.7, 0 }, { 0.6, 0.16 }, { 0.14, 0.3 }, { 0.12, 2.5 } }, CFrame.identity, C.fer, { pans = 8, uni = true, ouvert = true })
-		m.bois:pave(V(PLAQUE.X + 0.36, PLAQUE.Y + 0.36, 0.2), CF(0, 2.95, 0) * tourne(-32, 0, 0), BOIS, { arete = 0.07, uni = true })
+		m.bois:pave(V(PLAQUE.X + 0.36, PLAQUE.Y + 0.36, 0.2), CF(0, 2.95, 0) * tourne(32, 0, 0), BOIS, { arete = 0.07, uni = true })
 	end)
-	local plate = Bloc.ghost(Bloc.part(parent, V(PLAQUE.X, PLAQUE.Y, 0.06), cf * CF(0, 2.95, 0) * tourne(-32, 0, 0) * CF(0, 0, -0.12), C.creme))
+	local plate = Bloc.ghost(Bloc.part(parent, V(PLAQUE.X, PLAQUE.Y, 0.06), cf * CF(0, 2.95, 0) * tourne(32, 0, 0) * CF(0, 0, -0.12), C.creme))
 	plate.Name = "Etiquette"
 	-- De là aussi, on ouvre le menu du vendeur, sur ce véhicule (voir client/MagasinVehicules)
 	local press = Bloc.prompt(plate, "name_" .. kind, "Vehicules")

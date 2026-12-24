@@ -359,17 +359,20 @@ Config.Workers = {
 	-- Le livreur. Il conduit, et remplit, le véhicule que le joueur lui laisse (voir Garage) ; service : le sien tant
 	-- qu'il n'en a pas. crowded : part du stockage remplie à partir de laquelle il vend à n'importe quel prix, s'il n'y
 	-- reste pas non plus la place d'un de ses voyages. Il revient avec des graines, et part sans caisse quand il en reste
-	-- moins de seedsLow (part de la réserve) et que l'argent en paie au moins seedsMin. tripSeconds : du stockage au
-	-- marchand et retour ; gesture : arrêt pour charger ou vendre ; drawDistance : on le voit de loin, jusqu'au village
+	-- moins de seedsLow (part de la réserve) et que l'argent en paie au moins seedsMin. pace : son allure, en part de la
+	-- vitesse de pointe de son véhicule ; gesture : arrêt pour charger ou vendre ; drawDistance : on le voit de loin,
+	-- jusqu'au village. flight : en dirigeable, il suit la même route à height studs du sol, met climb studs à monter ou à
+	-- descendre, et s'arrête à load (stockage) ou sell (marchand) studs du sol
 	courier = {
 		service = "bike",
 		crowded = 0.75,
 		seedsLow = 0.5,
 		seedsMin = 10,
-		tripSeconds = 36,
+		pace = 0.87,
 		gesture = 3,
 		rest = 3,
 		drawDistance = 700,
+		flight = { height = 22, climb = 50, home = 0, load = 3, sell = 9 },
 	},
 }
 -- Règles de vente du livreur, au choix : 0 tout vendre, sinon le multiple du prix de marché à atteindre
@@ -441,9 +444,10 @@ Config.Vehicles = {
 	-- maximal des roues avant (radians).
 	-- slots : caisses emportées ; arms : pas de porte-caisses, la caisse reste dans les bras ; icon : son dessin ;
 	-- lift : hauteur du plancher, où le joueur est debout ou assis ; tilt : penché vers l'avant en pleine
-	-- vitesse (radians).
-	-- Pour les plus grands. body : largeur et hauteur de ce qui touche les murs ; park : écart de la place de
-	-- départ ; zoom : recul de la caméra ; reach : studs ajoutés à la distance des invites ; hover : flottement
+	-- vitesse (radians). size : ce qu'il occupe chargé, largeur, longueur devant et derrière son milieu, hauteur ; park :
+	-- recul de son milieu depuis celui de sa place au garage (voir Plan.garee).
+	-- Pour les plus grands. body : largeur et hauteur de ce qui touche les murs ;
+	-- zoom : recul de la caméra ; reach : studs ajoutés à la distance des invites ; hover : flottement
 	-- de haut en bas (studs), pour un engin qui vole : il passe au-dessus de ce qui le gêne, jusqu'à climb
 	-- studs plus haut que lui, et le voit venir ahead secondes à l'avance.
 	-- rider : la place du conducteur (voir client/Conducteur), en studs depuis le sol sous lui, avant vers -Z. Le modèle est
@@ -459,6 +463,8 @@ Config.Vehicles = {
 		slots = 1,
 		arms = true,
 		icon = "gyropode",
+		size = { 3.8, 1.4, 1.3, 3.1 },
+		park = 0,
 		speed = 23,
 		reverse = 7,
 		accel = 20,
@@ -489,6 +495,8 @@ Config.Vehicles = {
 		level = 2,
 		slots = 2,
 		icon = "🚲",
+		size = { 2.4, 3.7, 3.7, 4.9 },
+		park = 2,
 		speed = 26,
 		reverse = 6,
 		accel = 18,
@@ -516,6 +524,8 @@ Config.Vehicles = {
 		level = 5,
 		slots = 4,
 		icon = "triporteur",
+		size = { 7.2, 6.5, 3.7, 3.6 },
+		park = 3,
 		speed = 28,
 		reverse = 7,
 		turn = 2.6,
@@ -523,7 +533,6 @@ Config.Vehicles = {
 		lock = 0.36, -- plus, les roues avant toucheraient le bac
 		wheels = { 3.95, 2.2 },
 		body = { 4.4, 1.8 },
-		park = 1,
 		zoom = 14,
 		rider = { seat = { 2.22, 0.5, 0.55 }, lean = 13, steer = { 2.2, -1.46, 14 }, grip = { 1, 3.32, -0.92 }, pedals = { 1.12, -0.3, 0.38, 0.56 } },
 	}),
@@ -532,13 +541,14 @@ Config.Vehicles = {
 		level = 8,
 		slots = 6,
 		icon = "quad",
+		size = { 5.2, 4.7, 5, 7.1 },
+		park = 1,
 		speed = 31,
 		accel = 26,
 		turn = 2.6,
 		lift = 0.35,
 		wheels = { 2.7, 2.6 },
 		body = { 3.6, 2 },
-		park = 0.6,
 		zoom = 14,
 		rider = { seat = { 2.5, 0.45, 0.5 }, lean = 10, steer = { 2.7, -1.45, 26 }, grip = { 1.06, 3.5, -0.92 }, foot = { 1.12, 1.22, -0.42, 4 }, knees = 0.55 },
 	}),
@@ -547,11 +557,12 @@ Config.Vehicles = {
 		level = 11,
 		slots = 10,
 		icon = "tracteur",
+		size = { 7.2, 6.2, 11.1, 9.4 },
+		park = 2.5,
 		speed = 34,
 		lift = 1.5,
 		wheels = { 4.7, 0.75 },
 		body = { 3.6, 3 },
-		park = 1,
 		zoom = 22,
 		reach = 2,
 		rider = { seat = { 3.4, 0.6 }, lean = 4, steer = { 4.95, -0.62, 50 }, ratio = 1.7, grip = { 0.68, 5.05, -0.72 }, foot = { 0.66, 2.42, -0.62, 12 } },
@@ -561,12 +572,13 @@ Config.Vehicles = {
 		level = 15,
 		slots = 16,
 		icon = "pickup",
+		size = { 7.2, 7, 11.2, 7.5 },
+		park = 2.5,
 		speed = 38,
 		accel = 22,
 		lift = 0.9,
 		wheels = { 3.9, 7 },
 		body = { 4.6, 3 },
-		park = 1.2,
 		zoom = 22,
 		reach = 4,
 		rider = { seat = { 2.75, 0.55 }, lean = 2, steer = { 4.3, -0.62, 62 }, ratio = 1.7, grip = { 0.68, 4.42, -0.68 }, foot = { 0.6, 1.8, -0.7, 14 } },
@@ -576,11 +588,12 @@ Config.Vehicles = {
 		level = 19,
 		slots = 24,
 		icon = "camion",
+		size = { 8.4, 5.2, 11.7, 9.4 },
+		park = 2,
 		speed = 41,
 		lift = 1.9,
 		wheels = { 2.2, 9.7 },
 		body = { 5.6, 4 },
-		park = 2.4,
 		zoom = 27,
 		reach = 5,
 		rider = { seat = { 3.72, 0.5 }, lean = 3, steer = { 5.3, -0.62, 46 }, ratio = 1.7, grip = { 0.8, 5.4, -0.74 }, foot = { 0.66, 2.82, -0.62, 12 } },
@@ -590,6 +603,8 @@ Config.Vehicles = {
 		level = 24,
 		slots = 40,
 		icon = "dirigeable",
+		size = { 16.2, 10.8, 20.3, 25.5 },
+		park = -4,
 		speed = 46,
 		accel = 16,
 		brake = 24,
@@ -607,7 +622,6 @@ Config.Vehicles = {
 		step = 4.4,
 		travel = 80,
 		upright = 8,
-		park = 3,
 		zoom = 36,
 		reach = 8,
 		rider = { lean = 2, foot = { 0.52, 4.6, 0 }, steer = { 7.3, -1.5, 84 }, ratio = 1.6, grip = { 0.84, 7.75, -1.42 } },
@@ -861,8 +875,8 @@ Config.Farm = {
 		barn = { -61, -58, 54, 28 },
 		tank = { -30, -126.5, 30, 12 },
 	},
-	-- Terre battue sous le véhicule garé à l'entrée, puis sous les bottes et les tonneaux
-	pads = { { -22.5, -150.2, 15, 10 }, { 24.5, -153, 23, 10.5 } },
+	-- Terre battue sous les bottes et les tonneaux
+	pads = { { 24.5, -153, 23, 10.5 } },
 	zone = { 9, 6 }, -- zone où l'on dépose : largeur, profondeur (celles où l'on prend : Config.Storage)
 	-- Centre de chaque parcelle, dans l'ordre d'achat
 	parcels = { { 34, -112 }, { 80, -112 }, { 34, -38 }, { 80, -38 }, { 34, 36 }, { 80, 36 } },
@@ -909,11 +923,13 @@ Config.Farm = {
 		beltFlour = { -69, 80.6 },
 		beltEgg = { -24, 65.5 },
 	},
-	garage = { -88, -116 }, -- abri à véhicules
-	-- Route qui y mène depuis l'allée : z de son axe, largeur (bordures en plus), et la cour devant l'abri, { x, z,
-	-- largeur, profondeur }, où même le camion peut manœuvrer. gap : où sa bordure s'ouvre, en x, vers le véhicule garé
-	garageRoad = { z = -140.2, width = 11, court = { -88, -142, 44, 20 }, gap = { -29, -16 } },
-	vehicleSpot = { -22.5, -150.6 }, -- où le véhicule attend au départ, près de l'entrée (à droite en arrivant de la route)
+	-- Le garage. at, size : sa dalle, son milieu puis { largeur, profondeur } ; places : le milieu de ses deux places, la 1,
+	-- celle du joueur, près de l'allée, et la 2, celle du livreur ; kiosk : entre les deux, la borne qui les attribue
+	garage = { at = { -85, -115.5 }, size = { 48, 33 }, places = { player = { -71.5, -115.5 }, courier = { -98.5, -115.5 } }, kiosk = { -85, -127.5 } },
+	-- Route qui y mène depuis l'allée : z de son axe, largeur (bordures en plus), et la cour devant le garage, { x, z,
+	-- largeur, profondeur }, où même le camion peut manœuvrer
+	garageRoad = { z = -140.2, width = 11, court = { -86.5, -142, 52, 20 } },
+	signpost = { -19, -149.6 }, -- poteau fléché vers le garage, au coin de sa route
 	-- Les transporteurs : leurs places d'attente devant le stockage, et où ils se tiennent pour prendre ou déposer à
 	-- chaque lieu, devant les zones, du côté du chemin
 	porter = {
@@ -921,9 +937,9 @@ Config.Farm = {
 		take = { field = { 21.5, -78 }, coop = { -19.5, 3.4 }, mill = { -72.5, 7.4 }, bakery = { -24.5, 79.4 }, barn = { -44, -69 } },
 		drop = { coop = { -48.5, 9.4 }, mill = { -100.5, 9.4 }, bakery = { -59.5, 81.4 }, barn = { -80, -66.6 } },
 	},
-	-- Le livreur : sa place sous l'abri à véhicules (home), où il charge près du stockage, tourné vers la route (load), et
-	-- de combien il roule à droite de l'axe : de l'allée et des rues (lane), de la route du garage (side)
-	courier = { home = { -78, -119 }, load = { -28, -66 }, lane = 4, side = 2.6 },
+	-- Le livreur : où il charge près du stockage, tourné vers la route (load), et de combien il roule à droite de l'axe : de
+	-- l'allée et des rues (lane), de la route du garage (side)
+	courier = { load = { -28, -66 }, lane = 4, side = 2.6 },
 	-- Petits détails semés au sol sur chaque ferme (à réduire si un téléphone peine)
 	decor = { flowerPatches = 40, pebbles = 26, hedges = 44, wild = 46 },
 }
