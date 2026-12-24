@@ -769,9 +769,11 @@ function Relief.dessiner(config: any): Dessin
 			end
 		end
 		at(rows[3][1] - 2.6, -1.9)
+		local lit = torrent(massif, points[1][1], points[1][2], points[1][3], p.nx, p.nz, reglage.large)
+		points[1][2] = lit[#lit][2][2] -- la chute part d'où son torrent arrive
 		table.insert(chutes, {
 			points = points,
-			torrent = torrent(massif, points[1][1], points[1][2], points[1][3], p.nx, p.nz, reglage.large),
+			torrent = lit,
 			large = reglage.large,
 			nx = p.nx,
 			nz = p.nz,

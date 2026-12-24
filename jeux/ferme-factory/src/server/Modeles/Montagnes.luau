@@ -80,7 +80,6 @@ local function falaises(m: any, quart: number)
 			continue
 		end
 		local j = i % #list + 1
-		local q = list[j]
 		local teintes = if p.glace then GLACE else GRIS
 		for k, couche in Relief.COUCHES do
 			-- Chaque bloc de roche a sa teinte, voisine de celle de son étage
@@ -495,7 +494,8 @@ function Montagnes.forets(parent: Instance)
 			end
 			local a, b, c, d = roche(i, k), roche(i + 1, k), roche(i + 1, k + 1), roche(i, k + 1)
 			if bruit(a.X * 0.02, a.Z * 0.02, 8) > -0.3 then
-				for _, t in if a.Y + c.Y > b.Y + d.Y then { { a, b, c }, { a, c, d } } else { { a, b, d }, { b, c, d } } do
+				local pans: { { Vector3 } } = if a.Y + c.Y > b.Y + d.Y then { { a, b, c }, { a, c, d } } else { { a, b, d }, { b, c, d } }
+				for _, t in pans do
 					boiser(t[1], t[2], t[3], LOOK.bois.terrasse, 0.8)
 				end
 			end
