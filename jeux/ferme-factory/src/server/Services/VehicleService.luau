@@ -122,9 +122,10 @@ local function showParked(farm: PlotService.Farm, data: any)
 	local kind = mine(data)
 	local base = VehicleService.parkedCFrame(farm)
 	local model = Vehicules.build(kind, farm.folder, base)
-	-- Les appareils le font rouler jusqu'à sa place (voir client/Vehicule)
+	-- Les appareils le font rouler jusqu'à sa place (voir client/Manoeuvre)
 	if arriving[farm.index] then
 		model:SetAttribute("Depuis", arriving[farm.index])
+		model:SetAttribute("Vers", base)
 		model:AddTag("Rentre")
 		arriving[farm.index] = nil
 	end
