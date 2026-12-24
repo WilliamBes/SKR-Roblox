@@ -124,6 +124,44 @@ function Annexes.volant(couche: any, cf: CFrame, radius: number, color: Color3)
 	couche:cylindre(radius * 0.5, radius * 0.5, cf, C.fer, 6, { uni = true })
 end
 
+-- Coq découpé dans la tôle, sur sa rose des vents. cf : au pied du mât, le coq regarde vers +X
+function Annexes.girouette(m: any, cf: CFrame, scale: number)
+	m.lisse:cylindre(2.2 * scale, 0.16 * scale, cf * CF(0, 1.1 * scale, 0), C.fer, 5, { uni = true })
+	for i, letter in { 0, 90 } do
+		m.lisse:pave(V(2.1, 0.12, 0.12) * scale, cf * CF(0, (1.05 + i * 0.1) * scale, 0) * tourne(0, letter, 0), C.fer, { uni = true })
+	end
+	m.lisse:boule(V(0.42, 0.42, 0.42) * scale, cf * CF(0, 0.7 * scale, 0), C.jaune, "boule", { finesse = 0 })
+	local at = cf * CF(-0.05 * scale, 2.4 * scale, 0) * tourne(0, 18, 0)
+	local shape = { P(-1, 0.9), P(-0.75, 0.35), P(-0.45, 0.12), P(-0.2, -0.25), P(0.25, -0.3), P(0.6, 0.1), P(0.62, 0.55), P(0.95, 0.75), P(0.65, 0.95), P(0.45, 1.1), P(0.2, 0.7), P(-0.1, 0.45), P(-0.4, 0.7), P(-0.55, 1.1), P(-0.8, 1.25) }
+	for i, point in shape do
+		shape[i] = point * scale * 1.15
+	end
+	m.lisse:contour(shape, 0.16 * scale, at, C.jaune, { uni = true })
+	for i = 0, 2 do
+		m.lisse:pave(V(0.18, 0.3, 0.18) * scale, at * CF((0.72 - i * 0.2) * scale, (1.2 + (i % 2) * 0.12) * scale, 0), C.rouge, { uni = true })
+	end
+end
+
+-- Lanterneau : la petite tour d'aération à claire-voie sur le faîte, et son coq. cf : sur le faîte
+function Annexes.lanterneau(m: any, cf: CFrame, size: number, wall: Color3, roof: Color3, coq: number)
+	m.bois:pave(V(size, size * 0.8, size), cf * CF(0, size * 0.1, 0), wall, { force = 0.3 })
+	for _, face in Batir.faces(size, size, cf * CF(0, size * 0.5, 0)) do
+		m.lisse:pave(V(size * 0.8, size * 0.62, 0.06), (face[1] :: CFrame) * CF(0, size * 0.34, 0.12), sombre(wall, 0.62), { uni = true })
+		for i = 0, 2 do
+			m.bois:pave(V(size * 0.8, 0.12, 0.34), (face[1] :: CFrame) * CF(0, size * (0.14 + i * 0.2), 0.1) * tourne(-32, 0, 0), clair(wall, 0.12), { uni = true })
+		end
+	end
+	for _, x in { -1, 1 } do
+		for _, z in { -1, 1 } do
+			m.bois:pave(V(0.32, size * 0.76, 0.32), cf * CF(x * (size / 2 - 0.1), size * 0.84, z * (size / 2 - 0.1)), C.creme, { uni = true })
+		end
+	end
+	Batir.croupe(m, size + 1.1, size + 1.1, size * 0.72, 0.1, cf * CF(0, size * 1.2, 0), roof, { rangs = 2, large = 0.9 })
+	if coq > 0 then
+		Annexes.girouette(m, cf * CF(0, size * 1.86, 0), coq)
+	end
+end
+
 ----------------------------------------------------------------------------------------------------
 -- La réserve de matières
 

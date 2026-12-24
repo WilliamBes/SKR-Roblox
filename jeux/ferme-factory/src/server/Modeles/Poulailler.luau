@@ -39,24 +39,6 @@ end
 ----------------------------------------------------------------------------------------------------
 -- Morceaux propres aux poules
 
--- Coq découpé dans la tôle, sur sa rose des vents. cf : au pied du mât, le coq regarde vers +X
-local function girouette(m: any, cf: CFrame, scale: number)
-	m.lisse:cylindre(2.2 * scale, 0.16 * scale, cf * CF(0, 1.1 * scale, 0), C.fer, 5, { uni = true })
-	for i, letter in { 0, 90 } do
-		m.lisse:pave(V(2.1, 0.12, 0.12) * scale, cf * CF(0, (1.05 + i * 0.1) * scale, 0) * tourne(0, letter, 0), C.fer, { uni = true })
-	end
-	m.lisse:boule(V(0.42, 0.42, 0.42) * scale, cf * CF(0, 0.7 * scale, 0), C.jaune, "boule", { finesse = 0 })
-	local at = cf * CF(-0.05 * scale, 2.4 * scale, 0) * tourne(0, 18, 0)
-	local shape = { P(-1, 0.9), P(-0.75, 0.35), P(-0.45, 0.12), P(-0.2, -0.25), P(0.25, -0.3), P(0.6, 0.1), P(0.62, 0.55), P(0.95, 0.75), P(0.65, 0.95), P(0.45, 1.1), P(0.2, 0.7), P(-0.1, 0.45), P(-0.4, 0.7), P(-0.55, 1.1), P(-0.8, 1.25) }
-	for i, point in shape do
-		shape[i] = point * scale * 1.15
-	end
-	m.lisse:contour(shape, 0.16 * scale, at, C.jaune, { uni = true })
-	for i = 0, 2 do
-		m.lisse:pave(V(0.18, 0.3, 0.18) * scale, at * CF((0.72 - i * 0.2) * scale, (1.2 + (i % 2) * 0.12) * scale, 0), C.rouge, { uni = true })
-	end
-end
-
 -- Trappe à poules : passage voûté, porte levée et échelle à tasseaux jusqu'au sol. cf : au seuil, sur le mur ; drop : hauteur
 local function trappe(m: any, cf: CFrame, width: number, height: number, drop: number, reach: number, frame: Color3)
 	local hole = { P(-width / 2, 0), P(width / 2, 0), P(width / 2, height * 0.62), P(width * 0.32, height * 0.92), P(0, height), P(-width * 0.32, height * 0.92), P(-width / 2, height * 0.62) }
@@ -104,26 +86,6 @@ local function pondoirs(m: any, cf: CFrame, count: number, wood: Color3, lid: Co
 	local slope = math.atan2(0.8, 1.7)
 	for i = 0, 2 do
 		m.bois:pave(V(wide + 0.4, 0.14, 0.74), cf * CF(0, 1.96, -0.94) * CFrame.Angles(-slope, 0, 0) * CF(0, 0.1 - i * 0.02, 0.66 - i * 0.66), sombre(lid, i * 0.06), { uni = true })
-	end
-end
-
--- Lanterneau : la petite tour d'aération à claire-voie sur le faîte, et son coq. cf : sur le faîte
-local function lanterneau(m: any, cf: CFrame, size: number, wall: Color3, roof: Color3, coq: number)
-	m.bois:pave(V(size, size * 0.8, size), cf * CF(0, size * 0.1, 0), wall, { force = 0.3 })
-	for _, face in Batir.faces(size, size, cf * CF(0, size * 0.5, 0)) do
-		m.lisse:pave(V(size * 0.8, size * 0.62, 0.06), (face[1] :: CFrame) * CF(0, size * 0.34, 0.12), sombre(wall, 0.62), { uni = true })
-		for i = 0, 2 do
-			m.bois:pave(V(size * 0.8, 0.12, 0.34), (face[1] :: CFrame) * CF(0, size * (0.14 + i * 0.2), 0.1) * tourne(-32, 0, 0), clair(wall, 0.12), { uni = true })
-		end
-	end
-	for _, x in { -1, 1 } do
-		for _, z in { -1, 1 } do
-			m.bois:pave(V(0.32, size * 0.76, 0.32), cf * CF(x * (size / 2 - 0.1), size * 0.84, z * (size / 2 - 0.1)), C.creme, { uni = true })
-		end
-	end
-	Batir.croupe(m, size + 1.1, size + 1.1, size * 0.72, 0.1, cf * CF(0, size * 1.2, 0), roof, { rangs = 2, large = 0.9 })
-	if coq > 0 then
-		girouette(m, cf * CF(0, size * 1.86, 0), coq)
 	end
 end
 
@@ -200,7 +162,7 @@ allures[2] = function(m)
 	end
 	Batir.angles(m, w, d, top, at, C.boisSombre, 0.8)
 	local ridge = Batir.comble(m, w, d, top, roof, at, C.rouge, { pignon = { m.mur, paint }, rangs = 5, large = 1.6, debord = 1 })
-	lanterneau(m, at * CF(0, ridge - 0.3, 0), 2.5, C.creme, C.rouge, 1)
+	Annexes.lanterneau(m, at * CF(0, ridge - 0.3, 0), 2.5, C.creme, C.rouge, 1)
 	local front = faces[1]
 	trappe(m, sur(front, -6, stone + 0.1), 2.4, 2.8, stone + 0.1, 3.6, C.creme)
 	Batir.porte(m, sur(front, -2.2, 0), 2.6, 5, { couleur = C.rouge, cintre = true, marche = true, vitre = true })
@@ -243,7 +205,7 @@ local function tourelle(m: any, at: CFrame, radius: number, height: number, roof
 	end
 	Batir.fleche(m, radius + 0.95, radius * 1.95, sides, at * CF(0, height + 0.1, 0), roof)
 	if coq > 0 then
-		girouette(m, at * CF(0, height + radius * 1.95 + 0.6, 0), coq)
+		Annexes.girouette(m, at * CF(0, height + radius * 1.95 + 0.6, 0), coq)
 	end
 end
 
@@ -280,7 +242,7 @@ allures[3] = function(m)
 	for _, x in { -3.4, 4.4 } do
 		Batir.lucarne(m, at * CF(x, top + 0.4, -d / 2 + 0.6), 2.9, 2.5, 3.6, C.creme, C.bleu)
 	end
-	lanterneau(m, at * CF(2, ridge - 0.3, 0), 2.2, C.creme, C.bleu, 0)
+	Annexes.lanterneau(m, at * CF(2, ridge - 0.3, 0), 2.2, C.creme, C.bleu, 0)
 	local front = faces[1]
 	trappe(m, sur(front, -4.6, stone + 0.1), 2.5, 3, stone + 0.1, 3.9, C.creme)
 	Batir.porte(m, sur(front, 0, 0), 3, 5.4, { couleur = C.bleu, cintre = true, marche = true, vitre = true })
