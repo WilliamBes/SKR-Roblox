@@ -1097,17 +1097,18 @@ Config.Sounds = {
 }
 -- Musique de fond : une radio. Les morceaux (gratuits dans le Creator Store, d'APM Music) passent dans cet ordre, puis
 -- recommencent, et chacun s'éteint pendant que le suivant monte. fade : secondes de ce passage ; skip : le même quand le
--- joueur demande le suivant ; level : met un morceau au niveau des autres
+-- joueur demande le suivant. seconds : quand le suivant arrive, juste avant la dernière note ; level : met un morceau au
+-- niveau des autres. Les deux viennent d'une mesure du son dans Studio
 Config.Music = {
 	volume = 0.18,
 	fade = 5,
 	skip = 0.8,
 	tracks = {
-		{ id = 9038622067, level = 1 }, -- Lakefront Days, ukulélé, 2 min 18
-		{ id = 1839993539, level = 1 }, -- Happy Daze, folk à la guitare, 2 min 21
-		{ id = 9040038353, level = 1 }, -- Old Time Country Roads, guitare, banjo et mandoline, 2 min 13
-		{ id = 9043457202, level = 1 }, -- Laid Back Country Cowboy, country calme, 2 min 13
-		{ id = 9038762538, level = 1 }, -- Easy Uke, ukulélé, guitare et basse, 2 min 25
+		{ id = 9038622067, seconds = 130, level = 1 }, -- Lakefront Days, ukulélé doux
+		{ id = 9040038353, seconds = 124, level = 0.9 }, -- Old Time Country Roads, guitare, banjo et mandoline
+		{ id = 9038762538, seconds = 130, level = 1.15 }, -- Easy Uke, ukulélé, guitare et basse
+		{ id = 1839993539, seconds = 130, level = 0.95 }, -- Happy Daze, folk à la guitare
+		{ id = 9043457202, seconds = 125, level = 1.3 }, -- Laid Back Country Cowboy, country calme
 	},
 }
 -- Curseurs du menu Réglages, dans l'ordre. « master » règle tout, « effects » comprend les bruits de pas.

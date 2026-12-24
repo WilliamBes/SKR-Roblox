@@ -49,11 +49,12 @@ for _, from in Config.Languages do
 	end
 end
 
--- La radio : cinq morceaux différents, et des fondus plus courts que les morceaux
+-- La radio : cinq morceaux différents d'environ deux minutes, et des fondus bien plus courts
 local tracks: { [number]: boolean } = {}
 for _, track in Config.Music.tracks do
 	assert(track.id > 0 and not tracks[track.id], "morceau absent ou en double")
 	assert(track.level > 0 and track.level * Config.Music.volume <= 1, "niveau d'un morceau")
+	assert(track.seconds >= 100 and track.seconds <= 140, "durée d'un morceau")
 	tracks[track.id] = true
 end
 assert(#Config.Music.tracks == 5 and Config.Music.skip <= Config.Music.fade and Config.Music.fade < 30, "radio")

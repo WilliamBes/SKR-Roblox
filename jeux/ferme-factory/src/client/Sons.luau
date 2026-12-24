@@ -55,7 +55,7 @@ local function radio(target: SoundGroup): () -> ()
 		local ready = load(rank)
 		local fade = settings.fade
 		while true do
-			local sound, level = ready, settings.tracks[rank].level
+			local sound, track = ready, settings.tracks[rank]
 			rank = rank % #settings.tracks + 1
 			ready = load(rank)
 			sound:Play()
@@ -64,11 +64,11 @@ local function radio(target: SoundGroup): () -> ()
 				waited += task.wait(0.5)
 			end
 			if sound.IsLoaded then
-				glide(sound, settings.volume * level, fade)
+				glide(sound, settings.volume * track.level, fade)
 				hurried = false
 				repeat
 					task.wait(0.1)
-				until hurried or not sound.IsPlaying or sound.TimeLength - sound.TimePosition <= settings.fade
+				until hurried or not sound.IsPlaying or sound.TimePosition >= track.seconds
 			end
 			fade = if hurried then settings.skip else settings.fade
 			glide(sound, 0, fade).Completed:Once(function()
