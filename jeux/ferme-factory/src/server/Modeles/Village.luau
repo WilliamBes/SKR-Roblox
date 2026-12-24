@@ -1,6 +1,8 @@
--- Village central : place, fontaine, échoppe du marchand, tableau des prix, commerces et maisons.
+-- Village central : place, fontaine, échoppe du marchand, tableau des prix, commerces et maisons. Il arrive zone par zone, du plus
+-- proche des joueurs au plus loin (voir shared/Arrivage et services/Chantier).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Arrivage = require(ReplicatedStorage.Shared.Arrivage)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Plan = require(ReplicatedStorage.Shared.Plan)
 local Prairie = require(ReplicatedStorage.Shared.Prairie)
@@ -44,95 +46,113 @@ end
 
 local MAP, FLOOR = Config.Map, Config.Ground.plaza
 local RADIUS = MAP.plaza / 2
+local EDGE = MAP.ring - MAP.roadWidth / 2 - MAP.sidewalk -- du centre aux trottoirs de la boucle
+local CENTER = { 0, 0 }
 
--- Le village, morceau par morceau : des joueurs sont déjà là quand il se construit, et le serveur souffle entre deux
--- (voir Chantier). Chaque morceau se construit sans attendre.
-Village.ETAPES = {
-	function(village: Instance)
-		Place.build(village)
-		Fontaine.build(village, CFrame.new(0, FLOOR, 0))
-		stalls(village, facing(MAP.merchant, FLOOR), facing(MAP.seedMerchant, FLOOR))
-	end,
-	function(village: Instance)
-		Panneaux.prix(village, facing(MAP.board, FLOOR))
-		Etals.marche(village, facing(MAP.market, 0))
-		Panneaux.classements(village, facing(MAP.rankings, 0))
-	end,
-	function(village: Instance)
-		Concession.build(village, facing(MAP.vehicleShop, 0))
-	end,
-	function(village: Instance)
-		-- De la place à chacun de ces lieux : une vraie route pour le magasin de véhicules, un chemin fleuri pour les autres
-		for _, place in MAP.places do
-			local spot = Vector3.new(MAP[place.at][1], 0, MAP[place.at][2])
-			local axis, reach = spot.Unit, spot.Magnitude + place.from
-			if place.road then
-				Routes.rue(village, axis, RADIUS, reach, MAP.shopRoad.width, MAP.shopRoad.sidewalk)
-			else
-				Place.allee(village, axis * (RADIUS - 0.1), axis * reach, MAP.alley)
+-- La fontaine et les deux étals. Marchand, Grainetier : voir MarketService et TutorialService
+local function place(parent: Instance)
+	Place.build(parent)
+	Fontaine.build(parent, CFrame.new(0, FLOOR, 0))
+	stalls(parent, facing(MAP.merchant, FLOOR), facing(MAP.seedMerchant, FLOOR))
+end
+
+-- De la place à chacun des lieux : une vraie route pour le magasin de véhicules, un chemin fleuri pour les autres. Puis les bancs, les
+-- lampadaires et les bacs fleuris de la place, dans les quatre coins entre les rues, hors de l'entrée des chemins
+local function rues(parent: Instance)
+	for _, lieu in MAP.places do
+		local spot = Vector3.new(MAP[lieu.at][1], 0, MAP[lieu.at][2])
+		local axis, reach = spot.Unit, spot.Magnitude + lieu.from
+		if lieu.road then
+			Routes.rue(parent, axis, RADIUS, reach, MAP.shopRoad.width, MAP.shopRoad.sidewalk)
+		else
+			Place.allee(parent, axis * (RADIUS - 0.1), axis * reach, MAP.alley)
+		end
+	end
+	local taken: { [number]: boolean } = {} -- bancs où les habitants viennent s'asseoir
+	for _, who in Config.Villagers.people do
+		for _, step in who.steps :: { any } do
+			if step.bench then
+				taken[step.bench] = true
 			end
 		end
-		-- Bancs, lampadaires et bacs fleuris de la place, dans les quatre coins entre les rues, hors de l'entrée des chemins
-		local taken: { [number]: boolean } = {} -- ceux où les habitants viennent s'asseoir
-		for _, who in Config.Villagers.people do
-			for _, step in who.steps :: { any } do
-				if step.bench then
-					taken[step.bench] = true
-				end
+	end
+	for i, spot in MAP.benches do
+		local at = around(spot[1], spot[2], FLOOR)
+		Mobilier.banc(parent, CFrame.lookAt(at, Vector3.new(0, FLOOR, 0)), not taken[i])
+	end
+	-- Des moineaux picorent devant le banc de mamie et papi
+	Bloc.repere(parent, "Moineaux", CFrame.new(around(MAP.crumbs[1], MAP.crumbs[2], FLOOR)))
+	for _, t in MAP.lamps do
+		local at = around(t, RADIUS - 2.6, FLOOR)
+		Voirie.lampadaire(parent, at, -at)
+	end
+	for _, t in MAP.planters do
+		Jardins.bac(parent, CFrame.new(around(t, RADIUS - 4.5, FLOOR)))
+	end
+end
+
+-- Arbres, buissons et fleurs : semés partout où le sol est libre, jamais sur un passage ni contre une maison
+local function plantes(parent: Instance, souffler: () -> ())
+	local random = Random.new(7)
+	local trees: { Vector3 } = {}
+	local taken: { { number } } = {}
+	-- room : distance aux chemins et aux jardins. radius : place d'une plante basse, à l'écart des autres et des bordures
+	local function sow(count: number, room: number, radius: number?, plant: (Vector3) -> ())
+		local placed = 0
+		for _ = 1, count * 12 do
+			if placed >= count then
+				return
+			end
+			souffler()
+			local x, z = random:NextNumber(-EDGE, EDGE), random:NextNumber(-EDGE, EDGE)
+			if Plan.libreVillage(Config, x, z, room, radius ~= nil) and (not radius or Prairie.plante(taken, x, z, radius)) then
+				placed += 1
+				plant(Vector3.new(x, 0, z))
 			end
 		end
-		for i, spot in MAP.benches do
-			local at = around(spot[1], spot[2], FLOOR)
-			Mobilier.banc(village, CFrame.lookAt(at, Vector3.new(0, FLOOR, 0)), not taken[i])
-		end
-		-- Des moineaux picorent devant le banc de mamie et papi
-		Bloc.repere(village, "Moineaux", CFrame.new(around(MAP.crumbs[1], MAP.crumbs[2], FLOOR)))
-		for _, t in MAP.lamps do
-			local at = around(t, RADIUS - 2.6, FLOOR)
-			Voirie.lampadaire(village, at, -at)
-		end
-		for _, t in MAP.planters do
-			Jardins.bac(village, CFrame.new(around(t, RADIUS - 4.5, FLOOR)))
-		end
-	end,
-	Quartiers.build,
-	function(village: Instance)
-		-- Arbres, buissons et fleurs : semés partout où le sol est libre, jamais sur un passage ni contre une maison
-		local random = Random.new(7)
-		local edge = MAP.ring - MAP.roadWidth / 2 - MAP.sidewalk
-		local trees: { Vector3 } = {}
-		local taken: { { number } } = {}
-		-- room : distance aux chemins et aux jardins. radius : place d'une plante basse, à l'écart des autres et des bordures
-		local function sow(count: number, room: number, radius: number?, place: (Vector3) -> ())
-			local placed = 0
-			for _ = 1, count * 12 do
-				if placed >= count then
-					return
-				end
-				local x, z = random:NextNumber(-edge, edge), random:NextNumber(-edge, edge)
-				if Plan.libreVillage(Config, x, z, room, radius ~= nil) and (not radius or Prairie.plante(taken, x, z, radius)) then
-					placed += 1
-					place(Vector3.new(x, 0, z))
-				end
+	end
+	sow(MAP.trees.village, 5.2, nil, function(position)
+		for _, other in trees do
+			if (other - position).Magnitude < 12 then
+				return
 			end
 		end
-		sow(MAP.trees.village, 5.2, nil, function(position)
-			for _, other in trees do
-				if (other - position).Magnitude < 12 then
-					return
-				end
-			end
-			table.insert(trees, position)
-			table.insert(taken, { position.X, position.Z, 1.2 })
-			Nature.tree(village, position, random, Nature.VILLAGE, random:NextNumber(0.85, 1.15))
-		end)
-		sow(MAP.bushes, 1.9, 1.9, function(position)
-			Nature.bush(village, position, random)
-		end)
-		sow(MAP.flowers, 1.6, 1.6, function(position)
-			Decor.flowers(village, position, random)
-		end)
-	end,
-} :: { (Instance) -> () }
+		table.insert(trees, position)
+		table.insert(taken, { position.X, position.Z, 1.2 })
+		Nature.tree(parent, position, random, Nature.VILLAGE, random:NextNumber(0.85, 1.15))
+	end)
+	sow(MAP.bushes, 1.9, 1.9, function(position)
+		Nature.bush(parent, position, random)
+	end)
+	sow(MAP.flowers, 1.6, 1.6, function(position)
+		Decor.flowers(parent, position, random)
+	end)
+end
+
+function Village.zones(): { Arrivage.Zone }
+	local zones: { Arrivage.Zone } = {}
+	local function zone(cle: string, spot: { number }, rayon: number, batir: (Instance, () -> ()) -> ())
+		table.insert(zones, { cle = cle, rang = Arrivage.DECOR, x = spot[1], z = spot[2], rayon = rayon, batir = batir })
+	end
+	zone("rues", CENTER, EDGE, rues)
+	zone("place", CENTER, RADIUS, place)
+	zone("prix", MAP.board, 8, function(parent)
+		Panneaux.prix(parent, facing(MAP.board, FLOOR))
+	end)
+	zone("marche", MAP.market, 26, function(parent)
+		Etals.marche(parent, facing(MAP.market, 0))
+	end)
+	zone("classements", MAP.rankings, 24, function(parent)
+		Panneaux.classements(parent, facing(MAP.rankings, 0))
+	end)
+	zone("magasin", MAP.vehicleShop, 30, function(parent)
+		Concession.build(parent, facing(MAP.vehicleShop, 0))
+	end)
+	for _, quartier in Quartiers.zones() do
+		table.insert(zones, quartier)
+	end
+	zone("plantes", CENTER, EDGE, plantes)
+	return zones
+end
 
 return Village

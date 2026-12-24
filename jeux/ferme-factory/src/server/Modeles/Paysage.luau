@@ -1,11 +1,12 @@
--- Assemble le pays autour des fermes : la vallée et sa rivière (Vallee), les falaises et les sommets (Montagnes), leurs
--- forêts, et ce qui l'anime : embruns des cascades, chalets, bancs des points de vue.
+-- Le pays autour des fermes : la vallée et sa rivière (Vallee), les falaises et les sommets (Montagnes), leurs forêts, et ce
+-- qui l'anime : embruns des cascades, chalets, bancs des points de vue.
 --
 -- Chaque quart de tour ne fait qu'une pièce par matière, dont le contour touche le centre de la carte : un appareil réglé
 -- au minimum n'affiche que ce qui commence à moins de 500 studs, et voit donc quand même les montagnes de partout.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Arc = require(ReplicatedStorage.Shared.Arc)
+local Arrivage = require(ReplicatedStorage.Shared.Arrivage)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Relief = require(ReplicatedStorage.Shared.Relief)
@@ -63,19 +64,22 @@ local function pied(parent: Instance, chute: any)
 	return spot
 end
 
-function Paysage.build(parent: Instance)
-	for quart = 0, 3 do
-		local parts = Bloc.moule(parent, `paysage:{quart}`, CFrame.identity, function(m)
-			Montagnes.quart(m, quart)
-			Vallee.quart(m, quart)
-		end, { ombre = false, fondre = { "bois" } })
-		if parts.eau then
-			-- Une si grande surface de verre coûterait cher : l'eau est opaque, et reflète un peu le ciel
-			parts.eau.Material = Enum.Material.SmoothPlastic
-			parts.eau.Transparency, parts.eau.Reflectance = 0, 0.08
-		end
+-- Un quart de tour : falaises, sommets et rivière
+local function relief(parent: Instance, quart: number)
+	local parts = Bloc.moule(parent, `paysage:{quart}`, CFrame.identity, function(m)
+		Montagnes.quart(m, quart)
+		Vallee.quart(m, quart)
+	end, { ombre = false, fondre = { "bois" } })
+	if parts.eau then
+		-- Une si grande surface de verre coûterait cher : l'eau est opaque, et reflète un peu le ciel
+		parts.eau.Material = Enum.Material.SmoothPlastic
+		parts.eau.Transparency, parts.eau.Reflectance = 0, 0.08
 	end
-	Montagnes.forets(parent)
+end
+
+-- Les forêts de la montagne et le pied des cascades
+local function bois(parent: Instance, souffler: () -> ())
+	Montagnes.forets(parent, souffler)
 	for i, chute in Relief.dessiner(Config).chutes do
 		local spot = pied(parent, chute)
 		if LOOK.chutes[i].arc then
@@ -85,19 +89,48 @@ function Paysage.build(parent: Instance)
 			end
 		end
 	end
-	for _, angle in LOOK.chalets do
-		Maisons.maison(parent, Montagnes.bord(angle), CHALET, C.creme, C.toit, true)
-	end
-	-- Deux bancs et une lanterne face à chaque point de vue
-	for _, angle in LOOK.belvederes do
+end
+
+-- Deux bancs et une lanterne face à la montagne
+local function belvedere(parent: Instance, angle: number)
+	local a = math.rad(angle)
+	local out = V(math.cos(a), 0, math.sin(a))
+	local at = out * (Relief.rive(Config, angle) - 15 - Relief.lac(Config, angle) * 5) + V(0, 0.07, 0)
+	local cf = CFrame.lookAt(at, at + out)
+	Mobilier.banc(parent, cf * CFrame.new(-4.4, 0, 0) * CFrame.Angles(0, -0.16, 0), true)
+	Mobilier.banc(parent, cf * CFrame.new(4.4, 0, 0) * CFrame.Angles(0, 0.16, 0), true)
+	Voirie.lampadaire(parent, (cf * CFrame.new(9.5, 0, 0.6)).Position, -cf.RightVector)
+end
+
+-- Les quarts des montagnes que l'on a devant soi en arrivant sur cette ferme : elle est à cheval sur les deux
+function Paysage.devant(ferme: number): { string }
+	return { "relief" .. (ferme - 1) % 4, "relief" .. (ferme - 2) % 4 }
+end
+
+-- Le pays par zones (voir services/Chantier)
+function Paysage.zones(): { Arrivage.Zone }
+	local zones: { Arrivage.Zone } = {}
+	local function zone(cle: string, rang: number, angle: number, loin: number, rayon: number, batir: (Instance, () -> ()) -> ())
 		local a = math.rad(angle)
-		local out = V(math.cos(a), 0, math.sin(a))
-		local at = out * (Relief.rive(Config, angle) - 15 - Relief.lac(Config, angle) * 5) + V(0, 0.07, 0)
-		local cf = CFrame.lookAt(at, at + out)
-		Mobilier.banc(parent, cf * CFrame.new(-4.4, 0, 0) * CFrame.Angles(0, -0.16, 0), true)
-		Mobilier.banc(parent, cf * CFrame.new(4.4, 0, 0) * CFrame.Angles(0, 0.16, 0), true)
-		Voirie.lampadaire(parent, (cf * CFrame.new(9.5, 0, 0.6)).Position, -cf.RightVector)
+		table.insert(zones, { cle = cle, rang = rang, x = math.cos(a) * loin, z = math.sin(a) * loin, rayon = rayon, batir = batir })
 	end
+	for quart = 0, 3 do
+		zone("relief" .. quart, Arrivage.UTILE, quart * 90 + 45, 600, 300, function(parent)
+			relief(parent, quart)
+		end)
+	end
+	zone("bois", Arrivage.DECOR, 0, 0, math.huge, bois)
+	for _, angle in LOOK.belvederes do
+		zone("belvedere" .. angle, Arrivage.DECOR, angle, Relief.rive(Config, angle), 15, function(parent)
+			belvedere(parent, angle)
+		end)
+	end
+	for _, angle in LOOK.chalets do
+		zone("chalet" .. angle, Arrivage.DECOR, angle, 600, 10, function(parent)
+			Maisons.maison(parent, Montagnes.bord(angle), CHALET, C.creme, C.toit, true)
+		end)
+	end
+	return zones
 end
 
 return Paysage

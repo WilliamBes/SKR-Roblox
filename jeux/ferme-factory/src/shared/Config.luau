@@ -29,11 +29,28 @@ Config.ActionLimit = 30
 Config.Reset = { window = 60 }
 -- Événements gardés dans la fenêtre des notifications
 Config.Notifications = 10
--- Écran de chargement (client/ReplicatedFirst) : temps minimal affiché, durée du fondu, abandon de l'attente,
--- settle, view : délai avant de montrer la ferme, puis temps où on la voit, en secondes.
+-- Écran de chargement (voir src/chargement) : temps minimal affiché, durée du fondu, abandon de l'attente ; calm : temps laissé,
+-- au plus, à l'appareil pour digérer ce qu'il vient de recevoir ; view : temps où l'on voit la ferme d'en haut. En secondes.
 -- camera, target : vue de la ferme en fond, dans le repère de la ferme (z négatif vers la route), en studs ; tips : nombre d'astuces (tip_1…)
--- batch : objets du village envoyés aux appareils par image, une fois les joueurs là
-Config.Loading = { minimum = 1.2, fade = 0.6, timeout = 40, settle = 0.4, view = 1.2, tips = 3, camera = { 75, 48, -215 }, target = { 0, 4, -70 }, batch = 60 }
+-- Le reste du monde arrive pendant qu'on joue, du plus proche au plus loin (voir server/Services/Chantier). near : studs autour
+-- du point d'arrivée où tout est prêt avant d'entrer ; entry : secondes laissées à l'appareil pour lever son écran ; late : secondes
+-- où un appareil attend les formes qui arrivent ensuite ; batch : objets envoyés aux appareils par image, une fois des joueurs là ;
+-- zones : celles que l'on voit derrière sa ferme en arrivant (voir server/Modeles/Paysage)
+Config.Loading = {
+	minimum = 1.2,
+	fade = 0.5,
+	timeout = 40,
+	calm = 1.5,
+	view = 0.4,
+	tips = 3,
+	camera = { 75, 48, -215 },
+	target = { 0, 4, -70 },
+	near = 55,
+	entry = 12,
+	late = 300,
+	batch = 60,
+	zones = { "routes", "relief0", "relief1", "relief2", "relief3" },
+}
 -- Secondes avant de répéter le même conseil à un joueur (« Seau vide »…)
 Config.HintDelay = 3
 -- Distance maximale pour se servir d'une invite (réservoir, caisses, marchand), en studs
@@ -1808,9 +1825,10 @@ Config.Far = {
 -- arrivant ; far : celles qu'un appareil laisse à une version de loin
 Config.Registered = { patience = 10, refusals = 10, entry = 15, far = 60 }
 
--- Formes fabriquées (voir shared/Formes) : secondes laissées au moteur pour en rendre une. Dans Studio, une copie de chacune reste à
--- depth studs sous la première ferme, par rangs de row, tous les step studs ; load : celles que porte un mannequin
-Config.Shapes = { patience = 60, depth = 400, row = 36, step = 6, load = 40 }
+-- Formes fabriquées (voir shared/Formes) : secondes laissées au moteur pour en rendre une ; rest : secondes entre deux, quand des
+-- joueurs jouent. Dans Studio, une copie de chacune reste à depth studs sous la première ferme, par rangs de row, tous les step
+-- studs ; load : celles que porte un mannequin
+Config.Shapes = { patience = 60, rest = 0.06, depth = 400, row = 36, step = 6, load = 40 }
 
 -- Statistiques du jeu publié (voir server/Services/StatsService et Comptes). every : secondes entre deux envois des
 -- mouvements d'argent ; skus : ce qui rapporte ou coûte sans être un bouton, une amélioration ou un véhicule. Ces noms

@@ -12,7 +12,7 @@ local Contexte = {}
 function Contexte.new()
 	local player = Players.LocalPlayer
 	local camera = workspace.CurrentCamera
-	-- Le serveur fabrique d'abord le décor : un long délai évite un avertissement inutile
+	-- Le serveur prépare d'abord ses services : un long délai évite un avertissement inutile
 	local remotes = ReplicatedStorage:WaitForChild("Remotes", 600)
 
 	local gui = Instance.new("ScreenGui")
@@ -21,7 +21,9 @@ function Contexte.new()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	-- Au-dessus des commandes tactiles : une fenêtre ouverte couvre le bouton de saut
 	gui.DisplayOrder = 10
-	gui.Parent = player:WaitForChild("PlayerGui")
+	local screens = player:WaitForChild("PlayerGui")
+	gui.Enabled = screens:FindFirstChild("Chargement") == nil -- l'écran de chargement la montrera en se levant
+	gui.Parent = screens
 
 	-- Agrandit ou réduit tout selon la taille de l'écran (téléphone, tablette, ordinateur)
 	local scale = Instance.new("UIScale")
@@ -152,7 +154,24 @@ function Contexte.new()
 		table.insert(eventListeners[kind], fn)
 	end
 
-	-- À appeler une fois tous les modules branchés
+	-- Rien ne s'annonce derrière l'écran de chargement : ce que le serveur envoie avant attend qu'il se lève
+	local held: { any } = {}
+	local function announce(kind: string, ...: any)
+		local listeners = eventListeners[kind]
+		if listeners then
+			for _, fn in listeners do
+				task.spawn(fn, ...)
+			end
+		end
+	end
+	gui:GetPropertyChangedSignal("Enabled"):Connect(function()
+		while gui.Enabled and #held > 0 do
+			local event = table.remove(held, 1)
+			announce(table.unpack(event, 1, event.n))
+		end
+	end)
+
+	-- À appeler une fois l'interface construite
 	function ctx.listen()
 		local stateRemote = remotes:WaitForChild("State") :: RemoteEvent
 		local eventRemote = remotes:WaitForChild("Event") :: RemoteEvent
@@ -166,13 +185,13 @@ function Contexte.new()
 			for _, fn in stateListeners do
 				task.spawn(fn, state)
 			end
+			gui:SetAttribute("Prete", true)
 		end)
 		eventRemote.OnClientEvent:Connect(function(kind: string, ...: any)
-			local listeners = eventListeners[kind]
-			if listeners then
-				for _, fn in listeners do
-					task.spawn(fn, ...)
-				end
+			if gui.Enabled then
+				announce(kind, ...)
+			else
+				table.insert(held, table.pack(kind, ...))
 			end
 		end)
 		ctx.send("ready")

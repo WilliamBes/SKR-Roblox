@@ -109,7 +109,7 @@ local function showParked(farm: PlotService.Farm, data: any)
 		end
 		look ..= tostring(VehicleService.parkedCFrame(farm))
 	end
-	if (if current then current.look else "") == look then
+	if (if current then current.look else "") == look or (look ~= "" and not Vehicules.prete(mine(data))) then
 		return
 	end
 	if current then
@@ -203,11 +203,13 @@ function VehicleService.ride(player: Player, place: CFrame?): boolean
 	if not data or data.vehicle ~= "" or not character or not humanoid or not root then
 		return false
 	end
-	if not Travail.load(Config, data) then
+	local kind = mine(data)
+	if not Vehicules.prete(kind) then
+		return false -- tout juste acheté ou arrivé : ses formes seront là dans un instant
+	elseif not Travail.load(Config, data) then
 		Session.hint(player, "hint_tooLoaded")
 		return false
 	end
-	local kind = mine(data)
 	data.vehicle = kind
 	BancService.lever(humanoid)
 	mount(kind, character, humanoid, root, place or clearing(kind, character, under("", humanoid, root)))
@@ -300,7 +302,7 @@ local function swap(player: Player, farm: PlotService.Farm, data: any)
 	if not data.owned.courier then
 		Garage.settle(data, "courier")
 	end
-	if not Garage.empty(Config, data) or not Garage.settle(data, "player") then
+	if not Garage.empty(Config, data) or not Vehicules.prete(data.garage.want.player) or not Garage.settle(data, "player") then
 		return
 	end
 	if data.vehicle == "" then

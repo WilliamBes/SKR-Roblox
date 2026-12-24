@@ -111,7 +111,7 @@ function RankingService.init()
 			stores[key] = store
 		end
 	end
-	WorldService.quandVillage(function()
+	WorldService.quand("classements", function()
 		-- Le premier passage attend que les premiers joueurs soient chargés, pour qu'ils y soient déjà
 		task.wait(Config.Rankings.first)
 		while true do

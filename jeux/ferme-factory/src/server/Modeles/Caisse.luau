@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Cagette = require(ReplicatedStorage.Shared.Cagette)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Formes = require(ReplicatedStorage.Shared.Formes)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Bloc = require(script.Parent.Bloc)
 local Logos = require(script.Parent.Logos)
@@ -502,6 +503,20 @@ function Caisse.loaded(parent: Instance, crate: any, cf: CFrame, i: number): Mod
 		return Caisse.build(parent, crate, cf)
 	end
 	return Caisse.light(parent, crate, cf)
+end
+
+-- Construit à blanc les caisses de cet article, quelles que soient leur rareté et leur contenance
+function Caisse.essai(parent: Instance, item: string)
+	local crate = { item = item, rarity = 1, n = 0, cap = Config.CrateSize }
+	Caisse.build(parent, crate, CFrame.identity)
+	Caisse.light(parent, crate, CFrame.identity)
+end
+
+-- Ont-elles toutes leurs formes ? Sinon, elles se fabriquent avant les autres (voir Formes.prete)
+function Caisse.prete(item: string): boolean
+	return Formes.prete("caisse." .. item, function(bin)
+		Caisse.essai(bin, item)
+	end, true)
 end
 
 return Caisse

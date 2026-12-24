@@ -4,9 +4,11 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Formes = require(ReplicatedStorage.Shared.Formes)
 local Garage = require(ReplicatedStorage.Shared.Garage)
 local Plan = require(ReplicatedStorage.Shared.Plan)
 local Modeles = script.Parent.Parent.Modeles
+local Bloc = require(Modeles.Bloc)
 local ModeleGarage = require(Modeles.Garage)
 local Stations = require(Modeles.Stations)
 local Vehicules = require(Modeles.Vehicules)
@@ -34,14 +36,28 @@ local function wanted(data: any, place: string): (string, boolean)
 	return if kind == "" then "libre" else kind, kind ~= ""
 end
 
+-- Cette station et l'icône de la borne ont-elles toutes leurs formes ? (voir Formes.prete)
+local function prete(kind: string): boolean
+	return Formes.prete("station." .. kind, function(bin)
+		Stations.build(bin, CFrame.identity, kind, 1)
+		if kind ~= "libre" then
+			Bloc.dessin(bin, Config.Vehicles[kind].icon, CFrame.identity, 1)
+		end
+	end, true)
+end
+
 local function show(farm: PlotService.Farm, data: any)
-	local decor = farm.folder:FindFirstChild("Decor") :: Folder
-	local model = decor:FindFirstChild("Garage") :: Model
+	local garage = farm.builds.garage
+	if not garage then
+		return -- pas encore construit
+	end
+	local model = garage.model :: Model
+	local decor = model.Parent :: Instance
 	for place, spot in FARM.places do
 		local kind, alone = wanted(data, place)
 		local key, look = `{farm.index}.{place}`, kind .. tostring(alone)
 		local bay = bays[key]
-		if bay and bay.look == look then
+		if bay and bay.look == look or not prete(kind) or (alone and not Vehicules.prete(kind)) then
 			continue
 		end
 		if bay then

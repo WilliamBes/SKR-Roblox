@@ -101,8 +101,8 @@ local function pillar(m: any, x: number, s: number)
 end
 
 -- Portail : deux piliers, double poutre, petit toit de bardeaux, gerbes de blé, planche suspendue à des chaînes.
--- Renvoie la planche qui porte le nom du propriétaire. half : du milieu à chaque pilier
-local function gate(parent: Instance, cf: CFrame, half: number): Part
+-- « Planche » porte le nom du propriétaire (voir PlotService). half : du milieu à chaque pilier
+local function gate(parent: Instance, cf: CFrame, half: number)
 	local parts = Bloc.moule(parent, "portail", cf, function(m)
 		for _, s in { -1, 1 } do
 			pillar(m, s * half, s)
@@ -151,6 +151,7 @@ local function gate(parent: Instance, cf: CFrame, half: number): Part
 	end
 	-- La planche : encadrée, assez haute pour laisser passer le plus grand camion chargé
 	local board = Bloc.part(parent, V(16.4, 2.5, 0.5), cf * CF(0, 11.15, 0), clair(C.boisClair, 0.45), WOOD)
+	board.Name = "Planche"
 	Bloc.moule(parent, "portail:cadre", cf * CF(0, 11.15, 0), function(m)
 		for _, y in { -1.32, 1.32 } do
 			m.bois:pave(V(17.2, 0.34, 0.8), CF(0, y, 0), C.boisSombre, { arete = 0.05, uni = true })
@@ -162,11 +163,10 @@ local function gate(parent: Instance, cf: CFrame, half: number): Part
 			end
 		end
 	end, { ombre = false })
-	return board
 end
 
 -- cf : centre de la ferme au sol
-function Jardin.build(parent: Instance, cf: CFrame, seed: number, halfGate: number): Part
+function Jardin.build(parent: Instance, cf: CFrame, seed: number, halfGate: number): Folder
 	local settings, map = Config.Farm.decor, Config.Map
 	local halfWidth, halfDepth = map.farmWidth / 2, map.farmDepth / 2
 	local random = Random.new(seed * 131)
@@ -226,7 +226,8 @@ function Jardin.build(parent: Instance, cf: CFrame, seed: number, halfGate: numb
 	end
 	signpost(garden, cf * CF(Config.Farm.signpost[1], Config.Ground.lawn, Config.Farm.signpost[2]))
 
-	return gate(parent, cf * CF(0, 0, -halfDepth), halfGate)
+	gate(garden, cf * CF(0, 0, -halfDepth), halfGate)
+	return garden
 end
 
 return Jardin

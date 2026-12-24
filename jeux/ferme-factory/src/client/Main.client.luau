@@ -109,29 +109,35 @@ FenetreAchats.start(ctx)
 FenetreAbsence.start(ctx)
 FenetreReglages.start(ctx)
 
--- Les formes des employés, des cultures et de la flèche viennent du serveur ; celles qui manqueraient sont fabriquées
--- maintenant. Plus tard, rien n'attend
-if not Formes.recevoir("Depart", Config.Loading.timeout) then
-	Formes.preparer(FormesAppareil.depart)
-end
-Formes.fermer()
-
--- Démarrés après la fabrication : ce qu'ils construisent doit trouver ses formes prêtes
-Herbe.start(ctx)
 Meteo.start(ctx)
 Fete.start(ctx)
-Cultures.start(ctx)
-Fermiers.start(ctx)
-Convoyeurs.start(ctx)
 Lointain.start()
-GuideTutoriel.start(ctx)
--- Le joueur n'a pas attendu les formes de ceux-ci pour entrer
-task.spawn(function()
-	if not Formes.recevoir("Suite", Config.Loading.timeout) then
-		Formes.preparer(FormesAppareil.suite)
-	end
+ctx.listen()
+
+-- Ceux-ci construisent des objets : chacun démarre quand ses formes arrivent du serveur, dans cet ordre, le plus souvent pendant que
+-- le joueur joue déjà (voir server/Services/Chantier). S'il en manque, l'appareil les fabrique
+Formes.fermer()
+local function livraison(nom: string, essai: () -> (), start: () -> ())
+	task.spawn(function()
+		if not Formes.recevoir(nom, Config.Loading.late) then
+			Formes.preparer(essai)
+		end
+		start()
+	end)
+end
+livraison("Depart", FormesAppareil.depart, function()
+	Herbe.start(ctx)
+	GuideTutoriel.start(ctx)
+end)
+livraison("Champs", FormesAppareil.champs, function()
+	Cultures.start(ctx)
+end)
+livraison("Employes", FormesAppareil.employes, function()
+	Fermiers.start(ctx)
+	Convoyeurs.start(ctx)
+end)
+livraison("Suite", FormesAppareil.suite, function()
 	Faune.start(ctx)
 	Villageois.start(ctx)
 	ArcEnCiel.start(ctx)
 end)
-ctx.listen()

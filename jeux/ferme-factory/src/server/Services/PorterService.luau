@@ -9,7 +9,6 @@ local Trajets = require(ReplicatedStorage.Shared.Trajets)
 local Transport = require(ReplicatedStorage.Shared.Transport)
 local Modeles = script.Parent.Parent.Modeles
 local Bloc = require(Modeles.Bloc)
-local Portage = require(Modeles.Portage)
 local Deplacement = require(script.Parent.Deplacement)
 local FieldService = require(script.Parent.FieldService)
 local PlotService = require(script.Parent.PlotService)
@@ -168,7 +167,6 @@ local function refresh(farm: PlotService.Farm, data: any)
 end
 
 function PorterService.init()
-	Portage.templates(ReplicatedStorage)
 	for _, farm in PlotService.farms() do
 		porters[farm.index] = {}
 		folders[farm.index] = farm.folder:FindFirstChild("Employes") :: Folder

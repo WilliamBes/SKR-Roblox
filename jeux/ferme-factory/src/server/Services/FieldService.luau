@@ -105,7 +105,7 @@ end
 -- Les asperseurs de la parcelle p, ou nil si aucun tuyau n'y va
 local function sprinklers(farm: PlotService.Farm, p: number): Instance?
 	local tank = farm.builds.tank
-	return tank and tank.model:FindFirstChild("Arrosage" .. p)
+	return if tank and tank.model then tank.model:FindFirstChild("Arrosage" .. p) else nil
 end
 
 -- L'eau jaillit des asperseurs de la parcelle p : chaque appareil la dessine jusqu'à cette heure-là (voir client/Arrosage)

@@ -134,7 +134,9 @@ function Rayonnage.show(self: Rayonnage, data: any, list: { any })
 	end
 	for slot, crate in self.crates do
 		local shown = self.shown[slot]
-		if not shown then
+		if not shown and not Caisse.prete(crate.item) then
+			continue -- ses formes arrivent : elle se montrera au prochain passage
+		elseif not shown then
 			local cf = placed(self, places[slot], Caisse.SIZE.Y / 2)
 			self.shown[slot] = { key = Caisse.key(crate), model = Caisse.build(self.parent, crate, cf), n = crate.n }
 		elseif shown.n ~= crate.n then

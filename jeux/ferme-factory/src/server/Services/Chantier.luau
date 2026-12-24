@@ -1,14 +1,16 @@
--- L'ordre des travaux au démarrage du serveur. Le moteur ne fabrique qu'une quarantaine de formes par seconde (voir
--- shared/Formes) : d'abord celles du paysage et d'une ferme neuve, pour que le premier joueur entre vite ; puis celles du
--- village ; puis tout ce qui peut s'acheter, pendant qu'il joue. Un modèle du jeu se construit donc ici une fois à blanc.
+-- L'ordre des travaux. Le moteur ne fabrique qu'une quarantaine de formes par seconde (voir shared/Formes) : le jeu arrive donc par
+-- étapes, de la plus pressée à la plus lointaine (voir shared/Arrivage). Devant son écran de chargement, un joueur n'attend que ce
+-- qui l'entoure : l'entrée de sa ferme (voir PlotService), les routes, les montagnes devant lui, ce qu'il a dans les mains. Le reste
+-- se construit pendant qu'il joue, du plus proche au plus loin, puis ce qui peut s'acheter. Un modèle du jeu se construit donc ici
+-- une fois à blanc.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 
+local Arrivage = require(ReplicatedStorage.Shared.Arrivage)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Donnees = require(ReplicatedStorage.Shared.Donnees)
 local Formes = require(ReplicatedStorage.Shared.Formes)
 local Garage = require(ReplicatedStorage.Shared.Garage)
-local Progression = require(ReplicatedStorage.Shared.Progression)
 local Modeles = script.Parent.Parent.Modeles
 local Allee = require(Modeles.Allee)
 local Batiments = require(Modeles.Batiments)
@@ -18,11 +20,11 @@ local Convoyeur = require(Modeles.Convoyeur)
 local Decor = require(Modeles.Decor)
 local Marquage = require(Modeles.Marquage)
 local Outils = require(Modeles.Outils)
+local Paysage = require(Modeles.Paysage)
 local Portage = require(Modeles.Portage)
 local Rayonnage = require(Modeles.Rayonnage)
 local Stations = require(Modeles.Stations)
 local Vehicules = require(Modeles.Vehicules)
-local Village = require(Modeles.Village)
 local FarmerService = require(script.Parent.FarmerService)
 local PlotService = require(script.Parent.PlotService)
 local Session = require(script.Parent.Session)
@@ -32,18 +34,32 @@ local FormesAppareil = require(StarterPlayer.StarterPlayerScripts.Jeu.FormesAppa
 local Chantier = {}
 
 local ID = CFrame.identity
-local complet = false -- toutes les formes du jeu sont prêtes
+local AVANCE = 2 -- étapes en route : pendant que le moteur finit les formes de l'une, celles de la suivante se calculent
 
--- Construit à blanc, puis jette : restent les formes demandées, ajoutées à lot
-local function blanc(lot: Formes.Lot, build: (Instance) -> (), passeDevant: boolean?)
-	local demandees = Formes.demander(function()
-		local bin = Instance.new("Folder")
-		build(bin)
-		bin:Destroy()
-	end, passeDevant)
-	for key, demande in demandees do
-		lot[key] = demande
-	end
+-- rang, x, z, rayon : voir shared/Arrivage ; essai : la construit à blanc ; finir : une fois ses formes prêtes, la construit pour de
+-- bon ou les donne aux appareils ; prise : ses formes sont demandées
+type Etape = {
+	cle: string,
+	rang: number,
+	x: number,
+	z: number,
+	rayon: number,
+	essai: Formes.Essai,
+	finir: ((Formes.Lot) -> ())?,
+	prise: boolean,
+	finie: boolean,
+}
+
+local etapes: { Etape } = {}
+local attendus = 0 -- joueurs devant leur écran de chargement
+local personne = true -- aucun n'est encore entré
+
+-- Ce que les services posent sur les fermes dès leur démarrage
+local function base(bin: Instance)
+	Formes.prechauffer()
+	Marquage.build(bin, ID, Config.Farm.zone[1], Config.Farm.zone[2])
+	Rayonnage.essai(bin)
+	Decor.fieldBorder(bin, ID, Config.Field.size * Config.Farm.tile + 2)
 end
 
 local function vehicule(bin: Instance, kind: string)
@@ -52,180 +68,260 @@ local function vehicule(bin: Instance, kind: string)
 	Bloc.dessin(bin, Config.Vehicles[kind].icon, ID, 1) -- sur la borne du garage
 end
 
--- Une ferme telle qu'elle apparaît à l'arrivée de son joueur, d'après sa sauvegarde ; nil : une ferme libre
-local function ferme(bin: Instance, data: any)
-	for _, key in Config.BuildingOrder do
-		Batiments.build(bin, key, ID, data)
+local function prevoir()
+	local function ajouter(cle: string, rang: number, essai: Formes.Essai, finir: ((Formes.Lot) -> ())?): Etape
+		local une: Etape = { cle = cle, rang = rang, x = 0, z = 0, rayon = math.huge, essai = essai, finir = finir, prise = false, finie = false }
+		table.insert(etapes, une)
+		return une
 	end
-	Allee.build(bin, ID, -Config.Map.farmDepth / 2, Config.Farm.laneEnd, Progression.lanePaved(Config, data))
-	if data then
+	-- Ce que dessinent les appareils eux-mêmes : ils reçoivent leurs formes toutes faites
+	local function livrer(nom: string, rang: number, build: () -> ())
+		ajouter(nom, rang, build, function(lot)
+			Formes.partager(lot, nom)
+		end)
+	end
+
+	-- Une ferme neuve : le plus souvent, c'est elle que le premier joueur attend
+	ajouter("entree", Arrivage.ENTREE, function(bin)
+		local data = Donnees.new(Config)
+		PlotService.essai(bin, 1, data, true)
 		Outils.essai(bin, data)
-		vehicule(bin, data.garage.now.player)
-		vehicule(bin, data.garage.want.player)
-		if data.owned.courier or data.garage.now.courier ~= "" then
-			vehicule(bin, Garage.driven(Config, data, "courier"))
-		end
-		for _, key in Config.BeltOrder do
-			if data.owned[key] then
-				Convoyeur.build(bin, ID, key)
-			end
-		end
-	end
-end
+	end)
+	livrer("Depart", Arrivage.ENTREE, FormesAppareil.depart)
 
--- Ce qu'il faut à l'arrivée du premier joueur : le paysage, une ferme libre, une ferme neuve et les objets qu'on y porte
-function Chantier.depart(): Formes.Lot
-	local lot: Formes.Lot = {}
-	blanc(lot, function(bin)
-		Formes.prechauffer()
-		PlotService.terrain(bin, ID, 1)
-		ferme(bin, nil)
-		ferme(bin, Donnees.new(Config))
-		Stations.build(bin, ID, "libre", 1)
-		for seed = 0, 1 do
-			Batiments.fallow(bin, ID, seed)
-		end
-		Decor.fieldBorder(bin, ID, Config.Field.size * Config.Farm.tile + 2)
-		Marquage.build(bin, ID, Config.Farm.zone[1], Config.Farm.zone[2])
-		Rayonnage.essai(bin)
-		for _, kind in FarmerService.TOOLS do
-			Outils.employe(bin, kind)
-		end
+	livrer("Champs", Arrivage.UTILE, FormesAppareil.champs)
+	ajouter("caisses", Arrivage.UTILE, function(bin)
 		for item in Config.Items do
-			Caisse.build(bin, { item = item, rarity = 1, n = 0, cap = Config.CrateSize }, ID)
-			Caisse.light(bin, { item = item, rarity = 1, n = 0, cap = Config.CrateSize }, ID)
+			Caisse.essai(bin, item)
 		end
+	end)
+	ajouter("Employes", Arrivage.DECOR, function(bin)
+		FormesAppareil.employes()
+		FarmerService.outils(bin)
 		Portage.templates(bin)
-		WorldService.paysage(bin)
+	end, function()
+		FarmerService.outils(ReplicatedStorage)
+		Portage.templates(ReplicatedStorage)
+		Formes.partager(Formes.demander(FormesAppareil.employes), "Employes")
 	end)
-	return lot
-end
 
--- Celles que dessinent les appareils eux-mêmes (employés, cultures, prairie, flèche)
-local function appareils(): Formes.Lot
-	local lot: Formes.Lot = {}
-	blanc(lot, function()
-		Formes.prechauffer()
-		FormesAppareil.depart()
-	end)
-	return lot
-end
-
--- Ils les reçoivent toutes faites
-function Chantier.appareils()
-	task.spawn(Formes.partager, appareils(), "Depart", true)
-end
-
-local function village(): Formes.Lot
-	local lot: Formes.Lot = {}
-	for _, etape in Village.ETAPES do
-		task.wait()
-		blanc(lot, etape)
+	for _, zone in WorldService.zones() do
+		local une = ajouter(zone.cle, zone.rang, zone.batir, function()
+			WorldService.batir(zone)
+		end)
+		une.x, une.z, une.rayon = zone.x, zone.z, zone.rayon
 	end
-	return lot
-end
+	-- Les fermes sans propriétaire
+	for i = 1, Config.MaxPlayers do
+		local une = ajouter("ferme" .. i, Arrivage.DECOR, function(bin)
+			PlotService.essai(bin, i, nil, false)
+		end, function()
+			PlotService.ouvrir(PlotService.farms()[i])
+		end)
+		local at = WorldService.farmCFrame(i)
+		une.x, une.z, une.rayon = at.X, at.Z, Config.Map.farmWidth / 2
+	end
+	livrer("Suite", Arrivage.VIE, FormesAppareil.suite)
 
-local function habitants(): Formes.Lot
-	local lot: Formes.Lot = {}
-	task.wait()
-	blanc(lot, FormesAppareil.suite)
-	return lot
-end
-
--- Tout ce qui s'achète. Le serveur souffle entre deux constructions
-local function achats(): Formes.Lot
-	local lot: Formes.Lot = {}
+	-- Tout ce qui s'achète
 	for _, kind in Config.VehicleOrder do
-		task.wait()
-		blanc(lot, function(bin)
+		ajouter(kind, Arrivage.ACHATS, function(bin)
 			vehicule(bin, kind)
 		end)
 	end
-	for _, essai in Batiments.essais() do
-		task.wait()
-		blanc(lot, essai)
+	for i, essai in Batiments.essais() do
+		ajouter("batiment" .. i, Arrivage.ACHATS, essai)
 	end
 	for _, key in Config.BeltOrder do
-		task.wait()
-		blanc(lot, function(bin)
+		ajouter("tapis" .. key, Arrivage.ACHATS, function(bin)
 			Convoyeur.build(bin, ID, key)
 		end)
 	end
-	task.wait()
-	blanc(lot, function(bin)
+	ajouter("goudron", Arrivage.ACHATS, function(bin)
 		Allee.build(bin, ID, -Config.Map.farmDepth / 2, Config.Farm.laneEnd, true)
 	end)
-	task.wait()
-	blanc(lot, Outils.essai)
-	return lot
+	ajouter("outils", Arrivage.ACHATS, function(bin)
+		Outils.essai(bin)
+	end)
 end
 
 -- Tout ce qu'un joueur peut tenir ou conduire
 local function portes(): Formes.Lot
-	local lot: Formes.Lot = {}
-	blanc(lot, function(bin)
+	return Formes.demander(function(bin)
 		Outils.essai(bin)
 		for item in Config.Items do
-			local crate = { item = item, rarity = 1, n = 0, cap = Config.CrateSize }
-			Caisse.build(bin, crate, ID)
-			Caisse.light(bin, crate, ID)
+			Caisse.essai(bin, item)
 		end
 		for _, kind in Config.VehicleOrder do
 			Vehicules.build(kind, bin, ID)
 		end
 	end)
-	return lot
 end
 
--- Les formes du village, demandées derrière les autres, puis celles de ses habitants et des petites bêtes, pour les appareils
-function Chantier.village(): Formes.Lot
-	local lot = village()
-	task.spawn(Formes.partager, habitants(), "Suite")
-	return lot
+-- Demande les formes de cette étape, et la finit dès qu'elles sont prêtes. presse : un joueur l'attend ; déjà en route, ses formes
+-- passent devant les autres
+local function lancer(une: Etape, presse: boolean)
+	local premiere = not une.prise
+	une.prise = true
+	local ok, problem = pcall(function()
+		local lot = Formes.demander(une.essai, presse, true)
+		if premiere then
+			Formes.attendre(lot)
+			if une.finir then
+				une.finir(lot)
+			end
+		end
+	end)
+	if not ok then
+		task.spawn(error, `Étape {une.cle} : {problem}`, 0)
+	end
+	une.finie = une.finie or premiere
 end
 
 -- Toutes les formes du jeu, pour outils/enregistrer.luau
 function Chantier.tout(): Formes.Lot
-	local tout = Chantier.depart()
-	for _, lot in { appareils(), village(), habitants(), achats() } do
-		for key, demande in lot do
+	prevoir()
+	local tout = Formes.demander(base)
+	for _, une in etapes do
+		for key, demande in Formes.demander(une.essai) do
 			tout[key] = demande
 		end
 	end
 	return tout
 end
 
-function Chantier.init()
-	-- Un joueur qui arrive pendant les travaux attend que sa ferme soit prête, avant tout le reste
-	Session.onPrepare(function(data)
-		if complet then
-			return
+-- Au démarrage du serveur : demande ce que le premier joueur attendra, et attend seulement ce qu'il faut aux services
+function Chantier.ouvrir()
+	Formes.hater(true)
+	local lot = Formes.demander(base)
+	prevoir()
+	for _, une in etapes do
+		if une.rang == Arrivage.ENTREE then
+			task.spawn(lancer, une, false)
 		end
-		local lot: Formes.Lot = {}
-		blanc(lot, function(bin)
-			ferme(bin, data)
-		end, true)
-		Formes.attendre(lot, true)
-		if data.owned.courier then
-			Portage.livraison(Garage.driven(Config, data, "courier"))
+	end
+	Formes.attendre(lot)
+end
+
+-- Prépare l'arrivée d'un joueur, et attend que tout ce qui l'entoure soit debout. La suite de sa ferme se construit ensuite sans
+-- lui (voir PlotService)
+local function accueillir(player: Player, data: any)
+	local farm = PlotService.get(player)
+	if not farm then
+		return
+	end
+	Formes.hater(true)
+	attendus += 1
+	local lot = Formes.demander(function(bin)
+		Outils.essai(bin, data)
+		for _, crate in data.carried do
+			Caisse.essai(bin, crate.item)
+		end
+	end, true)
+	local employes = false
+	for key in Config.Workers do
+		employes = employes or data.owned[key] == true
+	end
+	local proches: { Etape }, champs = {}, nil :: any
+	local devant = Paysage.devant(farm.index)
+	for _, une in etapes do
+		if table.find(devant, une.cle) then
+			une.rang = Arrivage.ENTREE
+		elseif une.cle == "Employes" and employes then
+			une.rang = math.min(une.rang, Arrivage.UTILE)
+		elseif une.cle == "Champs" then
+			champs = une
+		end
+		if une.rang == Arrivage.ENTREE and une.finir and not une.finie then
+			table.insert(proches, une)
+			task.spawn(lancer, une, true)
+		end
+	end
+	local limite = os.clock() + Config.Loading.timeout
+	local prete = false
+	while not prete and player.Parent and os.clock() < limite do
+		prete = PlotService.entree(player) and Formes.finies(lot)
+		for _, une in proches do
+			prete = prete and une.finie
+		end
+		if not prete then
+			task.wait()
+		end
+	end
+	attendus -= 1
+	if not champs.finie then
+		task.spawn(lancer, champs, true) -- la première chose qu'il regardera
+	end
+	-- On fabrique à plein régime jusqu'à ce que son écran se lève
+	task.spawn(function()
+		local fin = os.clock() + Config.Loading.entry
+		while player.Parent and not player:GetAttribute("Entre") and os.clock() < fin do
+			task.wait()
+		end
+		Formes.hater(false)
+		if personne then
+			personne = false
+			Formes.hater(false)
 		end
 	end)
 end
 
--- Une fois les joueurs admis : le village dès que ses formes sont prêtes, puis ce qui s'achète
-function Chantier.suite(duVillage: Formes.Lot)
-	task.spawn(function()
-		Formes.attendre(duVillage)
-		WorldService.village()
+-- Après PlotService, qui donne sa ferme au joueur
+function Chantier.init()
+	Session.onPrepare(accueillir)
+	Session.onAction("entered", function(player)
+		player:SetAttribute("Entre", true)
 	end)
-	Formes.attendre(achats())
-	complet = true
+	-- Le véhicule du livreur, pour les appareils, dès qu'il en a les formes
+	PlotService.onRefresh(function(_, data)
+		local kind = if data and data.owned.courier then Garage.driven(Config, data, "courier") else nil
+		if kind and ReplicatedStorage:FindFirstChild("ObjetsPorteurs") and Vehicules.prete(kind) then
+			Portage.livraison(kind)
+		end
+	end)
+end
+
+-- Rien ne se commence tant qu'un joueur attend, ni avant la fin de ce qu'on attend à l'entrée
+local function occupe(): boolean
+	for _, une in etapes do
+		if une.rang == Arrivage.ENTREE and not une.finie then
+			return true
+		end
+	end
+	return attendus > 0
+end
+
+-- Le reste, étape par étape, pendant que les joueurs jouent
+function Chantier.poursuivre()
+	local enRoute = 0
+	while true do
+		while enRoute >= AVANCE or occupe() do
+			task.wait()
+		end
+		local restantes = {}
+		for _, une in etapes do
+			if not une.prise then
+				table.insert(restantes, une)
+			end
+		end
+		local i = Arrivage.suivante(restantes :: any, WorldService.joueurs())
+		if not i then
+			break
+		end
+		enRoute += 1
+		task.spawn(function()
+			lancer(restantes[i], false)
+			enRoute -= 1
+		end)
+	end
+	while enRoute > 0 do
+		task.wait()
+	end
 	Formes.habiller(portes)
 	for _, kind in Config.VehicleOrder do
 		Portage.livraison(kind)
 		task.wait()
 	end
-	PlotService.finir()
 	Formes.alleger()
 end
 

@@ -18,7 +18,6 @@ local Session = require(script.Parent.Session)
 local FarmerService = {}
 
 local TOOLS = { "hoe", "seed", "can", "sickle" }
-FarmerService.TOOLS = TOOLS
 
 type Farmer = {
 	anchor: Part,
@@ -36,15 +35,15 @@ local function chance(): number
 	return random:NextNumber()
 end
 
--- Les outils du fermier sont les mêmes modèles que ceux du joueur : chaque appareil les copie
-local function toolTemplates()
+-- Les outils du fermier sont les mêmes modèles que ceux du joueur : chaque appareil les copie (voir Chantier)
+function FarmerService.outils(parent: Instance)
 	local folder = Instance.new("Folder")
 	folder.Name = "OutilsFermier"
 	for _, kind in TOOLS do
 		Outils.employe(Bloc.model(folder, kind), kind)
 	end
 	Bloc.mobile(folder)
-	folder.Parent = ReplicatedStorage
+	folder.Parent = parent
 end
 
 -- Là où il se tient pour travailler : juste derrière le milieu des cases de son geste, tourné vers le fond
@@ -162,7 +161,6 @@ local function step(player: Player, data: any, farm: PlotService.Farm, farmer: F
 end
 
 function FarmerService.init()
-	toolTemplates()
 	for _, farm in PlotService.farms() do
 		folders[farm.index] = Bloc.folder(farm.folder, "Employes")
 	end

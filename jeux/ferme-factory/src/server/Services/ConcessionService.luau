@@ -15,8 +15,8 @@ local ConcessionService = {}
 function ConcessionService.init()
 	local counter: BasePart? = nil
 	local exit: BasePart? = nil
-	WorldService.quandVillage(function(village)
-		local shop = village:FindFirstChild("MagasinVehicules") :: Instance
+	WorldService.quand("magasin", function(folder)
+		local shop = folder:FindFirstChild("MagasinVehicules") :: Instance
 		counter, exit = shop:FindFirstChild("Comptoir") :: BasePart, shop:FindFirstChild("Sortie") :: BasePart
 	end)
 	local function here(player: Player): boolean

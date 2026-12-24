@@ -1,8 +1,12 @@
--- Le monde partagé : sol, montagnes, routes, village, forêts, bords de carte et lumière.
+-- Le monde partagé : sol, montagnes, routes, village, forêts, bords de carte et lumière. Le décor se construit zone par zone, dans
+-- l'ordre que choisit Chantier : chacune a son dossier dans Monde, à son nom.
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Arrivage = require(ReplicatedStorage.Shared.Arrivage)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Formes = require(ReplicatedStorage.Shared.Formes)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Prairie = require(ReplicatedStorage.Shared.Prairie)
 local Relief = require(ReplicatedStorage.Shared.Relief)
@@ -13,14 +17,15 @@ local Paysage = require(Modeles.Paysage)
 local Routes = require(Modeles.Routes)
 local Village = require(Modeles.Village)
 local Voirie = require(Modeles.Voirie)
+local Session = require(script.Parent.Session)
 
 local WorldService = {}
 
 local GRASS = Palette.couleurs.herbe
 
 local world: Folder
-local village: Model? = nil -- une fois debout
-local waiting: { (Model) -> () } = {}
+local debout: { [string]: Folder } = {} -- les zones construites
+local waiting: { [string]: { (Folder) -> () } } = {} -- qui les attend
 
 -- Position d'une ferme : autour du village, la face avant (-Z) tournée vers lui
 function WorldService.farmCFrame(index: number): CFrame
@@ -54,7 +59,7 @@ local function devant(position: Vector3): boolean
 end
 
 -- Entre le village, les fermes et la rivière ; plus de sapins en approchant des montagnes
-local function forest(parent: Instance)
+local function forest(parent: Instance, souffler: () -> ())
 	local random = Random.new(2026)
 	local limit = Config.Map.limit
 	local wanted = Config.Map.trees.forest
@@ -79,6 +84,7 @@ local function forest(parent: Instance)
 	end
 	while planted < wanted and tries < wanted * 12 do
 		tries += 1
+		souffler()
 		local position = Vector3.new(random:NextNumber(-limit, limit), 0, random:NextNumber(-limit, limit))
 		-- Aucune branche au-dessus des trottoirs ni des clôtures ; des bosquets et des clairières
 		if
@@ -98,6 +104,7 @@ local function forest(parent: Instance)
 	end
 	-- Rochers et herbes folles le long de la rive
 	for i = 1, 70 do
+		souffler()
 		local angle = i * 360 / 70 + random:NextNumber(-2, 2)
 		local r = Relief.rive(Config, angle) - random:NextNumber(1.5, 5) - Relief.lac(Config, angle) * 6
 		local position = Vector3.new(math.cos(math.rad(angle)) * r, -0.1, math.sin(math.rad(angle)) * r)
@@ -177,27 +184,74 @@ local function light()
 	clouds.Parent = workspace.Terrain
 end
 
--- Ce qu'on voit au loin depuis une ferme : pelouse du village, montagnes et rivière, routes et forêt
-function WorldService.paysage(parent: Instance)
-	local width = (Config.Map.ring + Config.Map.roadWidth / 2 + Config.Map.sidewalk) * 2
-	Voirie.pelouse(parent, CFrame.identity, width, width, Palette.clair(GRASS, 0.07))
-	Paysage.build(Bloc.folder(parent, "Paysage"))
-	Routes.build(parent)
-	forest(Bloc.folder(parent, "Foret"))
+-- Tout le décor, zone par zone (voir shared/Arrivage)
+function WorldService.zones(): { Arrivage.Zone }
+	local zones: { Arrivage.Zone } = {
+		{
+			cle = "routes",
+			rang = Arrivage.ENTREE,
+			x = 0,
+			z = 0,
+			rayon = math.huge,
+			batir = function(parent)
+				local width = (Config.Map.ring + Config.Map.roadWidth / 2 + Config.Map.sidewalk) * 2
+				Voirie.pelouse(parent, CFrame.identity, width, width, Palette.clair(GRASS, 0.07))
+				Routes.build(parent)
+			end,
+		},
+		{ cle = "foret", rang = Arrivage.DECOR, x = 0, z = 0, rayon = math.huge, batir = forest },
+	}
+	for _, list in { Paysage.zones(), Village.zones() } do
+		for _, zone in list do
+			table.insert(zones, zone)
+		end
+	end
+	return zones
 end
 
--- Le village arrive après les premiers joueurs (voir Chantier). fn(village) dès qu'il est debout, tout de suite s'il l'est déjà
-function WorldService.quandVillage(fn: (Model) -> ())
-	if village then
-		task.spawn(fn, village)
+-- fn(dossier) dès que cette zone est debout, tout de suite si elle l'est déjà
+function WorldService.quand(cle: string, fn: (Folder) -> ())
+	local folder = debout[cle]
+	if folder then
+		task.spawn(fn, folder)
 	else
-		table.insert(waiting, fn)
+		waiting[cle] = waiting[cle] or {}
+		table.insert(waiting[cle], fn)
 	end
 end
 
--- Passe le contenu de from dans to par petits paquets : un appareil qui reçoit des centaines d'objets dans la même image
--- s'arrête un instant. Un objet étiqueté arrive toujours entier : l'appareil l'anime dès qu'il le voit
-local function verser(from: Instance, to: Instance)
+-- Où sont les joueurs (voir shared/Arrivage)
+function WorldService.joueurs(): { Arrivage.Point }
+	local points = {}
+	for _, player in Players:GetPlayers() do
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			table.insert(points, { x = root.Position.X, z = root.Position.Z })
+		end
+	end
+	return points
+end
+
+-- Passe le contenu de from dans to. Si quelqu'un joue déjà : par petits paquets, du plus proche des joueurs au plus loin ; un
+-- appareil qui reçoit des centaines d'objets dans la même image s'arrête un instant. Un objet étiqueté arrive toujours entier :
+-- l'appareil l'anime dès qu'il le voit
+function WorldService.verser(from: Instance, to: Instance)
+	local children = from:GetChildren()
+	if next(Session.all()) == nil then
+		for _, child in children do
+			child.Parent = to
+		end
+		return
+	end
+	local joueurs = WorldService.joueurs()
+	local away: { [Instance]: number } = {}
+	for _, child in children do
+		local at = if child:IsA("PVInstance") then child:GetPivot().Position else Vector3.zero
+		away[child] = Arrivage.distance(at.X, at.Z, 0, joueurs)
+	end
+	table.sort(children, function(a, b)
+		return away[a] < away[b]
+	end)
 	local batch = Config.Loading.batch
 	local count = 0
 	local function put(instance: Instance, parent: Instance)
@@ -205,13 +259,13 @@ local function verser(from: Instance, to: Instance)
 		local whole = #instance:GetTags() > 0 or not (instance:IsA("Model") or instance:IsA("Folder"))
 		if size > batch and not whole then
 			-- Trop gros d'un coup : le contenant d'abord, puis ce qu'il contient
-			local children = instance:GetChildren()
+			local parts = instance:GetChildren()
 			local main = if instance:IsA("Model") then instance.PrimaryPart else nil
-			for _, child in children do
+			for _, child in parts do
 				child.Parent = nil
 			end
 			instance.Parent = parent
-			for _, child in children do
+			for _, child in parts do
 				put(child, instance)
 			end
 			if main then
@@ -226,23 +280,27 @@ local function verser(from: Instance, to: Instance)
 		count += size
 		instance.Parent = parent
 	end
-	for _, child in from:GetChildren() do
+	for _, child in children do
 		put(child, to)
 	end
 end
 
-function WorldService.village()
-	local model = Bloc.model(world, "Village")
-	for _, etape in Village.ETAPES do
-		local bin = Instance.new("Folder")
-		etape(bin)
+-- Construit cette zone pour de bon, une fois ses formes prêtes
+function WorldService.batir(zone: Arrivage.Zone)
+	local bin = Instance.new("Folder")
+	zone.batir(bin, Formes.souffleur(function()
 		task.wait()
-		verser(bin, model)
-		bin:Destroy()
-	end
-	village = model
-	for _, fn in waiting do
-		task.spawn(fn, model)
+	end))
+	local folder = Bloc.folder(world, zone.cle)
+	WorldService.verser(bin, folder)
+	bin:Destroy()
+	debout[zone.cle] = folder
+	local others = waiting[zone.cle]
+	if others then
+		waiting[zone.cle] = nil
+		for _, fn in others do
+			task.spawn(fn, folder)
+		end
 	end
 end
 
@@ -260,7 +318,6 @@ function WorldService.init()
 	local ground = Bloc.mur(world, Vector3.new(limit * 2, 4, limit * 2), CFrame.new(0, -2, 0))
 	ground.Name = "Sol"
 	ground:AddTag("Herbe") -- la prairie y pousse (voir client/Herbe)
-	WorldService.paysage(world)
 	borders(Bloc.folder(world, "Bords"))
 
 	local spawn = Instance.new("SpawnLocation")

@@ -2,10 +2,10 @@
 -- chaque rangée et le hameau autour de son puits. Places et mesures : Config.Map et Plan ; modèles : Maisons, Jardins.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Arrivage = require(ReplicatedStorage.Shared.Arrivage)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Plan = require(ReplicatedStorage.Shared.Plan)
-local Bloc = require(script.Parent.Bloc)
 local Decor = require(script.Parent.Decor)
 local Jardins = require(script.Parent.Jardins)
 local Maisons = require(script.Parent.Maisons)
@@ -119,33 +119,56 @@ local function jardin(parent: Instance, i: number, house: Plan.Maison, cf: CFram
 	end
 end
 
-function Quartiers.build(parent: Instance)
-	local folder = Bloc.folder(parent, "Quartiers")
-	local random = Random.new(23)
+-- La maison numéro i, son jardin et le chemin de sa porte
+local function maison(parent: Instance, i: number)
+	local house = Plan.maison(Config, i)
+	local style = STYLES[(i - 1) % #STYLES + 1]
+	local at = V(house.x, 0, house.z)
+	local cf = CFrame.lookAt(at, at + sol(house.front))
+	Maisons.maison(parent, cf, house.model, style.wall, style.roof, style.lit)
+	jardin(parent, i, house, cf, Random.new(23 + i))
+	Voirie.dalles(parent, sol(house.path[1]), sol(house.path[2]), MAP.lane.door)
+end
+
+-- Sentiers le long des rangées, allée et placette du hameau
+local function sentiers(parent: Instance)
 	local gates = {}
 	for i = 1, #MAP.houses do
-		local house = Plan.maison(Config, i)
-		local style = STYLES[(i - 1) % #STYLES + 1]
-		local at = V(house.x, 0, house.z)
-		local cf = CFrame.lookAt(at, at + sol(house.front))
-		Maisons.maison(folder, cf, house.model, style.wall, style.roof, style.lit)
-		jardin(folder, i, house, cf, random)
-		Voirie.dalles(folder, sol(house.path[1]), sol(house.path[2]), MAP.lane.door)
-		table.insert(gates, sol(house.path[2]))
+		table.insert(gates, sol(Plan.maison(Config, i).path[2]))
 	end
-	-- Sentiers, allée et placette
 	for _, piece in Plan.village(Config) do
 		if piece.genre == "sentier" then
 			local along = CFrame.Angles(0, math.rad(piece.angle or 0), 0) * V(0, 0, piece.d / 2)
 			local at = V(piece.x, 0, piece.z)
-			Place.allee(folder, at - along, at + along, piece.w, gates)
+			Place.allee(parent, at - along, at + along, piece.w, gates)
 		end
 	end
 	local hamlet = sol(MAP.hamlet.at)
 	local axis = hamlet.Unit
-	Place.allee(folder, axis * (MAP.plaza / 2 - 0.1), hamlet - axis * (MAP.hamlet.radius - 0.3), MAP.alley)
-	Place.placette(folder, hamlet, MAP.hamlet.radius)
-	Jardins.puits(folder, CFrame.lookAt(hamlet + V(0, SOL.path, 0), V(0, SOL.path, 0)))
+	Place.allee(parent, axis * (MAP.plaza / 2 - 0.1), hamlet - axis * (MAP.hamlet.radius - 0.3), MAP.alley)
+	Place.placette(parent, hamlet, MAP.hamlet.radius)
+	Jardins.puits(parent, CFrame.lookAt(hamlet + V(0, SOL.path, 0), V(0, SOL.path, 0)))
+end
+
+-- Une zone par maison (voir Village)
+function Quartiers.zones(): { Arrivage.Zone }
+	local zones: { Arrivage.Zone } = {
+		{ cle = "sentiers", rang = Arrivage.DECOR, x = 0, z = 0, rayon = MAP.lane.at, batir = sentiers },
+	}
+	for i = 1, #MAP.houses do
+		local house = Plan.maison(Config, i)
+		table.insert(zones, {
+			cle = "maison" .. i,
+			rang = Arrivage.DECOR,
+			x = house.x,
+			z = house.z,
+			rayon = house.lot.width / 2,
+			batir = function(parent)
+				maison(parent, i)
+			end,
+		})
+	end
+	return zones
 end
 
 return Quartiers

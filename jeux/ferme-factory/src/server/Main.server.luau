@@ -1,4 +1,4 @@
--- Point d'entrée du serveur : construit le monde, branche chaque service sur la session, puis charge les joueurs.
+-- Point d'entrée du serveur : branche chaque service sur la session, charge les joueurs, et construit le monde autour d'eux.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Formes = require(ReplicatedStorage.Shared.Formes)
@@ -39,17 +39,14 @@ local Chantier = require(Services.Chantier)
 -- Le personnage n'apparaît qu'une fois la ferme du joueur attribuée (PlotService), directement dessus
 game:GetService("Players").CharacterAutoLoads = false
 
--- Les formes du paysage et d'une ferme neuve d'abord ; celles des appareils et du village suivent (voir Chantier)
-local depart = Chantier.depart()
-Chantier.appareils()
-local village = Chantier.village()
-Formes.attendre(depart)
+-- Le sol et la lumière, tout de suite ; le reste arrive par étapes (voir Chantier)
 WorldService.init()
-Chantier.init()
+Chantier.ouvrir()
 -- Avant tous les autres : la ferme se dessine avec ce que les employés ont fait pendant l'absence
 AbsenceService.init()
 -- Puis : les autres services ont besoin de la ferme du joueur
 PlotService.init()
+Chantier.init()
 -- Avant CarryService : à l'arrivée, la sauvegarde doit dire « à pied » avant que les caisses s'affichent
 VehicleService.init()
 GarageService.init()
@@ -83,4 +80,4 @@ StatsService.init()
 
 Formes.fermer()
 Session.start()
-Chantier.suite(village)
+Chantier.poursuivre()

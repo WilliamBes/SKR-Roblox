@@ -41,10 +41,10 @@ local function customer(player: Player, spot: BasePart): any
 	return Session.data(player)
 end
 
-local seedCounter: BasePart? = nil -- le comptoir du grainetier, une fois le village debout
+local seedCounter: BasePart? = nil -- le comptoir du grainetier, une fois la place debout
 
-local function open(village: Model)
-	local counter = (village:FindFirstChild("Marchand") :: Instance):FindFirstChild("Comptoir") :: BasePart
+local function open(place: Folder)
+	local counter = (place:FindFirstChild("Marchand") :: Instance):FindFirstChild("Comptoir") :: BasePart
 	local sell = counter:FindFirstChild("Vendre") :: ProximityPrompt
 	sell.Triggered:Connect(function(player)
 		local data = customer(player, counter)
@@ -63,7 +63,7 @@ local function open(village: Model)
 		Session.changed(player)
 	end)
 
-	local seeds = (village:FindFirstChild("Grainetier") :: Instance):FindFirstChild("Comptoir") :: BasePart
+	local seeds = (place:FindFirstChild("Grainetier") :: Instance):FindFirstChild("Comptoir") :: BasePart
 	seedCounter = seeds
 	local shop = seeds:FindFirstChild("Graines") :: ProximityPrompt
 	shop.Triggered:Connect(function(player)
@@ -90,7 +90,7 @@ function MarketService.init()
 		step()
 	end
 
-	WorldService.quandVillage(open)
+	WorldService.quand("place", open)
 
 	Session.onAction("buyBag", function(player, data, count)
 		if type(count) ~= "number" then
