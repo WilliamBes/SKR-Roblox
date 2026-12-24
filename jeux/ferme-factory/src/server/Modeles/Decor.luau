@@ -165,8 +165,6 @@ function Decor.mailbox(parent: Instance, cf: CFrame)
 		for i = 0, 2 do
 			flower(m, V(-0.5 + i * 0.5, 0, -0.45 + (i % 2) * 0.2), 0.7 + i * 0.12, if i == 1 then C.jaune else C.rose, C.creme, i)
 		end
-		Voirie.touffe(m.lisse, V(0.4, 0, 0.5), 1.1, 3)
-		Voirie.touffe(m.lisse, V(-0.5, 0, 0.35), 0.9, 5)
 	end, { fondre = { "metal" } })
 	Bloc.mur(parent, V(1.3, 4.3, 1.6), cf * CF(0, 2.15, 0), Enum.Material.Wood)
 end
@@ -190,9 +188,6 @@ function Decor.fieldBorder(parent: Instance, cf: CFrame, width: number)
 			end
 			m.bois:pave(V(0.78, 1.5, 0.78), CF(half, 0.75, 0), C.boisClair, { arete = 0.11, axe = 2, bouts = false })
 			m.bois:tour({ { 0.62, 1.5 }, { 0.62, 1.58 }, { 0, 1.98 } }, CF(half, 0, 0), C.bois, { pans = 4, uni = true, ouvert = true })
-			for i = -1, 1, 2 do
-				Voirie.touffe(m.lisse, V(i * half * 0.55, 0, 0.5), 0.8, i + 3)
-			end
 		end, { ombre = false })
 	end
 end

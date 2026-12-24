@@ -133,6 +133,10 @@ function Lointain.start()
 		if piece.copie then
 			piece.copie:Destroy()
 		end
+		-- L'objet peut revenir dans le monde : qu'il s'y voie
+		if piece.loin then
+			piece.part.LocalTransparencyModifier = 0
+		end
 	end
 
 	local function voir(instance: Instance)

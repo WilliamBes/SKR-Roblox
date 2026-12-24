@@ -160,6 +160,23 @@ local function achats(): Formes.Lot
 	return lot
 end
 
+-- Tout ce qu'un joueur peut tenir ou conduire
+local function portes(): Formes.Lot
+	local lot: Formes.Lot = {}
+	blanc(lot, function(bin)
+		Outils.essai(bin)
+		for item in Config.Items do
+			local crate = { item = item, rarity = 1, n = 0, cap = Config.CrateSize }
+			Caisse.build(bin, crate, ID)
+			Caisse.light(bin, crate, ID)
+		end
+		for _, kind in Config.VehicleOrder do
+			Vehicules.build(kind, bin, ID)
+		end
+	end)
+	return lot
+end
+
 -- Les formes du village, demandées derrière les autres, puis celles de ses habitants et des petites bêtes, pour les appareils
 function Chantier.village(): Formes.Lot
 	local lot = village()
@@ -203,6 +220,7 @@ function Chantier.suite(duVillage: Formes.Lot)
 	end)
 	Formes.attendre(achats())
 	complet = true
+	Formes.habiller(portes)
 	for _, kind in Config.VehicleOrder do
 		Portage.livraison(kind)
 		task.wait()

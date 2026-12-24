@@ -1040,6 +1040,16 @@ Config.DayNight = {
 	},
 	-- Sous la pluie : la lumière est multipliée, l'exposition baisse, le ciel se couvre
 	rain = { brightness = 0.43, exposure = -0.15, clouds = { cover = 0.95, density = 0.7 }, atmosphere = { density = 0.36, haze = 1.6 }, fade = 5 },
+	-- Sous le grand soleil (voir Config.Sun) : la lumière est multipliée et dorée, les nuages s'écartent, les rayons se voient
+	sun = {
+		brightness = 1.12,
+		exposure = 0.05,
+		clouds = { cover = 0.36, density = 0.16 },
+		atmosphere = { haze = 0.9, glare = 0.8, color = { 255, 230, 178 } },
+		sunRays = { intensity = 0.17 },
+		colors = { saturation = 0.17, tint = { 255, 240, 206 } },
+		fade = 4,
+	},
 	-- Heures entre deux mouvements du soleil : tant qu'il va lentement, puis quand il va vite, sur téléphone et sur ordinateur
 	move = { still = 0.01, phone = 0.004, computer = 0.0015 },
 }
@@ -1121,6 +1131,11 @@ Config.Farm = {
 	paths = { -75, -1, 73 }, -- allées de terre entre deux rangées
 	pathWidth = 7,
 	pathEnd = 114, -- de l'allée au bout de chaque allée de terre
+	-- Un chemin de terre qui en rejoint un autre s'évase de chaque côté de flare fois sa largeur ; bend : rayon intérieur de ses
+	-- virages ; fork : au bout de l'allée en terre, longueur sur laquelle le chemin du verger s'en détache
+	flare = 0.55,
+	bend = 3,
+	fork = 12,
 	-- Petits chemins, { x, z } des deux bouts. trails : en terre, width de large, pour les véhicules (truck) ou à pied.
 	-- slabs : en dalles
 	trails = {
@@ -1218,8 +1233,10 @@ Config.Farm = {
 	garage = { at = { -85, -115.5 }, size = { 48, 33 }, places = { player = { -71.5, -115.5 }, courier = { -98.5, -115.5 } }, kiosk = { -85, -127.5 } },
 	-- Route qui y mène depuis l'allée : z de son axe, largeur (bordures en plus), et la cour devant le garage, { x, z,
 	-- largeur, profondeur }, où même le camion peut manœuvrer
-	garageRoad = { z = -140.2, width = 11, court = { -86.5, -142, 52, 20 } },
+	-- lamps : les lampadaires qui l'éclairent, côté rue
+	garageRoad = { z = -140.2, width = 11, court = { -86.5, -142, 52, 20 }, lamps = { { -100.5, -154 }, { -73.5, -154 } } },
 	signpost = { -19, -149.6 }, -- poteau fléché vers le garage, au coin de sa route
+	mailbox = { -16.4, -156.3 },
 	-- Les transporteurs : leurs places d'attente devant le stockage, et où ils se tiennent pour prendre ou déposer à
 	-- chaque lieu, devant les zones, du côté du chemin
 	porter = {
@@ -1231,13 +1248,14 @@ Config.Farm = {
 	-- l'allée et des rues (lane), de la route du garage (side)
 	courier = { load = { -28, -66 }, lane = 4, side = 2.6 },
 	-- Au fond, un coin pour souffler (voir Modeles/Verger) : rien ne s'y achète. paths : ses chemins de terre, d'un bout à
-	-- l'autre, depuis le trottoir de l'allée ; trees : les fruitiers, { x, z, « pommes » ou « fleurs » } ; spots : la place de
-	-- chaque objet, { x, z, largeur, profondeur, degrés } ; blooms : bouquets autour des ruches
+	-- l'autre, depuis l'allée ; dock : celui qui bute contre le ponton ; trees : les fruitiers, { x, z, « pommes » ou
+	-- « fleurs » } ; spots : la place de chaque objet, { x, z, largeur, profondeur, degrés } ; blooms : bouquets autour des
+	-- ruches
 	rest = {
 		paths = {
 			{ from = { 10.2, 108 }, to = { 10.2, 121 } },
 			{ from = { 10.2, 121 }, to = { 101, 121 } },
-			{ from = { 47, 121 }, to = { 47, 126.4 } },
+			{ from = { 47, 121 }, to = { 47, 126.4 }, dock = true },
 		},
 		pathWidth = 3.2,
 		trees = {
@@ -1270,8 +1288,8 @@ Config.Farm = {
 }
 
 -- Prairie touffue, dessinée par chaque appareil autour de la caméra (voir client/Herbe). Par carré de
--- cell studs de côté : tufts touffes (de height studs de haut) et, avec la chance flowers, un bouquet.
--- radius : distance dessinée. touch… : valeurs sur téléphone. interval : secondes entre deux choix des
+-- cell studs de côté : tufts touffes (de height studs de haut, dont les brins se penchent de reach au plus) et, avec la chance
+-- flowers, un bouquet. radius : distance dessinée. touch… : valeurs sur téléphone. interval : secondes entre deux choix des
 -- carrés à semer ; ils poussent ensuite un par image.
 Config.Grass = {
 	cell = 16,
@@ -1280,6 +1298,7 @@ Config.Grass = {
 	radius = 88,
 	touchRadius = 56,
 	height = { 0.55, 1.3 },
+	reach = 0.75,
 	flowers = 0.5,
 	interval = 0.1,
 }
@@ -1486,8 +1505,20 @@ Config.Engines = {
 		airship = { id = 9112812234, volume = { 0.05, 0.085 }, pitch = { 0.8, 1.2 } },
 	},
 }
--- Pluie sur tout le serveur : secondes avant la première, durée, pause entre deux (tirée entre les deux nombres),
--- secondes entre deux arrosages. look : gouttes autour de l'objectif (le ciel : voir Config.DayNight.rain)
+-- La météo, la même pour tout le serveur : une averse, un grand soleil, au moins WeatherGap secondes entre les deux.
+Config.WeatherGap = 60
+-- Le grand soleil, en plein jour seulement : secondes avant le premier, durée, pause entre deux (tirée entre les deux
+-- nombres). pace : tout ce qui pousse va pace fois plus vite pendant qu'il brille. look : grains de lumière qui flottent
+-- autour du joueur, comme Config.Fireflies (le ciel : voir Config.DayNight.sun)
+Config.Sun = {
+	first = 150,
+	seconds = 90,
+	pause = { 420, 780 },
+	pace = 2,
+	look = { width = 64, height = 16, rate = 46, phone = 22, life = { 3, 5 }, speed = 1.6, size = 0.42, color = { 255, 212, 96 } },
+}
+-- L'averse : secondes avant la première, durée, pause entre deux (tirée entre les deux nombres), secondes entre deux
+-- arrosages. look : gouttes autour de l'objectif (le ciel : voir Config.DayNight.rain)
 Config.Rain = {
 	first = 300,
 	seconds = 60,
@@ -1498,7 +1529,7 @@ Config.Rain = {
 		height = 26,
 		rate = 700,
 		speed = 70,
-		size = 0.5,
+		size = 0.68,
 		squash = -2.6, -- négatif : étirées dans le sens de la chute
 		transparency = 0,
 		color = { 205, 225, 245 },
@@ -1762,6 +1793,10 @@ Config.Far = {
 -- desquels le serveur les refabrique toutes. entry : secondes, au plus, que l'écran de chargement attend celles qu'on voit en
 -- arrivant ; far : celles qu'un appareil laisse à une version de loin
 Config.Registered = { patience = 10, refusals = 10, entry = 15, far = 60 }
+
+-- Formes fabriquées (voir shared/Formes) : secondes laissées au moteur pour en rendre une. Dans Studio, une copie de chacune reste à
+-- depth studs sous la première ferme, par rangs de row, tous les step studs ; load : celles que porte un mannequin
+Config.Shapes = { patience = 60, depth = 400, row = 36, step = 6, load = 40 }
 
 -- Statistiques du jeu publié (voir server/Services/StatsService et Comptes). every : secondes entre deux envois des
 -- mouvements d'argent ; skus : ce qui rapporte ou coûte sans être un bouton, une amélioration ou un véhicule. Ces noms

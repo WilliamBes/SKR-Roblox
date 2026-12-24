@@ -1,22 +1,32 @@
--- La pluie : quand le serveur l'annonce (attribut « Pluie » de workspace), des gouttes tombent autour de l'objectif, sauf
--- sous un toit. Le ciel qui se couvre est dans Ciel, le bruit de la pluie dans Sons.
+-- La météo autour du joueur, d'après les attributs de workspace que pose le serveur (voir server/Services/WeatherService).
+-- « Pluie » : des gouttes tombent autour de l'objectif, sauf sous un toit. « Soleil » : des grains de lumière dorée flottent
+-- dans l'air. Le ciel est peint par Ciel, le bruit de la pluie vient de Sons, et l'annonce de Messages.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
+local Champ = require(ReplicatedStorage.Shared.Champ)
 local Config = require(ReplicatedStorage.Shared.Config)
+local UI = require(script.Parent.Composants)
 
 local Meteo = {}
 
 local look = Config.Rain.look
 
--- Une zone de gouttes au-dessus de l'objectif : des traits fins, étirés dans le sens de la chute
-local function cloud(): (Part, ParticleEmitter)
+-- Une boîte invisible, d'où naissent les gouttes ou les grains de lumière
+local function box(name: string, size: Vector3): Part
 	local part = Instance.new("Part")
-	part.Name = "Pluie"
+	part.Name = name
 	part.Anchored = true
 	part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
 	part.Transparency = 1
-	part.Size = Vector3.new(look.width, 1, look.width)
+	part.Size = size
+	return part
+end
+
+-- Une zone de gouttes au-dessus de l'objectif : des traits fins, étirés dans le sens de la chute
+local function cloud(): (Part, ParticleEmitter)
+	local part = box("Pluie", Vector3.new(look.width, 1, look.width))
 	local drops = Instance.new("ParticleEmitter")
 	drops.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	drops.EmissionDirection = Enum.NormalId.Bottom
@@ -37,7 +47,50 @@ local function cloud(): (Part, ParticleEmitter)
 	return part, drops
 end
 
+-- Le grand soleil : des grains de lumière qui montent doucement autour du joueur, et les plants qui grandissent plus vite
+local function sunshine()
+	local glow = Config.Sun.look
+	local part = box("Soleil", Vector3.new(glow.width, glow.height, glow.width))
+	local motes = Instance.new("ParticleEmitter")
+	motes.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	motes.Shape = Enum.ParticleEmitterShape.Box
+	motes.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	motes.Color = ColorSequence.new(UI.rgb(glow.color))
+	motes.Size = NumberSequence.new(glow.size)
+	motes.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.1), NumberSequenceKeypoint.new(0.7, 0.1), NumberSequenceKeypoint.new(1, 1) })
+	motes.Lifetime = NumberRange.new(glow.life[1], glow.life[2])
+	motes.Speed = NumberRange.new(glow.speed * 0.4, glow.speed)
+	motes.EmissionDirection = Enum.NormalId.Top
+	motes.SpreadAngle = Vector2.new(50, 50)
+	motes.Rate = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then glow.phone else glow.rate
+	motes.LightEmission = 1
+	motes.LightInfluence = 0
+	motes.Enabled = false
+	motes.Parent = part
+	part.Parent = workspace
+
+	local till = 0
+	local function rise()
+		till = workspace:GetAttribute("Soleil") or 0
+		-- Le même calcul que sur le serveur : un plant se dessine d'après la pousse qui lui reste, pas d'après l'heure
+		Champ.sun = if till > 0 then { from = till - Config.Sun.seconds, till = till, pace = Config.Sun.pace } else nil
+	end
+	workspace:GetAttributeChangedSignal("Soleil"):Connect(rise)
+	rise()
+	task.spawn(function()
+		while true do
+			motes.Enabled = workspace:GetServerTimeNow() < till and workspace:GetAttribute("Pluie") ~= true
+			if motes.Enabled then
+				local focus = workspace.CurrentCamera.Focus.Position
+				part.CFrame = CFrame.new(focus.X, focus.Y + glow.height / 4, focus.Z)
+			end
+			task.wait(0.25)
+		end
+	end)
+end
+
 function Meteo.start(_ctx: any)
+	sunshine()
 	local part, drops = cloud()
 	local raining = false
 	local covered = false

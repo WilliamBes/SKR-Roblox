@@ -61,6 +61,18 @@ function Journee.new(config: any): (number) -> (number, Look, boolean)
 	end
 end
 
+-- Les mêmes valeurs sous un grand soleil. shine : de 0, un jour ordinaire, à 1, le soleil éclatant
+function Journee.sun(config: any, look: Look, shine: number): Look
+	if shine == 0 then
+		return look
+	end
+	local sun = config.DayNight.sun
+	local bright = over(look, { clouds = sun.clouds, atmosphere = sun.atmosphere, sunRays = sun.sunRays, colors = sun.colors })
+	bright.brightness = look.brightness * sun.brightness
+	bright.exposure = look.exposure + sun.exposure
+	return mix(look, bright, shine)
+end
+
 -- Les mêmes valeurs sous la pluie. wet : de 0, il fait beau, à 1, le ciel est couvert
 function Journee.rain(config: any, look: Look, wet: number): Look
 	if wet == 0 then

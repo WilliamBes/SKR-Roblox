@@ -21,6 +21,25 @@ Champ.plant(cell, 1, 0, 30, 2)
 Champ.water(cell, 30, 2)
 assert(cell.t == 45, "il restait 30 s, il en reste 15")
 
+-- Le grand soleil, de 100 à 130 : tout pousse deux fois plus vite
+Champ.sun = { from = 100, till = 130, pace = 2 }
+assert(Champ.ripeAt(20, 100) == 110, "tout sous le soleil : la moitié du temps")
+assert(Champ.ripeAt(80, 100) == 150, "30 s de soleil en valent 60, puis 20 à l'ordinaire")
+assert(Champ.ripeAt(20, 90) == 105, "planté avant qu'il se lève")
+assert(Champ.ripeAt(5, 90) == 95 and Champ.ripeAt(20, 130) == 150, "avant et après : un temps ordinaire")
+for growth = 0, 90, 7 do
+	for now = 80, 140, 9 do
+		assert(math.abs(Champ.left(Champ.ripeAt(growth, now), now) - growth) < 1e-9, "aller et retour")
+	end
+end
+Champ.harvest(cell, 45)
+Champ.hoe(cell)
+Champ.plant(cell, 1, 100, 30, 2)
+assert(cell.t == 130, "60 s de pousse sans eau, en 30")
+Champ.water(cell, 110, 2)
+assert(cell.t == 120, "il en restait 40, l'eau en laisse 20 : 10 s de soleil")
+Champ.sun = nil
+
 assert(#Champ.area(1, 8, 1) == 1, "houe de base : une case")
 local wider = Champ.resize(plot, 9)
 assert(#wider == 81 and wider[1] == plot[1] and wider[10] == plot[9] and wider[9].s == Champ.DIRT, "ancienne parcelle agrandie, chaque case à sa place")

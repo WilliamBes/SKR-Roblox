@@ -13,10 +13,11 @@ local UI = require(script.Parent.Composants)
 
 local TitresJoueurs = {}
 
-local LETTERS, NAME = 25, 21 -- hauteur des lettres du titre et du nom
-local WIDTH, HEIGHT = 420, 78
+local LETTERS, NAME = 17, 14 -- hauteur des lettres du titre et du nom
+local WIDTH, HEIGHT = 280, 52
 local ABOVE = 0.9 -- studs entre le milieu de la tête et le bas du texte
 local REACH = 75 -- distance d'apparition, en studs
+local FULL = 22 -- vu de plus loin, le texte rétrécit avec le personnage
 local TALL = 5 -- un véhicule plus haut que cela au-dessus de la tête (montgolfière) laisse le titre sur la tête
 local STEP = 1 / 20 -- secondes entre deux changements de couleur
 
@@ -68,8 +69,8 @@ local function watch(ctx: any, player: Player)
 		if not title then
 			return
 		end
-		local new = Flottant.new(head, "Titre", WIDTH, HEIGHT, ABOVE, REACH, true)
-		local drawn = DessinTitre.new(new.root, UDim2.new(0.5, 0, 1, if own then -24 else -46), LETTERS)
+		local new = Flottant.new(head, "Titre", WIDTH, HEIGHT, ABOVE, REACH, true, FULL)
+		local drawn = DessinTitre.new(new.root, UDim2.new(0.5, 0, 1, if own then -16 else -30), LETTERS)
 		DessinTitre.show(ctx, drawn, title, given)
 		if not own then
 			UI.text({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(1, 0, 0, NAME), Max = NAME, Text = player.DisplayName, Parent = new.root })

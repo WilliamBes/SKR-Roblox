@@ -289,13 +289,6 @@ function Verger.build(parent: Instance, cf: CFrame, seed: number)
 		local place = rest.spots[name]
 		return at(place[1], place[2], place[5])
 	end
-	for i, path in rest.paths do
-		local from, to = cf * V(path.from[1], 0, path.from[2]), cf * V(path.to[1], 0, path.to[2])
-		Voirie.chemin(folder, from, to, rest.pathWidth)
-		if i < #rest.paths then -- le dernier bute contre le ponton
-			Voirie.bout(folder, to, rest.pathWidth)
-		end
-	end
 	for _, tree in rest.trees do
 		Nature.arbre(folder, "fruitier", at(tree[1], tree[2]).Position, random, random:NextNumber(1, 1.2), tree[3])
 	end

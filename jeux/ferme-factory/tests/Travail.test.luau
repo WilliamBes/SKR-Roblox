@@ -275,6 +275,15 @@ assert(#rained == 1 and #rained[1].cells == #data.plots[1], "toutes les cases")
 assert(data.plots[1][1].t == 100 / Config.Field.drySlowdown and data.tankWater == tank and data.xp.tank == xp, "sans eau ni XP")
 assert(#Travail.rain(Config, data, 0) == 0, "déjà arrosées")
 
+-- Le grand soleil se lève : ce qui pousse encore mûrit deux fois plus vite, arrosé ou non ; ce qui est mûr ne bouge pas
+local ripening = data.plots[1]
+ripening[1].t, ripening[2].t, ripening[2].w, ripening[3].t = 60, 60, false, 5
+Champ.sun = { from = 10, till = 100, pace = 2 }
+local sunned = Travail.sunrise(data, 10)
+assert(#sunned == 1 and ripening[1].t == 35 and ripening[2].t == 35 and ripening[3].t == 5, "la moitié du temps qui restait")
+assert(not table.find(sunned[1].cells, 3), "rien à redessiner pour une case mûre")
+Champ.sun = nil
+
 -- Le plus grand seau arrose large, mais une parcelle lui demande encore plusieurs gestes : les tuyaux, eux, l'arrosent seuls
 local strong = Donnees.new(Config)
 Travail.ensurePlots(Config, strong)

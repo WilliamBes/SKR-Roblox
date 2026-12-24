@@ -340,6 +340,25 @@ function Travail.rain(config: any, data: any, now: number): { any }
 	return result
 end
 
+-- Le grand soleil se lève (Champ.sun vient d'être posé) : ce qui poussait déjà en profite aussi, arrosé ou non. À n'appeler
+-- qu'une fois par soleil. Renvoie { { p, cells } }, comme irrigate.
+function Travail.sunrise(data: any, now: number): { any }
+	local result = {}
+	for p, plot in data.plots do
+		local cells = {}
+		for i, cell in plot do
+			if cell.s == Champ.PLANTED and now < cell.t then
+				cell.t = Champ.ripeAt(cell.t - now, now)
+				table.insert(cells, i)
+			end
+		end
+		if #cells > 0 then
+			table.insert(result, { p = p, cells = cells })
+		end
+	end
+	return result
+end
+
 -- Remplit le seau au réservoir (l'XP vient quand l'eau sert). L'eau pompée par le forage est gratuite ; quand il n'y en a pas,
 -- l'eau est payante et on prend ce qu'on peut payer.
 -- Renvoie les unités ajoutées, le prix payé, et "full" ou "money" quand rien n'a été ajouté.

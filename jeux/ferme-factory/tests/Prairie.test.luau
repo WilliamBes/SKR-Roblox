@@ -31,6 +31,16 @@ end
 assert(not free(farm.signpost[1], farm.signpost[2]), "pas sur le poteau fléché")
 assert(not free(farm.character[1], farm.character[2]), "pas sur le panneau du personnage")
 assert(not free(Config.Map.farmWidth, 0), "pas hors de la ferme")
+assert(not free(farm.mailbox[1], farm.mailbox[2]), "pas dans la boîte aux lettres")
+assert(not free(4, farm.laneEnd + 1), "pas dans la barrière au bout de l'allée")
+for _, spot in farm.garageRoad.lamps do
+	assert(not free(spot[1], spot[2]), "pas dans un lampadaire de la cour du garage")
+end
+-- Tant que l'allée est en terre, l'herbe vient jusqu'à son bord ; goudronnée, elle s'arrête derrière les trottoirs
+local shoulder = farm.laneWidth / 2 + farm.sidewalk / 2
+assert(not Prairie.free(Config, shoulder, 40, 0.3, false), "pas sur un trottoir")
+assert(Prairie.free(Config, shoulder + 0.4, 40, 0.3, true), "au bord d'une allée en terre, si")
+assert(not Prairie.free(Config, 2, 40, 0.3, true), "mais pas dessus")
 local look = Config.BeltLook
 for _, key in Config.BeltOrder do
 	local trace = Convoyeurs.trace(Config, key)
@@ -49,6 +59,22 @@ end
 -- Rien dans un bâtiment à son plus grand : le coin d'un silo de la grange, le bout de la boulangerie, le départ des tuyaux
 assert(not free(-90, -20) and not free(-19, 120) and not free(-14, -109.5), "pas dans une annexe")
 assert(not free(111, -93) and not free(57, -36), "ni dans le silo à graines, ni dans un tuyau")
+
+-- Hors des fermes : ni la boucle et ses trottoirs, ni les rues, ni une clôture vue du dehors
+local map = Config.Map
+local function dehors(x: number, z: number): boolean
+	return Prairie.dehors(Config, x, z, Config.Grass.reach)
+end
+local bord = map.ring + map.roadWidth / 2 + map.sidewalk
+for z = -98, 98, 7 do -- sans ses virages, qui sont arrondis
+	assert(not dehors(map.ring, z) and not dehors(-bord + 1, z) and not dehors(z, bord - 1), "pas sur la boucle ni sur ses trottoirs")
+end
+assert(not dehors(0, 60) and not dehors(60, 0), "pas sur une rue du village")
+local fence = map.farmWidth / 2
+for along = map.farmDistance - map.farmDepth / 2 + 4, map.farmDistance + map.farmDepth / 2 - 4, 9 do
+	assert(not dehors(along, fence + 0.9) and not dehors(-along, -fence - 0.9), "pas à travers une clôture")
+end
+assert(dehors(map.farmDistance, fence + 6), "derrière la clôture, si")
 
 local taken = {}
 assert(Prairie.plante(taken, 0, 0, 1.6) and #taken == 1, "la première plante a la place")

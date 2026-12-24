@@ -7,7 +7,7 @@ Jeu de ferme et d'usine. Spec : `specifications.md`. Plan : `plan-implementation
 - `src/shared/Config.luau` : TOUS les réglages. Sans API Roblox (tests et simulation le chargent) : couleurs en `{ r, g, b }`.
 - `src/shared/Langues/<code>.luau` : textes, un fichier par langue (un script Roblox ne dépasse pas 200 000 caractères), réunis par `src/shared/Lang.luau`. Ne pas les lire en entier : utiliser l'agent `traducteur`.
 - `src/shared/*` : le reste est de la logique pure, testée dans `tests/` et réutilisée par la simulation.
-- `src/shared/Plan.luau` : routes, trottoirs et chemins calculés depuis `Config` ; `src/shared/Trajets.luau` : parcours des employés. Un nouvel objet au sol doit passer `tests/Zones.test.luau`. Où rien ne pousse : `Config.Farm.bare` (à élargir si un bâtiment grandit) et `Plan.libreVillage` ; une plante semée passe par `Prairie.plante`.
+- `src/shared/Plan.luau` : routes, trottoirs et chemins calculés depuis `Config` ; `src/shared/Trajets.luau` : parcours des employés. Un nouvel objet au sol doit passer `tests/Zones.test.luau`. Où rien ne pousse : `Prairie.free` dans une ferme (`Config.Farm.bare` à élargir si un bâtiment grandit), `Prairie.dehors` ailleurs ; une plante semée passe par `Prairie.plante`. Une touffe fixe (`Voirie.touffe`) a le pied dans la pelouse : jamais sur une route, une dalle, un chemin, une cour ou un plancher.
 - `src/shared/Relief.luau` : tracé de la rivière, des falaises, des gorges, des sommets et des cascades, calculé depuis `Config.Relief` ; dessiné par `Modeles/Paysage` (`Vallee` et `Montagnes`), animé par `client/Eaux`. La limite où marche le joueur est la rive (`Relief.rive`).
 - `src/server/Services/Session.luau` : données, remotes, boucle. Les autres services s'y branchent.
 - `src/server/Services/*` : un service par domaine.
@@ -56,3 +56,5 @@ Sans Rojo connecté, construire un fichier de place puis l'ouvrir avec l'outil M
 Fichier local : pas de DataStore, rien n'est sauvegardé.
 
 Mode test (argent, ventes, XP, achats offerts ; `full = true` : ferme complète) : `Config.Studio`. Remettre à zéro avant de commiter.
+
+Garder l'application Roblox fermée pendant un essai : en démarrant, elle vide le dossier où Studio garde les formes fabriquées, et tout ce qui n'avait pas encore été affiché devient invisible (fermier, caisses, véhicules, sillons…) jusqu'au prochain Play. `shared/Formes` s'en protège en laissant une copie de chaque forme sous la première ferme (dossier `ReserveStudio`, seulement dans Studio). Ce qui est rangé dans un personnage s'affiche à part : des mannequins portent aussi tout ce qu'un joueur peut tenir ou conduire (un nouvel objet de ce genre s'ajoute à `portes`, dans `Services/Chantier`). Les formes enregistrées sur Roblox ne risquent rien. Un contrôle d'image se fait donc aussi après quelques minutes de jeu, sur des objets jamais montrés jusque-là.

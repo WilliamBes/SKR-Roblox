@@ -22,6 +22,7 @@ Changelog.upcoming = {
 		"Take a break at the back of your farm: an orchard, a duck pond with its pier, beehives, a swing and a picnic table under string lights. Ducklings follow their mother, sparrows fly off as you come close and butterflies hop from flower to flower.",
 		"Sit down on a bench and enjoy the view, with a friend next to you.",
 		"The main road of your farm starts as a dirt track. It gets paved once your porters work with a cart.",
+		"Far from home? A little house floats above your farm gate and shows you the way back.",
 		"Work your field: hoe the soil, plant wheat seeds, water them and watch them grow.",
 		"Pack your harvest into crates and carry them in your arms.",
 		"Sell your crates to the village merchant. Prices change every minute, sometimes a lot: check the price board and sell at the right time.",
@@ -79,6 +80,7 @@ Changelog.upcoming = {
 		"Wear a title above your head: earn eight free ones with your farming feats, or a Big Heart that gets fancier with every server boost you offer.",
 		"A tidy Premium shop, with packs that show exactly what you already own. It never opens by itself.",
 		"Rain! Every now and then it falls on the whole server and waters every field for free.",
+		"Bright sunshine! Now and then, during the day, the sky turns golden and every crop on the server grows twice as fast. A banner tells you when it starts and a small timer shows how long it lasts.",
 		"Hear the farm: a rooster at dawn, birds by day, crickets by night, wind, hens and bees, humming conveyor belts, the bakery oven, a sound for each tool and an engine for each ride. A new Ambience slider sets the volume of nature.",
 	},
 	visuals = {

@@ -6,6 +6,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Plan = require(ReplicatedStorage.Shared.Plan)
 local Bloc = require(script.Parent.Bloc)
+local Terre = require(script.Parent.Terre)
 local Voirie = require(script.Parent.Voirie)
 
 local Allee = {}
@@ -100,8 +101,8 @@ local function garage(parent: Instance, cf: CFrame, x0: number, paved: boolean)
 		return (cf * CF(x, 0, z)).Position
 	end
 	if not paved then
-		Voirie.cour(parent, cf * CF(court[1], 0, court[2]), court[3], court[4])
-		Voirie.chemin(parent, at(x0, road.z), at(right - 1, road.z), road.width)
+		Terre.cour(parent, cf * CF(court[1], 0, court[2]), court[3], court[4])
+		Terre.chemin(parent, at(x0, road.z), at(right - 1, road.z), road.width, cf, true)
 		return
 	end
 	Voirie.route(parent, at(x0, road.z), at(right, road.z), road.width)
@@ -117,8 +118,8 @@ local function garage(parent: Instance, cf: CFrame, x0: number, paved: boolean)
 	Bloc.moule(parent, "cour:marquage", cf * CF(court[1], 0, court[2]), marquage, { ombre = false })
 	Voirie.plaque(parent, at(court[1] + 3, court[2] - 5.4))
 	-- Deux lampadaires l'éclairent, côté rue
-	for _, x in { left + 12, right - 13 } do
-		Voirie.lampadaire(parent, at(x, front - 2) + V(0, Config.Ground.lawn, 0), -ahead)
+	for _, spot in road.lamps do
+		Voirie.lampadaire(parent, at(spot[1], spot[2]) + V(0, Config.Ground.lawn, 0), -ahead)
 	end
 	-- Au fond de la cour, de part et d'autre de la dalle du garage
 	Voirie.bordure(parent, at(left, back), at(slab.at[1] - slab.size[1] / 2, back), -ahead)
@@ -136,10 +137,10 @@ function Allee.build(parent: Instance, cf: CFrame, from: number, to: number, pav
 	end
 	barriere(model, cf * CF(0, 0, to + 0.9))
 
-	-- Au départ : simple chemin de terre, sans marquages ni bordures
+	-- Au départ : simple chemin de terre, sans marquages ni bordures ; les autres chemins s'évasent pour le rejoindre
 	if not paved then
-		Voirie.chemin(model, at(0, from), at(0, to), farm.laneWidth + 1)
-		garage(model, cf, -half, false)
+		Terre.poser(model, cf, Plan.allee(Config), true)
+		garage(model, cf, -Plan.abord(Config, farm.garageRoad.width), false)
 		return model
 	end
 
@@ -179,6 +180,14 @@ function Allee.build(parent: Instance, cf: CFrame, from: number, to: number, pav
 			for i, edge in opening do
 				local toward = cf.LookVector * (if i == 1 then -1 else 1)
 				Voirie.coin(model, at(side * (half + walk), edge), -out, toward, walk)
+			end
+		end
+	end
+	-- Le bout de terre qui relie chaque ouverture à son chemin
+	for _, depart in Plan.departs(Config) do
+		if depart.width == farm.pathWidth then
+			for _, side in depart.sides do
+				Terre.chemin(model, at(side * (half + walk - 0.4), depart.z), at(side * Plan.abord(Config, depart.width), depart.z), depart.width, cf, false)
 			end
 		end
 	end

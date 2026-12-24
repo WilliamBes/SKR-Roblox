@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Formes = require(ReplicatedStorage.Shared.Formes)
 local Palette = require(ReplicatedStorage.Shared.Palette)
+local Plan = require(ReplicatedStorage.Shared.Plan)
 local Progression = require(ReplicatedStorage.Shared.Progression)
 local T = require(ReplicatedStorage.Shared.T)
 local Modeles = script.Parent.Parent.Modeles
@@ -13,6 +14,7 @@ local Batiments = require(Modeles.Batiments)
 local Bloc = require(Modeles.Bloc)
 local Garage = require(Modeles.Garage)
 local Jardin = require(Modeles.Jardin)
+local Terre = require(Modeles.Terre)
 local Verger = require(Modeles.Verger)
 local Voirie = require(Modeles.Voirie)
 local BancService = require(script.Parent.BancService)
@@ -116,7 +118,7 @@ function PlotService.refresh(farm: Farm, data: any)
 				return nil
 			end
 			local model = Bloc.model(decor, "Cour")
-			Voirie.cour(model, PlotService.at(farm, yard), yard[3], yard[4])
+			Terre.cour(model, PlotService.at(farm, yard), yard[3], yard[4])
 			return model
 		end)
 	end
@@ -153,15 +155,7 @@ function PlotService.terrain(decor: Instance, cf: CFrame, index: number): Part
 	end
 	-- Garage, allées de terre entre les rangées, petits chemins (l'allée principale et la route du garage : voir refresh)
 	Garage.build(decor, cf * CFrame.new(Config.Farm.garage.at[1], 0, Config.Farm.garage.at[2]))
-	local lane = Config.Farm.laneWidth / 2
-	for _, z in Config.Farm.paths do
-		for _, side in { -1, 1 } do
-			Voirie.chemin(decor, at({ side * (lane + Config.Farm.sidewalk - 0.4), z }), at({ side * Config.Farm.pathEnd, z }), Config.Farm.pathWidth)
-		end
-	end
-	for _, trail in Config.Farm.trails do
-		Voirie.chemin(decor, at(trail.from), at(trail.to), trail.width)
-	end
+	Terre.poser(decor, cf, Plan.chemins(Config), false)
 	for _, slab in Config.Farm.slabs do
 		Voirie.dalles(decor, at(slab.from), at(slab.to), slab.width)
 	end

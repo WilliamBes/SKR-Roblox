@@ -54,7 +54,7 @@ local function stageOf(case: Case, now: number): number
 	elseif case.state ~= Champ.PLANTED then
 		return -1
 	end
-	local left = case.ripe - now
+	local left = Champ.left(case.ripe, now)
 	return if left <= 0 then 4 elseif left <= FIELD.stages[2] then 3 elseif left <= FIELD.stages[1] then 2 else 1
 end
 

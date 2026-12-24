@@ -1,5 +1,5 @@
--- Messages courts sous l'objectif, qui s'effacent seuls, grande annonce des montées de niveau, et
--- fenêtre des notifications : les derniers événements, pour ceux qu'on a ratés.
+-- Petits messages en haut de l'écran, sous l'objectif, qui s'effacent seuls ; annonce des montées de
+-- niveau, au même endroit ; et fenêtre des notifications : les derniers événements, pour ceux qu'on a ratés.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -11,8 +11,11 @@ local Messages = {}
 
 local LIFE = 3.2 -- secondes à l'écran
 local BANNER_LIFE = 4
-local MAX = 3
-local TOP, TOP_WITH_GOAL = 14, 102 -- hauteur des messages, sans ou avec la carte d'objectif au-dessus
+local MAX = 2 -- messages à la fois, sans compter l'annonce ; un seul sur téléphone
+local TOP, TOP_WITH_GOAL = 8, 94 -- hauteur des messages, sans ou avec la carte d'objectif au-dessus
+local HEIGHT, HEIGHT_LONG = 30, 46 -- hauteur d'un message sur une ligne, sur deux lignes
+local WIDTH_MAX = 480
+local READABLE = 0.82 -- échelle minimale des messages : en dessous, le texte serait illisible sur téléphone
 local ROW = 48 -- hauteur d'une ligne de la fenêtre
 -- Types d'événements gardés dans les notifications, chacun avec sa couleur et son icône
 local TYPES = {
@@ -33,25 +36,40 @@ local KINDS = {
 	tut_done = "goal",
 	tut_allDone = "goal",
 }
+-- La météo du serveur (voir server/Services/WeatherService)
+local SKIES = {
+	rain = { icon = "🌧️", tone = "info" },
+	sun = { icon = "soleil", tone = "orange" },
+}
 -- Messages de passage : réussite, refus
 local PASSING = { good = "go", bad = "red" }
 
 type Entry = { text: string, icon: string?, at: number, tone: string }
 
-local function widthOf(text: string, icon: string?): number
-	return math.clamp((utf8.len(text) or #text) * 10.5 + (if icon then 70 else 44), 180, 580)
+-- Nombre de lettres affichées, sans les balises de couleur
+local function letters(text: string): number
+	local plain = string.gsub(text, "<[^>]+>", "")
+	return utf8.len(plain) or #plain
 end
 
--- Ligne colorée : icône facultative et texte. Sert à l'écran et dans la fenêtre.
-local function line(props: any, text: string, tone: string, icon: string?): Frame
+-- Taille d'un message : un texte trop long passe sur deux lignes
+local function sizeOf(text: string, icon: string?): UDim2
+	local width = letters(text) * 6.6 + (if icon then 54 else 32)
+	return UDim2.fromOffset(math.clamp(width, 120, WIDTH_MAX), if width > WIDTH_MAX then HEIGHT_LONG else HEIGHT)
+end
+
+-- Ligne colorée : icône facultative et texte. Sert dans la fenêtre et, en petit, à l'écran.
+local function line(props: any, text: string, tone: string, icon: string?, small: boolean?): Frame
 	props.BackgroundTransparency = 1
 	local frame = UI.make("Frame", props)
-	local face = UI.surface(frame, tone, 19, 3)
+	local face = UI.surface(frame, tone, if small then 15 else 19, if small then 2 else 3)
 	if icon then
-		UI.emoji(face, icon, UDim2.new(0, 26, 0.5, 0), 28)
+		UI.emoji(face, icon, UDim2.new(0, if small then 20 else 26, 0.5, 0), if small then 21 else 28)
 	end
-	local left = if icon then 46 else 18
-	UI.text({ Position = UDim2.fromOffset(left, 6), Size = UDim2.new(1, -left - 18, 1, -12), Max = 18, RichText = true, Text = text, Tone = tone, Parent = face })
+	local margin = if small then 13 else 18
+	local left = if not icon then margin elseif small then 35 else 46
+	local top = if small then 5 else 6
+	UI.text({ Position = UDim2.fromOffset(left, top), Size = UDim2.new(1, -left - margin, 1, -top * 2), Max = if small then 15 else 18, RichText = true, Text = text, Tone = tone, Parent = face })
 	return frame
 end
 
@@ -66,11 +84,18 @@ function Messages.start(ctx: any)
 		Name = "Messages",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, TOP),
-		Size = UDim2.fromOffset(600, 150),
+		Size = UDim2.fromOffset(WIDTH_MAX, 150),
 		BackgroundTransparency = 1,
 		ZIndex = 30,
 		Parent = ctx.gui,
-	}, { UI.make("UIListLayout", { Padding = UDim.new(0, 9), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }) })
+	}, { UI.make("UIListLayout", { Padding = UDim.new(0, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }) })
+	-- Sur téléphone, l'interface est réduite de moitié : les messages le sont moins, pour rester lisibles
+	local zoom = UI.make("UIScale", { Parent = column })
+	local function rescale()
+		zoom.Scale = math.max(1, READABLE / ctx.scale.Scale)
+	end
+	ctx.scale:GetPropertyChangedSignal("Scale"):Connect(rescale)
+	rescale()
 	-- La carte d'objectif prévient quand elle s'affiche ; y : le bas de la carte
 	function ctx.messagesBelowGoal(shown: boolean, offset: number?)
 		column.Position = UDim2.new(0.5, 0, 0, if shown then TOP_WITH_GOAL + (offset or 0) else TOP)
@@ -139,10 +164,10 @@ function Messages.start(ctx: any)
 		local tone = if known then known.tone else PASSING[kind or ""] or "card"
 		icon = icon or (known and known.icon)
 		order += 1
-		local frame = line({ Size = UDim2.fromOffset(widthOf(text, icon), 40), LayoutOrder = order, ZIndex = 30, Parent = column }, text, tone, icon)
+		local frame = line({ Size = sizeOf(text, icon), LayoutOrder = order, ZIndex = 30, Parent = column }, text, tone, icon, true)
 		pop(frame)
 		table.insert(shown, frame)
-		if #shown > MAX then
+		if #shown > (if zoom.Scale > 1 then 1 else MAX) then
 			(table.remove(shown, 1) :: Frame):Destroy()
 		end
 		task.delay(LIFE, function()
@@ -157,22 +182,29 @@ function Messages.start(ctx: any)
 		end
 	end
 
-	-- Grande annonce dorée au milieu de l'écran (une montée de niveau)
+	-- Annonce au-dessus des messages : un titre, et une ligne d'explication
 	local banner: Frame? = nil
-	function ctx.banner(icon: string, title: string, detail: string?)
+	local function announce(icon: string, title: string, detail: string?, tone: string)
 		if banner then
 			banner:Destroy()
 		end
-		local frame = UI.make("Frame", { Name = "Annonce", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(440, 92), BackgroundTransparency = 1, ZIndex = 29, Parent = ctx.gui })
+		local width = math.max(letters(title) * 8.3, if detail then letters(detail) * 6.7 else 0)
+		local frame = UI.make("Frame", {
+			Name = "Annonce",
+			Size = UDim2.fromOffset(math.clamp(width + 84, 200, WIDTH_MAX), if detail then 60 else 46),
+			BackgroundTransparency = 1,
+			LayoutOrder = 0,
+			ZIndex = 30,
+			Parent = column,
+		})
 		banner = frame
-		local face = UI.surface(frame, "sel", 26)
-		UI.emoji(face, icon, UDim2.new(0, 58, 0.5, 0), 62)
-		UI.text({ Position = UDim2.fromOffset(102, if detail then 14 else 28), Size = UDim2.new(1, -124, 0, 34), Max = 27, Text = title, Tone = "sel", TextXAlignment = Enum.TextXAlignment.Left, Parent = face })
+		local face = UI.surface(frame, tone, 20, 3)
+		UI.emoji(face, icon, UDim2.new(0, 34, 0.5, 0), if detail then 44 else 34)
+		UI.text({ Position = UDim2.fromOffset(64, 7), Size = UDim2.new(1, -80, 0, if detail then 26 else 32), Max = 20, Text = title, Tone = tone, TextXAlignment = Enum.TextXAlignment.Left, Parent = face })
 		if detail then
-			UI.note({ Position = UDim2.fromOffset(102, 52), Size = UDim2.new(1, -124, 0, 24), Max = 17, Text = detail, TextColor3 = UI.Tones.sel[4], TextXAlignment = Enum.TextXAlignment.Left, Parent = face })
+			UI.note({ Position = UDim2.fromOffset(64, 33), Size = UDim2.new(1, -80, 0, 19), Max = 14, Text = detail, TextColor3 = UI.Tones[tone][4], TextXAlignment = Enum.TextXAlignment.Left, Parent = face })
 		end
 		pop(frame)
-		remember(title, icon, TYPES.level.tone)
 		task.delay(BANNER_LIFE, function()
 			if banner == frame then
 				banner = nil
@@ -180,6 +212,23 @@ function Messages.start(ctx: any)
 			frame:Destroy()
 		end)
 	end
+
+	-- Annonce dorée, gardée dans les notifications : une montée de niveau, un véhicule acheté
+	function ctx.banner(icon: string, title: string, detail: string?)
+		announce(icon, title, detail, TYPES.level.tone)
+		remember(title, icon, TYPES.level.tone)
+	end
+
+	-- La pluie ou le grand soleil commence. Toucher son étiquette (voir Boosts) redonne l'explication
+	function ctx.showWeather(kind: string): (string, string)
+		local title, text = ctx.tr("weather_" .. kind), ctx.tr("weather_" .. kind .. "_text", { Config.Sun.pace })
+		announce(SKIES[kind].icon, title, text, SKIES[kind].tone)
+		return title, text
+	end
+	ctx.onEvent("weather", function(kind: string)
+		local title, text = ctx.showWeather(kind)
+		remember(title .. " " .. text, SKIES[kind].icon, SKIES[kind].tone)
+	end)
 
 	ctx.onEvent("notify", function(key: string, args: { any }?, tone: string?)
 		local words = if key == "msg_sold" and args then { UI.cash(args[1]) } else args

@@ -10,9 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Formes = require(ReplicatedStorage.Shared.Formes)
 local Palette = require(ReplicatedStorage.Shared.Palette)
-local Plan = require(ReplicatedStorage.Shared.Plan)
 local Prairie = require(ReplicatedStorage.Shared.Prairie)
-local Relief = require(ReplicatedStorage.Shared.Relief)
 
 local Herbe = {}
 
@@ -46,25 +44,22 @@ local function fleur(kind: number): BasePart?
 	return if first and first.part:IsA("MeshPart") then first.part else nil
 end
 
--- Le point du sol sous (x, z), s'il est en herbe. Sur une ferme (le sol touché en donne le centre),
--- les bords d'allée et les zones au sol, que le rayon traverse, sont écartés d'après le plan.
+-- Le point du sol sous (x, z), s'il est en herbe et assez loin de tout pour qu'aucun brin ne se couche sur une route, un
+-- trottoir ou un objet : le rayon traverse les modèles, leur place vient du plan. Sur une ferme, le sol touché en donne le centre
 local function lawn(x: number, z: number, params: RaycastParams): Vector3?
 	local hit = workspace:Raycast(Vector3.new(x, 40, z), Vector3.new(0, -50, 0), params)
 	if not hit or not CollectionService:HasTag(hit.Instance, "Herbe") then
 		return nil
 	end
-	local ground = hit.Instance :: BasePart
+	local ground, reach = hit.Instance :: BasePart, Config.Grass.reach
+	local open
 	if ground.Name == "Pelouse" then
 		local spot = ground.CFrame:PointToObjectSpace(hit.Position)
-		if not Prairie.free(Config, spot.X, spot.Z, 0.5) then
-			return nil
-		end
-	elseif math.max(math.abs(x), math.abs(z)) < Config.Map.ring and not Plan.libreVillage(Config, x, z, 0.4, true) then
-		return nil -- les plates-bandes, les haies et les jardins du village, tondus, que le rayon traverse aussi
-	elseif not Relief.herbe(Config, x, z) then
-		return nil -- la rivière et ses berges
+		open = Prairie.free(Config, spot.X, spot.Z, reach)
+	else
+		open = Prairie.dehors(Config, x, z, reach)
 	end
-	return hit.Position
+	return if open then hit.Position else nil
 end
 
 function Herbe.prechauffer()

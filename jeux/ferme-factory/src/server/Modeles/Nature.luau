@@ -279,8 +279,8 @@ function Nature.fence(parent: Instance, from: Vector3, to: Vector3)
 					m.bois:pave(V(TRAVEE + 0.1, 0.5, 0.2), CF(x + TRAVEE / 2, height, if row == 2 then -0.4 else 0.4) * CFrame.Angles(0, 0, tilt), tint, { uni = true })
 				end
 				if i % 2 == 0 then
-					Voirie.touffe(m.lisse, V(x + 0.6, 0, 0.3), 1.15, i)
-					Voirie.touffe(m.lisse, V(x + 4.1, 0, -0.3), 0.9, i + 1)
+					Voirie.touffe(m.lisse, V(x + 2.3, 0, 0.35), 1.15, i)
+					Voirie.touffe(m.lisse, V(x + 4.6, 0, -0.35), 0.9, i + 1)
 				end
 			end
 		end, { etire = V(stretch.Z, 1, 1) })

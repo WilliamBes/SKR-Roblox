@@ -37,28 +37,34 @@ end
 ----------------------------------------------------------------------------------------------------
 -- Ferme
 
--- Où la bordure de l'allée s'ouvre, d'un côté (side : -1 vers les bâtiments, 1 vers les champs) : { de, à }, en z. Les
--- trottoirs s'y arrondissent.
-function Plan.ouvertures(config: any, side: number): { { number } }
+-- Les chemins et la route qui partent de l'allée, dans l'ordre, en z ; sides : de quels côtés (-1 vers les bâtiments, 1 vers les
+-- champs)
+function Plan.departs(config: any): { { z: number, width: number, sides: { number } } }
 	local farm = config.Farm
-	local list = {}
-	local function open(z: number, width: number)
-		table.insert(list, { z - width / 2 - farm.sidewalk, z + width / 2 + farm.sidewalk })
-	end
+	local list = { { z = farm.garageRoad.z, width = farm.garageRoad.width, sides = { -1 } } }
 	for _, z in farm.paths do
-		open(z, farm.pathWidth)
+		table.insert(list, { z = z, width = farm.pathWidth, sides = { -1, 1 } })
 	end
-	if side < 0 then
-		open(farm.garageRoad.z, farm.garageRoad.width)
-		for _, trail in farm.trails do
-			if trail.from[1] == -farm.laneWidth / 2 then
-				open(trail.from[2], trail.width)
-			end
+	for _, trail in farm.trails do
+		if trail.from[1] == -farm.laneWidth / 2 then
+			table.insert(list, { z = trail.from[2], width = trail.width, sides = { -1 } })
 		end
 	end
 	table.sort(list, function(a, b)
-		return a[1] < b[1]
+		return a.z < b.z
 	end)
+	return list
+end
+
+-- Où la bordure de l'allée s'ouvre de ce côté : { de, à }, en z. Les trottoirs s'y arrondissent.
+function Plan.ouvertures(config: any, side: number): { { number } }
+	local list = {}
+	for _, depart in Plan.departs(config) do
+		if table.find(depart.sides, side) then
+			local half = depart.width / 2 + config.Farm.sidewalk
+			table.insert(list, { depart.z - half, depart.z + half })
+		end
+	end
 	return list
 end
 
@@ -88,6 +94,186 @@ function Plan.auGarage(config: any, x: number, z: number): boolean
 	local garage, court = config.Farm.garage, config.Farm.garageRoad.court
 	return math.abs(x - garage.at[1]) <= garage.size[1] / 2 and math.abs(z - garage.at[2]) <= garage.size[2] / 2
 		or math.abs(x - court[1]) <= court[3] / 2 and math.abs(z - court[2]) <= court[4] / 2
+end
+
+-- Ce dont la terre d'un chemin dépasse de sa largeur, là où deux morceaux se touchent
+Plan.RIVE = 0.45
+
+-- Un chemin s'évase en rejoignant un autre : de combien, de chaque côté
+function Plan.evase(config: any, width: number): number
+	return width * config.Farm.flare
+end
+
+-- Rayon de l'axe d'un virage
+function Plan.courbe(config: any, width: number): number
+	return width / 2 + config.Farm.bend
+end
+
+-- Ce que le départ d'un chemin large de width prend sur l'autre, de chaque côté de son axe
+function Plan.embouchure(config: any, width: number): number
+	return width / 2 + Plan.RIVE + Plan.evase(config, width)
+end
+
+-- Un morceau de chemin de terre, large de width (voir server/Modeles/Terre). droit : de from à to. croisee : autour de at, le long de
+-- way ; un chemin large de branch part vers chacun des departs. virage : à l'angle at, de way vers sa droite. bout : fin
+-- arrondie, vers way. fourche : les length derniers studs avant at, d'où un petit chemin se détache à aside de l'axe
+export type Morceau = {
+	genre: string,
+	width: number,
+	from: { number }?,
+	to: { number }?,
+	at: { number }?,
+	way: { number }?,
+	branch: number?,
+	departs: { { number } }?,
+	aside: number?,
+	length: number?,
+}
+
+-- way : sa direction ; cuts : ses croisements, à at studs du début
+type Chemin = { from: { number }, to: { number }, way: { number }, length: number, width: number, cuts: { { at: number, branch: number, departs: { { number } } } } }
+
+local function chemin(from: { number }, to: { number }, width: number): Chemin
+	local dx, dz = to[1] - from[1], to[2] - from[2]
+	local length = math.sqrt(dx * dx + dz * dz)
+	return { from = from, to = to, way = { dx / length, dz / length }, length = length, width = width, cuts = {} }
+end
+
+-- Coupe un chemin à ses croisements. debut, fin : ce que d'autres morceaux couvrent déjà à ses bouts
+local function couper(config: any, list: { Morceau }, path: Chemin, debut: number, fin: number)
+	local function point(at: number): { number }
+		return { path.from[1] + path.way[1] * at, path.from[2] + path.way[2] * at }
+	end
+	table.sort(path.cuts, function(a, b)
+		return a.at < b.at
+	end)
+	local at = debut
+	for _, cut in path.cuts do
+		local half = Plan.embouchure(config, cut.branch)
+		table.insert(list, { genre = "droit", width = path.width, from = point(at), to = point(cut.at - half) })
+		table.insert(list, { genre = "croisee", width = path.width, at = point(cut.at), way = path.way, branch = cut.branch, departs = cut.departs })
+		at = cut.at + half
+	end
+	table.insert(list, { genre = "droit", width = path.width, from = point(at), to = point(path.length - fin) })
+end
+
+-- D'où partent, depuis l'axe de l'allée, les chemins qui la quittent : là où finit leur évasement, tant qu'elle est en terre
+function Plan.abord(config: any, width: number): number
+	return (config.Farm.laneWidth + 1) / 2 + Plan.RIVE + Plan.evase(config, width)
+end
+
+-- Tous les petits chemins d'une ferme, raccordés entre eux. Ceux qui quittent l'allée commencent à Plan.abord
+function Plan.chemins(config: any): { Morceau }
+	local farm = config.Farm
+	local start = Plan.abord(config, farm.pathWidth)
+	local paths: { Chemin }, list: { Morceau } = {}, {}
+	for _, z in farm.paths do
+		for _, side in { -1, 1 } do
+			table.insert(paths, chemin({ side * start, z }, { side * farm.pathEnd, z }, farm.pathWidth))
+		end
+	end
+	for _, trail in farm.trails do
+		local fromLane = trail.from[1] == -farm.laneWidth / 2
+		table.insert(paths, chemin(if fromLane then { -start, trail.from[2] } else trail.from, trail.to, trail.width))
+	end
+	local dock
+	for _, path in farm.rest.paths do
+		table.insert(paths, chemin(path.from, path.to, farm.rest.pathWidth))
+		dock = if path.dock then paths[#paths] else dock
+	end
+	local covered: { { number } } = {}
+	for i, path in paths do
+		covered[i] = { 0, 0 }
+		for e, spot in { path.from, path.to } do
+			-- De ce bout vers le reste du chemin
+			local back = if e == 1 then path.way else { -path.way[1], -path.way[2] }
+			local free = e == 2 and path ~= dock
+			for j, other in paths do
+				local dx, dz = spot[1] - other.from[1], spot[2] - other.from[2]
+				local at, aside = dx * other.way[1] + dz * other.way[2], dx * other.way[2] - dz * other.way[1]
+				if i == j or math.abs(aside) > 0.01 or at < -0.01 or at > other.length + 0.01 then
+					continue
+				end
+				free = false
+				if at > 0.01 and at < other.length - 0.01 then
+					covered[i][e] = other.width / 2 + Plan.RIVE + Plan.evase(config, path.width)
+					table.insert(other.cuts, { at = at, branch = path.width, departs = { back } })
+					break
+				end
+				-- Bout à bout : un virage, à poser une seule fois
+				covered[i][e] = Plan.courbe(config, path.width)
+				if i < j then
+					local beside = if at < 0.01 then other.way else { -other.way[1], -other.way[2] }
+					local right = beside[1] * -back[2] + beside[2] * back[1] > 0
+					table.insert(list, { genre = "virage", width = path.width, at = spot, way = if right then back else beside })
+				end
+				break
+			end
+			if free then
+				local half = path.width / 2
+				covered[i][e] = half
+				table.insert(list, { genre = "bout", width = path.width, at = { spot[1] + back[1] * half, spot[2] + back[2] * half }, way = path.way })
+			end
+		end
+	end
+	for i, path in paths do
+		couper(config, list, path, covered[i][1], covered[i][2])
+	end
+	return list
+end
+
+-- L'allée tant qu'elle est en terre, avec le départ de tous ses chemins et, au bout, de celui du verger
+function Plan.allee(config: any): { Morceau }
+	local farm = config.Farm
+	local path = chemin({ 0, -config.Map.farmDepth / 2 }, { 0, farm.laneEnd }, farm.laneWidth + 1)
+	for _, depart in Plan.departs(config) do
+		local ways = {}
+		for _, side in depart.sides do
+			table.insert(ways, { side, 0 })
+		end
+		table.insert(path.cuts, { at = depart.z - path.from[2], branch = depart.width, departs = ways })
+	end
+	local list: { Morceau } = {}
+	couper(config, list, path, 0, farm.fork)
+	table.insert(list, { genre = "fourche", width = path.width, at = path.to, way = path.way, branch = farm.rest.pathWidth, aside = -farm.rest.paths[1].from[1], length = farm.fork })
+	return list
+end
+
+-- Ce que ces morceaux couvrent en plus de leurs parties droites
+local function arrondis(config: any, list: { Sol }, morceaux: { Morceau })
+	local top = config.Ground.path
+	for _, piece in morceaux :: { any } do
+		local at, way, half = piece.at, piece.way, piece.width / 2
+		if piece.genre == "bout" then
+			table.insert(list, disque("chemin", at[1], at[2], half, top))
+		elseif piece.genre == "virage" then
+			local radius = Plan.courbe(config, piece.width)
+			-- Du cœur du virage vers son angle
+			local dx, dz = -way[1] + way[2], -way[2] - way[1]
+			local turn = disque("chemin", at[1] - dx * radius, at[2] - dz * radius, radius + half, top)
+			turn.quart = { dx, dz }
+			table.insert(list, turn)
+		elseif piece.genre == "croisee" then
+			-- L'évasement, en trois bandes de plus en plus étroites
+			local flare = Plan.evase(config, piece.branch)
+			local wide, reach = Plan.embouchure(config, piece.branch), half + Plan.RIVE + flare
+			local before = 0
+			for i = 1, 3 do
+				local broad = wide - flare * math.sin(math.rad((i - 1) * 30))
+				local far = reach - flare * math.cos(math.rad(i * 30))
+				for _, out in piece.departs do
+					local x0, x1 = at[1] + out[1] * before, at[1] + out[1] * far
+					local z0, z1 = at[2] + out[2] * before, at[2] + out[2] * far
+					table.insert(list, rect("chemin", x0 - out[2] * broad, x1 + out[2] * broad, z0 - out[1] * broad, z1 + out[1] * broad, top))
+				end
+				before = far
+			end
+		elseif piece.genre == "fourche" then
+			-- Au bout, elle est large de tout ce qui la sépare du bord du petit chemin
+			local out = math.abs(piece.aside) + piece.branch / 2
+			table.insert(list, rect("chemin", 0, -math.sign(piece.aside) * out, at[2] - piece.length, at[2], top))
+		end
+	end
 end
 
 local fermes: { [any]: { [boolean]: { Sol } } } = {}
@@ -132,6 +318,10 @@ function Plan.ferme(config: any, paved: boolean): { Sol }
 		local half, a, b = farm.rest.pathWidth / 2, path.from, path.to
 		local wide, deep = if a[1] == b[1] then half else 0, if a[2] == b[2] then half else 0
 		table.insert(list, rect("chemin", math.min(a[1], b[1]) - wide, math.max(a[1], b[1]) + wide, math.min(a[2], b[2]) - deep, math.max(a[2], b[2]) + deep, ground.path))
+	end
+	arrondis(config, list, Plan.chemins(config))
+	if not paved then
+		arrondis(config, list, Plan.allee(config))
 	end
 	local road, court, garage = farm.garageRoad, farm.garageRoad.court, farm.garage
 	table.insert(list, { genre = "garage", x = garage.at[1], z = garage.at[2], w = garage.size[1], d = garage.size[2], top = ground.road })
@@ -332,9 +522,9 @@ function Plan.hauteur(config: any, x: number, z: number, paved: boolean): number
 	return (dessus(Plan.ferme(config, paved), x, z, if inside then config.Ground.lawn else 0, "herbe"))
 end
 
--- Un disque de rayon radius autour de (x, z) est-il hors de tous les sols de la ferme ?
-function Plan.libreFerme(config: any, x: number, z: number, radius: number): boolean
-	for _, sol in Plan.ferme(config, true) do
+-- Un disque de rayon radius autour de (x, z) est-il hors de tous les sols de la ferme ? enTerre : son allée n'est pas goudronnée
+function Plan.libreFerme(config: any, x: number, z: number, radius: number, enTerre: boolean?): boolean
+	for _, sol in Plan.ferme(config, not enTerre) do
 		if Plan.dans(sol, x, z, radius) then
 			return false
 		end

@@ -625,6 +625,13 @@ icons["🌧️"] = stack(
 	{ { 27, 79, 9, 20, "blue", 0.5, 14 }, { 50, 85, 9, 20, "blue", 0.5, 14 }, { 73, 79, 9, 20, "blue", 0.5, 14 } }
 )
 
+-- Grand soleil : huit rayons autour d'un disque
+icons["soleil"] = {
+	{ { 87, 50, 20, 11, "amber", 0.5, 0 }, { 76.2, 76.2, 20, 11, "amber", 0.5, 45 }, { 50, 87, 20, 11, "amber", 0.5, 90 }, { 23.8, 76.2, 20, 11, "amber", 0.5, 135 }, { 13, 50, 20, 11, "amber", 0.5, 180 }, { 23.8, 23.8, 20, 11, "amber", 0.5, 225 }, { 50, 13, 20, 11, "amber", 0.5, 270 }, { 76.2, 23.8, 20, 11, "amber", 0.5, 315 } },
+	{ { 50, 50, 54, 54, "gold", 0.5 } },
+	{ "flat", { 40, 40, 13, 9, "white", 0.5, -40 } },
+}
+
 icons["🏅"] = stack(
 	poly("blue", { 22, 6, 44, 6, 60, 42, 40, 48 }),
 	poly("red", { 78, 6, 56, 6, 40, 42, 60, 48 }),
@@ -678,6 +685,11 @@ icons["🌙"] = stack(
 	{ "flat", { 17, 50, 5, 26, "white", 0.5 } },
 	poly("gold", { 82, 30, 85, 38, 93, 41, 85, 44, 82, 52, 79, 44, 71, 41, 79, 38 })
 )
+
+-- Panneau « attention »
+icons["attention"] = stack(poly("gold", { 50, 11, 93, 87, 7, 87 }), {
+	{ "flat", { 50, 48, 10, 27, "dark", 0.5 }, { 50, 73, 11, 11, "dark", 0.5 } },
+})
 
 -- Les icônes d'un texte, si tous ses mots en sont : « 🌾 🥚 🍞 » en donne trois
 function Dessins.split(text: string): { string }?
