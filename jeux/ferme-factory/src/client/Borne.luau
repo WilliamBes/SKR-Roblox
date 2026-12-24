@@ -194,9 +194,9 @@ end
 function Borne.start(ctx: any)
 	local fenetres = ctx.fenetres
 	local choose: (string) -> ()
-	local window = fenetres.lazy("Garage", "sign_garage", "pickup", WIDTH, HEIGHT, "orange", function(window: Fenetres.Window)
+	local window = fenetres.lazy("Garage", "sign_garage", "pickup", WIDTH, HEIGHT, "orange", function(built: Fenetres.Window)
 		local show
-		choose, show = draw(window, ctx)
+		choose, show = draw(built, ctx)
 		return show
 	end)
 
