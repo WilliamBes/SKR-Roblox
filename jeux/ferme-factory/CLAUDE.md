@@ -43,6 +43,7 @@ Briques obligatoires : `src/shared/Palette.luau` (couleurs), `src/shared/Formes.
 - Décor de la carte : une zone par morceau (`Village.zones`, `Quartiers.zones`, `Paysage.zones`, `WorldService.zones`), rangée dans `workspace.Monde` à son nom. Un nouvel objet va dans la zone où il se trouve ; un nouveau quartier est une nouvelle zone. Sa fonction `batir` ne garde rien d'un appel à l'autre (elle tourne à blanc, puis pour de bon) et tire ses hasards de sa propre graine. Un service qui a besoin d'un objet du décor l'attend avec `WorldService.quand(zone, fn)`.
 - Ferme : une vingtaine de morceaux dans `PlotService` (`morceau(…)`), triés par leur distance à l'arrivée ; ceux à moins de `Config.Loading.near` sont attendus à l'entrée.
 - Objet qui dépend d'un achat ou d'un état (caisse, véhicule, outil, tapis) : `Formes.prete(aspect, essai)` avant de le construire ; s'il manque des formes, ne rien poser et recommencer au prochain `PlotService.onRefresh`. Tout ce qui s'achète a aussi son étape dans `Chantier`.
+- Les joueurs se promènent pendant que tout arrive : après avoir posé un objet solide, `Corps.degager({ objet })` met à côté celui qui s'y trouvait (déjà fait pour les zones, la ferme et le garage).
 - Ce que l'appareil taille lui-même : une livraison par étape dans `client/FormesAppareil`, reçue dans `client/Main`. Le module démarre quand elle arrive, souvent en pleine partie.
 
 ## Avant de publier : proposer l'enregistrement des objets 3D

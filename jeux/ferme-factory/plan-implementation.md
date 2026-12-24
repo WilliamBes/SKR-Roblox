@@ -333,6 +333,7 @@ Demandé par Florian le 24 décembre 2026 : pendant l'écran de chargement, seul
 - [x] Derrière l'écran : l'entrée de la ferme, les routes, les montagnes devant soi, ce qu'on a dans les mains, les menus. L'écran s'en va d'un coup, menus en place et personnage libre.
 - [x] Juste après : les cultures et le reste de l'horizon, puis le fond de la ferme, la forêt, le village. Caisses et employés passent devant le décor pour qui s'en sert déjà ; un joueur neuf voit le village plus tôt.
 - [x] Ce qui dépend d'un achat (caisses, véhicules, outils, tapis) n'est posé qu'une fois ses formes prêtes : jamais de bloc simple à la place.
+- [x] Un joueur qui se tient là où arrive une maison ou un bâtiment est posé juste à côté, à pied comme en véhicule (`Services/Corps`), essayé au pied de 457 murs de la carte.
 - [x] Une étape par image et des livraisons par petits paquets : quinze maisons déjà prêtes ne se posent plus d'un coup.
 - [x] Essais hors de Studio : joueur neuf, joueur qui revient avec une ferme complète, quatre joueurs à la fois, départ pendant l'écran de chargement, achats, véhicules et employés pendant que la carte arrive. Une fois tout arrivé, la carte est la même qu'avant, pièce par pièce.
 

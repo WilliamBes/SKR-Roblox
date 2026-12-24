@@ -15,6 +15,7 @@ local Caisse = require(Modeles.Caisse)
 local Vehicules = require(Modeles.Vehicules)
 local BancService = require(script.Parent.BancService)
 local CarryService = require(script.Parent.CarryService)
+local Corps = require(script.Parent.Corps)
 local PlotService = require(script.Parent.PlotService)
 local Session = require(script.Parent.Session)
 
@@ -23,7 +24,7 @@ local VehicleService = {}
 local COOLDOWN = 0.5 -- secondes entre deux montées ou descentes
 local DROP = 60 -- studs : le sol est cherché jusque-là sous le joueur qui descend
 local ASIDE = 1.5 -- studs entre le véhicule et le joueur qui vient d'en descendre
-local BODY = Vector3.new(1.8, 4, 1.8) -- la place qu'il lui faut
+local NEARBY = { 5, 10 } -- studs : où faire venir le véhicule, s'il ne tient pas sous le joueur
 local FORGOTTEN = 130 -- studs : laissé hors de la ferme et le joueur plus loin que ça, le véhicule rentre au garage
 
 type Parked = { model: Model, look: string }
@@ -34,30 +35,10 @@ local inward: { [number]: boolean } = {} -- rangé au garage le nez vers le fond
 local arriving: { [number]: CFrame } = {} -- d'où il vient de rentrer, pour qu'on le voie se ranger
 local last: { [Player]: number } = {}
 
-local function body(player: Player): (Model?, Humanoid?, BasePart?)
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not character or not humanoid or humanoid.Health <= 0 or not root or not root:IsA("BasePart") then
-		return nil, nil, nil
-	end
-	return character, humanoid, root
-end
+local body, heightOn, under = Corps.body, Corps.heightOn, Corps.under
 
 local function mine(data: any): string
 	return Garage.driven(Config, data, "player")
-end
-
--- Hauteur du personnage au-dessus du sol, sur ce véhicule ("" : à pied)
-local function heightOn(kind: string, humanoid: Humanoid, root: BasePart): number
-	local car = Config.Vehicles[kind]
-	return humanoid.HipHeight + root.Size.Y / 2 + (if car then car.lift or 0 else 0)
-end
-
--- Le sol sous le personnage, tourné comme lui
-local function under(kind: string, humanoid: Humanoid, root: BasePart): CFrame
-	local look = root.CFrame.LookVector
-	return CFrame.new(root.Position - Vector3.new(0, heightOn(kind, humanoid, root), 0)) * CFrame.Angles(0, math.atan2(-look.X, -look.Z), 0)
 end
 
 -- Met le personnage sur un véhicule neuf, posé à base (au sol, avant vers -Z)
@@ -171,28 +152,9 @@ local function changed(player: Player, data: any)
 	Session.changed(player)
 end
 
--- Où faire apparaître le véhicule sous le joueur : là, sinon tourné ou décalé pour ne toucher aucun mur
+-- Où faire apparaître le véhicule sous le joueur
 local function clearing(kind: string, character: Model, feet: CFrame): CFrame
-	local car = Config.Vehicles[kind]
-	if not car.body then
-		return feet
-	end
-	local front, back = car.wheels[1], car.wheels[2]
-	local size = Vector3.new(car.body[1], car.body[2], front + back + 1.3)
-	local filter = OverlapParams.new()
-	filter.FilterDescendantsInstances = { character }
-	filter.RespectCanCollide = true
-	for _, away in { 0, 5, 10 } do
-		for turn = 0, 7 do
-			local angle = turn * math.pi / 4
-			local at = feet * (if away == 0 then CFrame.Angles(0, angle, 0) else CFrame.new(math.sin(angle) * away, 0, math.cos(angle) * away))
-			local middle = at * CFrame.new(0, car.step + 0.3 + size.Y / 2, (back - front) / 2)
-			if #workspace:GetPartBoundsInBox(middle, size, filter) == 0 then
-				return at
-			end
-		end
-	end
-	return feet
+	return if Config.Vehicles[kind].body then Corps.clearing(kind, character, feet, NEARBY) else feet
 end
 
 -- Fait monter le joueur sur son véhicule, avec les caisses restées dessus. place : où le véhicule est garé, pour
@@ -233,7 +195,7 @@ local function beside(kind: string, character: Model, base: CFrame, stand: numbe
 		local hit = workspace:Raycast(at.Position + Vector3.new(0, 3, 0), Vector3.new(0, -8, 0), down)
 		if hit then
 			local feet = CFrame.new(0, hit.Position.Y - at.Position.Y, 0) * at
-			if #workspace:GetPartBoundsInBox(feet * CFrame.new(0, 0.6 + BODY.Y / 2, 0), BODY, filter) == 0 then
+			if #workspace:GetPartBoundsInBox(feet * CFrame.new(0, 0.6 + Corps.BODY.Y / 2, 0), Corps.BODY, filter) == 0 then
 				return feet * CFrame.new(0, stand, 0)
 			end
 		end

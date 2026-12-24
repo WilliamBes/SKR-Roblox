@@ -12,6 +12,7 @@ local Bloc = require(Modeles.Bloc)
 local ModeleGarage = require(Modeles.Garage)
 local Stations = require(Modeles.Stations)
 local Vehicules = require(Modeles.Vehicules)
+local Corps = require(script.Parent.Corps)
 local PlotService = require(script.Parent.PlotService)
 local Session = require(script.Parent.Session)
 
@@ -69,6 +70,7 @@ local function show(farm: PlotService.Farm, data: any)
 		local station = Stations.build(decor, PlotService.at(farm, spot, Config.Ground.road), kind, if spot[1] > FARM.at[1] then 1 else -1)
 		local shown = if alone then Vehicules.build(kind, decor, PlotService.at(farm, Plan.garee(Config, place, kind), Config.Ground.road)) else nil
 		bays[key] = { look = look, station = station, shown = shown }
+		Corps.degager({ station })
 		ModeleGarage.montre(model, place, if kind == "libre" then "" else Config.Vehicles[kind].icon)
 	end
 end

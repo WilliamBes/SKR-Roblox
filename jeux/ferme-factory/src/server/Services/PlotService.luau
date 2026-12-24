@@ -21,6 +21,7 @@ local Terre = require(Modeles.Terre)
 local Verger = require(Modeles.Verger)
 local Voirie = require(Modeles.Voirie)
 local BancService = require(script.Parent.BancService)
+local Corps = require(script.Parent.Corps)
 local Session = require(script.Parent.Session)
 local WorldService = require(script.Parent.WorldService)
 
@@ -211,6 +212,7 @@ local function poser(farm: Farm, morceau: Morceau, signature: string)
 		task.spawn(WorldService.verser, bin, dossier) -- de gros morceaux, que rien ne fera disparaître en route
 	elseif model then
 		model.Parent = dossier
+		Corps.degager({ model })
 	end
 end
 

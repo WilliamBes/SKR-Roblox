@@ -17,6 +17,7 @@ local Paysage = require(Modeles.Paysage)
 local Routes = require(Modeles.Routes)
 local Village = require(Modeles.Village)
 local Voirie = require(Modeles.Voirie)
+local Corps = require(script.Parent.Corps)
 local Session = require(script.Parent.Session)
 
 local WorldService = {}
@@ -283,6 +284,7 @@ function WorldService.verser(from: Instance, to: Instance)
 	for _, child in children do
 		put(child, to)
 	end
+	Corps.degager(children)
 end
 
 -- Construit cette zone pour de bon, une fois ses formes prêtes
