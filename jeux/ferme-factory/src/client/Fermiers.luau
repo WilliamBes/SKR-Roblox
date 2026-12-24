@@ -39,7 +39,9 @@ type Rig = {
 	pieces: { Figurine.Piece },
 	tools: { [string]: { model: Model, parts: { BasePart }, offsets: { CFrame } } },
 	bits: { BasePart }, -- gouttes, graines ou brins qui volent ; créés au premier geste qui en a besoin
-	flying: boolean, -- s'en voit-il en ce moment ?
+	flying: string, -- le geste qui les fait voler ; vide : aucun
+	seen: { boolean }, -- ceux qui se voient à cette image
+	held: string?, -- l'outil qu'il a en main
 	late: number, -- secondes écoulées depuis sa dernière image
 	rank: number, -- pair ou impair : l'image où il bouge, de loin
 	bubble: BillboardGui?, -- ce qui l'arrête, tant que cela dure
@@ -105,47 +107,59 @@ local function makeRig(parent: Instance, kind: string): Rig
 		end
 		tools[template.Name] = { model = copy, parts = parts, offsets = offsets }
 	end
-	return { kind = kind, model = model, pieces = pieces, tools = tools, bits = {}, flying = false, late = 0, rank = 0, bubble = nil, position = Vector3.zero, yaw = 0, clock = 0, stride = 0, status = "", crates = {}, loadKey = "", train = nil, corps = nil, route = nil, routeKey = "", bend = 0 }
+	return { kind = kind, model = model, pieces = pieces, tools = tools, bits = {}, flying = "", seen = {}, held = nil, late = 0, rank = 0, bubble = nil, position = Vector3.zero, yaw = 0, clock = 0, stride = 0, status = "", crates = {}, loadKey = "", train = nil, corps = nil, route = nil, routeKey = "", bend = 0 }
 end
 
--- Ce qui vole pendant le geste : eau du seau, graines semées, brins coupés
-local function scatter(rig: Rig, action: string, phase: number, base: CFrame, spout: CFrame)
-	local flying = action == "water" or action == "plant" or action == "harvest"
+-- Ce qui vole pendant chaque geste : eau du seau, graines semées, brins coupés. Leur couleur et leur taille.
+local FLIES: { [string]: { any } } = {
+	water = { WATER, Vector3.new(0.13, 0.26, 0.13) },
+	plant = { SEED, Vector3.one * 0.13 },
+	harvest = { WHEAT, Vector3.new(0.07, 0.4, 0.07) },
+}
+
+local function scatter(rig: Rig, action: string, phase: number, base: CFrame, spout: CFrame, parts: { BasePart }, frames: { CFrame })
+	local look = FLIES[action]
+	local flying = if look then action else ""
 	if flying ~= rig.flying then
 		rig.flying = flying
-		for i = #rig.bits + 1, if flying then BITS else 0 do
+		for i = #rig.bits + 1, if look then BITS else 0 do
 			rig.bits[i] = ModeleFermier.part(rig.model, Vector3.one * 0.16, base, WATER)
 		end
-		for _, bit in rig.bits do
-			bit.Parent = if flying then rig.model else nil
+		for i, bit in rig.bits do
+			if look then
+				bit.Color, bit.Size, bit.Transparency = look[1], look[2], 1
+				rig.seen[i] = false
+			end
+			bit.Parent = if look then rig.model else nil
 		end
 	end
-	if not flying then
+	if not look then
 		return
 	end
 	for i, bit in rig.bits do
-		local show, cf, color, size = false, base, WATER, Vector3.one * 0.16
+		local cf: CFrame? = nil
 		local t = (phase * 2 + i / #rig.bits) % 1
 		local spread = (i % 3 - 1) * 0.3
 		if action == "water" then
-			show, color, size = true, WATER, Vector3.new(0.13, 0.26, 0.13)
 			local from = spout.Position
 			cf = CFrame.new(from) * base.Rotation * CFrame.new(spread * t, -t * t * math.max(0, from.Y - base.Position.Y), -t * 0.9)
 		elseif action == "plant" and phase > 0.3 then
 			local s = math.clamp((phase - 0.3) * 1.7 + (i % 3) * 0.08, 0, 1)
-			show, color, size = s < 0.98, SEED, Vector3.one * 0.13
-			cf = base * CFrame.new(0.5 + spread * (1 + s * 3), 2.4 - s * s * 2.3, -1.3 - s * 1.2 - (i % 2) * 0.3)
+			if s < 0.98 then
+				cf = base * CFrame.new(0.5 + spread * (1 + s * 3), 2.4 - s * s * 2.3, -1.3 - s * 1.2 - (i % 2) * 0.3)
+			end
 		elseif action == "harvest" and phase > 0.65 then
 			local s = (phase - 0.65) / 0.35
-			show, color, size = true, WHEAT, Vector3.new(0.07, 0.4, 0.07)
 			local angle = i * 2.4
 			cf = base * CFrame.new(math.cos(angle) * s * 1.6, 0.8 + math.sin(s * math.pi) * 1.1, -2 + math.sin(angle) * s) * CFrame.Angles(s * 4 + i, i, 0)
 		end
-		bit.Transparency = if show then 0 else 1
-		if show then
-			bit.Color = color
-			bit.Size = size
-			bit.CFrame = cf
+		if rig.seen[i] ~= (cf ~= nil) then
+			rig.seen[i] = cf ~= nil
+			bit.Transparency = if cf then 0 else 1
+		end
+		if cf then
+			table.insert(parts, bit)
+			table.insert(frames, cf)
 		end
 	end
 end
@@ -406,17 +420,21 @@ function Fermiers.start(ctx: any)
 			elseif wanted == "can" and walking then
 				grip *= CFrame.Angles(0, rad(90), 0) -- la poignée d'avant en arrière dans le poing
 			end
-			for kind, tool in rig.tools do
-				tool.model.Parent = if kind == wanted then rig.model else nil
-				if kind == wanted then
-					for i, part in tool.parts do
-						table.insert(parts, part)
-						table.insert(frames, grip * tool.offsets[i])
-					end
+			if wanted ~= rig.held then
+				rig.held = wanted
+				for kind, tool in rig.tools do
+					tool.model.Parent = if kind == wanted then rig.model else nil
+				end
+			end
+			local tool = rig.tools[wanted]
+			if tool then
+				for i, part in tool.parts do
+					table.insert(parts, part)
+					table.insert(frames, grip * tool.offsets[i])
 				end
 			end
 			-- Bord du seau, d'où tombe l'eau
-			scatter(rig, shown, phase, base, grip * CFrame.new(0, -0.6, -0.78))
+			scatter(rig, shown, phase, base, grip * CFrame.new(0, -0.6, -0.78), parts, frames)
 
 			local status = (anchor:GetAttribute("Status") or "") :: string
 			if status ~= rig.status then

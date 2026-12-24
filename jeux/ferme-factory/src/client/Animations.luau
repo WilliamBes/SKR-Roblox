@@ -7,84 +7,119 @@ local Animations = {}
 
 -- Au-delà, on ne les anime pas : un petit objet s'arrête à SEEN fois sa taille, le plus grand à MAX_DISTANCE
 local SEEN, MAX_DISTANCE = 30, 220
+local SURVEY = 0.25 -- secondes entre deux choix de ceux qui bougent
+
+-- base : sa place d'origine, connue quand sa pièce principale est là ; reach : d'où on le voit bouger ; parts, offsets :
+-- ses pièces et leur place par rapport à base ; bird : rang de la poule, nil pour ce qui tourne
+type Mobile = { model: Model, bird: number?, base: CFrame?, reach: number, speed: number, swing: number?, parts: { BasePart }, offsets: { CFrame } }
 
 function Animations.start(_ctx: any)
 	local camera = workspace.CurrentCamera
-	local bases: { [Instance]: CFrame } = {}
+	local mobiles: { [Instance]: Mobile } = {}
+	local awake: { Mobile } = {} -- ceux qui bougent en ce moment
+	local birds = 0
 
-	local function base(model: Model): CFrame?
-		local cf = bases[model]
-		if not cf then
-			if not model.PrimaryPart then
-				return nil
+	-- Un modèle arrive parfois en plusieurs fois du serveur : chaque pièce garde sa propre place d'origine
+	local function piece(mobile: Mobile, part: Instance)
+		if mobile.base and part:IsA("BasePart") then
+			table.insert(mobile.parts, part)
+			table.insert(mobile.offsets, mobile.base:ToObjectSpace(part.CFrame))
+		end
+	end
+	local function track(model: Instance, bird: boolean)
+		if mobiles[model] or not model:IsA("Model") then
+			return
+		end
+		birds += if bird then 1 else 0
+		local mobile: Mobile = { model = model, bird = if bird then birds else nil, base = nil, reach = 0, speed = 0, swing = nil, parts = {}, offsets = {} }
+		mobiles[model] = mobile
+		model.DescendantAdded:Connect(function(part)
+			piece(mobile, part)
+		end)
+		model.DescendantRemoving:Connect(function(part)
+			local i = table.find(mobile.parts, part :: BasePart)
+			if i then
+				table.remove(mobile.parts, i)
+				table.remove(mobile.offsets, i)
 			end
-			cf = model:GetPivot()
-			bases[model] = cf
-			model.Destroying:Connect(function()
-				bases[model] = nil
-			end)
+		end)
+	end
+	local function forget(model: Instance)
+		local i = table.find(awake, mobiles[model])
+		if i then
+			table.remove(awake, i)
 		end
-		return cf
+		mobiles[model] = nil
+	end
+	for _, tag in { "Helice", "Poule" } do
+		local function add(model: Instance)
+			track(model, tag == "Poule")
+		end
+		CollectionService:GetInstanceAddedSignal(tag):Connect(add)
+		CollectionService:GetInstanceRemovedSignal(tag):Connect(forget)
+		for _, model in CollectionService:GetTagged(tag) do
+			add(model)
+		end
 	end
 
-	-- Tourne les pièces une par une, depuis leur place d'origine : un modèle arrive parfois en plusieurs fois du serveur,
-	-- et une pièce en retard resterait décalée si on déplaçait le modèle entier.
-	local rests: { [Model]: { [BasePart]: CFrame } } = {}
-	local function move(model: Model, from: CFrame, to: CFrame)
-		local change = to * from:Inverse()
-		local places = rests[model]
-		if not places then
-			places = {}
-			rests[model] = places
-			model.Destroying:Connect(function()
-				rests[model] = nil
-			end)
-		end
-		for _, part in model:GetDescendants() do
-			if part:IsA("BasePart") then
-				local rest = places[part]
-				if not rest then
-					rest = part.CFrame
-					places[part] = rest
-				end
-				part.CFrame = change * rest
+	-- Relève sa place et ses pièces ; faux tant que la principale n'est pas arrivée
+	local function ready(mobile: Mobile): boolean
+		if not mobile.base then
+			local model = mobile.model
+			local primary = model.PrimaryPart
+			if not primary then
+				return false
+			end
+			mobile.base = model:GetPivot()
+			mobile.reach = math.min(MAX_DISTANCE, primary.Size.Magnitude * SEEN)
+			mobile.speed = (model:GetAttribute("Speed") :: number?) or 0.5
+			-- Balance : l'objet oscille d'autant de radians autour de son axe X, au lieu de tourner
+			mobile.swing = model:GetAttribute("Balance") :: number?
+			for _, part in model:GetDescendants() do
+				piece(mobile, part)
 			end
 		end
+		return true
 	end
 
-	-- Assez près de l'œil pour qu'on le voie bouger ; renvoie alors sa place d'origine
-	local function seen(model: Model, eye: Vector3): CFrame?
-		local cf = base(model)
-		if cf and (cf.Position - eye).Magnitude < math.min(MAX_DISTANCE, (model.PrimaryPart :: BasePart).Size.Magnitude * SEEN) then
-			return cf
-		end
-		return nil
-	end
-
-	local elapsed = 0
+	local parts: { BasePart } = {}
+	local places: { CFrame } = {}
+	local elapsed, since = 0, SURVEY
 	RunService.RenderStepped:Connect(function(dt)
 		elapsed += dt
-		local eye = camera.CFrame.Position
-		for _, sails in CollectionService:GetTagged("Helice") do
-			if sails:IsA("Model") then
-				local cf = seen(sails, eye)
-				if cf then
-					-- Balance : l'objet oscille d'autant de radians autour de son axe X, au lieu de tourner
-					local angle, swing = elapsed * (sails:GetAttribute("Speed") or 0.5), sails:GetAttribute("Balance")
-					move(sails, cf, cf * if swing then CFrame.Angles(swing * math.sin(angle), 0, 0) else CFrame.Angles(0, 0, angle))
+		since += dt
+		if since >= SURVEY then
+			since = 0
+			local eye = camera.CFrame.Position
+			table.clear(awake)
+			for _, mobile in mobiles do
+				if ready(mobile) and ((mobile.base :: CFrame).Position - eye).Magnitude < mobile.reach then
+					table.insert(awake, mobile)
 				end
 			end
 		end
-		for i, bird in CollectionService:GetTagged("Poule") do
-			if bird:IsA("Model") then
-				local cf = seen(bird, eye)
-				if cf then
-					-- Un coup de bec de temps en temps
-					local phase = (elapsed * 0.7 + i * 0.37) % 2
-					local dip = if phase < 0.35 then math.sin(phase / 0.35 * math.pi) * 0.5 else 0
-					move(bird, cf, cf * CFrame.new(math.sin(elapsed * 0.5 + i) * 0.4, 0, 0) * CFrame.Angles(-dip, 0, 0))
-				end
+		table.clear(parts)
+		table.clear(places)
+		for _, mobile in awake do
+			local to = mobile.base :: CFrame
+			local rank = mobile.bird
+			if rank then
+				-- Un coup de bec de temps en temps
+				local phase = (elapsed * 0.7 + rank * 0.37) % 2
+				local dip = if phase < 0.35 then math.sin(phase / 0.35 * math.pi) * 0.5 else 0
+				to *= CFrame.new(math.sin(elapsed * 0.5 + rank) * 0.4, 0, 0) * CFrame.Angles(-dip, 0, 0)
+			elseif mobile.swing then
+				to *= CFrame.Angles(mobile.swing * math.sin(elapsed * mobile.speed), 0, 0)
+			else
+				to *= CFrame.Angles(0, 0, elapsed * mobile.speed)
 			end
+			for i, part in mobile.parts do
+				table.insert(parts, part)
+				table.insert(places, to * mobile.offsets[i])
+			end
+		end
+		if #parts > 0 then
+			workspace:BulkMoveTo(parts, places, Enum.BulkMoveMode.FireCFrameChanged)
 		end
 	end)
 end

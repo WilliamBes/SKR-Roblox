@@ -1,6 +1,7 @@
 -- La prairie touffue : des touffes et des fleurs semées autour de la caméra, sur les seuls sols marqués
 -- « Herbe » par le serveur. Chaque appareil dessine les siennes, par carrés, et moins sur téléphone.
--- Un carré revient toujours pareil : son tirage dépend de sa place.
+-- Un carré revient toujours pareil : son tirage dépend de sa place. Ses pièces, elles, servent d'un carré à l'autre : en
+-- véhicule, un carré pousse presque à chaque image, et fabriquer ses touffes à neuf se sentait.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -21,17 +22,11 @@ local VARIANTS = 3
 local BLADES = { Palette.sombre(C.herbe, 0.16), Palette.sombre(C.herbe, 0.07), Palette.clair(C.herbe, 0.07), Palette.sombre(C.feuille, 0.08) }
 local PETALS = { C.creme, C.jaune, C.rose }
 local STEM = 0.8 -- hauteur d'une fleur, étirée ensuite
+local AWAY = CF(0, -400, 0) -- là où attendent les pièces qui ne servent pas
+local HIDE = 60 -- pièces rangées par image
 
-local function ghost(part: BasePart, color: Color3, parent: Instance)
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.CastShadow = false
-	part.Material = Enum.Material.SmoothPlastic
-	part.Color = color
-	part.Parent = parent
-end
+-- Une touffe ou une fleur : taille à l'échelle 1 ; sert : elle est dans un carré, pas en réserve
+type Brin = { part: BasePart, sorte: string, taille: Vector3, sert: boolean }
 
 -- Une fleur en une seule pièce : tige, deux feuilles, quatre pétales et leur cœur. kind : sa couleur
 local function fleur(kind: number): BasePart?
@@ -72,46 +67,6 @@ local function lawn(x: number, z: number, params: RaycastParams): Vector3?
 	return hit.Position
 end
 
-local function sow(ix: number, iz: number, count: number, params: RaycastParams, parent: Instance): Folder
-	local grass = Config.Grass
-	local random = Random.new(ix * 7919 + iz * 104729)
-	local folder = Instance.new("Folder")
-	folder.Name = "Carre"
-	local function spot(): Vector3?
-		return lawn((ix + random:NextNumber()) * grass.cell, (iz + random:NextNumber()) * grass.cell, params)
-	end
-	for _ = 1, count do
-		local at = spot()
-		local variant = random:NextInteger(1, VARIANTS)
-		local height = random:NextNumber(grass.height[1], grass.height[2])
-		local turn = random:NextNumber(0, 6.28)
-		local color = BLADES[random:NextInteger(1, #BLADES)]
-		local part = at and Formes.touffe(variant)
-		if at and part and part:IsA("MeshPart") then
-			part.Size *= Vector3.new(height, height, height)
-			part.CFrame = CFrame.new(at + Vector3.new(0, part.Size.Y / 2, 0)) * CFrame.Angles(0, turn, 0)
-			ghost(part, color, folder)
-		end
-	end
-	if random:NextNumber() < grass.flowers then
-		local kind = random:NextInteger(1, #PETALS)
-		local center = spot()
-		for _ = 1, 3 do
-			local offset = Vector3.new(random:NextNumber(-1.4, 1.4), 0, random:NextNumber(-1.4, 1.4))
-			local height = random:NextNumber(0.6, 1)
-			local at = center and lawn(center.X + offset.X, center.Z + offset.Z, params)
-			local part = at and fleur(kind)
-			if at and part then
-				part.Size *= V(1, height / STEM, 1)
-				part.CFrame = CF(at + V(0, part.Size.Y / 2, 0)) * CFrame.Angles(0, offset.X * 3, 0)
-				ghost(part, Color3.new(1, 1, 1), folder)
-			end
-		end
-	end
-	folder.Parent = parent
-	return folder
-end
-
 function Herbe.prechauffer()
 	for variant = 1, VARIANTS do
 		Formes.touffe(variant)
@@ -131,9 +86,106 @@ function Herbe.start(ctx: any)
 	params.FilterDescendantsInstances = { root }
 
 	-- Carrés semés, par numéro ; ceux qui manquent, le plus proche en dernier
-	local cells: { [number]: Folder } = {}
+	local cells: { [number]: { Brin } } = {}
 	local missing: { { key: number, x: number, z: number, distance: number } } = {}
 	local count = 0 -- touffes par carré
+
+	-- Pièces libres, par sorte ; celles qui se voient encore à leur ancienne place attendent dans leaving
+	local free: { [string]: { Brin } } = {}
+	local leaving: { Brin } = {}
+	-- Ce qui bouge à cette image
+	local parts: { BasePart } = {}
+	local places: { CFrame } = {}
+
+	-- Une pièce de cette sorte, à cette taille : une de celles qui ne servent plus, sinon une neuve
+	local function take(sorte: string, make: () -> BasePart?): Brin?
+		local list = free[sorte]
+		if not list then
+			list = {}
+			free[sorte] = list
+		end
+		local brin = table.remove(list)
+		if not brin then
+			local part = make()
+			if not part or not part:IsA("MeshPart") then
+				return nil
+			end
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+			part.CastShadow = false
+			part.Material = Enum.Material.SmoothPlastic
+			part.Color = Color3.new(1, 1, 1)
+			part:SetAttribute("Loin", nil) -- elle change de place : pas de version allégée posée à côté (voir Lointain)
+			brin = { part = part, sorte = sorte, taille = part.Size, sert = true }
+		end
+		brin.sert = true
+		return brin
+	end
+	-- Pose la pièce sur le sol, à cette échelle
+	local function put(cell: { Brin }, brin: Brin, at: Vector3, scale: Vector3, turn: number)
+		local part, size = brin.part, brin.taille * scale
+		local place = CF(at + V(0, size.Y / 2, 0)) * CFrame.Angles(0, turn, 0)
+		part.Size = size
+		if part.Parent then
+			table.insert(parts, part)
+			table.insert(places, place)
+		else
+			part.CFrame = place
+			part.Parent = root
+		end
+		table.insert(cell, brin)
+	end
+	local function release(key: number)
+		for _, brin in cells[key] do
+			brin.sert = false
+			table.insert(free[brin.sorte], brin)
+			table.insert(leaving, brin)
+		end
+		cells[key] = nil
+	end
+
+	local function sow(ix: number, iz: number): { Brin }
+		local random = Random.new(ix * 7919 + iz * 104729)
+		local cell: { Brin } = {}
+		local function spot(): Vector3?
+			return lawn((ix + random:NextNumber()) * grass.cell, (iz + random:NextNumber()) * grass.cell, params)
+		end
+		for _ = 1, count do
+			local at = spot()
+			local variant = random:NextInteger(1, VARIANTS)
+			local height = random:NextNumber(grass.height[1], grass.height[2])
+			local turn = random:NextNumber(0, 6.28)
+			local color = BLADES[random:NextInteger(1, #BLADES)]
+			local brin = at and take("touffe" .. variant, function()
+				return Formes.touffe(variant)
+			end)
+			if at and brin then
+				brin.part.Color = color
+				put(cell, brin, at, V(height, height, height), turn)
+			end
+		end
+		if random:NextNumber() < grass.flowers then
+			local kind = random:NextInteger(1, #PETALS)
+			local center = spot()
+			for _ = 1, 3 do
+				local offset = Vector3.new(random:NextNumber(-1.4, 1.4), 0, random:NextNumber(-1.4, 1.4))
+				local height = random:NextNumber(0.6, 1)
+				local at = center and lawn(center.X + offset.X, center.Z + offset.Z, params)
+				local brin = at and take("fleur" .. kind, function()
+					return fleur(kind)
+				end)
+				if at and brin then
+					put(cell, brin, at, V(1, height / STEM, 1), offset.X * 3)
+				end
+			end
+		end
+		return cell
+	end
+
+	local last: Vector3? = nil -- où regardait la caméra au dernier relevé ; nil : à refaire
+	local finger = false -- appareil tactile
 
 	-- Un bâtiment ou une parcelle de plus : tout est resemé autour
 	local built = ""
@@ -147,19 +199,23 @@ function Herbe.start(ctx: any)
 		local now = table.concat(keys, ",") .. tostring(plots)
 		if now ~= built then
 			built = now
-			for key, folder in cells do
-				folder:Destroy()
-				cells[key] = nil
+			last = nil
+			for key in cells do
+				release(key)
 			end
 		end
 	end)
 
-	-- Retire les carrés trop loin et note ceux qui manquent
+	-- Libère les carrés trop loin et note ceux qui manquent
 	local function survey()
 		local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		local focus = workspace.CurrentCamera.Focus.Position
+		if last and touch == finger and (focus - last).Magnitude < 1 then
+			return
+		end
+		last, finger = focus, touch
 		local radius = if touch then grass.touchRadius else grass.radius
 		count = if touch then grass.touchTufts else grass.tufts
-		local focus = workspace.CurrentCamera.Focus.Position
 		local cx, cz = focus.X / grass.cell, focus.Z / grass.cell
 		local reach = math.ceil(radius / grass.cell)
 		local wanted: { [number]: boolean } = {}
@@ -176,10 +232,9 @@ function Herbe.start(ctx: any)
 				end
 			end
 		end
-		for key, folder in cells do
+		for key in cells do
 			if not wanted[key] then
-				folder:Destroy()
-				cells[key] = nil
+				release(key)
 			end
 		end
 		table.sort(missing, function(a, b)
@@ -195,9 +250,22 @@ function Herbe.start(ctx: any)
 			survey()
 		end
 		-- Un carré par image : la prairie pousse sans à-coup
-		local cell = table.remove(missing)
-		if cell and not cells[cell.key] then
-			cells[cell.key] = sow(cell.x, cell.z, count, params, root)
+		local bare = table.remove(missing)
+		if bare and not cells[bare.key] then
+			cells[bare.key] = sow(bare.x, bare.z)
+		end
+		-- Celles que personne n'a reprises disparaissent peu à peu, loin derrière
+		for _ = 1, math.min(#leaving, HIDE) do
+			local brin = table.remove(leaving) :: Brin
+			if not brin.sert then
+				table.insert(parts, brin.part)
+				table.insert(places, AWAY)
+			end
+		end
+		if #parts > 0 then
+			workspace:BulkMoveTo(parts, places, Enum.BulkMoveMode.FireCFrameChanged)
+			table.clear(parts)
+			table.clear(places)
 		end
 	end)
 end
