@@ -481,9 +481,9 @@ function Jardins.puits(parent: Instance, cf: CFrame)
 		m.pierre:tour({ { 1.66, 2.16 }, { 2.5, 2.16 }, { 2.5, 2.42 }, { 1.66, 2.42 } }, CFrame.identity, clair(C.pierre, 0.2), { pans = 10, boucle = true, uni = true })
 		m.lisse:tour({ { 1.75, 1.2 }, { 0, 1.2 } }, CFrame.identity, sombre(C.eau, 0.2), { pans = 10, uni = true, ouvert = true })
 		for _, s in { -1, 1 } do
-			m.bois:pave(V(0.42, 4.6, 0.42), CF(s * 2.05, 4.5, 0), C.bois, { axe = 2, arete = 0.08 })
+			m.bois:pave(V(0.42, 6.1, 0.42), CF(s * 2.05, 5.25, 0), C.bois, { axe = 2, arete = 0.08 })
 			for _, t in { -1, 1 } do
-				m.bois:tube({ V(s * 2.05, 5.4, 0), V(s * 2.05, 6.3, t * 1.1) }, 0.26, C.boisSombre, { pans = 4, uni = true })
+				m.bois:tube({ V(s * 2.05, 6, 0), V(s * 2.05, 7.4, t * 1.15) }, 0.26, C.boisSombre, { pans = 4, uni = true })
 			end
 			-- Pans du toit, en bardeaux
 			for row = 0, 3 do

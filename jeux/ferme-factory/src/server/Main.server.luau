@@ -60,11 +60,7 @@ local function essai()
 		Caisse.build(bin, { item = item, rarity = 1, n = 0, cap = Config.CrateSize }, CFrame.identity)
 	end
 	Decor.fieldBorder(bin, CFrame.identity, Config.Field.size * Config.Farm.tile + 2)
-	Decor.stump(bin, Vector3.zero, Random.new(1))
-	Decor.log(bin, Vector3.zero, Random.new(1))
-	-- Terrains et bâtiments pas encore achetés, outils des fermiers, charrettes et véhicules des livreurs
-	Batiments.fallow(bin, CFrame.identity, Config.Field.size * Config.Farm.tile, 1)
-	Batiments.ruin(bin, "tank", CFrame.identity, 1)
+	-- Outils des fermiers, charrettes et véhicules des livreurs
 	for _, kind in FarmerService.TOOLS do
 		Outils.build(kind).Parent = bin
 	end

@@ -195,7 +195,7 @@ local function atelier(m: any)
 	Outillage.servante(m, inside * CF(LARGE - 1.4, 0, 6) * tourne(0, 70, 0))
 	Outillage.compresseur(m, inside * CF(LARGE - 1.2, 0, 10) * tourne(0, 90, 0))
 	Outillage.tonneau(m, inside * CF(-LARGE + 1.5, 0, 5), C.bleu, 150)
-	Outillage.suspension(m, V(0, SOL + 8.6, 8), 1.9, C.sapin)
+	Outillage.suspension(m, V(0, MURS + 4.5, 8), MURS - SOL - 2.2, C.sapin) -- pendue au faîte
 end
 
 -- Toit à deux pans, faîte vers la cour, et ses pignons de planches

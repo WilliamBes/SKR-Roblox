@@ -136,8 +136,8 @@ Config.Storage = {
 	shelf = { count = 5, width = 5.8, depth = 2.3, first = 0.6, gap = 2.6, levels = 3, perLevel = 2, gapX = 2.85 },
 	shelves = { field = "output", coop = "output", mill = "output", bakery = "output", barn = "capacity" },
 	reach = 12,
-	detail = 20,
-	faded = 0.7, -- transparence des quantités écrites, vues de plus loin que detail
+	hint = 60, -- d'aussi loin, le panneau d'une zone de la ferme ne montre que son dessin
+	detail = 20, -- d'aussi près, il écrit aussi son nom et ce qu'elle contient
 }
 
 -- Transporteurs : ce que chaque bâtiment source produit, où cela peut aller (seules les destinations
@@ -187,6 +187,10 @@ Config.Levels = {
 -- output : nombre de caisses que la zone de stockage peut contenir. Les étagères suivent (voir Config.Storage).
 -- icon : dessin des cases ; tone : teinte des cases (voir client/Composants) ; name : textes de la branche dans
 -- Lang (branch_, up_, upinfo_, unit_) quand sa clé ne suffit pas.
+
+-- Allure des bâtiments qui transforment (voir Progression.look) : part des améliorations achetées à partir de laquelle le
+-- bâtiment est refait, plus grand et plus riche. Une allure de plus que de seuils
+Config.Looks = { 0.15, 0.4, 0.75 }
 
 local OUTPUT = "info"
 local INPUT = "go"
@@ -316,7 +320,11 @@ Config.Pads = {
 	-- Nom et prix au-dessus d'un bouton, ou nom d'un panneau : hauteur, et distance à laquelle ils apparaissent
 	labelAbove = 4.5,
 	labelReach = 30,
-	levelReach = 70, -- niveau écrit au-dessus d'un bâtiment
+	-- Nom et niveau d'un bâtiment : visibles d'aussi loin, écrits un peu au-dessus du toit, sans dépasser
+	-- levelTop (plus haut, ils sortiraient de l'écran de qui est au pied du bâtiment)
+	levelReach = 48,
+	levelAbove = 1.5,
+	levelTop = 26,
 	again = 5, -- l'invite qui rouvre l'arbre d'un panneau apparaît à cette distance
 }
 
@@ -880,17 +888,29 @@ Config.Farm = {
 	zone = { 9, 6 }, -- zone où l'on dépose : largeur, profondeur (celles où l'on prend : Config.Storage)
 	-- Centre de chaque parcelle, dans l'ordre d'achat
 	parcels = { { 34, -112 }, { 80, -112 }, { 34, -38 }, { 80, -38 }, { 34, 36 }, { 80, 36 } },
-	-- at : centre ; turn : orientation en degrés (0 = façade vers la route) ; scale : taille du modèle ;
+	-- at : centre ; turn : orientation en degrés (0 = façade vers la route) ; scale : place qu'il prend, en multiple d'un
+	-- bâtiment de 12 studs de côté (sa façade ne dépasse pas 8 × scale devant le centre : voir tests/Zones) ;
 	-- input, output : zones de chargement et de déchargement ; outputTurn : orientation de la sortie, dont
 	-- les étagères sont au fond ; panel : panneau d'améliorations ;
-	-- label : { x, z, hauteur } du niveau écrit au-dessus du bâtiment
+	-- label : { x, z } du niveau écrit au-dessus du toit ; une hauteur en plus quand il n'y a pas de toit
 	buildings = {
-		tank = { at = { -36, -112 }, turn = 0, scale = 1.3, fill = { -36, -128 }, panel = { -18, -128 }, label = { -36, -112, 19 } },
+		tank = { at = { -36, -112 }, turn = 0, scale = 1.3, fill = { -36, -128 }, panel = { -18, -128 }, label = { -36, -112 } },
 		field = { at = { 57, -38 }, turn = 0, scale = 1, output = { 20, -85 }, outputTurn = 180, panel = { 18, -143 }, label = { 34, -112, 13 } },
-		barn = { at = { -62, -34 }, turn = 0, scale = 2.3, input = { -80, -62 }, output = { -44, -62 }, panel = { -62, -62 }, label = { -62, -34, 28 } },
-		coop = { at = { -36, 40 }, turn = 0, scale = 1.5, input = { -50, 14 }, output = { -21, 10 }, panel = { -36, 14 }, label = { -36, 40, 22 } },
-		mill = { at = { -88, 40 }, turn = 0, scale = 1.5, input = { -102, 14 }, output = { -74, 14 }, panel = { -88, 14 }, label = { -88, 40, 32 } },
-		bakery = { at = { -42, 112 }, turn = 0, scale = 1.7, input = { -58, 86 }, output = { -26, 86 }, panel = { -42, 86 }, label = { -42, 112, 28 } },
+		barn = { at = { -62, -34 }, turn = 0, scale = 2.3, input = { -80, -62 }, output = { -44, -62 }, panel = { -62, -62 }, label = { -62, -34 } },
+		coop = { at = { -36, 40 }, turn = 0, scale = 1.5, input = { -50, 14 }, output = { -21, 10 }, panel = { -36, 14 }, label = { -36, 40 } },
+		mill = { at = { -88, 40 }, turn = 0, scale = 1.5, input = { -102, 14 }, output = { -74, 14 }, panel = { -88, 14 }, label = { -88, 40 } },
+		bakery = { at = { -42, 112 }, turn = 0, scale = 1.7, input = { -58, 86 }, output = { -26, 86 }, panel = { -42, 86 }, label = { -42, 112 } },
+	},
+	-- Abords du champ, entre les parcelles et la clôture, tournés vers les parcelles : { x, z, étendue le long de la clôture,
+	-- profondeur }. fertilizer : les doseurs d'engrais au bord des parcelles, un par rang
+	edge = {
+		seeds = { 110.6, -112, 34, 9.4 }, -- la grainerie, son étal, ses silos et sa serre
+		press = { 110.8, -86, 6, 5 },
+		output = { 111, -61, 10.6, 8 },
+		scarecrow = { 109.5, -37, 5, 2 },
+		tools = { 111.4, -11.5, 9, 5 },
+		farmer = { 110.6, 28, 31, 9.4 }, -- la maison, le potager et le tableau d'honneur
+		fertilizer = { x = 103.4, z = { -121, -103, -47, -29, 27, 45 } },
 	},
 	-- Panneau d'améliorations du personnage : face au réservoir, entre la route du garage et la clôture
 	character = { -36, -151.2 },

@@ -21,7 +21,7 @@ local SOON = C.orange
 type Site = {
 	folder: Folder,
 	pads: { [string]: BasePart }, -- panneaux d'amélioration, par bâtiment
-	anchors: { [string]: Part }, -- points d'où s'affichent les niveaux
+	anchors: { [string]: BasePart }, -- points d'où s'affichent les niveaux
 	buttons: { [string]: BasePart }, -- boutons d'achat visibles
 }
 
@@ -64,13 +64,24 @@ local function upgradePad(farm: PlotService.Farm, key: string): BasePart
 	return pad
 end
 
-local function levelAnchor(farm: PlotService.Farm, key: string): Part
-	local spot = Config.Farm.buildings[key].label
-	local anchor = Bloc.ghost(Bloc.part(sites[farm.index].folder, Vector3.one, PlotService.at(farm, spot, spot[3]), UPGRADE))
+local function levelAnchor(farm: PlotService.Farm, key: string): BasePart
+	local anchor = Bloc.ghost(Bloc.part(sites[farm.index].folder, Vector3.one, farm.cf, UPGRADE))
 	anchor.Name = "Niveau_" .. key
 	anchor.Transparency = 1
 	anchor:SetAttribute("Building", key)
 	return anchor
+end
+
+-- Le niveau suit le toit, qui monte avec les améliorations. Sans toit (le champ), sa hauteur est dans Config.
+local function placeLevel(farm: PlotService.Farm, key: string, anchor: BasePart)
+	local spot = Config.Farm.buildings[key].label
+	local built = farm.builds[key]
+	local height = spot[3]
+	if not height and built and built.model:IsA("Model") then
+		local cf, size = built.model:GetBoundingBox()
+		height = math.min(cf.Y + size.Y / 2 - farm.cf.Y + Config.Pads.levelAbove, Config.Pads.levelTop)
+	end
+	anchor.CFrame = PlotService.at(farm, spot, height)
 end
 
 -- Met la ferme à jour d'après la sauvegarde ; data est nil pour une ferme libre
@@ -214,7 +225,12 @@ function ProgressService.init()
 	for _, farm in PlotService.farms() do
 		sites[farm.index] = { folder = Bloc.folder(farm.folder, "Progression"), pads = {}, anchors = {}, buttons = {} }
 	end
-	PlotService.onRefresh(update)
+	PlotService.onRefresh(function(farm, data)
+		update(farm, data)
+		for key, anchor in sites[farm.index].anchors do
+			placeLevel(farm, key, anchor)
+		end
+	end)
 	Session.onAction("upgrade", upgrade)
 	Session.onLeave(function(player)
 		levels[player] = nil

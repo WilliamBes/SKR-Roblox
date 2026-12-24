@@ -57,6 +57,34 @@ for name, spot in farm.buttons do
 end
 clearOfWays("poteau fléché", farm.signpost[1], farm.signpost[2], 1, 1)
 
+-- Les abords du champ : entre les parcelles et la clôture, hors des chemins, sans se toucher
+local fieldSide = 0
+for _, parcel in farm.parcels do
+	fieldSide = math.max(fieldSide, parcel[1] + Config.Field.size * farm.tile / 2 + 1.5) -- cadre de bois compris
+end
+local edge = farm.edge
+for name, spot in edge do
+	if name == "fertilizer" then
+		assert(#spot.z == #Config.Trees.field[4].costs and Config.Trees.field[4].key == "speed", "un doseur d'engrais par rang")
+		for _, z in spot.z do
+			clearOfWays("doseur d'engrais", spot.x, z, 1, 1)
+			assert(spot.x - 1 >= fieldSide - 0.2, "doseur d'engrais dans la parcelle")
+		end
+		continue
+	end
+	local x, z, halfX, halfZ = spot[1], spot[2], spot[4] / 2, spot[3] / 2
+	clearOfWays("abords, " .. name, x, z, halfX, halfZ)
+	assert(x - halfX >= fieldSide and x + halfX <= Config.Map.farmWidth / 2 - 1, "abords mal placés : " .. name)
+	for other, at in edge do
+		if other ~= name and other ~= "fertilizer" then
+			assert(math.abs(at[2] - z) >= halfZ + at[3] / 2, `abords qui se touchent : {name}, {other}`)
+		end
+	end
+	for _, spotZ in edge.fertilizer.z do
+		assert(math.abs(spotZ - z) >= halfZ or x - halfX >= edge.fertilizer.x + 1, "doseur d'engrais contre : " .. name)
+	end
+end
+
 -- Le garage : chaque véhicule tient dans chacune des deux places, dans les deux sens, sans toucher la borne ni la cour
 local garage = farm.garage
 clearOfWays("garage", garage.at[1], garage.at[2], garage.size[1] / 2, garage.size[2] / 2)

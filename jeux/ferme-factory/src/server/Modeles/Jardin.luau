@@ -111,6 +111,7 @@ local function gate(parent: Instance, cf: CFrame, half: number): Part
 				m.lisse:tronc(0.72, 0.3, 0.35, CFrame.lookAt(tip, tip + (tip - foot)) * CFrame.Angles(math.rad(-90), 0, 0), C.ble, 5, { uni = true })
 			end
 			m.lisse:pave(V(0.62, 0.26, 0.3), CF(s * (half - 2.5), 11.35, -0.87), C.rouge, { uni = true })
+			m.lisse:tube({ V(s * (half - 2.5), 13.2, -0.35), V(s * (half - 2.5), 13, -0.78), V(s * (half - 2.5), 11.4, -0.8) }, 0.11, C.fer, { pans = 4, uni = true })
 		end
 		-- Double poutre et chevrons
 		local width = half * 2 + 3.4

@@ -21,25 +21,6 @@ local function sur(face: { any }, x: number, y: number): CFrame
 	return (face[1] :: CFrame) * CF(x, y, 0)
 end
 
--- Fumée d'une cheminée allumée. at : au-dessus de la mitre
-local function fumee(parent: Instance, cf: CFrame)
-	local part = Bloc.ghost(Bloc.part(parent, V(0.4, 0.4, 0.4), cf, C.pierre))
-	part.Name = "Fumee"
-	part.Transparency = 1
-	local smoke = Instance.new("ParticleEmitter")
-	smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
-	smoke.Color = ColorSequence.new(clair(C.creme, 0.5))
-	smoke.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 3.4) })
-	smoke.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 1) })
-	smoke.Lifetime = NumberRange.new(4, 6)
-	smoke.Rate = 2
-	smoke.Speed = NumberRange.new(1.6, 2.4)
-	smoke.SpreadAngle = Vector2.new(9, 9)
-	smoke.Acceleration = V(0.35, 0.2, 0)
-	smoke.RotSpeed = NumberRange.new(-20, 20)
-	smoke.Parent = part
-end
-
 ----------------------------------------------------------------------------------------------------
 -- Les sept modèles
 
@@ -401,7 +382,7 @@ function Maisons.maison(parent: Instance, cf: CFrame, model: number, wall: Color
 		end
 	end
 	if lit then
-		fumee(house, cf * CF(kind.smoke))
+		Bloc.fumee(house, cf * CF(kind.smoke))
 	end
 	return house
 end

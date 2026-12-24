@@ -13,7 +13,7 @@ local Marquage = require(script.Parent.Marquage)
 local Rayonnage = {}
 
 local C = Palette.couleurs
-local WOOD = Enum.Material.Wood
+local V, CF = Vector3.new, CFrame.new
 local SIGN_HEIGHT = 11 -- le panneau flotte au-dessus des étagères
 
 type Shown = { key: string, model: Model, n: number }
@@ -27,38 +27,56 @@ export type Rayonnage = {
 	shown: { [number]: Shown }, -- et son modèle
 }
 
--- Étagère : montants, plateaux en planches de teintes voisines, traverses et croisillon au dos
+-- Étagère : montants à chapeau sur semelles de fer, plateaux en planches et leur rebord, équerres, croisillon au dos et
+-- fronton où pend une ardoise. cf : au sol, le dos vers +Z
 local function shelf(parent: Instance, cf: CFrame): Model
 	local model = Bloc.model(parent, "Etagere")
 	local size = Config.Storage.shelf
 	local height = size.first + (size.levels - 1) * size.gap + 2.3
-	local x, z = size.width / 2 - 0.08, size.depth / 2 - 0.12
-	local function piece(dimensions: Vector3, at: CFrame, color: Color3): BasePart
-		return Bloc.part(model, dimensions, cf * at, color, WOOD)
-	end
-	for _, sideX in { -1, 1 } do
-		for _, sideZ in { -1, 1 } do
-			piece(Vector3.new(0.22, height, 0.24), CFrame.new(sideX * x, height / 2, sideZ * z), C.boisSombre)
+	Bloc.moule(model, "etagere", cf, function(m)
+		local x, z = size.width / 2 - 0.14, size.depth / 2 - 0.16
+		for _, sideX in { -1, 1 } do
+			for _, sideZ in { -1, 1 } do
+				local foot = CF(sideX * x, 0, sideZ * z)
+				m.lisse:pave(V(0.5, 0.26, 0.5), foot * CF(0, 0.13, 0), C.fer, { arete = 0.05, uni = true })
+				m.bois:pave(V(0.28, height, 0.3), foot * CF(0, height / 2, 0), C.boisSombre, { arete = 0.05, force = 0.5 })
+				m.lisse:tour({ { 0.27, 0 }, { 0.27, 0.1 }, { 0, 0.32 } }, foot * CF(0, height, 0), C.jaune, { pans = 4, uni = true, ouvert = true })
+			end
+			-- Barreaux du côté, comme une échelle
+			for i = 0, 3 do
+				m.bois:pave(V(0.16, 0.2, size.depth - 0.5), CF(sideX * x, 1.7 + i * 1.75, 0), C.bois, { uni = true })
+			end
 		end
-		-- Traverse du haut et pied
-		Bloc.ghost(piece(Vector3.new(0.2, 0.24, size.depth - 0.3), CFrame.new(sideX * x, height - 0.25, 0), C.bois))
-		Bloc.ghost(piece(Vector3.new(0.3, 0.2, size.depth + 0.1), CFrame.new(sideX * x, 0.1, 0), C.bois))
-	end
-	for level = 1, size.levels do
-		local top = size.first + (level - 1) * size.gap
-		local plank = (size.depth - 0.1) / 3
-		for i = -1, 1 do
-			local tint = C.boisClair:Lerp(C.bois, ((i + level) * 5 % 4) / 3)
-			piece(Vector3.new(size.width - 0.3, 0.2, plank - 0.06), CFrame.new(0, top - 0.11, i * plank), tint)
+		for level = 1, size.levels do
+			local top = size.first + (level - 1) * size.gap
+			local plank = (size.depth - 0.1) / 3
+			for i = -1, 1 do
+				local tint = C.boisClair:Lerp(C.bois, ((i + level) * 5 % 4) / 3)
+				m.bois:pave(V(size.width - 0.34, 0.2, plank - 0.05), CF(0, top - 0.11, i * plank), tint, { force = 0.4 })
+			end
+			-- Rebord clair, porte-étiquettes et équerres
+			m.lisse:pave(V(size.width - 0.5, 0.3, 0.1), CF(0, top - 0.17, -size.depth / 2 + 0.02), C.creme, { arete = 0.03, uni = true })
+			for i = 1, size.perLevel do
+				local along = (i - (size.perLevel + 1) / 2) * size.gapX
+				m.lisse:pave(V(0.86, 0.24, 0.06), CF(along, top - 0.17, -size.depth / 2 - 0.05), C.fer, { uni = true })
+				m.lisse:pave(V(0.7, 0.14, 0.03), CF(along, top - 0.17, -size.depth / 2 - 0.09), Palette.clair(C.creme, 0.3), { uni = true })
+			end
+			for _, sideX in { -1, 1 } do
+				m.lisse:contour({ Vector2.new(0, 0), Vector2.new(-sideX * 0.62, 0), Vector2.new(0, -0.62) }, 0.12, CF(sideX * (x - 0.13), top - 0.22, -z), C.fer, { uni = true })
+			end
 		end
-		Bloc.ghost(piece(Vector3.new(size.width - 0.35, 0.22, 0.12), CFrame.new(0, top - 0.32, -z), C.bois))
-	end
-	-- Croisillon du dos
-	local wide, tall = size.width - 0.5, height - 0.9
-	local length, angle = math.sqrt(wide * wide + tall * tall), math.atan2(tall, wide)
-	for i, turn in { angle, -angle } do
-		Bloc.ghost(piece(Vector3.new(length, 0.26, 0.08), CFrame.new(0, height / 2, size.depth / 2 + i * 0.04) * CFrame.Angles(0, 0, turn), C.bois))
-	end
+		-- Croisillon du dos et son écusson
+		local wide, tall = size.width - 0.5, height - 0.9
+		local length, angle = math.sqrt(wide * wide + tall * tall), math.atan2(tall, wide)
+		for i, turn in { angle, -angle } do
+			m.bois:pave(V(length, 0.28, 0.08), CF(0, height / 2, size.depth / 2 - 0.02 + i * 0.05) * CFrame.Angles(0, 0, turn), C.bois, { uni = true })
+		end
+		m.lisse:cylindre(0.14, 0.7, CF(0, height / 2, size.depth / 2 + 0.16) * CFrame.Angles(math.rad(90), 0, 0), C.fer, 8, { uni = true })
+		-- Fronton
+		m.bois:pave(V(size.width - 0.3, 0.34, 0.2), CF(0, height - 0.26, -z), C.bois, { arete = 0.05 })
+		m.bois:pave(V(size.width - 0.3, 0.3, 0.2), CF(0, height - 0.26, z), C.bois, { uni = true })
+	end, { fondre = { "metal" } })
+	Bloc.mur(model, V(size.width, height, size.depth), cf * CF(0, height / 2, 0), Enum.Material.Wood)
 	return model
 end
 
@@ -68,6 +86,12 @@ function Rayonnage.zone(parent: Instance, cf: CFrame, building: string, sign: st
 	pad:SetAttribute("SignHeight", SIGN_HEIGHT)
 	prompt.MaxActivationDistance = Config.Storage.reach
 	return { parent = parent, building = building, pad = pad, prompt = prompt, shelves = {}, crates = {}, shown = {} }
+end
+
+-- Fabrique les formes d'une zone et d'une étagère (au démarrage)
+function Rayonnage.essai(parent: Instance)
+	Marquage.build(parent, CFrame.identity, Config.Storage.zone[1], Config.Storage.zone[2])
+	shelf(parent, CFrame.identity)
 end
 
 -- Nombre d'étagères qu'il faut pour les caisses que le bâtiment peut garder

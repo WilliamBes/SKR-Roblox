@@ -1,5 +1,5 @@
--- Où l'herbe d'une ferme est libre : ni route, ni trottoir, ni chemin, ni parcelle, ni bâtiment, ni zone au sol, ni
--- convoyeur.
+-- Où l'herbe d'une ferme est libre : ni route, ni trottoir, ni chemin, ni parcelle, ni bâtiment, ni abords du champ, ni
+-- zone au sol, ni convoyeur.
 -- Module pur : le décor du serveur et la prairie de chaque appareil s'en servent.
 local Plan = require("./Plan")
 
@@ -43,6 +43,16 @@ function Prairie.free(config: any, x: number, z: number, radius: number): boolea
 	end
 	for _, spot in farm.buttons do
 		if box(spot[1], spot[2], 6, 6) then
+			return false
+		end
+	end
+	for key, spot in farm.edge do
+		if key ~= "fertilizer" and box(spot[1], spot[2], spot[4] / 2 + 0.5, spot[3] / 2 + 0.5) then
+			return false
+		end
+	end
+	for _, spotZ in farm.edge.fertilizer.z do
+		if box(farm.edge.fertilizer.x, spotZ, 1.2, 1.2) then
 			return false
 		end
 	end

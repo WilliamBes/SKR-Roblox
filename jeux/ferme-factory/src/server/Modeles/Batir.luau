@@ -67,13 +67,17 @@ function Batir.soubassement(m: any, width: number, depth: number, height: number
 	m.pierre:face({ cf * V(-w / 2 + 0.1, height, -d / 2 + 0.1), cf * V(w / 2 - 0.1, height, -d / 2 + 0.1), cf * V(w / 2 - 0.1, height, d / 2 - 0.1), cf * V(-w / 2 + 0.1, height, d / 2 - 0.1) }, cf.UpVector, clair(C.pierre, 0.1))
 end
 
--- Mur en planches debout. haut(x) : hauteur du mur à x du milieu, pour suivre un toit (sinon height)
+-- Mur en planches debout. haut(x) : hauteur du mur à x du milieu, pour suivre un toit (sinon height) ; o.fond : pour une
+-- cloison qu'on voit des deux côtés, bouche les joints
 function Batir.planches(couche: any, width: number, height: number, cf: CFrame, color: Color3, o: any?)
 	local options = o or {}
 	local n = math.max(2, math.round(width / (options.large or 1.25)))
 	local wide = width / n
 	local dark = options.sombre or sombre(color, 0.13)
 	local top: ((number) -> number)? = options.haut
+	if options.fond then
+		couche:pave(V(width - 0.1, height - 0.1, 0.12), cf * CF(0, height / 2 + (options.y or 0), 0.24), dark, { uni = true })
+	end
 	for i = 0, n - 1 do
 		local x0, x1 = -width / 2 + i * wide, -width / 2 + (i + 1) * wide
 		local tint = color:Lerp(dark, (i * 5 % 4) / 3)
@@ -112,9 +116,28 @@ function Batir.bardage(couche: any, width: number, height: number, cf: CFrame, c
 	end
 end
 
--- Mur plein (enduit). Une seule face, avec son ombre peinte au pied
-function Batir.enduit(couche: any, width: number, height: number, cf: CFrame, color: Color3, y: number?)
-	couche:pave(V(width, height, 0.4), cf * CF(0, height / 2 + (y or 0), 0.2), color, { force = 0.45 })
+-- Intérieur sombre d'un bâtiment en planches : on ne voit pas le jour entre deux planches. y0, y1 : bas et haut des murs ;
+-- profil : celui du toit, comme pour Batir.comble
+function Batir.noyau(m: any, width: number, depth: number, y0: number, y1: number, profil: { { number } }, cf: CFrame, color: Color3)
+	local w, d = width - 0.3, depth - 0.3
+	m.lisse:pave(V(w, y1 - y0 - 0.1, d), cf * CF(0, (y0 + y1 - 0.1) / 2, 0), color, { uni = true })
+	Batir.tympans(m, width, depth, y1, profil, cf, color)
+end
+
+-- Doublure sombre des deux pignons seulement, quand on voit l'intérieur du bâtiment. top : haut des murs
+function Batir.tympans(m: any, width: number, depth: number, top: number, profil: { { number } }, cf: CFrame, color: Color3)
+	local w, d = width - 0.3, depth - 0.3
+	local under = Batir.sousToit(profil)
+	local gable = { Vector2.new(-d / 2 + 0.4, 0), Vector2.new(d / 2 - 0.4, 0) }
+	for i = #profil - 1, 1, -1 do
+		table.insert(gable, Vector2.new(profil[i][1], under(profil[i][1]) - under(depth / 2) - 0.3))
+	end
+	for i = 2, #profil - 1 do
+		table.insert(gable, Vector2.new(-profil[i][1], under(profil[i][1]) - under(depth / 2) - 0.3))
+	end
+	for _, s in { -1, 1 } do
+		m.lisse:contour(gable, 0.1, cf * CF(s * (w / 2 - 0.05), top - 0.1, 0) * CFrame.Angles(0, math.pi / 2, 0), color, { uni = true })
+	end
 end
 
 -- Quelques briques ou pierres apparentes, éparpillées sur un mur : { x, y } depuis le pied du mur
@@ -384,7 +407,8 @@ function Batir.fleche(m: any, radius: number, height: number, sides: number, cf:
 		table.insert(profil, { radius * (1 - (r + 1) / rows) ^ 1.12, (r + 1) / rows * height - 0.05, nuance(color, 0.75) })
 	end
 	m.toit:tour(profil, cf, color, { pans = sides, uni = true, ouvert = true })
-	m.toit:tour({ { radius + 0.1, 0 }, { 0, 0.05 } }, cf, nuance(color, 0.5), { pans = sides, uni = true, ouvert = true })
+	-- Dessous, tourné vers le sol : on le voit d'en bas
+	m.toit:tour({ { 0, 0.02 }, { radius + 0.12, 0 } }, cf, nuance(color, 0.5), { pans = sides, uni = true, ouvert = true })
 	m.metal:tour({ { 0.16, height - 0.15 }, { 0.12, height + 0.5 }, { 0.26, height + 0.7 }, { 0.26, height + 0.9 }, { 0.08, height + 1.1 }, { 0, height + 1.9 } }, cf, C.jaune, { pans = 6, uni = true })
 end
 
@@ -515,7 +539,7 @@ function Batir.porte(m: any, foot: CFrame, width: number, height: number, o: any
 			local long = (if options.double then half else width) * 0.72
 			m.metal:carreau(V(long, 0.22, 0.12), cf * CF(s * (half - long / 2), y, -0.36), C.fer, { arete = 0.04, uni = true })
 		end
-		m.metal:losange(V(0.3, 0.3, 0.3), cf * CF(if options.double then s * 0.3 else -half + 0.42, height * 0.46, -0.44), C.jaune, { uni = true })
+		m.metal:losange(V(0.3, 0.3, 0.3), cf * CF(if options.double then s * 0.3 else -half + 0.42, height * 0.46, -0.37), C.jaune, { uni = true })
 	end
 	if options.double then
 		m.bois:carreau(V(0.14, straight, 0.12), cf * CF(0, straight / 2, -0.36), frame, { arete = 0.03, uni = true })
