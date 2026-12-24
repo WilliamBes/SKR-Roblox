@@ -1,0 +1,9 @@
+{
+  "name": "FermeFactoryEnregistrer",
+  "tree": {
+    "$path": "../default.project.json",
+    "ServerStorage": {
+      "Enregistrer": { "$path": "enregistrer.luau" }
+    }
+  }
+}

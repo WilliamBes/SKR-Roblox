@@ -9,8 +9,8 @@
 -- Le serveur fabrique aussi celles que dessinent les appareils : ils les reçoivent toutes faites (voir Formes.partager). En
 -- dernier et sans se presser, il donne aux objets détaillés une version allégée, que les appareils montrent de loin (voir
 -- Formes.leger).
--- Dans le jeu publié, celles que Roblox garde déjà se reprennent toutes faites (voir server/Registre) : le moteur n'a rien à
--- fabriquer, et chaque appareil ne les télécharge qu'une fois.
+-- Celles que Roblox garde déjà se reprennent toutes faites (voir server/Registre) : le moteur n'a rien à fabriquer, et chaque
+-- appareil ne les télécharge qu'une fois. Un modèle qui vient de changer n'y est plus : il se fabrique.
 local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -66,11 +66,8 @@ type Objet = {
 }
 
 local open = true
--- Les formes enregistrées sur Roblox. Dans Studio, tout se refabrique. Écrit par outils/enregistrer.luau
-local registre: Connues.Registre = {}
-if RunService:IsServer() and (Config.Studio.registre or not RunService:IsStudio()) then
-	registre = (require :: any)(ServerScriptService:WaitForChild("Jeu").Registre)
-end
+-- Les formes enregistrées sur Roblox, écrites par outils/enregistrer.luau
+local registre: Connues.Registre = if RunService:IsServer() then (require :: any)(ServerScriptService:WaitForChild("Jeu").Registre) else {}
 local refus = 0 -- formes que Roblox n'a pas rendues
 local cache: { [string]: MeshPart } = {}
 -- Les formes faites, par empreinte : le bois de deux caisses, la jambe de deux tenues ne se fabriquent qu'une fois. false : elle
@@ -412,7 +409,7 @@ function Formes.recevoir(livraison: string, limit: number): boolean
 	if #folder:GetChildren() < count then
 		return false
 	end
-	Telechargement.attendre(Telechargement.formes({ folder }, {}), start + limit - os.clock())
+	Telechargement.attendre(Telechargement.formes({ folder }, {}), math.min(Config.Registered.entry, start + limit - os.clock()))
 	for _, part in folder:GetChildren() do
 		local key, objet = part.Name, part:GetAttribute("Objet") :: string?
 		cache[key] = part :: MeshPart

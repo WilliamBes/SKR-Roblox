@@ -1,6 +1,6 @@
 -- Les formes enregistrées sur Roblox (voir server/Registre) arrivent à part du reste : l'objet est déjà là, et sa forme se
 -- télécharge ensuite, une seule fois par appareil. Ici, un appareil les attend, pour qu'aucun objet n'apparaisse après coup.
--- Dans Studio, elles sont fabriquées par le serveur : il n'y a rien à attendre.
+-- Celles que le serveur fabrique viennent avec leur objet : il n'y a rien à attendre.
 local ContentProvider = game:GetService("ContentProvider")
 
 local Telechargement = {}
