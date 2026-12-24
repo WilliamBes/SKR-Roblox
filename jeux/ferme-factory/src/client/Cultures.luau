@@ -1,5 +1,5 @@
--- Les sillons et les plants, dessinés sur chaque appareil d'après les attributs des cases :
--- la pousse se voit sans que le serveur envoie quoi que ce soit.
+-- Les sillons et les plants, dessinés sur chaque appareil d'après les attributs des cases : la pousse se voit sans que le
+-- serveur envoie quoi que ce soit. Chaque image ne revoit qu'une partie des cases, et n'y remplace que les pièces changées.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -13,32 +13,82 @@ local UI = require(script.Parent.Composants)
 
 local Cultures = {}
 
-local INTERVAL = 0.2 -- secondes entre deux mises à jour du dessin
-local BUILDS_PER_PASS = 40 -- étale la construction quand on arrive sur un grand champ
+local FIELD = Config.Field
+local INTERVAL = 0.2 -- secondes pour revoir toutes les cases
+local BUILDS = 8 -- cases redessinées par image, au plus : arriver sur un grand champ ne fige pas le jeu
+local HIDDEN = -2 -- stade d'une case trop loin
 
-type Tile = { look: string, model: Model? }
+-- state, rarity, wet, ripe (heure de la récolte) : lus sur la case, à relire quand stale. names, parts : les pièces posées,
+-- par rôle
+type Case = {
+	tile: BasePart,
+	at: number, -- place dans la liste
+	stale: boolean,
+	position: Vector3,
+	top: CFrame,
+	seed: number,
+	state: number,
+	rarity: number,
+	wet: boolean,
+	ripe: number,
+	names: { [string]: string },
+	parts: { [string]: { BasePart } },
+	shownWet: boolean,
+	watch: RBXScriptConnection?,
+}
 
--- Aspect voulu d'une case : "terre", ou le stade du plant (0 : sillons), la rareté de la graine et si c'est arrosé
-local function lookOf(tile: Instance, now: number): string
-	local state = tile:GetAttribute("S")
-	local wet = if tile:GetAttribute("W") then "w" else "s"
-	if state == Champ.TILLED then
-		return "0:1:" .. wet
-	elseif state ~= Champ.PLANTED then
-		return "terre"
-	end
-	local left = ((tile:GetAttribute("T") :: number?) or 0) - now
-	local stages = Config.Field.stages
-	local stage = if left <= 0 then 4 elseif left <= stages[2] then 3 elseif left <= stages[1] then 2 else 1
-	return stage .. ":" .. tostring(tile:GetAttribute("R")) .. ":" .. wet
+local function read(case: Case)
+	local seen: any = case.tile:GetAttributes()
+	case.stale = false
+	case.state = seen.S or 0
+	case.rarity = seen.R or 1
+	case.wet = seen.W == true
+	case.ripe = seen.T or 0
 end
 
-local function build(parent: Instance, tile: BasePart, look: string): Model
-	local top = tile.CFrame * CFrame.new(0, tile.Size.Y / 2, 0)
-	local near = string.sub(look, -1) == "+"
-	local parts = string.split(if near then string.sub(look, 1, -2) else look, ":")
-	local seed = (tile:GetAttribute("Index") :: number?) or 0
-	return Plants.build(parent, top, tonumber(parts[1]), tonumber(parts[2]) or 1, near, parts[3] == "w", seed)
+-- Stade à dessiner : -1 terre brute, 0 sillons, 1 à 4 pousse du plant
+local function stageOf(case: Case, now: number): number
+	if case.state == Champ.TILLED then
+		return 0
+	elseif case.state ~= Champ.PLANTED then
+		return -1
+	end
+	local left = case.ripe - now
+	return if left <= 0 then 4 elseif left <= FIELD.stages[2] then 3 elseif left <= FIELD.stages[1] then 2 else 1
+end
+
+-- Remplace la pièce de ce rôle si elle a changé
+local function show(folder: Instance, case: Case, role: string, name: string?): boolean
+	if case.names[role] == name then
+		return false
+	end
+	local old = case.parts[role]
+	if old then
+		for _, part in old do
+			part:Destroy()
+		end
+	end
+	case.names[role] = name :: any
+	case.parts[role] = if name then Plants.poser(folder, name, case.top) else nil :: any
+	return true
+end
+
+local function draw(folder: Instance, case: Case, stage: number, detail: number): boolean
+	local ground: string?, crop: string? = nil, nil
+	if stage ~= HIDDEN then
+		ground, crop = Plants.noms(stage, detail, case.seed)
+	end
+	local fresh = show(folder, case, "terre", ground)
+	if case.parts.terre and stage >= 0 and (fresh or case.shownWet ~= case.wet) then
+		case.shownWet = case.wet
+		Plants.teinter(case.parts.terre, if case.wet then Palette.sols.sillonMouille else Palette.sols.sillonSec)
+	end
+	local changed = show(folder, case, "plants", crop) or fresh
+	local rare = crop ~= nil and case.rarity > 1
+	if show(folder, case, "lisere", if rare then "lisere" else nil) and rare then
+		Plants.teinter(case.parts.lisere, UI.rgb(Config.Rarities[case.rarity].color))
+	end
+	return changed
 end
 
 -- « +1 🌾 » qui s'envole d'une case récoltée
@@ -65,57 +115,73 @@ function Cultures.start(ctx: any)
 	folder.Name = "Cultures"
 	folder.Parent = workspace
 	local camera = workspace.CurrentCamera
-	local tiles: { [BasePart]: Tile } = {}
+	local list: { Case } = {}
+	local cases: { [Instance]: Case } = {}
 
-	local function track(instance: Instance)
-		if instance:IsA("BasePart") then
-			tiles[instance] = { look = "", model = nil }
+	local function track(tile: Instance)
+		if not tile:IsA("BasePart") or cases[tile] then
+			return
 		end
+		local seed = tile:GetAttribute("Index") or 0
+		-- Un demi-tour une case sur deux : les sillons restent alignés
+		local turn = CFrame.Angles(0, if seed % 2 == 0 then 0 else math.pi, 0)
+		local case = {
+			tile = tile,
+			at = #list + 1,
+			stale = true,
+			position = tile.Position,
+			top = tile.CFrame * CFrame.new(0, tile.Size.Y / 2, 0) * turn,
+			seed = seed,
+			names = {},
+			parts = {},
+			shownWet = false,
+		} :: any
+		case.watch = tile.AttributeChanged:Connect(function()
+			case.stale = true
+		end)
+		cases[tile] = case
+		table.insert(list, case)
 	end
-	local function forget(instance: Instance)
-		local entry = tiles[instance :: BasePart]
-		if entry then
-			if entry.model then
-				entry.model:Destroy()
-			end
-			tiles[instance :: BasePart] = nil
+	local function forget(tile: Instance)
+		local case = cases[tile]
+		if not case then
+			return
 		end
+		draw(folder, case, HIDDEN, 0)
+		if case.watch then
+			case.watch:Disconnect()
+		end
+		-- La dernière prend sa place
+		local last = list[#list]
+		list[case.at], last.at = last, case.at
+		table.remove(list)
+		cases[tile] = nil
 	end
 	CollectionService:GetInstanceAddedSignal("Case"):Connect(track)
 	CollectionService:GetInstanceRemovedSignal("Case"):Connect(forget)
-	for _, instance in CollectionService:GetTagged("Case") do
-		track(instance)
+	for _, tile in CollectionService:GetTagged("Case") do
+		track(tile)
 	end
 
-	local wait = 0
+	local nextOne = 1
 	RunService.Heartbeat:Connect(function(dt)
-		wait += dt
-		if wait < INTERVAL then
-			return
-		end
-		wait = 0
 		local now = workspace:GetServerTimeNow()
 		local eye = camera.CFrame.Position
 		local built = 0
-		for tile, entry in tiles do
-			local distance = (tile.Position - eye).Magnitude
-			local look = if distance < Config.Field.drawDistance then lookOf(tile, now) else ""
-			-- De près, le dessin détaillé ; la terre brute n'est habillée que là
-			if look ~= "" and distance < Config.Field.detailDistance then
-				look ..= "+"
-			elseif look == "terre" then
-				look = ""
+		for _ = 1, math.min(#list, math.ceil(#list * dt / INTERVAL)) do
+			nextOne = if nextOne < #list then nextOne + 1 else 1
+			local case = list[nextOne]
+			if case.stale then
+				read(case)
 			end
-			if look ~= entry.look and (look == "" or built < BUILDS_PER_PASS) then
-				if entry.model then
-					entry.model:Destroy()
-					entry.model = nil
+			local distance = (case.position - eye).Magnitude
+			local detail = if distance < FIELD.fineDistance then 2 elseif distance < FIELD.detailDistance then 1 else 0
+			local stage = if distance < FIELD.drawDistance then stageOf(case, now) else HIDDEN
+			if draw(folder, case, stage, detail) then
+				built += 1
+				if built == BUILDS then
+					break
 				end
-				if look ~= "" then
-					entry.model = build(folder, tile, look)
-					built += 1
-				end
-				entry.look = look
 			end
 		end
 	end)

@@ -1,5 +1,7 @@
--- La terre et les plants d'une case, construits une fois en modèles puis copiés.
--- L'origine d'un modèle est au centre de la case, sur le dessus. near : version détaillée, de près.
+-- La terre et les plants d'une case. Une case ne coûte que deux pièces au téléphone : sa terre, teintée selon qu'elle est
+-- sèche ou arrosée, et tous ses plants moulés ensemble. Une troisième, lumineuse, entoure les graines rares.
+-- Chaque pièce a un nom : client/Cultures ne remplace que celles dont le nom change. Origine au centre de la case, sur le
+-- dessus. detail : 0 de loin, 1 de près, 2 de tout près (Config.Field).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -8,209 +10,233 @@ local Palette = require(ReplicatedStorage.Shared.Palette)
 
 local Plants = {}
 
-local VARIANTS = 3 -- dessins différents, pour que le champ ne se répète pas
+local VARIANTS = 2 -- dessins différents, tournés d'un demi-tour une case sur deux : le champ ne se répète pas
 
 local C = Palette.couleurs
+local V, CF = Vector3.new, CFrame.new
+local WHITE = Color3.new(1, 1, 1)
 
 local PEBBLE = C.pierre
 local DRY = Palette.sombre(C.paille, 0.12)
 local SPROUT = Palette.clair(C.feuille, 0.2)
 local LEAF = C.feuille
 local LEAF_LIGHT = Palette.clair(C.feuille, 0.12)
-local UNRIPE = C.feuille:Lerp(C.ble, 0.4)
-local UNRIPE_LIGHT = C.feuille:Lerp(C.ble, 0.6)
-local STRAW = Palette.sombre(C.ble, 0.12)
-local STRAW_LEAF = C.paille
-local GRAIN = C.ble
-local GRAIN_LIGHT = Palette.clair(C.ble, 0.2)
-local AWN = Palette.clair(C.ble, 0.4)
-
--- Tailles fixes : une forme est fabriquée par taille (voir Plants.prechauffer)
-local POINT = { 0.15, 1 } -- feuille : pointue dans sa largeur
-local SHARP = { 0.2, 0.2 } -- bout d'un épi
-local FLARE = { 1.3, 1.3 } -- rang de grains, évasé vers le haut
-local SHORT = Vector3.new(0.2, 0.6, 0.06) -- pousses
-local MEDIUM = Vector3.new(0.24, 0.8, 0.06)
-local LONG = Vector3.new(0.26, 1.1, 0.06)
-local TALL = Vector3.new(0.28, 1.4, 0.06)
+-- Couleurs d'un plant monté en épi, vert puis mûr
+local GREEN = { stalk = LEAF, leaf = LEAF_LIGHT, dark = C.feuille:Lerp(C.ble, 0.4), light = C.feuille:Lerp(C.ble, 0.6), tip = C.feuille:Lerp(C.ble, 0.6) }
+local RIPE = { stalk = Palette.sombre(C.ble, 0.12), leaf = C.paille, dark = C.ble, light = Palette.clair(C.ble, 0.2), tip = Palette.clair(C.ble, 0.4) }
 
 -- Places des tiges dans une case, en studs depuis son centre
 local SPOTS = { { -1.5, -1.4 }, { 0.1, -1.6 }, { 1.5, -1.25 }, { -0.75, 0.05 }, { 0.95, 0.1 }, { -1.5, 1.45 }, { 0.55, 1.5 }, { 1.7, 0.95 } }
 local FURROWS = { -1.4, 0, 1.4 }
+local GRAINS = { V(0.34, 0.34, 0.28), V(0.3, 0.34, 0.24), V(0.24, 0.34, 0.22) } -- rangs d'un épi, évasés vers le haut
+local MATERIALS: { [string]: Enum.Material } = { terre = Enum.Material.Ground, lisse = Enum.Material.SmoothPlastic, lumiere = Enum.Material.Neon }
 
-local templates: { [string]: Model } = {}
-
-local function piece(parent: Instance, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?): Part
-	local part = Instance.new("Part")
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false -- les touchers traversent le plant jusqu'à la case
-	part.CanTouch = false
-	part.CastShadow = false
-	part.Size = size
-	part.CFrame = cf
-	part.Color = color
-	part.Material = material or Enum.Material.SmoothPlastic
-	part.Parent = parent
-	return part
+-- Une butte de terre le long de X. Elle est blanche : la case la teinte
+local function butte(m: any, z: number, near: boolean, random: Random)
+	local long = Config.Farm.tile / 2 - 0.25
+	local function section(x: number, wide: number, high: number): { Vector3 }
+		if near then
+			return { V(x, -0.03, z - 0.45 * wide), V(x, 0.18 * high, z - 0.29 * wide), V(x, 0.24 * high, z - 0.18 * wide), V(x, 0.24 * high, z + 0.18 * wide), V(x, 0.18 * high, z + 0.29 * wide), V(x, -0.03, z + 0.45 * wide) }
+		end
+		return { V(x, -0.03, z - 0.45 * wide), V(x, 0.24 * high, z - 0.23 * wide), V(x, 0.24 * high, z + 0.23 * wide), V(x, -0.03, z + 0.45 * wide) }
+	end
+	local sections = { section(-long, 0.96, 1), section(long, 0.96, 1) }
+	if near then
+		local middle = random:NextNumber(-0.8, 0.8)
+		sections = { section(-long, 0.78, 0.6), section(-long + 0.16, 1, 1), section(middle, random:NextNumber(0.96, 1.08), random:NextNumber(0.9, 1.2)), section(long - 0.16, 1, 1), section(long, 0.78, 0.6) }
+	end
+	m.terre:peau(sections, WHITE, { bouts = true, force = 1 })
 end
 
--- Pièce à arête cassée ; top : largeurs du haut par rapport au bas
-local function shaped(parent: Instance, size: Vector3, cf: CFrame, color: Color3, top: { number }?, material: Enum.Material?, edge: number?): BasePart
-	local part = Formes.boite(size, { arete = edge or 0.02, haut = top })
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.CastShadow = false
-	part.CFrame = cf
-	part.Color = color
-	part.Material = material or Enum.Material.SmoothPlastic
-	part.Parent = parent
-	return part
-end
-
--- Caillou ou motte à facettes
-local function rock(parent: Instance, size: Vector3, cf: CFrame, color: Color3, seed: number, material: Enum.Material)
-	local part = Formes.caillou(seed)
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.CastShadow = false
-	part.Size = size
-	part.CFrame = cf
-	part.Color = color
-	part.Material = material
-	part.Parent = parent
-end
-
--- Feuille pointue qui part d'un point et s'écarte vers l'extérieur
-local function blade(parent: Instance, from: CFrame, yaw: number, tilt: number, size: Vector3, color: Color3)
-	local low = from * CFrame.Angles(0, yaw, 0) * CFrame.Angles(0, 0, tilt)
-	shaped(parent, size, low * CFrame.new(0, size.Y / 2, 0), color, POINT)
-end
-
--- Épi détaillé (voir Formes.epi), cf à son pied
-local function ear(parent: Instance, cf: CFrame, dark: Color3, light: Color3, tip: Color3)
-	local part = Formes.epi(dark, light, tip)
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.CastShadow = false
-	part.CFrame = cf * CFrame.new(0, Formes.EPI.Y / 2, 0)
-	part.Parent = parent
-end
-
-local function soil(model: Instance, width: number, near: boolean, wet: boolean, random: Random)
-	local color = if wet then Palette.sols.sillonMouille else Palette.sols.sillonSec
+local function sillons(m: any, near: boolean, random: Random)
 	for _, z in FURROWS do
-		shaped(model, Vector3.new(width - 0.5, 0.36, 0.9), CFrame.new(0, 0.06, z), color, { 0.96, 0.5 }, Enum.Material.Ground, 0.06)
+		butte(m, z, near, random)
 	end
 	if near then
 		for i = 1, 4 do
-			local cf = CFrame.new(random:NextNumber(-2, 2), 0.06, random:NextNumber(-0.9, 0.9)) * CFrame.Angles(random:NextNumber(0, 3), random:NextNumber(0, 3), 0)
-			rock(model, Vector3.one * random:NextNumber(0.2, 0.4), cf, color, i, Enum.Material.Ground)
+			local cf = CF(random:NextNumber(-2, 2), 0.06, random:NextNumber(-0.9, 0.9)) * CFrame.Angles(random:NextNumber(0, 3), random:NextNumber(0, 3), 0)
+			m.terre:boule(Vector3.one * random:NextNumber(0.2, 0.4), cf, WHITE, "rocher", { finesse = 0, graine = i })
 		end
 	end
 end
 
 -- Terre pas encore bêchée : cailloux et touffe sèche
-local function rough(model: Instance, random: Random)
+local function friche(m: any, random: Random)
 	for i = 1, 4 do
 		local size = random:NextNumber(0.25, 0.55)
-		rock(model, Vector3.new(size, size * 0.55, size * 0.8), CFrame.new(random:NextNumber(-2, 2), 0.05, random:NextNumber(-2, 2)) * CFrame.Angles(0, random:NextNumber(0, 6), 0), PEBBLE, i, Enum.Material.Slate)
+		local cf = CF(random:NextNumber(-2, 2), 0.05, random:NextNumber(-2, 2)) * CFrame.Angles(0, random:NextNumber(0, 6), 0)
+		m.lisse:boule(V(size, size * 0.55, size * 0.8), cf, PEBBLE, "rocher", { finesse = 0, graine = i })
 	end
-	local tuft = CFrame.new(random:NextNumber(-1.5, 1.5), 0, random:NextNumber(-1.5, 1.5))
-	blade(model, tuft, 0, 0, MEDIUM, DRY)
-	blade(model, tuft * CFrame.new(-0.16, 0, 0), 0, 0.4, SHORT, DRY)
-	blade(model, tuft * CFrame.new(0.16, 0, 0), 0, -0.4, SHORT, DRY)
+	local tuft = CF(random:NextNumber(-1.5, 1.5), 0, random:NextNumber(-1.5, 1.5))
+	for i = 0, 4 do
+		m.lisse:feuille(random:NextNumber(0.55, 0.85), 0.2, random:NextNumber(0.1, 0.4), tuft * CFrame.Angles(0, i * 1.3, 0) * CF(0.05, 0, 0), DRY)
+	end
 end
 
-local function plant(model: Instance, base: CFrame, stage: number, near: boolean, random: Random)
+-- Épi, cf à son pied. De loin, deux rangs de grains au lieu de trois ; de tout près, ils ont leurs arêtes cassées
+local function epi(m: any, cf: CFrame, detail: number, tones: any)
+	if detail == 0 then
+		m.lisse:tour({ { 0.17, 0 }, { 0.25, 0.42, tones.light }, { 0.16, 0.44, tones.light }, { 0.21, 0.86, tones.tip }, { 0, 1.24 } }, cf, tones.dark, { pans = 4, ouvert = true })
+		return
+	end
+	local edge = if detail == 2 then 0.04 else 0
+	for i, size in GRAINS do
+		m.lisse:pave(size, cf * CF(0, 0.17 + (i - 1) * 0.3, 0) * CFrame.Angles(0, (i - 1) * 0.4, 0), tones.dark:Lerp(tones.light, (i - 1) / 2), { haut = { 1.3, 1.3 }, arete = edge })
+	end
+	m.lisse:tronc(0.36, 0.24, 0, cf * CF(0, 1.1, 0), tones.tip, 4, { ouvert = true })
+end
+
+local function plant(m: any, base: CFrame, stage: number, detail: number, random: Random)
 	local yaw = random:NextNumber(0, 6.28)
+	local far = detail == 0
+	local function leaf(turn: number, height: number, lean: number, length: number, width: number, color: Color3)
+		m.lisse:feuille(length, width, lean, base * CF(0, height, 0) * CFrame.Angles(0, yaw + turn, 0), color, { simple = far, courbe = 0.6 })
+	end
 	if stage == 1 then
-		blade(model, base, yaw, 0.55, SHORT, SPROUT)
-		blade(model, base, yaw + math.pi, 0.45, MEDIUM, LEAF_LIGHT)
-		return
-	end
-	if stage == 2 then
-		for i = 0, 2 do
-			blade(model, base, yaw + i * 2.1, random:NextNumber(0.15, 0.45), if i == 0 then TALL else LONG, if i == 0 then LEAF_LIGHT else LEAF)
+		leaf(0, 0, 0.1, 0.95, 0.15, LEAF_LIGHT)
+		leaf(2.4, 0, 0.35, 0.75, 0.14, SPROUT)
+		leaf(4.3, 0, 0.3, 0.65, 0.13, SPROUT)
+	elseif stage == 2 then
+		for i = 0, if far then 2 else 3 do
+			leaf(i * 2.1, 0, random:NextNumber(0.06, 0.32), if i == 0 then 1.6 else random:NextNumber(1.05, 1.35), 0.21, if i == 0 then LEAF_LIGHT else LEAF)
 		end
-		return
-	end
-	local ripe = stage == 4
-	local height = random:NextNumber(1.55, 2) - (if ripe then 0 else 0.25)
-	piece(model, Vector3.new(0.13, height, 0.13), base * CFrame.new(0, height / 2, 0), if ripe then STRAW else LEAF)
-	local dark = if ripe then GRAIN else UNRIPE
-	local tip = if ripe then AWN else UNRIPE_LIGHT
-	if near then
-		blade(model, base * CFrame.new(0, height * 0.25, 0), yaw, 0.6, LONG, if ripe then STRAW_LEAF else LEAF_LIGHT)
-		ear(model, base * CFrame.new(0, height - 0.05, 0) * CFrame.Angles(0, yaw, 0), dark, if ripe then GRAIN_LIGHT else UNRIPE_LIGHT, tip)
 	else
-		-- De loin : un épi d'un seul bloc, penché, avec sa pointe
-		local top = base * CFrame.new(0, height, 0) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(0, 0, 0.2)
-		shaped(model, Vector3.new(0.34, 0.86, 0.28), top * CFrame.new(0, 0.34, 0), dark, FLARE, nil, 0.04)
-		shaped(model, Vector3.new(0.2, 0.44, 0.16), top * CFrame.new(0, 0.98, 0), tip, SHARP)
+		local tones = if stage == 4 then RIPE else GREEN
+		local height = random:NextNumber(1.55, 2) - (if stage == 4 then 0 else 0.25)
+		m.lisse:cylindre(height, 0.16, base * CF(0, height / 2, 0), tones.stalk, if far then 3 else 4, { ouvert = true })
+		if not far then
+			leaf(0, height * 0.22, 0.5, 1.15, 0.24, tones.leaf)
+			leaf(2.6, height * 0.42, 0.55, 0.95, 0.22, tones.leaf)
+		end
+		epi(m, base * CF(0, height - 0.05, 0) * CFrame.Angles(0, yaw, 0), detail, tones)
 	end
 end
 
--- stage : nil terre brute, 0 sillons, 1 à 4 pousse du plant
-local function make(stage: number?, rarity: number, near: boolean, wet: boolean, variant: number): Model
-	local model = Instance.new("Model")
-	local random = Random.new(variant * 31 + (stage or 9))
+-- Un tirage par plant : de loin comme de près, chacun reste à sa place
+local function plants(m: any, stage: number, detail: number, variant: number)
+	for i, spot in SPOTS do
+		local random = Random.new(variant * 100 + i)
+		local x, z = spot[1] + random:NextNumber(-0.25, 0.25), spot[2] + random:NextNumber(-0.25, 0.25)
+		plant(m, CF(x, 0, z) * CFrame.Angles(random:NextNumber(-0.12, 0.12), 0, random:NextNumber(-0.12, 0.12)), stage, detail, random)
+	end
+end
+
+-- Graine rare ou légendaire : un liseré lumineux au pied des plants, que la case teinte de sa couleur
+local function lisere(m: any)
 	local width = Config.Farm.tile
-	if stage == nil then
-		rough(model, random)
-	else
-		if stage < 4 or not near then
-			soil(model, width, near, wet, random)
-		end
-		if stage > 0 then
-			for _, spot in SPOTS do
-				local x = spot[1] + random:NextNumber(-0.25, 0.25)
-				local z = spot[2] + random:NextNumber(-0.25, 0.25)
-				local lean = CFrame.Angles(random:NextNumber(-0.12, 0.12), 0, random:NextNumber(-0.12, 0.12))
-				plant(model, CFrame.new(x, 0, z) * lean, stage, near, random)
+	local edge = width / 2 - 0.4
+	for _, z in { -edge, edge } do
+		m.lumiere:pave(V(width - 0.7, 0.14, 0.2), CF(0, 0.1, z), WHITE, { uni = true })
+		m.lumiere:pave(V(0.2, 0.14, width - 0.7), CF(z, 0.1, 0), WHITE, { uni = true })
+	end
+end
+
+----------------------------------------------------------------------------------------------------
+
+-- Toutes les pièces : comment mouler chacune, d'après son nom
+local MOULDS: { [string]: (any) -> () } = {
+	lisere = lisere,
+	sillons0 = function(m)
+		sillons(m, false, Random.new(0))
+	end,
+}
+for variant = 0, VARIANTS - 1 do
+	MOULDS["friche" .. variant] = function(m)
+		friche(m, Random.new(variant * 31 + 9))
+	end
+	MOULDS["sillons1" .. variant] = function(m)
+		sillons(m, true, Random.new(variant * 31))
+	end
+	for stage = 1, 4 do
+		for detail = 0, if stage > 2 then 2 else 1 do
+			MOULDS[`plants{stage}{detail}{variant}`] = function(m)
+				plants(m, stage, detail, variant)
 			end
 		end
 	end
-	-- Graine rare ou légendaire : un liseré lumineux de sa couleur au pied du plant
-	if rarity > 1 then
-		local rgb = Config.Rarities[rarity].color
-		local color = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
-		local edge = width / 2 - 0.4
-		for _, z in { -edge, edge } do
-			piece(model, Vector3.new(width - 0.7, 0.14, 0.2), CFrame.new(0, 0.1, z), color, Enum.Material.Neon)
-			piece(model, Vector3.new(0.2, 0.14, width - 0.7), CFrame.new(z, 0.1, 0), color, Enum.Material.Neon)
+end
+
+-- Noms des pièces d'une case, préparés d'avance : les choisir ne coûte rien. [variant][stage][detail]
+local GROUND: { { [number]: string } }, CROPS: { { { [number]: string } } } = {}, {}
+local ROUGH: { string } = {}
+for variant = 0, VARIANTS - 1 do
+	local crops = {}
+	for stage = 1, 4 do
+		local near = `plants{stage}1{variant}`
+		crops[stage] = { [0] = `plants{stage}0{variant}`, [1] = near, [2] = if stage > 2 then `plants{stage}2{variant}` else near }
+	end
+	ROUGH[variant + 1] = "friche" .. variant
+	GROUND[variant + 1] = { [0] = "sillons0", [1] = "sillons1" .. variant, [2] = "sillons1" .. variant }
+	CROPS[variant + 1] = crops
+end
+
+-- La terre et les plants d'une case. stage : -1 terre brute (nue de loin), 0 sillons, 1 à 4 pousse. seed : son numéro
+function Plants.noms(stage: number, detail: number, seed: number): (string?, string?)
+	local variant = seed // 2 % VARIANTS + 1
+	if stage < 0 then
+		return if detail > 0 then ROUGH[variant] else nil, nil
+	end
+	return GROUND[variant][detail], if stage > 0 then CROPS[variant][stage][detail] else nil
+end
+
+local templates: { [string]: { BasePart } } = {}
+
+-- Pièces de ce nom, moulées une seule fois puis copiées
+local function copy(name: string): { BasePart }
+	local ready = templates[name]
+	if not ready then
+		ready = {}
+		local whole = true
+		for _, morceau in Formes.moule("culture:" .. name, MOULDS[name]) do
+			local part = morceau.part
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanQuery = false -- les touchers traversent le plant jusqu'à la case
+			part.CanTouch = false
+			part.CastShadow = false
+			part.Material = MATERIALS[morceau.matiere]
+			if part:IsA("MeshPart") then
+				part.Color = WHITE -- les couleurs sont dans la forme
+			else
+				whole = false
+			end
+			part.CFrame = morceau.centre
+			part.PivotOffset = morceau.centre:Inverse()
+			table.insert(ready, part)
 		end
+		if not whole or #ready == 0 then
+			return ready -- la forme est en route : à redemander la prochaine fois
+		end
+		templates[name] = ready
 	end
-	model.WorldPivot = CFrame.identity
-	return model
+	local parts = {}
+	for i, part in ready do
+		parts[i] = part:Clone()
+	end
+	return parts
 end
 
--- Fabrique les formes de tous les stades : à appeler au démarrage, avant Formes.fermer()
+-- Fabrique toutes ces formes : à appeler au démarrage, avant Formes.fermer()
 function Plants.prechauffer()
-	make(nil, 1, true, false, 0):Destroy()
-	for stage = 0, 4 do
-		make(stage, 1, true, false, 0):Destroy()
-		make(stage, 1, false, false, 0):Destroy()
+	for name in MOULDS do
+		copy(name)
 	end
 end
 
--- Copie du modèle voulu, posée sur la case. wet : terre arrosée. seed : numéro de la case.
-function Plants.build(parent: Instance, top: CFrame, stage: number?, rarity: number, near: boolean, wet: boolean, seed: number): Model
-	local variant = seed % VARIANTS
-	local key = `{stage or "x"}:{rarity}:{near}:{wet}:{variant}`
-	local template = templates[key]
-	if not template then
-		template = make(stage, rarity, near, wet, variant)
-		templates[key] = template
+function Plants.teinter(parts: { BasePart }, color: Color3)
+	for _, part in parts do
+		part.Color = color
 	end
-	local model = template:Clone()
-	-- Un demi-tour une case sur deux : les sillons restent alignés
-	model:PivotTo(if seed % 2 == 0 then top else top * CFrame.Angles(0, math.pi, 0))
-	model.Parent = parent
-	return model
+end
+
+-- Pose les pièces de ce nom sur une case, top au centre de son dessus
+function Plants.poser(parent: Instance, name: string, top: CFrame): { BasePart }
+	local parts = copy(name)
+	for _, part in parts do
+		part:PivotTo(top)
+		part.Parent = parent
+	end
+	return parts
 end
 
 return Plants
