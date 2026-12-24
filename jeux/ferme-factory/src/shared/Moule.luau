@@ -27,6 +27,9 @@ Moule.MATIERES = { "lisse", "bois", "pierre", "metal", "terre", "verre", "lumier
 local V, CF = Vector3.new, CFrame.new
 local TAU = math.pi * 2
 
+-- Appelée souvent pendant la fonte : Formes y laisse respirer le jeu entre deux images
+Moule.souffler = function() end
+
 local function times(color: Color3, by: Color3): Color3
 	return Color3.new(color.R * by.R, color.G * by.G, color.B * by.B)
 end
@@ -138,6 +141,7 @@ Couche.__index = Couche
 
 -- Ajoute les faces d'un volume, avec son ombre peinte. force : 0 (aucune ombre) à 1
 local function pour(self: any, faces: { Face }, force: number)
+	Moule.souffler()
 	local low, high = math.huge, -math.huge
 	for _, face in faces do
 		for _, point in face.points do
@@ -760,14 +764,20 @@ function Moule.couches(m: Moule): { Couche }
 		local couche = rawget(m :: any, matiere)
 		if couche and couche.matiere == matiere and #couche.faces > 0 then
 			local low, high = V(math.huge, math.huge, math.huge), V(-math.huge, -math.huge, -math.huge)
-			for _, face in couche.faces do
+			for f, face in couche.faces do
+				if f % 200 == 0 then
+					Moule.souffler()
+				end
 				for _, point in face.points do
 					low, high = low:Min(point), high:Max(point)
 				end
 			end
 			local centre = (low + high) / 2
 			couche.centre = centre
-			for _, face in couche.faces do
+			for f, face in couche.faces do
+				if f % 200 == 0 then
+					Moule.souffler()
+				end
 				for i, point in face.points do
 					face.points[i] = point - centre
 				end

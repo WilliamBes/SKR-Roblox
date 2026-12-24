@@ -19,11 +19,13 @@ local Session = {}
 local store
 local remotes: Folder
 local actions: { [string]: (Player, any, ...any) -> () } = {}
+local prepareHandlers: { (any) -> () } = {}
 local joinHandlers: { (Player, any) -> () } = {}
 local leaveHandlers: { (Player, any) -> () } = {}
 local resetHandlers: { (Player, any) -> () } = {}
 local tickHandlers: { { every: number, wait: number, fn: (number) -> () } } = {}
 local stateHandlers: { (Player, any, any) -> () } = {}
+local preparing: { [Player]: boolean } = {} -- sauvegarde lue, sa ferme se prépare
 local loaded: { [Player]: any } = {}
 local dirty: { [Player]: boolean } = {}
 local calls: { [Player]: { second: number, count: number } } = {}
@@ -104,6 +106,11 @@ end
 function Session.onAction(name: string, handler: (Player, any, ...any) -> ())
 	assert(not actions[name], "action déjà prise : " .. name)
 	actions[name] = handler
+end
+
+-- fn(sauvegarde) avant l'arrivée d'un joueur, et peut faire attendre : ce que sa ferme va montrer se prépare
+function Session.onPrepare(handler: (any) -> ())
+	table.insert(prepareHandlers, handler)
 end
 
 function Session.onJoin(handler: (Player, any) -> ())
@@ -216,12 +223,23 @@ local function applyTest(data: any)
 end
 
 local function join(player: Player, data: any)
-	if loaded[player] or player.Parent == nil then
+	if loaded[player] or preparing[player] or player.Parent == nil then
 		return
 	end
+	preparing[player] = true
 	Donnees.migrate(Config, data)
 	if testMode() then
 		applyTest(data)
+	end
+	for _, handler in prepareHandlers do
+		local ok, err = pcall(handler, data)
+		if not ok then
+			warn("[Session] préparation de " .. player.Name .. " : " .. tostring(err))
+		end
+	end
+	preparing[player] = nil
+	if player.Parent == nil then
+		return -- reparti entre-temps
 	end
 	loaded[player] = data
 	for _, handler in joinHandlers do

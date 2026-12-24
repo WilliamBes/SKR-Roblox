@@ -17,6 +17,10 @@ local WorldService = {}
 
 local GRASS = Palette.couleurs.herbe
 
+local world: Folder
+local village: Model? = nil -- une fois debout
+local waiting: { (Model) -> () } = {}
+
 -- Position d'une ferme : autour du village, la face avant (-Z) tournée vers lui
 function WorldService.farmCFrame(index: number): CFrame
 	local angle = math.rad(90 * (index - 1))
@@ -154,14 +158,36 @@ local function light()
 	clouds.Parent = workspace.Terrain
 end
 
--- Ce qu'on voit hors des fermes : pelouse du village, montagnes et rivière, routes, village et forêt
-function WorldService.paysage(world: Instance)
-	local village = (Config.Map.ring + Config.Map.roadWidth / 2 + Config.Map.sidewalk) * 2
-	Voirie.pelouse(world, CFrame.identity, village, village, Palette.clair(GRASS, 0.07))
-	Paysage.build(Bloc.folder(world, "Paysage"))
-	Routes.build(world)
-	Village.build(world)
-	forest(Bloc.folder(world, "Foret"))
+-- Ce qu'on voit au loin depuis une ferme : pelouse du village, montagnes et rivière, routes et forêt
+function WorldService.paysage(parent: Instance)
+	local width = (Config.Map.ring + Config.Map.roadWidth / 2 + Config.Map.sidewalk) * 2
+	Voirie.pelouse(parent, CFrame.identity, width, width, Palette.clair(GRASS, 0.07))
+	Paysage.build(Bloc.folder(parent, "Paysage"))
+	Routes.build(parent)
+	forest(Bloc.folder(parent, "Foret"))
+end
+
+-- Le village arrive après les premiers joueurs (voir Chantier). fn(village) dès qu'il est debout, tout de suite s'il l'est déjà
+function WorldService.quandVillage(fn: (Model) -> ())
+	if village then
+		task.spawn(fn, village)
+	else
+		table.insert(waiting, fn)
+	end
+end
+
+local PAUSE = 0.3 -- secondes entre deux morceaux du village : les appareils le reçoivent peu à peu
+
+function WorldService.village()
+	local model = Bloc.model(world, "Village")
+	for _, etape in Village.ETAPES do
+		etape(model)
+		task.wait(PAUSE)
+	end
+	village = model
+	for _, fn in waiting do
+		task.spawn(fn, model)
+	end
 end
 
 function WorldService.init()
@@ -172,7 +198,7 @@ function WorldService.init()
 			leftover:Destroy()
 		end
 	end
-	local world = Bloc.folder(workspace, "Monde")
+	world = Bloc.folder(workspace, "Monde")
 	local limit = Config.Map.limit
 	-- Le sol qui porte ; l'herbe qu'on voit est posée dessus
 	local ground = Bloc.mur(world, Vector3.new(limit * 2, 4, limit * 2), CFrame.new(0, -2, 0))

@@ -76,8 +76,7 @@ local function delivery(parent: Instance, kind: string)
 	end
 end
 
--- Fabrique les modèles que les appareils copient : une caisse par article et par rareté, la charrette, et chaque
--- véhicule que le livreur peut conduire (voir shared/Garage)
+-- Fabrique les modèles que les appareils copient : une caisse par article et par rareté, et la charrette
 function Portage.templates(parent: Instance)
 	local folder = Instance.new("Folder")
 	folder.Name = "ObjetsPorteurs"
@@ -89,12 +88,15 @@ function Portage.templates(parent: Instance)
 		end
 	end
 	cart(folder)
-	for _, kind in Config.VehicleOrder do
-		if Garage.fits(Config, "courier", kind) then
-			delivery(folder, kind)
-		end
-	end
 	folder.Parent = parent
+end
+
+-- Y ajoute ce véhicule, si le livreur peut le conduire (voir shared/Garage) et s'il n'y est pas déjà
+function Portage.livraison(kind: string)
+	local folder = ReplicatedStorage:FindFirstChild("ObjetsPorteurs")
+	if folder and Garage.fits(Config, "courier", kind) and not folder:FindFirstChild("Livraison." .. kind) then
+		delivery(folder, kind)
+	end
 end
 
 return Portage

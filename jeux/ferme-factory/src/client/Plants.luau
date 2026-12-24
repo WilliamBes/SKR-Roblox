@@ -5,7 +5,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Formes = require(ReplicatedStorage.Shared.Formes)
 local Palette = require(ReplicatedStorage.Shared.Palette)
-local UI = require(script.Parent.Composants)
 
 local Plants = {}
 
@@ -34,7 +33,6 @@ local SHORT = Vector3.new(0.2, 0.6, 0.06) -- pousses
 local MEDIUM = Vector3.new(0.24, 0.8, 0.06)
 local LONG = Vector3.new(0.26, 1.1, 0.06)
 local TALL = Vector3.new(0.28, 1.4, 0.06)
-
 
 -- Places des tiges dans une case, en studs depuis son centre
 local SPOTS = { { -1.5, -1.4 }, { 0.1, -1.6 }, { 1.5, -1.25 }, { -0.75, 0.05 }, { 0.95, 0.1 }, { -1.5, 1.45 }, { 0.55, 1.5 }, { 1.7, 0.95 } }
@@ -178,7 +176,8 @@ local function make(stage: number?, rarity: number, near: boolean, wet: boolean,
 	end
 	-- Graine rare ou légendaire : un liseré lumineux de sa couleur au pied du plant
 	if rarity > 1 then
-		local color = UI.rgb(Config.Rarities[rarity].color)
+		local rgb = Config.Rarities[rarity].color
+		local color = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
 		local edge = width / 2 - 0.4
 		for _, z in { -edge, edge } do
 			piece(model, Vector3.new(width - 0.7, 0.14, 0.2), CFrame.new(0, 0.1, z), color, Enum.Material.Neon)

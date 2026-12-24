@@ -7,6 +7,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Marche = require(ReplicatedStorage.Shared.Marche)
 local CarryService = require(script.Parent.CarryService)
 local Session = require(script.Parent.Session)
+local WorldService = require(script.Parent.WorldService)
 
 local MarketService = {}
 
@@ -39,20 +40,10 @@ local function customer(player: Player, spot: BasePart): any
 	return Session.data(player)
 end
 
-function MarketService.init()
-	for _, item in Config.ItemOrder do
-		factors[item] = 1
-		history[item] = { 1 }
-	end
-	-- La courbe est déjà remplie à l'ouverture du serveur
-	for _ = 2, Config.Market.history do
-		step()
-	end
+local seedCounter: BasePart? = nil -- le comptoir du grainetier, une fois le village debout
 
-	local village = workspace:FindFirstChild("Monde") :: Instance
-	local counter = (village:FindFirstChild("Marchand", true) :: Instance):FindFirstChild("Comptoir") :: BasePart
-	local seedCounter = (village:FindFirstChild("Grainetier", true) :: Instance):FindFirstChild("Comptoir") :: BasePart
-
+local function open(village: Model)
+	local counter = (village:FindFirstChild("Marchand") :: Instance):FindFirstChild("Comptoir") :: BasePart
 	local sell = counter:FindFirstChild("Vendre") :: ProximityPrompt
 	sell.Triggered:Connect(function(player)
 		local data = customer(player, counter)
@@ -69,9 +60,11 @@ function MarketService.init()
 		Session.changed(player)
 	end)
 
-	local shop = seedCounter:FindFirstChild("Graines") :: ProximityPrompt
+	local seeds = (village:FindFirstChild("Grainetier") :: Instance):FindFirstChild("Comptoir") :: BasePart
+	seedCounter = seeds
+	local shop = seeds:FindFirstChild("Graines") :: ProximityPrompt
 	shop.Triggered:Connect(function(player)
-		local data = customer(player, seedCounter)
+		local data = customer(player, seeds)
 		if not data then
 			return
 		end
@@ -82,12 +75,25 @@ function MarketService.init()
 		end
 		Session.send(player, "seedShop")
 	end)
+end
+
+function MarketService.init()
+	for _, item in Config.ItemOrder do
+		factors[item] = 1
+		history[item] = { 1 }
+	end
+	-- La courbe est déjà remplie à l'ouverture du serveur
+	for _ = 2, Config.Market.history do
+		step()
+	end
+
+	WorldService.quandVillage(open)
 
 	Session.onAction("buyBag", function(player, data, count)
 		if type(count) ~= "number" then
 			return
 		end
-		if not Session.near(player, seedCounter.Position, Config.PromptReach) then
+		if not seedCounter or not Session.near(player, seedCounter.Position, Config.PromptReach) then
 			Session.hint(player, "hint_merchantFar")
 			return
 		end

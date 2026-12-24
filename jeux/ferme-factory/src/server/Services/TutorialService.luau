@@ -8,6 +8,7 @@ local PlotService = require(script.Parent.PlotService)
 local Session = require(script.Parent.Session)
 local StatsService = require(script.Parent.StatsService)
 local VehicleService = require(script.Parent.VehicleService)
+local WorldService = require(script.Parent.WorldService)
 
 local TutorialService = {}
 
@@ -33,12 +34,18 @@ local function check(player: Player, data: any)
 end
 
 function TutorialService.init()
-	-- Les lieux que la traînée doit rejoindre
-	local village = workspace:FindFirstChild("Monde") :: Instance
-	local function zoneOf(stall: string): Vector3
-		return ((village:FindFirstChild(stall, true) :: Instance):FindFirstChild("Zone", true) :: BasePart).Position
-	end
-	local sell, seeds = zoneOf("Marchand"), zoneOf("Grainetier")
+	-- Les lieux que la traînée doit rejoindre ; ceux du village, une fois qu'il est debout
+	local sell: Vector3? = nil
+	local seeds: Vector3? = nil
+	WorldService.quandVillage(function(village)
+		local function zoneOf(stall: string): Vector3
+			return ((village:FindFirstChild(stall) :: Instance):FindFirstChild("Zone", true) :: BasePart).Position
+		end
+		sell, seeds = zoneOf("Marchand"), zoneOf("Grainetier")
+		for player in Session.all() do
+			Session.changed(player)
+		end
+	end)
 	local places = Config.Farm.buildings
 
 	Session.onState(function(player, data, state)

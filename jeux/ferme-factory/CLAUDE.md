@@ -27,7 +27,7 @@ Briques obligatoires : `src/shared/Palette.luau` (couleurs), `src/shared/Formes.
 - Sauvegarde : pas de tableau à trous ni de clé numérique isolée (limite du DataStore).
 - Aucun achat Robux ne donne d'argent, de graines, ni ne change les chances.
 - Livrer un bâtiment, un employé ou une amélioration : le retirer de `Config.Soon` (sinon il reste « Coming soon »).
-- Nouveau modèle, même construit en cours de partie : le construire aussi à blanc dans `essai()` de `Main.server.luau`. Sinon Studio affiche « Forme fabriquée seule… » (une demi-seconde d'attente par forme) ou « … en cours de partie » (le joueur voit un bloc simple).
+- Nouveau modèle, même construit en cours de partie : le construire aussi à blanc dans `Services/Chantier.luau` (dans `depart` s'il est visible dès l'arrivée, sinon plus tard). La géométrie (`make`) se calcule après coup : rien d'autre ne doit en dépendre, et une couche peut manquer pendant l'essai (`if parts.bois then`). Sinon Studio affiche « Forme fabriquée seule… » (une demi-seconde d'attente par forme) ou « … en cours de partie » (le joueur voit un bloc simple).
 - Classements : `RankingService` écrit les lignes dans l'attribut `Lignes` des écrans et place les trois premiers sur les marches (`Podium`) ; `client/Classements` les dessine.
 
 ## Tester

@@ -11,6 +11,7 @@ local Format = require(ReplicatedStorage.Commun.Format)
 local Marche = require(ReplicatedStorage.Shared.Marche)
 local Podium = require(script.Parent.Podium)
 local Session = require(script.Parent.Session)
+local WorldService = require(script.Parent.WorldService)
 
 local RankingService = {}
 
@@ -110,7 +111,7 @@ function RankingService.init()
 			stores[key] = store
 		end
 	end
-	task.spawn(function()
+	WorldService.quandVillage(function()
 		-- Le premier passage attend que les premiers joueurs soient chargés, pour qu'ils y soient déjà
 		task.wait(Config.Rankings.first)
 		while true do

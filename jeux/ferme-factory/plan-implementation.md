@@ -173,7 +173,7 @@ Fluidité, mesurée à chaque lot avec 4 fermes complètes (serveur seul) :
 
 Repères à tenir : moins de 20 000 pièces, environ 1 000 000 de triangles, 450 formes différentes une fois les anciens modèles refaits (au-delà, la sortie d'un joueur fait ramer le serveur). La moitié des formes d'aujourd'hui sont des boîtes d'anciens modèles : elles disparaissent quand les lots 3, 4 et 6 les fondent en moules.
 
-Démarrage : fabriquer une forme prend une vingtaine de millisecondes, quel que soit son nombre de triangles. C'est donc le **nombre de formes** qui fait attendre le premier joueur d'un serveur. Une forme oubliée de l'essai de démarrage (`essai()` dans `Main.server`) est fabriquée seule, une demi-seconde chacune : Studio l'écrit dans la console (« Forme fabriquée seule… »).
+Démarrage : fabriquer une forme prend une vingtaine de millisecondes, quel que soit son nombre de triangles. C'est donc le **nombre de formes** qui fait attendre le premier joueur d'un serveur. Elles sont fabriquées par étapes (`Services/Chantier`) : le joueur entre dès que le paysage et sa ferme sont prêts, le village et ce qui s'achète suivent pendant qu'il joue, par petites tranches de calcul. Une forme oubliée est fabriquée seule, une demi-seconde chacune : Studio l'écrit dans la console (« Forme fabriquée seule… »). Mesuré dans Studio le 24/12/2026, du bouton Play au personnage : 8,0 s pour une ferme neuve (18,4 s avant), 11,8 s pour une ferme complète (18,3 s avant).
 
 ### Lot 1. Carte et circulation
 

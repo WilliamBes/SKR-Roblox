@@ -1,6 +1,7 @@
 -- Point d'entrée du client : crée le contexte partagé, démarre les modules d'interface, puis écoute le serveur.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Formes = require(ReplicatedStorage.Shared.Formes)
 local Abris = require(script.Parent.Abris)
 local Admin = require(script.Parent.Admin)
@@ -21,8 +22,8 @@ local FenetreRecompenses = require(script.Parent.FenetreRecompenses)
 local FenetreReglages = require(script.Parent.FenetreReglages)
 local Fenetres = require(script.Parent.Fenetres)
 local Fermiers = require(script.Parent.Fermiers)
-local Fleche = require(script.Parent.Fleche)
 local Flottant = require(script.Parent.Flottant)
+local FormesAppareil = require(script.Parent.FormesAppareil)
 local GuideTutoriel = require(script.Parent.GuideTutoriel)
 local Herbe = require(script.Parent.Herbe)
 local Hud = require(script.Parent.Hud)
@@ -33,10 +34,8 @@ local Invites = require(script.Parent.Invites)
 local MagasinVehicules = require(script.Parent.MagasinVehicules)
 local Manoeuvre = require(script.Parent.Manoeuvre)
 local Messages = require(script.Parent.Messages)
-local ModeleFermier = require(script.Parent.ModeleFermier)
 local Meteo = require(script.Parent.Meteo)
 local Panneaux = require(script.Parent.Panneaux)
-local Plants = require(script.Parent.Plants)
 local Portage = require(script.Parent.Portage)
 local Repartition = require(script.Parent.Repartition)
 local Reperes = require(script.Parent.Reperes)
@@ -85,17 +84,10 @@ FenetreAchats.start(ctx)
 FenetreAbsence.start(ctx)
 FenetreReglages.start(ctx)
 
--- Les formes du fermier, des cultures, de la flèche et les formes étirables sont fabriquées maintenant :
--- plus tard, rien n'attend
-Formes.preparer(function()
-	Formes.prechauffer()
-	for kind in ModeleFermier.styles do
-		ModeleFermier.build(nil, kind):Destroy()
-	end
-	Plants.prechauffer()
-	Herbe.prechauffer()
-	Fleche.prechauffer()
-end)
+-- Les formes du fermier, des cultures et de la flèche viennent du serveur ; celles qui manqueraient sont fabriquées
+-- maintenant. Plus tard, rien n'attend
+Formes.recevoir(Config.Loading.timeout)
+Formes.preparer(FormesAppareil)
 Formes.fermer()
 
 -- Démarrés après la fabrication : ce qu'ils construisent doit trouver ses formes prêtes
