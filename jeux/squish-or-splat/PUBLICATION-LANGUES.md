@@ -28,7 +28,7 @@ Este juego tiene compras opcionales, incluidos objetos aleatorios. Las probabili
 
 ## Português (`pt`)
 
-Pas en ligne : le filtre de texte de Roblox a refusé le premier texte, puis une version plus simple, sans dire quel mot le gêne. Le texte ci-dessous, plus court, n'a pas encore été envoyé.
+Pas en ligne : le filtre de texte de Roblox a refusé trois versions le 24 décembre 2026, dont celle-ci, sans dire quel mot le gêne.
 
 ```
 Aperte um bloco surpresa com a sua prensa gigante e veja qual brinquedo aparece!
