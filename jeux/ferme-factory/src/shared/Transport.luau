@@ -431,4 +431,24 @@ function Transport.takeAll(config: any, data: any, wanted: any?): (number, strin
 	return taken, nil
 end
 
+----------------------------------------------------------------------------------------------------
+-- Chacun son tour
+
+-- Où un porteur se tient ou se tiendra, et de quand à quand
+export type Poste = { spot: { number }, from: number, to: number }
+
+-- Secondes à patienter avant de partir pour spot, où il serait à l'heure at pendant seconds : le temps que ceux des postes y
+-- aient fini. Deux porteurs ne se tiennent jamais l'un dans l'autre
+function Transport.patience(postes: { Poste }, spot: { number }, at: number, seconds: number): number
+	local late = 0
+	for _ = 1, #postes do
+		for _, poste in postes do
+			if poste.spot == spot and at + late < poste.to and at + late + seconds > poste.from then
+				late = poste.to - at
+			end
+		end
+	end
+	return late
+end
+
 return Transport

@@ -108,4 +108,12 @@ data.carried = {}
 data.barn = {}
 assert(select(2, Transport.take(Config, data)) == "empty", "stockage vide")
 
+-- Chacun son tour au même endroit : celui qui arriverait trop tôt patiente, sans jamais tomber sur le suivant
+local here, there = { 1, 2 }, { 3, 4 }
+assert(Transport.patience({}, here, 10, 1) == 0, "personne")
+assert(Transport.patience({ { spot = there, from = 9, to = 12 } }, here, 10, 1) == 0, "quelqu'un, mais ailleurs")
+assert(Transport.patience({ { spot = here, from = 9, to = 10 } }, here, 10, 1) == 0, "il vient de finir")
+assert(Transport.patience({ { spot = here, from = 9, to = 10.5 } }, here, 10, 1) == 0.5, "il finit bientôt")
+assert(Transport.patience({ { spot = here, from = 11, to = 12 }, { spot = here, from = 9, to = 10.5 } }, here, 10, 1) == 2, "après les deux")
+
 print("Transport OK")
