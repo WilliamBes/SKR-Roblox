@@ -30,9 +30,11 @@ end
 
 -- base : au sol, au milieu du véhicule, avant vers -Z
 function Vehicules.build(kind: string, parent: Instance?, base: CFrame): Model
-	local model = Bloc.model(parent, "Vehicule")
+	local model = Bloc.model(nil, "Vehicule")
 	model:SetAttribute("Kind", kind)
 	KINDS[kind].build(model, base)
+	Bloc.mobile(model)
+	model.Parent = parent
 	return model
 end
 

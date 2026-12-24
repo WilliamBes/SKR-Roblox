@@ -88,6 +88,7 @@ Changelog.upcoming = {
 		"The meadow is now thick with grass tufts and little flowers.",
 		"Meet your cartoon farmer: straw hat, checkered shirt, big boots and lively moves.",
 		"Realistic lighting with long shadows, soft clouds and a warm sun.",
+		"Smoother on phones and computers, with every little detail still there when you walk up.",
 		"Day turns into night: golden sunsets, moonlit fields and fireflies. Street lamps, windows and headlights light up in the evening, one after another.",
 		"The whole valley is ringed by high mountains: snowy peaks, tall cliffs, pine forests, a red canyon with a stone arch, a gorge with a rope bridge and a glacier.",
 		"Coins fly to your wallet when you sell, and a building you improve bursts into dust and golden stars.",

@@ -473,7 +473,7 @@ function Moulin.build(model: Instance, base: CFrame, ranks: { [string]: number }
 	local reach = ({ 9.2, 10.6, 12, 13.2 })[look] + speed * 0.4
 	local sails = Bloc.model(model, "Ailes")
 	local hub = base * AXE * CF(0, t.haut + 2, -t.rayon(t.haut) - (if look == 4 then 4.6 else 4.1))
-	local spin = Bloc.moule(sails, "moulin:ailes", hub, ailes, { fondre = TOUT, echelle = reach / 10, teinte = { toit = TOILES[look] } })
+	local spin = Bloc.moule(sails, "moulin:ailes", hub, ailes, { fondre = TOUT, echelle = reach / 10, teinte = { toit = TOILES[look] }, mobile = true })
 	if spin.lisse then
 		sails.PrimaryPart = spin.lisse
 	end
@@ -487,7 +487,7 @@ function Moulin.build(model: Instance, base: CFrame, ranks: { [string]: number }
 	Bloc.mur(model, V(4.8, 5, 4.8), shop * CF(-0.7, 2.5, 0.2), Enum.Material.Slate)
 	Bloc.mur(model, V(1.6, 3, 3.4), shop * CF(2.8, 1.5, 1.2), Enum.Material.Wood)
 	local stone = Bloc.model(model, "Meule")
-	local runner = Bloc.moule(stone, "moulin:meule", shop * CF(-0.7, 3.2, 0.6) * tourne(-90, 0, 0), tournante, { fondre = TOUT })
+	local runner = Bloc.moule(stone, "moulin:meule", shop * CF(-0.7, 3.2, 0.6) * tourne(-90, 0, 0), tournante, { fondre = TOUT, mobile = true })
 	if runner.lisse then
 		stone.PrimaryPart = runner.lisse
 	end

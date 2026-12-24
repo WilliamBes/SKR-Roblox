@@ -654,6 +654,7 @@ function Annexes.rouages(parent: Instance, cf: CFrame, level: number, scale: num
 			echelle = gear[3] * scale,
 			teinte = { toit = TEINTES[i] },
 			ombre = false,
+			mobile = true,
 		})
 		if parts.toit then
 			model.PrimaryPart = parts.toit

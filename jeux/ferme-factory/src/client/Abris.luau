@@ -3,6 +3,8 @@
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 
+local Lointain = require(script.Parent.Lointain)
+
 local Abris = {}
 
 local EVERY = 0.15 -- secondes entre deux vérifications
@@ -40,6 +42,10 @@ function Abris.start(ctx: any)
 			end
 		end
 		for part, now in shown do
+			if Lointain.remplace(part) then
+				shown[part] = nil
+				continue
+			end
 			local goal = if near[part] then 1 else 0
 			local value = now + (goal - now) * math.min(1, dt * FADE)
 			if math.abs(goal - value) < 0.02 then

@@ -87,6 +87,7 @@ type MouleOptions = {
 	etire: Vector3?, -- étirement selon chaque axe de l'objet, à la place d'echelle
 	fondre: { string }?, -- matières rangées avec « lisse » : une forme et une pièce de moins pour chacune
 	teinte: { [string]: Color3 }?, -- couleur donnée à une matière moulée en blanc : la même forme sert à toutes les nuances
+	mobile: boolean?, -- il bouge : la version allégée qui le remplace de loin le suivra (voir client/Lointain)
 }
 
 -- Objet détaillé fondu en une pièce par matière : make(m) le décrit volume par volume (voir shared/Moule), une seule fois
@@ -101,7 +102,9 @@ function Bloc.moule(parent: Instance, key: string, cf: CFrame, make: (Moule.Moul
 		collisions[matiere] = Enum.CollisionFidelity.Hull
 	end
 	local parts: { [string]: BasePart } = {}
-	for _, morceau in Formes.moule(key, make, collisions, o.fondre) do
+	local morceaux = Formes.moule(key, make, collisions, o.fondre)
+	local legers = Formes.leger(key, make, o.fondre)
+	for _, morceau in morceaux do
 		local part, matiere = morceau.part, morceau.matiere
 		local centre = if resized then CFrame.new(morceau.centre.Position * scale) * morceau.centre.Rotation else morceau.centre
 		part.Name = matiere
@@ -126,10 +129,23 @@ function Bloc.moule(parent: Instance, key: string, cf: CFrame, make: (Moule.Moul
 		if claire then
 			part.Transparency, part.Reflectance = claire[1], claire[2]
 		end
+		if legers[matiere] and part:IsA("MeshPart") then
+			part:SetAttribute("Loin", legers[matiere])
+			part:SetAttribute("Mobile", o.mobile)
+		end
 		part.Parent = parent
 		parts[matiere] = parts[matiere] or part
 	end
 	return parts
+end
+
+-- Un modèle tout entier qui bougera (voir l'option mobile). À appeler avant de le poser dans le monde
+function Bloc.mobile(model: Instance)
+	for _, part in model:GetDescendants() do
+		if part:GetAttribute("Loin") then
+			part:SetAttribute("Mobile", true)
+		end
+	end
 end
 
 -- Obstacle ou sol invisible : arrête le joueur, les véhicules et les rayons, à la place d'un modèle moulé qu'on traverse.

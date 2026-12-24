@@ -33,6 +33,7 @@ local function assemble(model: Model)
 			part.Massless = true
 		end
 	end
+	Bloc.mobile(model)
 end
 
 -- Origine : au sol, sous le milieu du plateau, les brancards vers +Z (du côté du porteur)
@@ -98,7 +99,9 @@ function Portage.templates(parent: Instance)
 	local onBelt = CFrame.new(0, Caisse.SIZE.Y / 2, 0)
 	for _, key in Config.BeltOrder do
 		local item = Config.Belts[key].item
-		Caisse.light(folder, { item = item, rarity = 1, n = 0, cap = Config.CrateSize }, onBelt).Name = "Tapis." .. item
+		local crate = Caisse.light(folder, { item = item, rarity = 1, n = 0, cap = Config.CrateSize }, onBelt)
+		crate.Name = "Tapis." .. item
+		Bloc.mobile(crate)
 	end
 	Convoyeur.tasseau(folder).Name = "Tapis.tasseau"
 	folder.Parent = parent

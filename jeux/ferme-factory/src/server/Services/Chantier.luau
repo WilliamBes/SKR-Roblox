@@ -175,6 +175,7 @@ function Chantier.suite(village: Formes.Lot)
 		task.wait()
 	end
 	PlotService.finir()
+	Formes.alleger()
 end
 
 return Chantier

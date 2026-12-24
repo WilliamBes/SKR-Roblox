@@ -4,6 +4,9 @@
 -- m = Moule.new() ; m.bois, m.pierre, m.metal, m.lisse, m.verre, m.lumiere, m.terre, m.eau : chaque volume ajouté à l'une
 -- de ces couches prend sa matière. m.mur et m.toit sont lisses aussi : des pièces à part, pour les teinter à la pose. Repère de l'objet : Y vers le haut, avant vers -Z. Un volume est plus sombre à son pied, comme
 -- toutes les formes du jeu ; uni = true l'en dispense.
+--
+-- Moule.new(grain) : le même objet allégé, pour le montrer de loin (voir Formes.leger). Ce qui est plus petit que grain
+-- n'y est pas, les arêtes y sont vives, et les rondeurs n'ont que les pans qui s'y verraient.
 local Moule = {}
 
 type Face = { points: { Vector3 }, out: Vector3, color: Color3?, colors: { Color3 }?, normals: { Vector3 }? }
@@ -13,6 +16,8 @@ export type Couche = {
 	faces: { Face },
 	simples: { Simple }, -- pièces simples qui remplacent la couche si l'appareil refuse les maillages
 	centre: Vector3,
+	poids: number, -- triangles, une fois remplie
+	grain: number, -- 0 : tous les détails
 	[string]: any,
 }
 
@@ -133,6 +138,54 @@ local function triangles(points: { Vector2 }): { { number } }
 end
 Moule.triangles = triangles
 
+-- Rangs des points qui suffisent à un tracé : aucun des autres ne s'en écarte de plus de ecart. fermee : il revient à son début
+local function reduire(points: { any }, ecart: number, fermee: boolean?): { number }
+	local count = #points
+	local garde = { true }
+	local function creuser(from: number, to: number)
+		local a = points[from]
+		local along = points[(to - 1) % count + 1] - a
+		local square = along:Dot(along)
+		local worst, far = ecart, nil
+		for i = from + 1, to - 1 do
+			local gap = points[i] - a
+			if square > 1e-9 then
+				gap -= along * math.clamp(gap:Dot(along) / square, 0, 1)
+			end
+			if gap.Magnitude > worst then
+				worst, far = gap.Magnitude, i
+			end
+		end
+		if far then
+			garde[far] = true
+			creuser(from, far)
+			creuser(far, to)
+		end
+	end
+	if fermee then
+		local far, reach = 1, 0
+		for i = 2, count do
+			local distance = (points[i] - points[1]).Magnitude
+			if distance > reach then
+				far, reach = i, distance
+			end
+		end
+		garde[far] = true
+		creuser(1, far)
+		creuser(far, count + 1)
+	else
+		garde[count] = true
+		creuser(1, count)
+	end
+	local list = {}
+	for i = 1, count do
+		if garde[i] then
+			table.insert(list, i)
+		end
+	end
+	return list
+end
+
 ----------------------------------------------------------------------------------------------------
 -- Une couche : tous les volumes d'une même matière
 
@@ -185,6 +238,55 @@ local function simple(self: any, forme: string, size: Vector3, cf: CFrame, color
 	table.insert(self.simples, { forme = forme, size = size, cf = cf, color = color })
 end
 
+-- Trop petit pour la version légère : elle s'en passe
+local function negligeable(self: any, size: Vector3): boolean
+	return math.max(size.X, size.Y, size.Z) < self.grain
+end
+
+-- Pans qui suffisent à une rondeur de ce rayon
+local function pans(self: any, sides: number, radius: number): number
+	local ecart = self.grain / 4
+	if ecart <= 0 then
+		return sides
+	end
+	return math.clamp(math.ceil(math.pi / math.acos(1 - math.min(ecart / radius, 0.5))), math.min(3, sides), sides)
+end
+
+-- Pavé de la version légère : arêtes vives, et sans les faces trop étroites pour se voir (chant d'une planche, bout d'une
+-- barre). face(axis, s) : sa couleur, ou nil si le modèle ne la montre pas
+local function sobre(self: any, size: Vector3, cf: CFrame, top: { number }, force: number, face: (number, number) -> Color3?)
+	local limit = self.grain / 2
+	local spans = { { size.Y, size.Z }, { size.X, size.Z }, { size.X, size.Y } }
+	local widest, shown = 0, {}
+	for axis, span in spans do
+		shown[axis] = math.min(span[1], span[2])
+		widest = math.max(widest, shown[axis])
+	end
+	local faces: { Face } = {}
+	for axis = 1, 3 do
+		-- Une barre mince garde ses quatre longs côtés
+		if shown[axis] < limit and (widest >= limit or math.max(spans[axis][1], spans[axis][2]) < limit) then
+			continue
+		end
+		for _, s in { -1, 1 } do
+			local color = face(axis, s)
+			if color then
+				local points = {}
+				for i, c in { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } } do
+					local sx = if axis == 1 then s else c[1]
+					local sy = if axis == 1 then c[1] elseif axis == 2 then s else c[2]
+					local sz = if axis == 3 then s else c[2]
+					local wide, deep = if sy > 0 then top[1] else 1, if sy > 0 then top[2] else 1
+					points[i] = cf * V(sx * size.X / 2 * wide, sy * size.Y / 2, sz * size.Z / 2 * deep)
+				end
+				local out = V(if axis == 1 then s else 0, if axis == 2 then s else 0, if axis == 3 then s else 0)
+				table.insert(faces, { points = points, out = cf:VectorToWorldSpace(out), color = color })
+			end
+		end
+	end
+	pour(self, faces, force)
+end
+
 -- Poutre ou poteau : seules les quatre arêtes le long de o.axe (1 : X, 2 : Y, 3 : Z) sont cassées. Trois fois moins de
 -- facettes qu'un pavé. o.bouts : false pour laisser les deux bouts ouverts, quand on ne les voit pas
 local function poutre(self: any, size: Vector3, cf: CFrame, color: Color3, options: any)
@@ -201,6 +303,12 @@ local function poutre(self: any, size: Vector3, cf: CFrame, color: Color3, optio
 			return V(u, s, v)
 		end
 		return V(u, v, s)
+	end
+	if edge < self.grain then
+		sobre(self, size, cf, { 1, 1 }, if options.uni then 0 else options.force or 1, function(side: number): Color3?
+			return if side ~= axis then color elseif options.bouts ~= false then options.bout or color else nil
+		end)
+		return
 	end
 	local a, b = wide / 2, deep / 2
 	local ring = { { a - edge, -b }, { a, -b + edge }, { a, b - edge }, { a - edge, b }, { -a + edge, b }, { -a, b - edge }, { -a, -b + edge }, { -a + edge, -b } }
@@ -227,12 +335,21 @@ end
 -- o.uni ; o.dessus : couleur de la face du haut ; o.axe : poutre ou poteau (voir poutre), o.bout : couleur de ses bouts
 function Couche.pave(self: any, size: Vector3, cf: CFrame, color: Color3, o: any?)
 	local options = o or {}
+	if negligeable(self, size) then
+		return
+	end
 	if options.axe then
 		poutre(self, size, cf, color, options)
 		return
 	end
 	local top = options.haut or { 1, 1 }
 	local edge = math.min(options.arete or 0, size.X * 0.4, size.Y * 0.4, size.Z * 0.4)
+	if edge < self.grain then
+		sobre(self, size, cf, top, if options.uni then 0 else options.force or 1, function(axis: number, s: number): Color3?
+			return if axis == 2 and s > 0 then options.dessus or color else color
+		end)
+		return
+	end
 	local faces: { Face } = {}
 	local x, y, z = size.X, size.Y, size.Z
 	local function corner(sx: number, sy: number, sz: number, axis: number): Vector3
@@ -270,17 +387,60 @@ function Couche.pave(self: any, size: Vector3, cf: CFrame, color: Color3, o: any
 	simple(self, "Block", size, cf, color)
 end
 
--- Profil tourné autour de l'axe Y de cf. profil : points { rayon, hauteur, couleur? } de bas en haut par l'extérieur ; la
+-- Profil de la version légère : sans les points qui s'écartent à peine du trait. Une bande d'une autre couleur reste, si elle
+-- est assez large pour se voir
+local function profilLeger(self: any, profil: { { any } }, color: Color3, boucle: boolean?): { { any } }
+	local ecart = self.grain / 4
+	local points = {}
+	for i, p in profil do
+		points[i] = Vector2.new(p[1], p[2])
+	end
+	local list = {}
+	local count = #profil
+	local start = 1
+	for i = 1, count do
+		-- Un tronçon : jusqu'au prochain changement de couleur
+		local last = i == count
+		local own, before = profil[i][3] or color, if i > 1 then profil[i - 1][3] or color else nil
+		if last or (i > start and own ~= before and (points[i] - points[start]).Magnitude >= self.grain / 2) then
+			local segment = table.move(points, start, i, 1, {})
+			for _, k in reduire(segment, ecart, boucle and start == 1 and last) do
+				if last or start + k - 1 < i then
+					table.insert(list, profil[start + k - 1])
+				end
+			end
+			start = i
+		end
+	end
+	return if #list >= (if boucle then 3 else 2) then list else profil
+end
+
+-- Profil tourné autour de l'axe Y de cf. trace : points { rayon, hauteur, couleur? } de bas en haut par l'extérieur ; la
 -- couleur vaut pour la bande qui part du point. o.pans : nombre de côtés ; o.de, o.a : angles en degrés pour ne faire
 -- qu'une part (pans compte alors les côtés de cette part) ; o.tranches : false pour ne pas fermer les deux côtés d'une part ;
 -- o.boucle : le profil se referme sur lui-même (pneu, anneau) ; o.lisse : surface lisse au lieu de facettes ;
 -- o.ouvert : sans disques aux deux bouts ; o.force : ombre au pied ; o.flancs : longueur droite entre les deux moitiés, le
 -- long de X (cuve ou seau allongé)
-function Couche.tour(self: any, profil: { { any } }, cf: CFrame, color: Color3, o: any?)
+function Couche.tour(self: any, trace: { { any } }, cf: CFrame, color: Color3, o: any?)
 	local options = o or {}
 	local sides = options.pans or 12
 	local from, to = math.rad(options.de or 0), math.rad(options.a or 360)
 	local whole = math.abs(to - from) > TAU - 1e-3
+	local radius, low, high = 0, math.huge, -math.huge
+	for _, p in trace do
+		radius = math.max(radius, p[1])
+		low, high = math.min(low, p[2]), math.max(high, p[2])
+	end
+	if negligeable(self, V(radius * 2 + (options.flancs or 0), high - low, 0)) then
+		return
+	end
+	local profil = trace
+	if self.grain > 0 then
+		-- Une part de tour garde ses proportions : on compte les pans du cercle entier
+		local part = math.abs(to - from) / TAU
+		sides = math.max(math.round(pans(self, math.ceil(sides / part), radius) * part), 1)
+		profil = profilLeger(self, trace, color, options.boucle)
+	end
 	-- Un cercle entier est tourné d'un demi-pan, comme les prismes du jeu : un pan à plat devant
 	local shift = if whole then math.pi / sides else 0
 	local droit = (options.flancs or 0) / 2
@@ -376,11 +536,6 @@ function Couche.tour(self: any, profil: { { any } }, cf: CFrame, color: Color3, 
 		end
 	end
 	pour(self, faces, if options.uni then 0 else options.force or 0.7)
-	local radius, low, high = 0, math.huge, -math.huge
-	for _, p in profil do
-		radius = math.max(radius, p[1])
-		low, high = math.min(low, p[2]), math.max(high, p[2])
-	end
 	simple(self, "Cylinder", V(math.max(high - low, 0.05), radius * 2, radius * 2), cf * CF(0, (low + high) / 2, 0) * CFrame.Angles(0, 0, math.pi / 2), color)
 end
 
@@ -411,8 +566,19 @@ end
 -- (il change tout du long) ; o.ouvert : sans disques aux deux bouts
 function Couche.tube(self: any, points: { Vector3 }, diameter: number, color: Color3, o: any?)
 	local options = o or {}
-	local sides = options.pans or 6
+	local sides = pans(self, options.pans or 6, diameter / 2)
 	local line = if options.rayon then Moule.arrondir(points, options.rayon, options.segments or 4) else points
+	if self.grain > 0 then
+		local low, high, bends = line[1], line[1], {}
+		for i, k in reduire(line, self.grain / 4) do
+			bends[i] = line[k]
+			low, high = low:Min(line[k]), high:Max(line[k])
+		end
+		if negligeable(self, high - low) then
+			return
+		end
+		line = bends
+	end
 	local clean = { line[1] }
 	for i = 2, #line do
 		if (line[i] - clean[#clean]).Magnitude > 1e-3 then
@@ -467,7 +633,7 @@ function Couche.tube(self: any, points: { Vector3 }, diameter: number, color: Co
 		local span = line[i + 1] - line[i]
 		simple(self, "Block", V(diameter * 0.9, diameter * 0.9, span.Magnitude), CFrame.lookAt(middle, middle + span, if math.abs(span.Unit.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis), color)
 	end
-	if not options.ouvert then
+	if not options.ouvert and diameter > self.grain then
 		table.insert(faces, { points = rings[1], out = line[1] - line[2], color = color })
 		table.insert(faces, { points = rings[#rings], out = line[#line] - line[#line - 1], color = color })
 	end
@@ -487,6 +653,24 @@ function Couche.contour(self: any, contour: { Vector2 }, depth: number, cf: CFra
 		points = back
 	end
 	local edge = math.min(options.arete or 0, depth * 0.45)
+	if self.grain > 0 then
+		local low, high = points[1], points[1]
+		for _, p in points do
+			low, high = low:Min(p), high:Max(p)
+		end
+		if negligeable(self, V(high.X - low.X, high.Y - low.Y, depth)) then
+			return
+		end
+		edge = if edge < self.grain then 0 else edge
+		local kept = reduire(points, self.grain / 4, true)
+		if #kept >= 3 then
+			local outline = {}
+			for i, k in kept do
+				outline[i] = points[k]
+			end
+			points = outline
+		end
+	end
 	local count = #points
 	-- Contour rentré de edge, pour les faces quand l'arête est cassée
 	local inner = points
@@ -519,7 +703,7 @@ function Couche.contour(self: any, contour: { Vector2 }, depth: number, cf: CFra
 		local j = i % count + 1
 		local b = points[j]
 		local along = b - a
-		if along.Magnitude < 1e-5 then
+		if along.Magnitude < 1e-5 or depth < self.grain / 2 then
 			continue
 		end
 		local out = cf:VectorToWorldSpace(V(along.Y, -along.X, 0))
@@ -555,8 +739,15 @@ local TRIANGLES = {
 -- o.graine : variante ; o.finesse : 0 (20 faces) ou 1 (80 faces, celle de départ) ; o.bosse : irrégularité
 function Couche.boule(self: any, size: Vector3, cf: CFrame, color: Color3, kind: string?, o: any?)
 	local options = o or {}
+	if negligeable(self, size) then
+		return
+	end
 	local genre = kind or "boule"
 	local level = options.finesse or 1
+	-- Vingt faces s'écartent de la boule de 15 % de son rayon
+	if level > 0 and math.max(size.X, size.Y, size.Z) / 2 * 0.15 < self.grain / 4 then
+		level = 0
+	end
 	local jitter = options.bosse or (if genre == "boule" then 0 else 0.14)
 	local random = Random.new((options.graine or 0) * 17 + 3)
 	local shades = Random.new((options.graine or 0) + 5)
@@ -606,8 +797,17 @@ end
 -- cf : au centre du volume size. o.arete : largeur du bord ; o.cotes : ajoute les côtés ; o.uni ; o.force
 function Couche.carreau(self: any, size: Vector3, cf: CFrame, color: Color3, o: any?)
 	local options = o or {}
+	if negligeable(self, size) then
+		return
+	end
 	local x, y, z = size.X / 2, size.Y / 2, size.Z / 2
 	local e = math.min(options.arete or 0.07, x * 0.4, y * 0.4, size.Z)
+	if e < self.grain then
+		sobre(self, size, cf, { 1, 1 }, if options.uni then 0 else options.force or 0.6, function(axis: number, s: number): Color3?
+			return if (axis == 3 and s < 0) or (axis ~= 3 and options.cotes) then color else nil
+		end)
+		return
+	end
 	local faces: { Face } = {}
 	local function add(out: Vector3, ...: Vector3)
 		local points = { ... }
@@ -637,6 +837,9 @@ end
 -- Petite forme à huit faces : baie, bouton de fleur, cabochon
 function Couche.losange(self: any, size: Vector3, cf: CFrame, color: Color3, o: any?)
 	local options = o or {}
+	if negligeable(self, size) then
+		return
+	end
 	local half = size / 2
 	local faces: { Face } = {}
 	for _, sx in { -1, 1 } do
@@ -737,6 +940,9 @@ end
 -- (de loin) ; o.force
 function Couche.feuille(self: any, length: number, width: number, lean: number, cf: CFrame, color: Color3, o: any?)
 	local options = o or {}
+	if negligeable(self, V(length, width, 0)) then
+		return
+	end
 	local faces: { Face } = {}
 	local function add(out: Vector3, ...: Vector3)
 		for _, s in { -1, 1 } do
@@ -771,6 +977,17 @@ end
 -- Face libre, plate et convexe : elle regarde vers out. jour : éclairée comme si elle regardait par là (une chute d'eau
 -- reste claire même à l'ombre) ; teintes : la couleur de chaque point, au lieu d'une seule
 function Couche.face(self: any, points: { Vector3 }, out: Vector3, color: Color3, jour: Vector3?, teintes: { Color3 }?)
+	if self.grain > 0 then
+		local sum, longest = Vector3.zero, 0
+		for i, point in points do
+			sum += (point - points[1]):Cross(points[i % #points + 1] - points[1])
+			longest = math.max(longest, (point - points[1]).Magnitude, (point - points[i % #points + 1]).Magnitude)
+		end
+		-- Trop petite, ou trop étroite : le bord d'une tuile
+		if longest < self.grain or sum.Magnitude / 2 < longest * self.grain / 4 then
+			return
+		end
+	end
 	-- Une copie : la même liste sert souvent aux deux côtés d'une face, et chaque point est ensuite ramené au centre
 	local normals = if jour then table.create(#points, jour) else nil
 	pour(self, { { points = table.clone(points), out = out, color = color, colors = teintes, normals = normals } }, 0)
@@ -778,7 +995,10 @@ end
 
 -- Rond ou ovale plat posé sur une surface, qui regarde vers l'avant de cf : yeux, joues, boutons
 function Couche.pastille(self: any, width: number, height: number, cf: CFrame, color: Color3, sides: number?)
-	local points, n = {}, sides or 12
+	if negligeable(self, V(width, height, 0)) then
+		return
+	end
+	local points, n = {}, pans(self, sides or 12, math.max(width, height) / 2)
 	for i = 1, n do
 		local angle = (i - 0.5) / n * TAU
 		points[i] = cf * V(math.cos(angle) * width / 2, math.sin(angle) * height / 2, 0)
@@ -791,14 +1011,14 @@ end
 
 export type Moule = { [string]: any }
 
--- Moule vide : une couche par matière, créée au premier volume
-function Moule.new(): Moule
+-- Moule vide : une couche par matière, créée au premier volume. grain : voir en tête
+function Moule.new(grain: number?): Moule
 	return setmetatable({}, {
 		__index = function(self: any, matiere: string): any
 			if not table.find(Moule.MATIERES, matiere) then
 				error("matière inconnue : " .. tostring(matiere))
 			end
-			local couche = setmetatable({ matiere = matiere, faces = {}, simples = {}, centre = Vector3.zero }, Couche)
+			local couche = setmetatable({ matiere = matiere, faces = {}, simples = {}, centre = Vector3.zero, poids = 0, grain = grain or 0 }, Couche)
 			rawset(self, matiere, couche)
 			return couche
 		end,
@@ -824,6 +1044,7 @@ function Moule.couches(m: Moule): { Couche }
 				if f % 200 == 0 then
 					Moule.souffler()
 				end
+				couche.poids += #face.points - 2
 				for _, point in face.points do
 					low, high = low:Min(point), high:Max(point)
 				end
