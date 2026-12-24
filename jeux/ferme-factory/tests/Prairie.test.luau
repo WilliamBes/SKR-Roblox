@@ -17,6 +17,17 @@ end
 for name, place in farm.garage.places do
 	assert(not free(place[1], place[2]), "pas dans le garage : " .. name)
 end
+for name, building in farm.buildings do
+	for _, key in { "input", "output", "fill" } do
+		local spot = building[key]
+		local size = if key == "output" then Config.Storage.zone else farm.zone
+		for x = -size[1] / 2, if spot then size[1] / 2 else -size[1], 0.5 do
+			for z = -size[2] / 2, size[2] / 2, 0.5 do
+				assert(not free(spot[1] + x, spot[2] + z), `pas à travers les planches : {name}.{key}`)
+			end
+		end
+	end
+end
 assert(not free(farm.signpost[1], farm.signpost[2]), "pas sur le poteau fléché")
 assert(not free(farm.character[1], farm.character[2]), "pas sur le panneau du personnage")
 assert(not free(Config.Map.farmWidth, 0), "pas hors de la ferme")
