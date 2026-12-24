@@ -406,9 +406,11 @@ allures[4] = function(m)
 	end
 	m.lisse:tour({ { 2.6, 0.2 }, { 3.2, 1.7 }, { 3.7, 2.4 }, { 3.5, 3.3 }, { 2.4, 4.2 }, { 0, 4.5 } }, cup, CROUTE, { pans = 14, uni = true })
 	m.lisse:boule(V(3.4, 3, 3.4), cup * CF(0, 5.1, 0), clair(CROUTE, 0.14), "boule", { finesse = 1 })
-	for i = 0, 8 do
-		local a = i * 2.4
-		m.lisse:losange(V(0.4, 0.26, 0.4), cup * CF(math.cos(a) * (1.9 + (i % 3) * 0.5), 3.9 - (i % 3) * 0.3, math.sin(a) * (1.9 + (i % 3) * 0.5)), clair(C.creme, 0.4), { uni = true })
+	-- Sucre perlé sur le dôme
+	for i = 0, 11 do
+		local a, ring = i * 2.4, i % 3
+		local r = 1.9 + ring * 0.5
+		m.lisse:losange(V(0.4, 0.28, 0.4), cup * CF(math.cos(a) * r, ({ 4.28, 4.22, 3.8 })[ring + 1], math.sin(a) * r), clair(C.creme, 0.4), { uni = true })
 	end
 	Batir.porte(m, sur(front, PORTE, 0), 3.1, 5, { couleur = C.bleu, cintre = true, marche = true, vitre = true, cadre = gold })
 	vitrine(m, sur(front, VITRINE, 1.8), 5.6, 3.1, gold, true)

@@ -389,7 +389,7 @@ local function atelier(m: any)
 	local slope = math.atan2(2, D - 0.8)
 	Batir.pan(m.toit, CF(0, 7.6, 0) * CFrame.Angles(-slope, 0, 0), D + 1.8, W / 2 + 0.6, BLANC, { rangs = 5, large = 1.3 })
 	for _, s in { -1, 1 } do
-		m.lisse:pave(V(0.28, 0.55, D + 1.9), CF(s * (W / 2 + 0.66), 7.62, 0) * CFrame.Angles(-slope, 0, 0), C.creme, { uni = true })
+		m.lisse:pave(V(0.28, 0.55, D + 1.9), CF(s * (W / 2 + 0.5), 7.62, 0) * CFrame.Angles(-slope, 0, 0), C.creme, { uni = true })
 	end
 	-- Massif de la meule dormante, bec verseur et coffre à farine
 	local mill = CF(-0.7, 0.5, 0.6)
@@ -407,7 +407,7 @@ local function atelier(m: any)
 	local top = mill * CF(0, 4.7, 0)
 	for _, x in { -1, 1 } do
 		for _, z in { -1, 1 } do
-			m.lisse:tube({ mill * V(x * 1.95, 1.7, z * 1.5), top * V(x * 0.95, 0.2, z * 0.95) }, 0.22, C.boisSombre, { pans = 4, uni = true, ouvert = true })
+			m.lisse:tube({ mill * V(x * 1.95, 1.7, z * 1.5), top * V(x * 1, 0.95, z * 1) }, 0.22, C.boisSombre, { pans = 4, uni = true, ouvert = true })
 		end
 	end
 	m.lisse:pave(V(2.4, 1.5, 2.4), top * CF(0, 0.5, 0) * tourne(180, 0, 0), C.boisClair, { haut = { 0.34, 0.34 }, force = 0.3 })

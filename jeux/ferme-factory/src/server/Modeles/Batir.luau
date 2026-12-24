@@ -539,7 +539,7 @@ function Batir.porte(m: any, foot: CFrame, width: number, height: number, o: any
 			local long = (if options.double then half else width) * 0.72
 			m.metal:carreau(V(long, 0.22, 0.12), cf * CF(s * (half - long / 2), y, -0.36), C.fer, { arete = 0.04, uni = true })
 		end
-		m.metal:losange(V(0.3, 0.3, 0.3), cf * CF(if options.double then s * 0.3 else -half + 0.42, height * 0.46, -0.44), C.jaune, { uni = true })
+		m.metal:losange(V(0.3, 0.3, 0.3), cf * CF(if options.double then s * 0.3 else -half + 0.42, height * 0.46, -0.37), C.jaune, { uni = true })
 	end
 	if options.double then
 		m.bois:carreau(V(0.14, straight, 0.12), cf * CF(0, straight / 2, -0.36), frame, { arete = 0.03, uni = true })

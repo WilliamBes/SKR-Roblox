@@ -286,6 +286,9 @@ function objets.serre(m)
 	for tier = 0, 1 do
 		local x, y = 3.7 - tier * 2.1, 1.7 + tier * 1.2
 		m.bois:pave(V(1.8, 0.2, d - 0.9), CF(x, y, 0), C.boisClair, { uni = true })
+		for _, z in { -d / 2 + 0.7, d / 2 - 0.7 } do
+			m.bois:pave(V(1.4, y, 0.16), CF(x, y / 2, z), C.bois, { uni = true })
+		end
 		for i = 0, 4 do
 			local z = -d / 2 + 0.95 + i * (d - 1.9) / 4
 			m.lisse:pave(V(1.4, 0.36, 0.86), CF(x, y + 0.28, z), choix({ C.brique, C.orange }, i + tier), { haut = { 1.08, 1.08 }, uni = true })
@@ -357,7 +360,7 @@ function objets.couronne(m)
 	m.lisse:tour({ { 0.62, 0 }, { 0.5, 0.3 }, { 0.2, 0.42 }, { 0.16, 0.9 }, { 0, 0.9 } }, CFrame.identity, C.jaune, { pans = 8, uni = true })
 	pousse(m, CF(0, 0.7, 0), 2.6, C.jaune, 0.34)
 	for _, s in { -1, 1 } do
-		m.lisse:losange(V(0.4, 0.4, 0.4), CF(s * 1.5, 3.5, 0), LAITON, { uni = true })
+		m.lisse:losange(V(0.44, 0.44, 0.44), CF(s * 1.54, if s < 0 then 3.1 else 3.24, 0), LAITON, { uni = true })
 	end
 end
 
@@ -463,9 +466,9 @@ end
 -- L'abri, son établi et les manches ; les fers viennent à part, à la couleur de leur rang
 function objets.ratelier(m)
 	for _, x in { -3.6, 3.6 } do
-		m.bois:pave(V(0.5, 5.6, 0.5), CF(x, 2.8, 0.7), C.boisSombre, { axe = 2, arete = 0.08, force = 0.4 })
+		m.bois:pave(V(0.5, 6.3, 0.5), CF(x, 3.15, 0.7), C.boisSombre, { axe = 2, arete = 0.08, force = 0.4 })
 		m.pierre:pave(V(1, 0.44, 1), CF(x, 0.22, 0.7), C.pierre, { arete = 0.1 })
-		m.bois:tube({ V(x, 4.1, 0.7), V(x, 5.4, -0.7) }, 0.28, C.boisSombre, { pans = 4, uni = true })
+		m.bois:tube({ V(x, 4.4, 0.7), V(x, 6.1, -0.8) }, 0.28, C.boisSombre, { pans = 4, uni = true })
 	end
 	-- Fond en planches, deux lisses à crochets
 	Batir.planches(m.bois, 7, 3.7, CF(0, 1.5, 0.86), C.boisClair, { large = 0.9, fond = true })

@@ -434,7 +434,7 @@ function objets.chateau6(m)
 	m.lisse:pave(V(3.6, 1, 1.4), front * CF(0, 0.5, -0.8), clair(C.pierre, 0.16), { arete = 0.1, uni = true })
 	Batir.porte(m, front * CF(0, 1, -0.1), 2.5, 3.9, { couleur = C.bleu, cintre = true, vitre = true })
 	for _, s in { -1, 1 } do
-		Batir.lanterne(m, front * CF(s * 2.1, 4.6, -0.1), 0.9)
+		Batir.lanterne(m, front * CF(s * 2.1, 4.6, 0.12), 0.9)
 	end
 	for i = 0, 5 do
 		local face = at * tourne(0, i * 60, 0)
@@ -627,6 +627,7 @@ function objets.moulinAcier(m)
 	m.lisse:anneau(2, 0.14, tourne(0, 22.5, 0) * CF(0, deck + 1.4, 0), C.jaune, 8, 4, { uni = true })
 	-- Carter et gouvernail à la goutte
 	local head = CF(0, ACIER.height + 1, 0)
+	m.lisse:cylindre(1, 0.9, CF(0, ACIER.height, 0), C.fer, 8, { uni = true }) -- pivot de la tête
 	m.lisse:pave(V(1.3, 1.4, 2.4), head, C.turquoise, { arete = 0.24, uni = true })
 	m.lisse:cylindre(1, 0.5, head * CF(0, 0, -1.5) * DEVANT, C.fer, 7, { uni = true })
 	m.lisse:tube({ head * V(0, 0.2, 1), head * V(0, 0.2, 5.4) }, 0.24, C.acier, { pans = 5, uni = true })

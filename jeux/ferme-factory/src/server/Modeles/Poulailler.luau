@@ -305,6 +305,9 @@ allures[4] = function(m)
 		m.pierre:pave(V(0.5, 1.1, 1.3), bay * CF(x, 6.4, -0.6), C.pierre, { haut = { 1, 1.5 }, uni = true })
 	end
 	Batir.gardeCorps(m, bay * V(-3, 7.3, -1.7), bay * V(3, 7.3, -1.7), 1.3, C.creme)
+	for _, x in { -3, 3 } do
+		m.bois:pave(V(0.34, 1.75, 0.34), bay * CF(x, 8.1, -1.7), C.creme, { arete = 0.06, uni = true })
+	end
 	Batir.fenetre(m, bay * CF(0, 9.3, 0), 2.2, 2.9, { cintre = true, cadre = gold, appui = false })
 	local egg = bay * CF(0, 13.4, -0.35)
 	m.lisse:cylindre(0.3, 2.3, egg * CF(0, 0, 0.2) * Roues.DEVANT, C.bleu, 14, { uni = true })

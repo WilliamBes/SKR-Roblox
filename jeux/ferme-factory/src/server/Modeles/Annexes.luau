@@ -156,6 +156,7 @@ function Annexes.lanterneau(m: any, cf: CFrame, size: number, wall: Color3, roof
 			m.bois:pave(V(0.32, size * 0.76, 0.32), cf * CF(x * (size / 2 - 0.1), size * 0.84, z * (size / 2 - 0.1)), C.creme, { uni = true })
 		end
 	end
+	m.bois:pave(V(size + 0.8, 0.14, size + 0.8), cf * CF(0, size * 1.22, 0), C.creme, { uni = true })
 	Batir.croupe(m, size + 1.1, size + 1.1, size * 0.72, 0.1, cf * CF(0, size * 1.2, 0), roof, { rangs = 2, large = 0.9 })
 	if coq > 0 then
 		Annexes.girouette(m, cf * CF(0, size * 1.86, 0), coq)
@@ -321,7 +322,7 @@ function objets.appentis(m)
 	-- Toit d'un seul pan, en tuiles
 	local slope = math.atan2(1.4, 3.4)
 	Batir.pan(m.lisse, CF(0, 7.05, 0) * CFrame.Angles(-slope, 0, 0), 5.4, 4, C.rouge, { rangs = 4, large = 1.2 })
-	for _, x in { -4.05, 4.05 } do
+	for _, x in { -3.9, 3.9 } do
 		m.lisse:pave(V(0.26, 0.5, 5.5), CF(x, 7.08, 0) * CFrame.Angles(-slope, 0, 0), C.creme, { uni = true })
 	end
 	m.lisse:pave(V(6.9, 0.36, 0.36), CF(0, 6.05, -1.72), C.boisSombre, { axe = 1, arete = 0.07, uni = true })
@@ -355,7 +356,8 @@ function objets.quai(m)
 	end
 	for _, x in { -W / 2 + 0.5, W / 2 - 0.5 } do
 		for i, z in { -D / 2 + 0.6, D / 2 - 0.5 } do
-			m.lisse:pave(V(0.55, 6.4 + i * 0.6, 0.55), CF(x, DECK + 3.2 + i * 0.3, z), C.boisSombre, { axe = 2, arete = 0.09, uni = true })
+			local tall = if i == 1 then 6.4 else 7.6
+			m.lisse:pave(V(0.55, tall, 0.55), CF(x, DECK + tall / 2, z), C.boisSombre, { axe = 2, arete = 0.09, uni = true })
 		end
 	end
 	-- Mur du fond et ses rayons pleins
@@ -368,7 +370,7 @@ function objets.quai(m)
 	end
 	local slope = math.atan2(1.2, D - 1)
 	Batir.pan(m.lisse, CF(0, DECK + 7, -0.4) * CFrame.Angles(-slope, 0, 0), D + 2, W / 2 + 0.6, C.bleu, { rangs = 5, large = 1.3 })
-	for _, x in { -W / 2 - 0.66, W / 2 + 0.66 } do
+	for _, x in { -W / 2 - 0.5, W / 2 + 0.5 } do
 		m.lisse:pave(V(0.28, 0.56, D + 2.1), CF(x, DECK + 7.02, -0.4) * CFrame.Angles(-slope, 0, 0), C.creme, { uni = true })
 	end
 	m.lisse:pave(V(W, 0.42, 0.42), CF(0, DECK + 6.2, -D / 2 + 0.6), C.boisSombre, { axe = 1, arete = 0.07, uni = true })
