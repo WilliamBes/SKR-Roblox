@@ -1,7 +1,5 @@
--- Construit à blanc tout ce que chaque appareil taille lui-même : employés, villageois, petites bêtes, cultures, prairie, flèche,
--- arc-en-ciel.
--- Le serveur l'appelle aussi, pour fabriquer ces formes à la place des appareils (voir server/Services/Chantier). Rien d'autre que des modèles
--- ici : ces modules tournent des deux côtés.
+-- Construit à blanc tout ce que chaque appareil taille lui-même. Le serveur s'en sert aussi, pour fabriquer ces formes à la place des
+-- appareils (voir server/Services/Chantier). Rien d'autre que des modèles ici : ces modules tournent des deux côtés.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Arc = require(ReplicatedStorage.Shared.Arc)
@@ -15,10 +13,21 @@ local ModeleFermier = require(script.Parent.ModeleFermier)
 local Plants = require(script.Parent.Plants)
 local Tenues = require(script.Parent.Tenues)
 
-return function()
+local FormesAppareil = {}
+
+-- Ce que le joueur attend pour entrer : employés, cultures, prairie, flèche
+function FormesAppareil.depart()
 	for name in Tenues.employes do
 		ModeleFermier.build(nil, name):Destroy()
 	end
+	Plants.prechauffer()
+	Herbe.prechauffer()
+	Fleche.prechauffer()
+end
+
+-- Ce qui arrive pendant qu'il joue déjà : petites bêtes, villageois et leurs affaires, arc-en-ciel
+function FormesAppareil.suite()
+	Bestiaire.prechauffer()
 	for name, tenue in Tenues.villageois do
 		ModeleFermier.build(nil, name):Destroy()
 		Accessoires.build(nil, tenue.holds, nil, 1)
@@ -27,9 +36,7 @@ return function()
 		end
 	end
 	Chien.build(nil):Destroy()
-	Bestiaire.prechauffer()
-	Plants.prechauffer()
-	Herbe.prechauffer()
-	Fleche.prechauffer()
 	Formes.moule(Arc.CLE, Arc.dessiner)
 end
+
+return FormesAppareil

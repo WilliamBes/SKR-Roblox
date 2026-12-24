@@ -101,23 +101,27 @@ function Chantier.depart(): Formes.Lot
 	return lot
 end
 
--- Les formes que dessinent les appareils eux-mêmes (fermiers, cultures, prairie, flèche) : ils les reçoivent toutes faites
+-- Les formes que dessinent les appareils eux-mêmes (employés, cultures, prairie, flèche) : ils les reçoivent toutes faites
 function Chantier.appareils()
 	local lot: Formes.Lot = {}
 	blanc(lot, function()
 		Formes.prechauffer()
-		FormesAppareil()
+		FormesAppareil.depart()
 	end)
-	task.spawn(Formes.partager, lot)
+	task.spawn(Formes.partager, lot, "Depart", true)
 end
 
--- Les formes du village, demandées derrière les autres
+-- Les formes du village, demandées derrière les autres, puis celles de ses habitants et des petites bêtes, pour les appareils
 function Chantier.village(): Formes.Lot
 	local lot: Formes.Lot = {}
 	for _, etape in Village.ETAPES do
 		task.wait()
 		blanc(lot, etape)
 	end
+	local habitants: Formes.Lot = {}
+	task.wait()
+	blanc(habitants, FormesAppareil.suite)
+	task.spawn(Formes.partager, habitants, "Suite")
 	return lot
 end
 

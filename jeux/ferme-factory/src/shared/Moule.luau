@@ -211,24 +211,34 @@ local function pour(self: any, faces: { Face }, force: number)
 	local span = high - low
 	local flat = force <= 0 or span < 0.04
 	local boost = BOOST[self.matiere] or 1
-	local shades: { [number]: Color3 } = {}
+	-- Une couleur, à chaque hauteur : la même nuance sert à toutes les facettes du volume
+	local nuances: { [Color3]: { [number]: Color3 } } = {}
+	local function nuance(color: Color3, step: number): Color3
+		if flat and boost == 1 then
+			return color
+		end
+		local known = nuances[color]
+		if not known then
+			known = {}
+			nuances[color] = known
+		end
+		local tone = known[step]
+		if not tone then
+			tone = if boost == 1
+				then color
+				else Color3.new(math.min(1, color.R * boost), math.min(1, color.G * boost), math.min(1, color.B * boost))
+			if not flat then
+				tone = times(tone, Moule.ombre(step / 24, force))
+			end
+			known[step] = tone
+		end
+		return tone
+	end
 	for _, face in faces do
-		local colors = {}
+		local colors = table.create(#face.points)
 		for i, point in face.points do
 			local color = (if face.colors then face.colors[i] else face.color) :: Color3
-			if boost ~= 1 then
-				color = Color3.new(math.min(1, color.R * boost), math.min(1, color.G * boost), math.min(1, color.B * boost))
-			end
-			if not flat then
-				local step = math.round((point.Y - low) / span * 24)
-				local shade = shades[step]
-				if not shade then
-					shade = Moule.ombre(step / 24, force)
-					shades[step] = shade
-				end
-				color = times(color, shade)
-			end
-			colors[i] = color
+			colors[i] = nuance(color, if flat then 0 else math.round((point.Y - low) / span * 24))
 		end
 		table.insert(self.faces, { points = face.points, out = face.out, colors = colors, normals = face.normals })
 	end
@@ -352,12 +362,20 @@ function Couche.pave(self: any, size: Vector3, cf: CFrame, color: Color3, o: any
 	end
 	local faces: { Face } = {}
 	local x, y, z = size.X, size.Y, size.Z
+	-- Chaque coin cassé donne trois points, un par axe, et chacun sert à quatre facettes
+	local corners: { Vector3 } = table.create(24)
 	local function corner(sx: number, sy: number, sz: number, axis: number): Vector3
-		local px = sx * (x / 2 - (if axis == 1 then 0 else edge))
-		local py = sy * (y / 2 - (if axis == 2 then 0 else edge))
-		local pz = sz * (z / 2 - (if axis == 3 then 0 else edge))
-		local t = py / y + 0.5
-		return cf * V(px * (1 + (top[1] - 1) * t), py, pz * (1 + (top[2] - 1) * t))
+		local rank = axis * 8 - 7 + (sx + 1) * 2 + (sy + 1) + (sz + 1) / 2
+		local point = corners[rank]
+		if not point then
+			local px = sx * (x / 2 - (if axis == 1 then 0 else edge))
+			local py = sy * (y / 2 - (if axis == 2 then 0 else edge))
+			local pz = sz * (z / 2 - (if axis == 3 then 0 else edge))
+			local t = py / y + 0.5
+			point = cf * V(px * (1 + (top[1] - 1) * t), py, pz * (1 + (top[2] - 1) * t))
+			corners[rank] = point
+		end
+		return point
 	end
 	local center = cf.Position
 	local function add(tint: Color3, ...: Vector3)

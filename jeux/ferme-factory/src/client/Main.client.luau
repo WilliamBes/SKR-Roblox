@@ -105,22 +105,29 @@ FenetreAchats.start(ctx)
 FenetreAbsence.start(ctx)
 FenetreReglages.start(ctx)
 
--- Les formes du fermier, des cultures et de la flèche viennent du serveur ; celles qui manqueraient sont fabriquées
+-- Les formes des employés, des cultures et de la flèche viennent du serveur ; celles qui manqueraient sont fabriquées
 -- maintenant. Plus tard, rien n'attend
-Formes.recevoir(Config.Loading.timeout)
-Formes.preparer(FormesAppareil)
+if not Formes.recevoir("Depart", Config.Loading.timeout) then
+	Formes.preparer(FormesAppareil.depart)
+end
 Formes.fermer()
 
 -- Démarrés après la fabrication : ce qu'ils construisent doit trouver ses formes prêtes
 Herbe.start(ctx)
 Meteo.start(ctx)
-ArcEnCiel.start(ctx)
 Fete.start(ctx)
 Cultures.start(ctx)
 Fermiers.start(ctx)
-Villageois.start(ctx)
-Faune.start(ctx)
 Convoyeurs.start(ctx)
 Lointain.start()
 GuideTutoriel.start(ctx)
+-- Le joueur n'a pas attendu les formes de ceux-ci pour entrer
+task.spawn(function()
+	if not Formes.recevoir("Suite", Config.Loading.timeout) then
+		Formes.preparer(FormesAppareil.suite)
+	end
+	Faune.start(ctx)
+	Villageois.start(ctx)
+	ArcEnCiel.start(ctx)
+end)
 ctx.listen()
