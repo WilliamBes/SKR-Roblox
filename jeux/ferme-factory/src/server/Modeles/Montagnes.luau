@@ -343,11 +343,17 @@ local function bouquet(m: any, pente: number)
 	end
 end
 
-local function lisiere(m: any, variante: number)
-	local tirage = Relief.hasard(variante * 5 + 1)
+-- Rangée de sapins au bord d'une falaise dont la crête monte de tant de degrés vers +X
+local CRETES = { 0, 16, 32 }
+local function lisiere(m: any, pente: number)
+	local tirage = Relief.hasard(pente * 5 + 6)
+	local rise = math.tan(math.rad(pente))
 	for i = 1, 6 do
 		local haut = 13 + tirage() * 10
-		sapin(m, V((i - 3.5) * 5.2 + (tirage() - 0.5) * 3, -2, (tirage() - 0.5) * 13), haut, haut * (0.2 + tirage() * 0.05), 6, 3, i)
+		local x = (i - 3.5) * 5.2 + (tirage() - 0.5) * 3
+		local large = haut * (0.2 + tirage() * 0.05)
+		local pied = 2 + large * rise * 0.6
+		sapin(m, V(x, x * rise - pied, (tirage() - 0.5) * 13), haut + large * rise * 0.6, large, 6, 3, i)
 	end
 end
 
@@ -397,6 +403,12 @@ function Montagnes.forets(parent: Instance)
 
 	-- Au bord des falaises, sauf devant les chalets, et quelques sapins accrochés aux gradins
 	local since = 0
+	-- Le bord de la falaise au i-ème pied (la liste fait le tour de la vallée)
+	local function crete(i: number): Vector3
+		local n = (i - 1) % #dessin.pied + 1
+		local p, row = dessin.pied[n], dessin.profils[n][15]
+		return V(p.x + p.nx * row[1], row[2], p.z + p.nz * row[1])
+	end
 	for i, p in dessin.pied do
 		for _, angle in LOOK.chalets do
 			if math.abs((p.angle - angle + 180) % 360 - 180) < 1.8 then
@@ -412,13 +424,22 @@ function Montagnes.forets(parent: Instance)
 			continue
 		end
 		if since > 26 and tirage() < 0.62 and bruit(p.long * 0.012, 41) > -0.35 then
-			since = 0
+			-- La rangée suit la crête, sous la droite qui joint ses deux voisines : aucun pied ne dépasse dans le vide
 			local row = rows[15]
-			local variante = 1 + math.floor(tirage() * 2)
-			local spot = at(row[1] + 7 + tirage() * 14, row[2])
-			poser(`montagne:lisiere:{variante}`, function(m)
-				lisiere(m, variante)
-			end, CFrame.lookAt(spot, spot - V(p.nx, 0, p.nz)), 0.85 + tirage() * 0.35, 0.04, 0)
+			local gauche, droite = crete(i - 1), crete(i + 1)
+			local along = V(droite.X - gauche.X, 0, droite.Z - gauche.Z)
+			local rise = droite.Y - gauche.Y
+			local bosse = row[2] - (gauche.Y + droite.Y) / 2
+			local slope = math.deg(math.atan2(math.abs(rise), along.Magnitude))
+			if along.Magnitude < 40 and math.abs(bosse) < 7 and slope < 38 then
+				since = 0
+				local pente = CRETES[math.clamp(math.round(slope / 16) + 1, 1, 3)]
+				local spot = at(row[1] + 7 + tirage() * 14, row[2] - math.max(bosse, 0))
+				local up = if rise >= 0 then along else -along
+				poser(`montagne:lisiere:{pente}`, function(m)
+					lisiere(m, pente)
+				end, CFrame.fromMatrix(spot, up.Unit, Vector3.yAxis), 0.85 + tirage() * 0.35, 0.04, 0)
+			end
 		end
 		for _, k in { 5, 7, 9, 11, 13 } do
 			if rows[k][1] - rows[k - 1][1] > 2.6 and tirage() < 0.3 then

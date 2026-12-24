@@ -110,39 +110,47 @@ end
 local WATERS = Config.Waters
 local BLANC = Palette.couleurs.neige
 
--- Une cascade : ses points de haut en bas, la longueur parcourue à chacun, et ses filets
-type Cascade = { spot: BasePart, side: Vector3, large: number, points: { Vector3 }, long: { number }, filets: { BasePart }?, folder: Folder? }
+-- Une cascade : ses bonds de haut en bas (sans les replats, où l'eau s'étale), la longueur tombée avant chacun, et ses filets
+type Bond = { from: Vector3, to: Vector3, long: number, avant: number }
+type Cascade = { spot: BasePart, side: Vector3, large: number, bonds: { Bond }, total: number, filets: { BasePart }?, folder: Folder? }
 
 local function lire(spot: BasePart): Cascade
 	local numbers = string.split(spot:GetAttribute("Trace") :: any, " ")
-	local points, long = {}, { 0 }
+	local bonds: { Bond } = {}
+	local total = 0
+	local last: Vector3? = nil
 	for i = 1, #numbers, 3 do
-		table.insert(points, V(tonumber(numbers[i]), tonumber(numbers[i + 1]), tonumber(numbers[i + 2])))
-		local n = #points
-		if n > 1 then
-			long[n] = long[n - 1] + (points[n] - points[n - 1]).Magnitude
+		local point = V(tonumber(numbers[i]), tonumber(numbers[i + 1]), tonumber(numbers[i + 2]))
+		if last then
+			local long = (point - last).Magnitude
+			if last.Y - point.Y > long * 0.6 then
+				table.insert(bonds, { from = last, to = point, long = long, avant = total })
+				total += long
+			end
 		end
+		last = point
 	end
-	return { spot = spot, side = spot.CFrame.RightVector, large = spot:GetAttribute("Large") :: any, points = points, long = long }
+	return { spot = spot, side = spot.CFrame.RightVector, large = spot:GetAttribute("Large") :: any, bonds = bonds, total = total }
 end
 
 local function placer(chute: Cascade, elapsed: number, parts: { BasePart }, places: { CFrame })
-	local filets = chute.filets :: { BasePart }
-	local total = chute.long[#chute.long]
+	local filets, total = chute.filets :: { BasePart }, chute.total
 	for i, part in filets do
 		-- Chaque filet a sa place et son retard ; il repart d'en haut dès qu'il touche l'eau
 		local seed = i * 0.618 % 1
 		local at = (elapsed * WATERS.falls.speed * (0.85 + seed * 0.3) + i / #filets * total) % total
-		local k = 2
-		while chute.long[k] < at do
-			k += 1
+		local k = #chute.bonds
+		while k > 1 and chute.bonds[k].avant > at do
+			k -= 1
 		end
-		local from, to = chute.points[k - 1], chute.points[k]
-		local spot = from:Lerp(to, (at - chute.long[k - 1]) / math.max(chute.long[k] - chute.long[k - 1], 1e-3))
-		local lateral = (i * 0.381966 % 1 - 0.5) * chute.large * (0.8 + 0.25 * at / total)
-		spot += chute.side * lateral
+		-- Il reste tout entier dans son bond et dans la largeur du ruban
+		local bond = chute.bonds[k]
+		local half = math.min(part.Size.Z, bond.long) / 2
+		local spot = bond.from:Lerp(bond.to, math.clamp(at - bond.avant, half, bond.long - half) / bond.long)
+		local wide = chute.large * (0.6 + 0.25 * at / total) - part.Size.Y
+		spot += chute.side * (i * 0.381966 % 1 - 0.5) * wide
 		table.insert(parts, part)
-		table.insert(places, CFrame.lookAt(spot, spot + (to - from), chute.side))
+		table.insert(places, CFrame.lookAt(spot, spot + (bond.to - bond.from), chute.side))
 	end
 end
 
@@ -153,7 +161,10 @@ local function paysage()
 	root.Parent = workspace
 	local chutes: { [Instance]: Cascade } = {}
 	local function add(spot: Instance)
-		chutes[spot] = lire(spot :: BasePart)
+		local chute = lire(spot :: BasePart)
+		if chute.total > 0 then
+			chutes[spot] = chute
+		end
 	end
 	CollectionService:GetInstanceAddedSignal("Cascade"):Connect(add)
 	for _, spot in CollectionService:GetTagged("Cascade") do

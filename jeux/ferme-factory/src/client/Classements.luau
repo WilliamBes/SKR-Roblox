@@ -17,7 +17,7 @@ local MEDALS = { "sel", "off", "orange" } -- or, argent, bronze
 -- Étiquette d'un vainqueur, en studs : juste au-dessus de sa tête, un peu moins large que sa marche. Elle rapetisse avec la
 -- distance, comme un écriteau : de loin, deux voisines ne se couvrent jamais
 local ABOVE = 6.4
-local LABEL = Vector2.new(5.5, 1.75)
+local LABEL = Vector2.new(5.8, 2.3)
 local REACH = 90
 
 local function board(ctx: any, screen: BasePart)
@@ -91,8 +91,8 @@ local function winner(step: BasePart)
 		ClipsDescendants = false,
 		Parent = step,
 	})
-	local name = UI.text({ Size = UDim2.fromScale(1, 0.48), Parent = gui })
-	local score = UI.pill({ Position = UDim2.fromScale(0.16, 0.52), Size = UDim2.fromScale(0.68, 0.48), Parent = gui }, "", tone)
+	local name = UI.text({ Size = UDim2.fromScale(1, 0.56), Parent = gui })
+	local score = UI.pill({ Position = UDim2.fromScale(0.2, 0.6), Size = UDim2.fromScale(0.6, 0.4), Parent = gui }, "", tone)
 	local function write()
 		local text: any, amount: any = step:GetAttribute("Nom"), step:GetAttribute("Score")
 		gui.Enabled = text ~= nil
