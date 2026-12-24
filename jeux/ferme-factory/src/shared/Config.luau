@@ -31,7 +31,8 @@ Config.Reset = { window = 60 }
 Config.Notifications = 10
 -- Écran de chargement (voir src/chargement) : temps minimal affiché, durée du fondu, abandon de l'attente ; calm : temps laissé,
 -- au plus, à l'appareil pour digérer ce qu'il vient de recevoir ; view : temps où l'on voit la ferme d'en haut. En secondes.
--- camera, target : vue de la ferme en fond, dans le repère de la ferme (z négatif vers la route), en studs ; tips : nombre d'astuces (tip_1…)
+-- camera, target : vue de la ferme en fond, dans le repère de la ferme (z négatif vers la route), en studs ; back, tilt : recul et
+-- inclinaison de la vue derrière le joueur, quand il prend la main, en studs et en degrés ; tips : nombre d'astuces (tip_1…)
 -- Le reste du monde arrive pendant qu'on joue, du plus proche au plus loin (voir server/Services/Chantier). near : studs autour
 -- du point d'arrivée où tout est prêt avant d'entrer ; entry : secondes laissées à l'appareil pour lever son écran ; late : secondes
 -- où un appareil attend les formes qui arrivent ensuite ; batch : objets envoyés aux appareils par image, une fois des joueurs là ;
@@ -45,6 +46,8 @@ Config.Loading = {
 	tips = 3,
 	camera = { 75, 48, -215 },
 	target = { 0, 4, -70 },
+	back = 12.5,
+	tilt = 15,
 	near = 55,
 	entry = 12,
 	late = 300,
@@ -1151,7 +1154,9 @@ Config.Fireflies = { rate = 8, phone = 4, width = 80, height = 9, life = { 4, 8 
 -- Positions d'une ferme, { x, z } depuis son centre : z négatif vers la route, z positif vers le fond.
 -- x négatif : les bâtiments ; x positif : les champs. On commence près de la route.
 Config.Farm = {
-	spawn = { 0, -142 },
+	-- Où l'on arrive, et vers où l'on regarde, en degrés (0 : la route ; -90 : les champs). Demandé par Florian : juste devant la
+	-- première case à labourer. Loin des deux pastilles, qu'un pas en arrière ouvrirait
+	spawn = { 10.2, -130, -90 },
 	tile = 4.5, -- côté d'une case du champ
 	laneWidth = 16, -- allée goudronnée centrale
 	laneEnd = 108, -- fin de l'allée, vers le fond

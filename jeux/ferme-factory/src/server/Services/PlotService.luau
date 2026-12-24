@@ -86,8 +86,13 @@ function PlotService.outputCFrame(farm: Farm, key: string): CFrame
 end
 
 -- Arrivée sur la ferme, face au champ
+local function arrivee(cf: CFrame, height: number): CFrame
+	local spawn = Config.Farm.spawn
+	return cf * CFrame.new(spawn[1], height, spawn[2]) * CFrame.Angles(0, math.rad(spawn[3]), 0)
+end
+
 function PlotService.spawnCFrame(farm: Farm): CFrame
-	return PlotService.at(farm, Config.Farm.spawn, 3.5) * CFrame.Angles(0, math.pi, 0)
+	return arrivee(farm.cf, 3.5)
 end
 
 -- fn(ferme, sauvegarde) après chaque reconstruction ; la sauvegarde est nil pour une ferme libre
@@ -307,7 +312,7 @@ local function buildFarm(index: number): Farm
 	spawn.Neutral = true
 	spawn.Duration = 0
 	spawn.Size = Vector3.new(4, 1, 4)
-	spawn.CFrame = CFrame.new((cf * CFrame.new(Config.Farm.spawn[1], 0.5, Config.Farm.spawn[2])).Position) * CFrame.Angles(0, math.pi, 0)
+	spawn.CFrame = arrivee(cf, 0.5)
 	spawn.Transparency = 1
 	spawn.CanCollide = false
 	spawn.CanQuery = false
@@ -380,8 +385,8 @@ function PlotService.init()
 		local function place(character: Model)
 			local root = character:WaitForChild("HumanoidRootPart", 10)
 			if root and farm.owner == player and (root :: BasePart).Position.Y > -50 then
-				local wanted = PlotService.spawnCFrame(farm)
-				if ((root :: BasePart).Position - wanted.Position).Magnitude > 20 then
+				local wanted, here = PlotService.spawnCFrame(farm), (root :: BasePart).CFrame
+				if (here.Position - wanted.Position).Magnitude > 20 or here.LookVector:Dot(wanted.LookVector) < 0.9 then
 					task.wait() -- laisse Roblox finir de placer le personnage
 					character:PivotTo(wanted)
 				end

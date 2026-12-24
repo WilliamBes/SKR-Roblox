@@ -190,6 +190,11 @@ gui.Name = "ChargementLeve" -- une interface qui arriverait seulement maintenant
 sweep:Disconnect()
 arrival:Disconnect()
 bar.Size = UDim2.fromScale(1, 1)
+-- La vue passe derrière lui, tournée comme lui : il arrive face à son champ
+local body = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+if body and body:IsA("BasePart") then
+	camera.CFrame = body.CFrame * CFrame.new(0, 1.5, 0) * CFrame.Angles(math.rad(-settings.tilt), 0, 0) * CFrame.new(0, 0, settings.back)
+end
 camera.CameraType = Enum.CameraType.Custom
 local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 if humanoid then
