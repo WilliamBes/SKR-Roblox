@@ -1,5 +1,6 @@
--- Achats en Robux : passes possédés, et boosts payés (ProcessReceipt). Un boost est donné et sauvegardé avant d'être
--- confirmé à Roblox, jamais deux fois. Un article dont l'id vaut 0 n'existe pas encore : il est ignoré.
+-- Achats en Robux : passes possédés, et produits payés (ProcessReceipt) : boosts, boosts de serveur et packs. Un produit est
+-- donné et sauvegardé avant d'être confirmé à Roblox, jamais deux fois. Un article dont l'id vaut 0 n'existe pas encore : il
+-- est ignoré, sauf dans Studio, où il s'essaie gratuitement.
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,7 +8,9 @@ local RunService = game:GetService("RunService")
 
 local Achats = require(ReplicatedStorage.Shared.Achats)
 local Config = require(ReplicatedStorage.Shared.Config)
+local BienfaitService = require(script.Parent.BienfaitService)
 local Session = require(script.Parent.Session)
+local TitleService = require(script.Parent.TitleService)
 
 local ShopService = {}
 
@@ -50,6 +53,27 @@ local function load(player: Player, data: any)
 	end
 end
 
+-- Donne un produit payé, puis le sauvegarde. Renvoie vrai quand Roblox peut le considérer comme livré.
+local function deliver(player: Player, data: any, key: string, id: string): boolean
+	local new = data.purchases[id] == nil
+	local done = Achats.receipt(Config, data, key, id, os.time(), function()
+		return Session.saveNow(player)
+	end)
+	if new then
+		local product = Config.Products[key]
+		-- L'annonce d'un boost de serveur remercie déjà
+		if product.boosts or product.passes then
+			Session.notify(player, "msg_thanks", nil, "good")
+		end
+		TitleService.show(player, data)
+		Session.changed(player)
+		if product.server then
+			BienfaitService.launch(player, data, product.server)
+		end
+	end
+	return done
+end
+
 local function receipt(info: any): Enum.ProductPurchaseDecision
 	local key = nil
 	for name, product in Config.Products do
@@ -70,15 +94,7 @@ local function receipt(info: any): Enum.ProductPurchaseDecision
 		end
 		return Enum.ProductPurchaseDecision.NotProcessedYet -- Roblox redemandera
 	end
-	local new = data.purchases[info.PurchaseId] == nil
-	local done = Achats.receipt(Config, data, key, info.PurchaseId, os.time(), function()
-		return Session.saveNow(player)
-	end)
-	if new then
-		Session.notify(player, "msg_thanks", nil, "good")
-		Session.changed(player)
-	end
-	return if done then Enum.ProductPurchaseDecision.PurchaseGranted else Enum.ProductPurchaseDecision.NotProcessedYet
+	return if deliver(player, data, key, info.PurchaseId) then Enum.ProductPurchaseDecision.PurchaseGranted else Enum.ProductPurchaseDecision.NotProcessedYet
 end
 
 function ShopService.init()
@@ -103,6 +119,14 @@ function ShopService.init()
 		end
 	end)
 	MarketplaceService.ProcessReceipt = receipt
+	-- Dans Studio, un produit pas encore créé sur Roblox s'essaie sans payer
+	if RunService:IsStudio() then
+		Session.onAction("testBuy", function(player, data, key)
+			if type(key) == "string" and Config.Products[key] and Config.Products[key].id == 0 then
+				deliver(player, data, key, "essai" .. os.clock())
+			end
+		end)
+	end
 end
 
 return ShopService

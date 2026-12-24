@@ -96,4 +96,35 @@ for kind, car in Config.Vehicles do
 	assert(Conduite.guess(car, 0) == 0 and Conduite.guess(car, 0.02) > 0 and Conduite.guess(car, -9) == -car.lock, kind .. " : braquage deviné, borné")
 end
 
+-- Moteur poussé : plus rapide, il s'arrête aussi court et ne tourne pas beaucoup plus large
+local function measure(car: any): (number, number, number)
+	local now, run, hold = 0, 0, 0 -- élan, arrêt et rayon de virage, en studs
+	while now < car.speed * 0.95 do
+		now += Conduite.step(car, now, 0, 1) * DT
+		run += now * DT
+	end
+	now = car.speed
+	while now > 1 do
+		now += Conduite.step(car, now, math.pi, 1) * DT
+		hold += now * DT
+	end
+	local _, rotation = Conduite.steer(car, car.speed, 1, 1)
+	return run, hold, car.speed / rotation
+end
+for kind, car in Config.Vehicles do
+	assert(Conduite.tune(car, 1, 75).speed == car.speed and Conduite.tune(car, 1, 75).brake == car.brake, kind .. " : inchangé sans bonus")
+	for _, boost in { Config.Passes.vehicle.factor, 10 } do
+		local quick = Conduite.tune(car, boost, Config.TopSpeed.player)
+		assert(math.abs(quick.speed - math.min(car.speed * boost, Config.TopSpeed.player)) < 1e-6, kind .. " : vitesse, bornée")
+		if boost == Config.Passes.vehicle.factor then
+			assert(quick.speed == car.speed * boost, kind .. " : le moteur turbo donne tout son bonus")
+			local run, hold, radius = measure(car)
+			local run2, hold2, radius2 = measure(quick)
+			assert(hold2 < hold * 1.05 and run2 < run * 1.35, kind .. " : s'arrête et s'élance presque sur les mêmes distances")
+			assert(radius2 < radius * 1.55 and radius2 < 50, kind .. " : virages à peine plus larges")
+		end
+	end
+	assert(Conduite.tune(car, 1.5, 10).speed == car.speed, kind .. " : jamais ralenti")
+end
+
 print("Conduite OK")

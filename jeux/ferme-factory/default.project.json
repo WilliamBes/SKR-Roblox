@@ -9,6 +9,11 @@
         "PrioritizeLightingQuality": { "Bool": true }
       }
     },
+    "TextChatService": {
+      "$properties": {
+        "ChatVersion": { "Enum": 1 }
+      }
+    },
     "ReplicatedStorage": {
       "Shared": { "$path": "src/shared" },
       "Commun": { "$path": "../../commun/shared" }

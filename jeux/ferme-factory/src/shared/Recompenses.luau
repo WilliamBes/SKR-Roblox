@@ -17,9 +17,19 @@ function Recompenses.money(config: any, data: any, minutes: number): number
 	return math.floor(raw / unit + 0.5) * unit
 end
 
--- Multiplicateur d'un boost : 1 quand il n'y en a pas en cours
+-- Effets des boosts de serveur en cours (voir Bienfaits), une seule table pour tous les joueurs du serveur : jamais dans leur
+-- sauvegarde. Sur l'écran du joueur, ils arrivent dans l'état (state.server).
+local shared: { [any]: { [string]: number } } = setmetatable({}, { __mode = "k" }) :: any
+
+function Recompenses.share(data: any, effects: { [string]: number })
+	shared[data] = effects
+end
+
+-- Multiplicateur d'un effet : le boost du joueur (config.Boosts) et ceux du serveur. 1 quand il n'y en a pas en cours.
 function Recompenses.factor(config: any, data: any, kind: string): number
-	return if data.boosts and (data.boosts[kind] or 0) > 0 then config.Boosts[kind].factor else 1
+	local own = if config.Boosts[kind] and data.boosts and (data.boosts[kind] or 0) > 0 then config.Boosts[kind].factor else 1
+	local effects = shared[data] or data.server
+	return own * (if effects then effects[kind] or 1 else 1)
 end
 
 -- Ajoute du temps à un boost

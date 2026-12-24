@@ -16,7 +16,6 @@ local FenetreRecompenses = {}
 
 local WIDTH, HEIGHT = 720, 440
 local INNER = WIDTH - 44
-local TOP = 66 -- sous les onglets
 local ROW = 66
 local RARITY_TONES = { "go", "info", "sel" }
 local BOOST_ICONS = { xp = "⭐", production = "⚡" }
@@ -67,28 +66,10 @@ end
 function FenetreRecompenses.start(ctx: any)
 	local fenetres = ctx.fenetres
 	local window = fenetres.create("Recompenses", ctx.tr("rewards_title"), "🎁", WIDTH, HEIGHT, "pink")
-	local face = window.face
 	local received = os.clock() -- quand le dernier état est arrivé : les minutes de jeu continuent entre deux
 
-	local pages: { [string]: Frame } = {}
-	local tabs: { [string]: { action: Fenetres.Action, dot: Frame } } = {}
-	local shown = "missions"
-	local function show(key: string)
-		shown = key
-		for name, page in pages do
-			page.Visible = name == key
-			tabs[name].action.set(ctx.tr("rewards_" .. name), if name == key then "pink" else "card")
-		end
-	end
-	local each = (INNER + 10) / #TABS
-	for i, tab in TABS do
-		local action = Fenetres.action(face, UDim2.fromOffset(22 + (i - 1) * each, 12), UDim2.fromOffset(each - 10, 44), "card", function()
-			show(tab.key)
-		end, 18)
-		action.button.Name = "Onglet_" .. tab.key
-		tabs[tab.key] = { action = action, dot = UI.dot(action.button) }
-		pages[tab.key] = UI.make("Frame", { Name = "Page_" .. tab.key, Position = UDim2.fromOffset(0, TOP), Size = UDim2.new(1, 0, 1, -TOP), BackgroundTransparency = 1, ZIndex = 2, Parent = face })
-	end
+	local tabs = Fenetres.tabs(ctx, window, "pink", TABS)
+	local pages = tabs.pages
 
 	----------------------------------------------------------------------------------------------------
 	-- Missions : trois permanentes, puis trois quêtes du jour
@@ -269,8 +250,8 @@ function FenetreRecompenses.start(ctx: any)
 			codes = false,
 		}
 		local any = false
-		for key, tab in tabs do
-			tab.dot.Visible = ready[key]
+		for key, dot in tabs.dots do
+			dot.Visible = ready[key]
 			any = any or ready[key]
 		end
 		reminder.Visible = any
@@ -279,7 +260,6 @@ function FenetreRecompenses.start(ctx: any)
 
 	ctx.onState(function(state)
 		received = os.clock()
-		show(shown)
 		redeem.set(ctx.tr("codes_redeem"), "go")
 		for kind, write in permanent do
 			write(state, kind, Missions.current(Config, state, kind))

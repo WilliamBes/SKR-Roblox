@@ -269,11 +269,11 @@ Mesures hors de Studio, six parcelles pleines : 981 pièces au lieu de 10 226, 1
 
 ### Lot 9. Boutique en Robux
 
-- [ ] Moteur turbo à +50 %, dans toutes les langues et sur l'image.
-- [ ] Boosts de serveur, message à tous, indicateur, temps restant rendu.
-- [ ] Titres au-dessus du personnage, menu, paliers, titres gratuits.
-- [ ] Trois packs, boutique en onglets.
-- [ ] Achats donnés une seule fois, articles sans numéro cachés, liste à créer pour Florian.
+- [x] Moteur turbo à +50 %, dans toutes les langues et sur l'image.
+- [x] Boosts de serveur, message à tous, indicateur, temps restant rendu.
+- [x] Titres au-dessus du personnage, menu, paliers, titres gratuits.
+- [x] Trois packs, boutique en onglets.
+- [x] Achats donnés une seule fois, articles sans numéro cachés, liste à créer pour Florian.
 
 ### Lot 10. Fin du plan
 
@@ -285,6 +285,14 @@ Mesures hors de Studio, six parcelles pleines : 981 pièces au lieu de 10 226, 1
 ### Lot 11. Autres améliorations
 
 - [ ] Idées de finition, relevées en parcourant le jeu.
+
+### Optimisation finale
+
+Demandée par Florian le 24 décembre 2026 : fluide sur ordinateur et téléphone, à qualité égale.
+
+- [ ] Mesurer dans Studio, ferme complète : images par seconde, triangles, ombres, lumières, scripts, mémoire.
+- [ ] Alléger dans l'ordre de ce qui coûte le plus, en comparant une capture avant et après.
+- [ ] Mesurer de nouveau, aux mêmes endroits.
 
 ## Contrôles à chaque étape
 

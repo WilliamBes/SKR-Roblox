@@ -5,7 +5,6 @@
 -- data.courier.above : 0 pour tout vendre, sinon le multiple du prix de marché à atteindre (1.1 : +10 %).
 -- Sa charge est gardée dans data.hauling.courier, comme celle des transporteurs : rien ne se perd si le joueur
 -- quitte en plein voyage (voir Transport.recover). Au retour, seeds y compte les graines de chaque rareté.
-local Achats = require("./Achats")
 local Boutique = require("./Boutique")
 local Garage = require("./Garage")
 local Marche = require("./Marche")
@@ -39,7 +38,7 @@ end
 -- À quelle allure il roule, en studs par seconde : celle de son véhicule, et l'amélioration des transporteurs
 function Livraison.speed(config: any, data: any): number
 	local vehicle = config.Vehicles[Garage.driven(config, data, KEY)]
-	return vehicle.speed * config.Workers.courier.pace * Progression.staffSpeed(config, data, BARN, "speed")
+	return math.min(config.TopSpeed.courier, vehicle.speed * config.Workers.courier.pace * Progression.staffSpeed(config, data, BARN, "speed"))
 end
 
 -- Le stockage est-il presque plein ? Il vend alors à n'importe quel prix, sinon la ferme se bloquerait.
@@ -114,7 +113,7 @@ function Livraison.load(config: any, data: any, factors: any): { any }
 	return crates
 end
 
--- Vend ce qu'il transporte au prix du moment, bonus d'amis compris. Renvoie l'argent gagné.
+-- Vend ce qu'il transporte au prix du moment, bonus compris. Renvoie l'argent gagné.
 function Livraison.sell(config: any, data: any, factors: any): number
 	local load = data.hauling and data.hauling[KEY]
 	if not load then
@@ -125,7 +124,7 @@ function Livraison.sell(config: any, data: any, factors: any): number
 	if #load.crates == 0 then
 		return 0
 	end
-	local amount = Marche.value(config, factors, load.crates) * Progression.friendBonus(config, data) * Achats.factor(config, data, "sales")
+	local amount = Marche.value(config, factors, load.crates) * Progression.saleFactor(config, data)
 	data.money += amount
 	data.earned += amount
 	data.sales += 1

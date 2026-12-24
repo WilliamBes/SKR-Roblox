@@ -10,12 +10,12 @@ local Travail = require("./Travail")
 
 local Boutique = {}
 
--- Vend toutes les caisses portées au prix du moment, bonus d'amis et pass compris. Renvoie l'argent gagné, 0 si les bras sont vides.
+-- Vend toutes les caisses portées au prix du moment, bonus compris. Renvoie l'argent gagné, 0 si les bras sont vides.
 function Boutique.sell(config: any, data: any, factors: any): number
 	if #data.carried == 0 then
 		return 0
 	end
-	local amount = Marche.value(config, factors, data.carried) * Progression.friendBonus(config, data) * Achats.factor(config, data, "sales")
+	local amount = Marche.value(config, factors, data.carried) * Progression.saleFactor(config, data)
 	data.money += amount
 	data.earned += amount
 	data.sales += 1

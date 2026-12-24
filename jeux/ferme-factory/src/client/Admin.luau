@@ -9,10 +9,10 @@ function Admin.start(ctx: any)
 	if not RunService:IsStudio() then
 		return
 	end
-	-- Sous le compteur d'argent
+	-- À droite de l'argent et des notifications
 	local button, face = UI.bubbleButton({
 		Name = "Admin",
-		Position = UDim2.fromOffset(16, 104),
+		Position = UDim2.fromOffset(276, 18),
 		Size = UDim2.fromOffset(110, 34),
 		Parent = ctx.gui,
 	}, "off", 12, function()

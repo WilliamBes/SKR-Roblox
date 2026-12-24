@@ -42,6 +42,7 @@ function Cadeaux.claimStreak(config: any, data: any, day: number): any
 	end
 	data.streak.count = if number == 1 and day - data.streak.last > 1 + config.Streak.grace then 1 else data.streak.count + 1
 	data.streak.last = day
+	data.streak.best = math.max(data.streak.best or 0, data.streak.count)
 	return config.Streak.rewards[number]
 end
 
@@ -85,24 +86,34 @@ function Cadeaux.known(data: any, item: string, rarity: number): boolean
 end
 
 ----------------------------------------------------------------------------------------------------
--- Badges : les clés de ceux que cette sauvegarde mérite
+-- Exploits (badges et titres gratuits) : un seul critère chacun, voir Config.Badges et Config.Titles
 
+-- Où en est le joueur : sa valeur, et celle à atteindre
+function Cadeaux.progress(data: any, goal: any): (number, number)
+	if goal.counter then
+		return Missions.counter(data, goal.counter), goal.target
+	elseif goal.streak then
+		return math.max(data.streak.best or 0, data.streak.count), goal.streak -- une série perdue compte encore
+	end
+	local done = false
+	if goal.owned then
+		done = data.owned[goal.owned] == true
+	elseif goal.vehicle then
+		done = data.vehicles[goal.vehicle] == true
+	else
+		for _, seen in data.index do
+			done = done or seen[goal.rarity] == 1
+		end
+	end
+	return if done then 1 else 0, 1
+end
+
+-- Les clés des badges que cette sauvegarde mérite
 function Cadeaux.badges(config: any, data: any): { string }
 	local earned = {}
 	for _, badge in config.Badges do
-		local ok = false
-		if badge.owned then
-			ok = data.owned[badge.owned] == true
-		elseif badge.counter then
-			ok = Missions.counter(data, badge.counter) >= badge.target
-		elseif badge.streak then
-			ok = data.streak.count >= badge.streak
-		elseif badge.rarity then
-			for _, seen in data.index do
-				ok = ok or seen[badge.rarity] == 1
-			end
-		end
-		if ok then
+		local value, target = Cadeaux.progress(data, badge)
+		if value >= target then
 			table.insert(earned, badge.key)
 		end
 	end

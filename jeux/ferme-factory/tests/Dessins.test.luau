@@ -21,6 +21,11 @@ end
 for key, vehicle in Config.Vehicles do
 	has(vehicle.icon, "véhicule " .. key)
 end
+for where, list in { bonus = Config.Passes, produit = Config.Products, ["boost de serveur"] = Config.ServerBoosts, titre = Config.Titles } :: { [string]: any } do
+	for key, item in list do
+		has(item.icon, where .. " " .. key)
+	end
+end
 
 for key, layers in Dessins.icons do
 	for _, layer in layers do

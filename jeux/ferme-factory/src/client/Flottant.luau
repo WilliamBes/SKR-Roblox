@@ -15,6 +15,7 @@ local GONE = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 export type Label = {
 	root: Frame, -- où placer le contenu
 	resize: (number, number) -> (),
+	lift: (number, boolean?) -> (), -- change sa hauteur au-dessus de la pièce ; true : visible même derrière un objet
 	onNear: ((number) -> ())?, -- appelée à chaque mesure, avec la distance
 }
 type Entry = { part: BasePart, gui: BillboardGui, root: Frame, scale: UIScale, size: Vector2, reach: number, near: boolean, label: Label }
@@ -45,23 +46,29 @@ local function show(entry: Entry, near: boolean)
 	tween:Play()
 end
 
--- above : hauteur du bas du texte au-dessus de la pièce, en studs ; reach : distance d'apparition, en studs
-function Flottant.new(part: BasePart, name: string, width: number, height: number, above: number, reach: number): Label
+-- above : hauteur du bas du texte au-dessus de la pièce, en studs ; reach : distance d'apparition, en studs ; behind : ce qui
+-- passe devant le cache, au lieu de le laisser voir
+function Flottant.new(part: BasePart, name: string, width: number, height: number, above: number, reach: number, behind: boolean?): Label
 	local gui = UI.make("BillboardGui", {
 		Name = name,
 		SizeOffset = Vector2.new(0, 0.5),
 		StudsOffsetWorldSpace = Vector3.new(0, above, 0),
-		AlwaysOnTop = true,
+		AlwaysOnTop = not behind,
+		LightInfluence = 0,
 		Enabled = false,
 		ClipsDescendants = false,
 	})
 	local root = UI.make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), BackgroundTransparency = 1, Parent = gui })
 	local scale = UI.make("UIScale", { Scale = factor, Parent = root })
-	local label: Label = { root = root, resize = nil :: any, onNear = nil }
+	local label: Label = { root = root, resize = nil :: any, lift = nil :: any, onNear = nil }
 	local entry: Entry = { part = part, gui = gui, root = root, scale = scale, size = Vector2.new(width, height), reach = reach, near = false, label = label }
 	function label.resize(newWidth: number, newHeight: number)
 		entry.size = Vector2.new(newWidth, newHeight)
 		apply(entry)
+	end
+	function label.lift(newAbove: number, through: boolean?)
+		gui.StudsOffsetWorldSpace = Vector3.new(0, newAbove, 0)
+		gui.AlwaysOnTop = through or not behind
 	end
 	apply(entry)
 	entries[gui] = entry
