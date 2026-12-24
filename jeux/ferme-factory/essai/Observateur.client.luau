@@ -114,4 +114,28 @@ task.spawn(function()
 		print("[mesure] apres le lever, " .. moyenne(0, 5) .. " | " .. moyenne(5, 15) .. " | " .. moyenne(15, 30) .. " | " .. moyenne(30, 60))
 	end
 	print(`[mesure] fin : {pieces} pieces recues, dernier rendu il y a {math.round((os.clock() - rendu) * 1000)} ms`)
+	-- Les pieces presentes a la fin, par dossier, puis par sorte de parent : a comparer d'une version a l'autre
+	local dossiers: { [string]: number }, parents: { [string]: number } = {}, {}
+	for _, x in workspace:GetDescendants() do
+		if x:IsA("BasePart") then
+			local haut = x :: Instance
+			while haut.Parent and haut.Parent ~= workspace do
+				haut = haut.Parent :: Instance
+			end
+			local cle = if haut == player.Character then "personnage" else haut.Name
+			dossiers[cle] = (dossiers[cle] or 0) + 1
+			local parent = (x.Parent :: Instance).Name
+			parents[parent] = (parents[parent] or 0) + 1
+		end
+	end
+	local function ligne(t: { [string]: number }): string
+		local noms = {}
+		for nom, n in t do
+			table.insert(noms, `{nom} {n}`)
+		end
+		table.sort(noms)
+		return table.concat(noms, " | ")
+	end
+	print("[mesure] pieces presentes par dossier : " .. ligne(dossiers))
+	print("[mesure] pieces presentes par parent : " .. ligne(parents))
 end)
