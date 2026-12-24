@@ -67,13 +67,17 @@ function Batir.soubassement(m: any, width: number, depth: number, height: number
 	m.pierre:face({ cf * V(-w / 2 + 0.1, height, -d / 2 + 0.1), cf * V(w / 2 - 0.1, height, -d / 2 + 0.1), cf * V(w / 2 - 0.1, height, d / 2 - 0.1), cf * V(-w / 2 + 0.1, height, d / 2 - 0.1) }, cf.UpVector, clair(C.pierre, 0.1))
 end
 
--- Mur en planches debout. haut(x) : hauteur du mur à x du milieu, pour suivre un toit (sinon height)
+-- Mur en planches debout. haut(x) : hauteur du mur à x du milieu, pour suivre un toit (sinon height) ; o.fond : pour une
+-- cloison qu'on voit des deux côtés, bouche les joints
 function Batir.planches(couche: any, width: number, height: number, cf: CFrame, color: Color3, o: any?)
 	local options = o or {}
 	local n = math.max(2, math.round(width / (options.large or 1.25)))
 	local wide = width / n
 	local dark = options.sombre or sombre(color, 0.13)
 	local top: ((number) -> number)? = options.haut
+	if options.fond then
+		couche:pave(V(width - 0.1, height - 0.1, 0.12), cf * CF(0, height / 2 + (options.y or 0), 0.24), dark, { uni = true })
+	end
 	for i = 0, n - 1 do
 		local x0, x1 = -width / 2 + i * wide, -width / 2 + (i + 1) * wide
 		local tint = color:Lerp(dark, (i * 5 % 4) / 3)
@@ -109,6 +113,24 @@ function Batir.bardage(couche: any, width: number, height: number, cf: CFrame, c
 			local a, b = if k == 0 then -width / 2 else cut + 0.02, if k == 0 then cut - 0.02 else width / 2
 			couche:carreau(V(b - a, tall + 0.06, 0.24), cf * CF((a + b) / 2, y, 0.06) * CFrame.Angles(math.rad(4.5), 0, 0), color:Lerp(dark, ((i * 3 + k * 2) % 4) / 3), { arete = 0.06, force = 0.35 })
 		end
+	end
+end
+
+-- Intérieur sombre d'un bâtiment en planches : on ne voit pas le jour entre deux planches. y0, y1 : bas et haut des murs ;
+-- profil : celui du toit, comme pour Batir.comble
+function Batir.noyau(m: any, width: number, depth: number, y0: number, y1: number, profil: { { number } }, cf: CFrame, color: Color3)
+	local w, d = width - 0.3, depth - 0.3
+	local under = Batir.sousToit(profil)
+	m.lisse:pave(V(w, y1 - y0 - 0.1, d), cf * CF(0, (y0 + y1 - 0.1) / 2, 0), color, { uni = true })
+	local gable = { Vector2.new(-d / 2 + 0.4, 0), Vector2.new(d / 2 - 0.4, 0) }
+	for i = #profil - 1, 1, -1 do
+		table.insert(gable, Vector2.new(profil[i][1], under(profil[i][1]) - under(depth / 2) - 0.3))
+	end
+	for i = 2, #profil - 1 do
+		table.insert(gable, Vector2.new(-profil[i][1], under(profil[i][1]) - under(depth / 2) - 0.3))
+	end
+	for _, s in { -1, 1 } do
+		m.lisse:contour(gable, 0.1, cf * CF(s * (w / 2 - 0.05), y1 - 0.1, 0) * CFrame.Angles(0, math.pi / 2, 0), color, { uni = true })
 	end
 end
 
