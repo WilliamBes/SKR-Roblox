@@ -2,20 +2,20 @@
 -- partie à l'autre (voir shared/Formes). À relancer avant une publication où des modèles ont changé : une forme absente du registre
 -- marche aussi, mais elle se fabrique à chaque démarrage et fige l'image un instant quand on la découvre.
 --
--- Construire la place, puis l'ouvrir dans Studio, en édition et non en partie :
---   rojo build jeux/ferme-factory/outils/enregistrer.project.json -o <dossier temporaire>/enregistrer.rbxlx
--- Dans la barre de commande : require(game.ServerStorage.Enregistrer)("tout")
+-- Se lance par enregistrer.sh, qui donne ce module à Studio et range le registre qu'il rend. La place du jeu doit être à jour, et en
+-- édition. Trois façons :
 --   "compter" : dit combien de formes sont nouvelles, sans rien envoyer
 --   "essai" : en envoie deux, et les relit pour les comparer aux originales
 --   "tout" : pareil, puis envoie les autres si ces deux-là sont intactes
--- Chaque forme nouvelle devient pour de bon un objet du compte connecté : demander l'accord de son propriétaire. Celle qui n'a pas
--- changé garde son numéro.
+-- Chaque forme nouvelle devient pour de bon un objet du compte COMPTE. Celle qui n'a pas changé garde son numéro, et rien ne part deux
+-- fois : après un arrêt, relancer envoie ce qui manque.
 --
--- L'avancée se lit dans les attributs de ServerStorage.RegistreNouveau. Une fois « fini », son texte est le contenu de
--- src/server/Registre.json ; il part aussi à l'adresse RECEPTION, si un programme l'y attend.
+-- L'avancée se lit dans les attributs de ServerStorage.RegistreNouveau.
+local COMPTE = 1042054034 -- SoakerTV, à qui appartient le jeu : aucun partage à régler
 local PAR_MINUTE = 150 -- Roblox en accepte 200
 local ENSEMBLE = 8 -- envois en route, au plus
-local RECEPTION = "http://localhost:34899/registre"
+local REFUS = 10 -- de suite : Roblox a un problème, inutile d'insister
+local ADRESSE = "http://localhost:34899" -- voir enregistrer.sh
 local TOLERE = { place = 0.01, nuance = 2, direction = 3 } -- écarts admis à l'essai : studs, sur 255, degrés
 
 local AssetService = game:GetService("AssetService")
@@ -24,20 +24,26 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
+local StudioService = game:GetService("StudioService")
 
-local sortie = Instance.new("StringValue")
+local sortie = Instance.new("Folder")
 sortie.Name = "RegistreNouveau"
+sortie.Archivable = false -- ne part pas avec la place quand on l'enregistre ou la publie
 local function compter(nom: string): number
 	local compte = ((sortie:GetAttribute(nom) :: number?) or 0) + 1
 	sortie:SetAttribute(nom, compte)
 	return compte
 end
 
--- Toutes les formes du jeu, une fois chacune, avec les versions de loin qui en valent la peine. Rien n'est fabriqué
+-- Toutes les formes du jeu, une fois chacune, avec les versions de loin qui en valent la peine. Rien n'est fabriqué. Le calcul change
+-- des modules du jeu, que Studio garde jusqu'à la fermeture de la place : son résultat y reste aussi, pour un second lancement
 local function calculer(): { any }
 	local Config = require(ReplicatedStorage.Shared.Config)
 	local Formes = require(ReplicatedStorage.Shared.Formes)
 	local Chantier = require(ServerScriptService.Jeu.Services.Chantier)
+	if Formes._toutes then
+		return Formes._toutes
+	end
 	Config.Far.rest = 0
 	local formes, vues = {}, {}
 	Formes._fondre = function(trace)
@@ -69,6 +75,7 @@ local function calculer(): { any }
 		task.wait()
 	until Formes._allege()
 	ReplicatedStorage.FormesLoin:Destroy()
+	Formes._toutes = formes
 	return formes
 end
 
@@ -82,7 +89,7 @@ local function envoyer(trace: any): number
 		task.wait(prochain - os.clock())
 		rang += 1
 		local ok, result = pcall(function()
-			return (AssetService :: any):CreatePlatformContentAsync(mesh, Enum.AssetType.Mesh, { Name = `Farm shape {rang}` })
+			return (AssetService :: any):CreatePlatformContentAsync(mesh, Enum.AssetType.Mesh, { Name = `Farm shape {rang}`, CreatorId = COMPTE })
 		end)
 		if ok then
 			mesh:Destroy()
@@ -92,7 +99,9 @@ local function envoyer(trace: any): number
 		message = if typeof(result) == "table" then `{code} : {result.Message}` else tostring(result)
 		if code == "RateLimited" then
 			prochain = os.clock() + (result.RetryAfter or 30)
-		elseif not (code == "UploadFailed" and result.Retryable) then
+		elseif code == "UploadFailed" and result.Retryable then
+			prochain = os.clock() + 5
+		else
 			mesh:Destroy()
 			error({ definitive = code ~= "UploadFailed" and code ~= "ContentRejected" and code ~= "TooLarge", message = message }, 0)
 		end
@@ -192,33 +201,46 @@ local function comparer(numero: number, trace: any): (boolean, string)
 		)
 end
 
+-- chemin : "/" pour le registre, "/fin" pour le bilan. Personne à l'écoute : tant pis
+local function donner(chemin: string, texte: string)
+	pcall(function()
+		HttpService:PostAsync(ADRESSE .. chemin, texte)
+	end)
+end
+
 local function travail(mode: string)
-	local Connues = require(ReplicatedStorage.Shared.Connues)
-	local ancien = require(ServerScriptService.Jeu.Registre)
-	local nouveau = {}
-	local function deposer()
-		sortie.Value = HttpService:JSONEncode(nouveau)
-		task.spawn(pcall, function()
-			HttpService:PostAsync(RECEPTION, sortie.Value)
-		end)
+	local connecte = StudioService:GetUserId()
+	if mode ~= "compter" and connecte ~= COMPTE then
+		error(`Studio est ouvert avec le compte {connecte}, au lieu de {COMPTE}`, 0)
 	end
+	local Connues = require(ReplicatedStorage.Shared.Connues)
+	local Formes = require(ReplicatedStorage.Shared.Formes)
+	local ancien = require(ServerScriptService.Jeu.Registre)
+	-- Gardé comme les formes : un second lancement ne renvoie pas ce que le premier a envoyé
+	Formes._registre = Formes._registre or {}
+	local registre = Formes._registre
 
 	local debut = os.clock()
 	local restantes = {}
 	for _, trace in calculer() do
 		compter("Formes")
-		local numero = Connues.trouver(ancien, trace)
-		if numero then
-			Connues.ajouter(nouveau, numero, trace)
-		else
-			compter("Nouvelles")
-			table.insert(restantes, trace)
+		if not Connues.trouver(registre, trace) then
+			local numero = Connues.trouver(ancien, trace)
+			if numero then
+				Connues.ajouter(registre, numero, trace)
+			else
+				compter("Nouvelles")
+				table.insert(restantes, trace)
+			end
 		end
 	end
 	sortie:SetAttribute("Calcul", os.clock() - debut)
+	if mode == "compter" then
+		return
+	end
 
 	-- L'essai : des formes de plusieurs couleurs et de taille moyenne, on y voit ce qui se perdrait
-	for essai = 1, if mode == "compter" then 0 else math.min(2, #restantes) do
+	for essai = 1, math.min(2, #restantes) do
 		local choix = 1
 		for i, trace in restantes do
 			if #trace.tones > 3 and #trace.corners > 300 and #trace.corners < 1500 then
@@ -232,19 +254,22 @@ local function travail(mode: string)
 			error(result.message or result, 0)
 		end
 		compter("Envoyees")
-		Connues.ajouter(nouveau, result, trace)
-		deposer()
 		local intacte, bilan = comparer(result, trace)
 		sortie:SetAttribute(`Essai{essai}`, bilan)
 		if not intacte then
 			error("une forme d'essai est revenue abîmée", 0)
 		end
+		Connues.ajouter(registre, result, trace)
+	end
+	donner("/", HttpService:JSONEncode(registre))
+	if mode == "essai" then
+		return
 	end
 
-	-- Les autres, plusieurs en route à la fois. Déposées de temps en temps : rien ne se perd si Studio s'arrête
-	local enRoute, arret = 0, false
-	for _, trace in if mode == "tout" then restantes else {} do
-		while enRoute >= ENSEMBLE and not arret do
+	-- Les autres, plusieurs en route à la fois. Données de temps en temps : rien ne se perd si Studio s'arrête
+	local enRoute, refus, arret = 0, 0, false
+	for _, trace in restantes do
+		while enRoute >= ENSEMBLE do
 			task.wait()
 		end
 		if arret then
@@ -253,35 +278,53 @@ local function travail(mode: string)
 		enRoute += 1
 		task.spawn(function()
 			local ok, result = pcall(envoyer, trace)
+			enRoute -= 1
 			if ok then
-				Connues.ajouter(nouveau, result, trace)
-				if compter("Envoyees") % 100 == 0 then
-					deposer()
+				refus = 0
+				Connues.ajouter(registre, result, trace)
+				if compter("Envoyees") % 50 == 0 then
+					donner("/", HttpService:JSONEncode(registre))
 				end
 			else
+				refus += 1
 				compter("Refusees")
 				sortie:SetAttribute("Erreur", tostring(result.message or result))
-				arret = arret or result.definitive == true
+				arret = arret or result.definitive == true or refus >= REFUS
 			end
-			enRoute -= 1
 		end)
 	end
 	while enRoute > 0 do
 		task.wait()
 	end
-	deposer()
-	sortie:SetAttribute("Secondes", os.clock() - debut)
+	donner("/", HttpService:JSONEncode(registre))
+	if arret then
+		error("Roblox refuse les envois", 0)
+	end
 end
 
-return function(mode: string)
+-- ouvert : si la place permettait déjà les demandes sur le réseau. Sinon, elles se referment à la fin
+return function(mode: string, ouvert: boolean?)
+	local precedente = ServerStorage:FindFirstChild(sortie.Name)
+	if precedente then
+		precedente:Destroy()
+	end
 	sortie:SetAttribute("Etat", "en cours")
 	sortie.Parent = ServerStorage
-	pcall(function()
-		(HttpService :: any).HttpEnabled = true -- pour RECEPTION
-	end)
 	task.spawn(function()
+		local debut = os.clock()
 		local ok, problem = pcall(travail, mode)
-		sortie:SetAttribute("Etat", if ok then "fini" else `échec : {problem}`)
-		print(`Enregistrement des formes : {sortie:GetAttribute("Etat")}`)
+		local etat = if ok then "fini" else `échec : {problem}`
+		sortie:SetAttribute("Secondes", os.clock() - debut)
+		sortie:SetAttribute("Etat", etat)
+		local lignes = {}
+		for nom, valeur in sortie:GetAttributes() do
+			table.insert(lignes, `{nom} : {valeur}`)
+		end
+		table.sort(lignes)
+		donner("/fin", etat .. "\n" .. table.concat(lignes, "\n"))
+		if ouvert == false then
+			(HttpService :: any).HttpEnabled = false
+		end
+		print(`Enregistrement des formes : {etat}`)
 	end)
 end
