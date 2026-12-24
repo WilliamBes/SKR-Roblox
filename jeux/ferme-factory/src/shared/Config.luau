@@ -1040,6 +1040,16 @@ Config.DayNight = {
 	},
 	-- Sous la pluie : la lumière est multipliée, l'exposition baisse, le ciel se couvre
 	rain = { brightness = 0.43, exposure = -0.15, clouds = { cover = 0.95, density = 0.7 }, atmosphere = { density = 0.36, haze = 1.6 }, fade = 5 },
+	-- Sous le grand soleil (voir Config.Sun) : la lumière est multipliée et dorée, les nuages s'écartent, les rayons se voient
+	sun = {
+		brightness = 1.12,
+		exposure = 0.05,
+		clouds = { cover = 0.36, density = 0.16 },
+		atmosphere = { haze = 0.9, glare = 0.8, color = { 255, 230, 178 } },
+		sunRays = { intensity = 0.17 },
+		colors = { saturation = 0.17, tint = { 255, 240, 206 } },
+		fade = 4,
+	},
 	-- Heures entre deux mouvements du soleil : tant qu'il va lentement, puis quand il va vite, sur téléphone et sur ordinateur
 	move = { still = 0.01, phone = 0.004, computer = 0.0015 },
 }
@@ -1492,8 +1502,20 @@ Config.Engines = {
 		airship = { id = 9112812234, volume = { 0.05, 0.085 }, pitch = { 0.8, 1.2 } },
 	},
 }
--- Pluie sur tout le serveur : secondes avant la première, durée, pause entre deux (tirée entre les deux nombres),
--- secondes entre deux arrosages. look : gouttes autour de l'objectif (le ciel : voir Config.DayNight.rain)
+-- La météo, la même pour tout le serveur : une averse, un grand soleil, au moins WeatherGap secondes entre les deux.
+Config.WeatherGap = 60
+-- Le grand soleil, en plein jour seulement : secondes avant le premier, durée, pause entre deux (tirée entre les deux
+-- nombres). pace : tout ce qui pousse va pace fois plus vite pendant qu'il brille. look : grains de lumière qui flottent
+-- autour du joueur, comme Config.Fireflies (le ciel : voir Config.DayNight.sun)
+Config.Sun = {
+	first = 150,
+	seconds = 90,
+	pause = { 420, 780 },
+	pace = 2,
+	look = { width = 64, height = 16, rate = 26, phone = 14, life = { 3, 5 }, speed = 1.6, size = 0.3, color = { 255, 212, 96 } },
+}
+-- L'averse : secondes avant la première, durée, pause entre deux (tirée entre les deux nombres), secondes entre deux
+-- arrosages. look : gouttes autour de l'objectif (le ciel : voir Config.DayNight.rain)
 Config.Rain = {
 	first = 300,
 	seconds = 60,

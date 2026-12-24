@@ -6,6 +6,29 @@ Champ.DIRT = 0
 Champ.TILLED = 1
 Champ.PLANTED = 2
 
+-- Le grand soleil : de l'heure from à l'heure till, tout pousse pace fois plus vite. Il brille pour tout le serveur : le
+-- service de la météo le pose ici, et chaque appareil fait de même pour dessiner les plants. nil : un temps ordinaire.
+Champ.sun = nil :: { from: number, till: number, pace: number }?
+
+-- Secondes de pousse ordinaire qui restent, à l'heure now, à un plant mûr à l'heure ripe
+function Champ.left(ripe: number, now: number): number
+	local sun = Champ.sun
+	local sunny = if sun then math.max(0, math.min(ripe, sun.till) - math.max(now, sun.from)) else 0
+	return ripe - now + (if sun then sunny * (sun.pace - 1) else 0)
+end
+
+-- L'heure à laquelle un plant aura poussé pendant growth secondes ordinaires à partir de now
+function Champ.ripeAt(growth: number, now: number): number
+	local sun = Champ.sun
+	if not sun or now >= sun.till or now + growth <= sun.from then
+		return now + growth
+	end
+	local start = math.max(now, sun.from)
+	local rest = growth - (start - now)
+	local gained = (sun.till - start) * sun.pace
+	return if rest <= gained then start + rest / sun.pace else sun.till + rest - gained
+end
+
 function Champ.newPlot(size: number): { any }
 	local cells = {}
 	for i = 1, size * size do
@@ -42,7 +65,7 @@ function Champ.plant(cell: any, rarity: number, now: number, growSeconds: number
 	cell.s = Champ.PLANTED
 	cell.r = rarity
 	cell.w = false
-	cell.t = now + growSeconds * drySlowdown
+	cell.t = Champ.ripeAt(growSeconds * drySlowdown, now)
 	return true
 end
 
@@ -54,13 +77,13 @@ function Champ.needsWater(cell: any, now: number): boolean
 	return cell.s == Champ.PLANTED and not cell.w and now < cell.t
 end
 
--- Arroser divise le temps qui reste
+-- Arroser divise la pousse qui reste
 function Champ.water(cell: any, now: number, drySlowdown: number): boolean
 	if not Champ.needsWater(cell, now) then
 		return false
 	end
 	cell.w = true
-	cell.t = now + (cell.t - now) / drySlowdown
+	cell.t = Champ.ripeAt(Champ.left(cell.t, now) / drySlowdown, now)
 	return true
 end
 

@@ -1,4 +1,5 @@
--- Le ciel : la course du soleil et de la lune, les couleurs du jour, du soir et de la nuit, et les nuages de la pluie.
+-- Le ciel : la course du soleil et de la lune, les couleurs du jour, du soir et de la nuit, les nuages de la pluie et l'or du
+-- grand soleil.
 -- Chaque appareil le peint lui-même, à la même heure pour tout le serveur (voir shared/Journee) ; des lucioles sortent la
 -- nuit.
 local Lighting = game:GetService("Lighting")
@@ -94,19 +95,22 @@ function Ciel.start(ctx: any)
 	local fast = if phone then move.phone else move.computer
 	local at = Journee.new(Config)
 	local paint, swarm = painter(), fireflies(phone)
-	local hour, last, wet = -1, nil :: any, if workspace:GetAttribute("Pluie") then 1 else 0
+	local hour, last, wet, shine = -1, nil :: any, if workspace:GetAttribute("Pluie") then 1 else 0, 0
 	local function refresh(dt: number)
 		local raining = workspace:GetAttribute("Pluie") == true
-		local before = wet
+		local beforeWet, beforeShine = wet, shine
 		wet = math.clamp(wet + (if raining then dt else -dt) / Config.DayNight.rain.fade, 0, 1)
+		-- Une pluie offerte pendant le grand soleil passe devant lui
+		local bright = not raining and workspace:GetServerTimeNow() < (workspace:GetAttribute("Soleil") or 0)
+		shine = math.clamp(shine + (if bright then dt else -dt) / Config.DayNight.sun.fade, 0, 1)
 		local now, look, calm = at(workspace:GetServerTimeNow() - (workspace:GetAttribute("Ouverture") or 0))
 		if math.abs(now - hour) > (if calm then move.still else fast) then
 			hour = now
 			Lighting.ClockTime = now
 		end
-		if look ~= last or wet ~= before then
+		if look ~= last or wet ~= beforeWet or shine ~= beforeShine then
 			last = look
-			paint(Journee.rain(Config, look, wet))
+			paint(Journee.rain(Config, Journee.sun(Config, look, shine), wet))
 			if math.abs(look.lamps - ctx.night) > STEP or (look.lamps ~= ctx.night and calm) then
 				ctx.setNight(look.lamps)
 			end

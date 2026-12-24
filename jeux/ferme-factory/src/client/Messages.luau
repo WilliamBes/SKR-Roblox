@@ -36,6 +36,11 @@ local KINDS = {
 	tut_done = "goal",
 	tut_allDone = "goal",
 }
+-- La météo du serveur (voir server/Services/WeatherService)
+local SKIES = {
+	rain = { icon = "🌧️", tone = "info" },
+	sun = { icon = "soleil", tone = "orange" },
+}
 -- Messages de passage : réussite, refus
 local PASSING = { good = "go", bad = "red" }
 
@@ -177,13 +182,13 @@ function Messages.start(ctx: any)
 		end
 	end
 
-	-- Annonce dorée d'une montée de niveau, au-dessus des messages
+	-- Annonce au-dessus des messages : un titre, et une ligne d'explication
 	local banner: Frame? = nil
-	function ctx.banner(icon: string, title: string, detail: string?)
+	local function announce(icon: string, title: string, detail: string?, tone: string)
 		if banner then
 			banner:Destroy()
 		end
-		local width = math.max(letters(title) * 8.3, if detail then letters(detail) * 7.4 else 0)
+		local width = math.max(letters(title) * 8.3, if detail then letters(detail) * 6.7 else 0)
 		local frame = UI.make("Frame", {
 			Name = "Annonce",
 			Size = UDim2.fromOffset(math.clamp(width + 84, 200, WIDTH_MAX), if detail then 60 else 46),
@@ -193,14 +198,13 @@ function Messages.start(ctx: any)
 			Parent = column,
 		})
 		banner = frame
-		local face = UI.surface(frame, "sel", 20, 3)
+		local face = UI.surface(frame, tone, 20, 3)
 		UI.emoji(face, icon, UDim2.new(0, 34, 0.5, 0), if detail then 44 else 34)
-		UI.text({ Position = UDim2.fromOffset(64, 7), Size = UDim2.new(1, -80, 0, if detail then 26 else 32), Max = 20, Text = title, Tone = "sel", TextXAlignment = Enum.TextXAlignment.Left, Parent = face })
+		UI.text({ Position = UDim2.fromOffset(64, 7), Size = UDim2.new(1, -80, 0, if detail then 26 else 32), Max = 20, Text = title, Tone = tone, TextXAlignment = Enum.TextXAlignment.Left, Parent = face })
 		if detail then
-			UI.note({ Position = UDim2.fromOffset(64, 33), Size = UDim2.new(1, -80, 0, 19), Max = 14, Text = detail, TextColor3 = UI.Tones.sel[4], TextXAlignment = Enum.TextXAlignment.Left, Parent = face })
+			UI.note({ Position = UDim2.fromOffset(64, 33), Size = UDim2.new(1, -80, 0, 19), Max = 14, Text = detail, TextColor3 = UI.Tones[tone][4], TextXAlignment = Enum.TextXAlignment.Left, Parent = face })
 		end
 		pop(frame)
-		remember(title, icon, TYPES.level.tone)
 		task.delay(BANNER_LIFE, function()
 			if banner == frame then
 				banner = nil
@@ -208,6 +212,23 @@ function Messages.start(ctx: any)
 			frame:Destroy()
 		end)
 	end
+
+	-- Annonce dorée, gardée dans les notifications : une montée de niveau, un véhicule acheté
+	function ctx.banner(icon: string, title: string, detail: string?)
+		announce(icon, title, detail, TYPES.level.tone)
+		remember(title, icon, TYPES.level.tone)
+	end
+
+	-- La pluie ou le grand soleil commence. Toucher son étiquette (voir Boosts) redonne l'explication
+	function ctx.showWeather(kind: string): (string, string)
+		local title, text = ctx.tr("weather_" .. kind), ctx.tr("weather_" .. kind .. "_text", { Config.Sun.pace })
+		announce(SKIES[kind].icon, title, text, SKIES[kind].tone)
+		return title, text
+	end
+	ctx.onEvent("weather", function(kind: string)
+		local title, text = ctx.showWeather(kind)
+		remember(title .. " " .. text, SKIES[kind].icon, SKIES[kind].tone)
+	end)
 
 	ctx.onEvent("notify", function(key: string, args: { any }?, tone: string?)
 		local words = if key == "msg_sold" and args then { UI.cash(args[1]) } else args

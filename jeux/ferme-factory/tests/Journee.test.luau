@@ -57,6 +57,13 @@ end
 assert(lit > 0, "il y a une nuit")
 assert(select(2, at(total + 5)).lamps == 0 and math.abs(at(total + 5) - at(5)) < 1e-9, "le tour recommence")
 
+-- Le grand soleil éclaire et écarte les nuages, puis s'en va
+local day = select(2, at(10))
+local sunny = Journee.sun(Config, day, 1)
+assert(sunny.brightness > day.brightness and sunny.clouds.cover < day.clouds.cover and sunny.sunRays.intensity > day.sunRays.intensity, "ciel éclatant")
+assert(sunny.sunRays.spread == day.sunRays.spread and sunny.lamps == 0, "le reste ne change pas")
+assert(Journee.sun(Config, day, 0) == day, "un jour ordinaire")
+
 -- La pluie assombrit et couvre, puis s'en va
 local dry = select(2, at(10))
 local wet = Journee.rain(Config, dry, 1)
