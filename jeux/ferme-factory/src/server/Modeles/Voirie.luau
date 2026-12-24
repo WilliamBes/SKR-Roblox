@@ -441,9 +441,6 @@ function Voirie.dalles(parent: Instance, from: Vector3, to: Vector3, width: numb
 					m.pierre:contour(points, 0.2, CF(cx, SOL.path - 0.08, cz) * CFrame.Angles(math.rad(-90), 0, 0), choix(PAVE, row * 2 + side), { arete = 0.05, force = 0.6 })
 				end
 			end
-			for k = 1, 4 do
-				touffe(m.lisse, V((k % 2 - 0.5) * width * 1.05, 0.05, (k / 4 - 0.6) * DALLES), 0.9, k)
-			end
 		end, { etire = stretch, ombre = false })
 	end)
 end

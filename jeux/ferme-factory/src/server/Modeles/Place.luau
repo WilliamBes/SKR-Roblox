@@ -300,7 +300,7 @@ function Place.esplanade(parent: Instance, cf: CFrame, width: number, depth: num
 			end, { etire = stretch, ombre = false })
 		end
 	end
-	-- Bordure : de grosses pierres, un bouquet d'herbe de temps en temps
+	-- Bordure : de grosses pierres
 	for side = 0, 3 do
 		local face = cf * CFrame.Angles(0, side * math.pi / 2, 0)
 		local length, away = if side % 2 == 0 then width else depth - BORD * 2, (if side % 2 == 0 then depth else width) / 2 - BORD / 2
@@ -309,9 +309,6 @@ function Place.esplanade(parent: Instance, cf: CFrame, width: number, depth: num
 			Bloc.moule(parent, "esplanade:bord", face * CF((i + 0.5) * length / count - length / 2, 0, -away), function(m)
 				for k = 0, 3 do
 					m.pierre:pave(V(CARREAU / 4 - 0.07, top + 0.09, BORD), CF((k - 1.5) * CARREAU / 4, (top + 0.09) / 2, 0), KERB[(k * 3) % #KERB + 1], { arete = 0.09, force = 0.5 })
-				end
-				for k = 0, 2 do
-					Voirie.touffe(m.lisse, V(-3 + k * 2.7, 0.05, -BORD / 2 - 0.3), 0.8, k)
 				end
 			end, { etire = V(length / count / CARREAU, 1, 1), ombre = false })
 		end

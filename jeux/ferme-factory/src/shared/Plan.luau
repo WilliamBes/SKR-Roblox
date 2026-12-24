@@ -522,9 +522,9 @@ function Plan.hauteur(config: any, x: number, z: number, paved: boolean): number
 	return (dessus(Plan.ferme(config, paved), x, z, if inside then config.Ground.lawn else 0, "herbe"))
 end
 
--- Un disque de rayon radius autour de (x, z) est-il hors de tous les sols de la ferme ?
-function Plan.libreFerme(config: any, x: number, z: number, radius: number): boolean
-	for _, sol in Plan.ferme(config, true) do
+-- Un disque de rayon radius autour de (x, z) est-il hors de tous les sols de la ferme ? enTerre : son allée n'est pas goudronnée
+function Plan.libreFerme(config: any, x: number, z: number, radius: number, enTerre: boolean?): boolean
+	for _, sol in Plan.ferme(config, not enTerre) do
 		if Plan.dans(sol, x, z, radius) then
 			return false
 		end

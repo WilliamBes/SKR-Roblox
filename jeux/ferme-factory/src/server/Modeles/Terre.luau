@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Plan = require(ReplicatedStorage.Shared.Plan)
+local Prairie = require(ReplicatedStorage.Shared.Prairie)
 local Bloc = require(script.Parent.Bloc)
 local Voirie = require(script.Parent.Voirie)
 
@@ -19,10 +20,12 @@ local UP = Vector3.yAxis
 local RIVE = Plan.RIVE
 local GROUND = Enum.Material.Ground
 local ORNIERE = sombre(C.chemin, 0.16)
+local LISIERE = RIVE + 0.55 -- du chemin au pied des touffes qui le bordent : aucun brin ne se couche sur la terre
 
 -- part : sa place d'un bord à l'autre, de -1 à 1
 type Colonne = { part: number, haut: number, couleur: Color3, rive: boolean, orniere: boolean }
 type Rang = { { any } } -- { point, couleur }, d'un bord à l'autre
+type Touffe = { at: Vector3, size: number, seed: number }
 
 local function choix<T>(list: { T }, i: number): T
 	return list[i % #list + 1]
@@ -154,10 +157,29 @@ local function etaler(couche: any, rows: { Rang }, columns: { Colonne }, random:
 end
 
 ----------------------------------------------------------------------------------------------------
--- Morceaux. Repère de chacun : au sol, le chemin vers -Z
+-- Morceaux. Repère de chacun : au sol, le chemin vers -Z. herbes : les touffes qui le bordent, le pied dans la pelouse
 
--- Tout droit, sur length. nu : trop court pour ses cailloux et ses touffes
-local function droit(width: number, length: number, variant: number, nu: boolean): (any) -> ()
+local function planter(m: any, herbes: { Touffe })
+	for _, one in herbes do
+		touffe(m.lisse, one.at, one.size, one.seed)
+	end
+end
+
+local function bordent(width: number, length: number, variant: number): { Touffe }
+	local random = Random.new(variant * 17 + math.floor(width))
+	local list: { Touffe } = {}
+	local n = math.round(length / 3)
+	for i = 1, n do
+		if i % 3 ~= 1 then
+			local at = V((if i % 2 == 0 then 1 else -1) * (width / 2 + LISIERE + random:NextNumber(0, 0.55)), 0.05, length * ((i - 0.5) / n - 0.5) + random:NextNumber(-0.6, 0.6))
+			table.insert(list, { at = at, size = random:NextNumber(0.8, 1.35), seed = variant * 3 + i })
+		end
+	end
+	return list
+end
+
+-- Tout droit, sur length. nu : trop court pour ses cailloux
+local function droit(width: number, length: number, variant: number, nu: boolean, herbes: { Touffe }): (any) -> ()
 	return function(m)
 		local random = Random.new(variant * 31 + math.floor(width))
 		local half, columns = width / 2, profil(width)
@@ -180,26 +202,28 @@ local function droit(width: number, length: number, variant: number, nu: boolean
 		for i = 1, if width > 5 then 5 else 3 do
 			galet(m.lisse, V((random:NextNumber() - 0.5) * width * 0.78, 0.155, random:NextNumber(-length / 2 + 0.8, length / 2 - 0.8)), random:NextNumber(0.2, 0.46), i + variant)
 		end
-		-- Cailloux et touffes le long des bords
+		-- Cailloux le long des bords
 		local n = math.round(length / 3)
-		for i = 1, n do
+		for i = 1, n, 3 do
 			local at = V((if i % 2 == 0 then 1 else -1) * (half + random:NextNumber(0, 0.55)), 0.05, length * ((i - 0.5) / n - 0.5) + random:NextNumber(-0.6, 0.6))
-			if i % 3 == 1 then
-				caillou(m.lisse, at, random:NextNumber(0.35, 0.8), variant * 5 + i)
-			else
-				touffe(m.lisse, at, random:NextNumber(0.8, 1.35), variant * 3 + i)
-			end
+			caillou(m.lisse, at, random:NextNumber(0.35, 0.8), variant * 5 + i)
 		end
-		if width > 5 then
-			for i = 1, 2 do
-				touffe(m.lisse, V(random:NextNumber(-0.3, 0.3), 0.14, random:NextNumber(-length / 2 + 1, length / 2 - 1)), 0.6, i + variant)
-			end
-		end
+		planter(m, herbes)
 	end
 end
 
+local function bordentVirage(width: number): { Touffe }
+	local radius = Plan.courbe(Config, width)
+	local list: { Touffe } = {}
+	for i = 2, 4, 2 do
+		local angle = math.rad(i * 18)
+		table.insert(list, { at = V(radius, 0.05, -radius) + V(-math.cos(angle), 0, math.sin(angle)) * (radius + width / 2 + LISIERE + 0.2), size = 1.2, seed = i })
+	end
+	return list
+end
+
 -- Quart de tour : du côté -Z au côté +X. Repère : à l'angle des deux axes
-local function virage(width: number): (any) -> ()
+local function virage(width: number, herbes: { Touffe }): (any) -> ()
 	return function(m)
 		local random = Random.new(5)
 		local half, columns, radius = width / 2, profil(width), Plan.courbe(Config, width)
@@ -218,20 +242,25 @@ local function virage(width: number): (any) -> ()
 			rows[r + 1] = line
 		end
 		etaler(m.lisse, rows, columns, random)
-		for i = 1, 4 do
+		for i = 1, 3, 2 do
 			local angle = math.rad(i * 18)
-			local at = heart + V(-math.cos(angle), 0, math.sin(angle)) * (radius + half + 0.35)
-			if i % 2 == 0 then
-				touffe(m.lisse, at + V(0, 0.05, 0), 1.2, i)
-			else
-				caillou(m.lisse, at, 0.6, i)
-			end
+			caillou(m.lisse, heart + V(-math.cos(angle), 0, math.sin(angle)) * (radius + half + 0.35), 0.6, i)
 		end
+		planter(m, herbes)
 	end
 end
 
+local function bordentBout(width: number): { Touffe }
+	local list: { Touffe } = {}
+	for i = 1, 5, 2 do
+		local angle = math.rad(i * 30 + 4)
+		table.insert(list, { at = V(math.cos(angle), 0, -math.sin(angle)) * (width / 2 + LISIERE + 0.2) + V(0, 0.05, 0), size = 1.1, seed = i })
+	end
+	return list
+end
+
 -- Fin arrondie : les ornières y font demi-tour. Repère : à la fin de la partie droite
-local function bout(width: number): (any) -> ()
+local function bout(width: number, herbes: { Touffe }): (any) -> ()
 	return function(m)
 		local random = Random.new(9)
 		local half = width / 2
@@ -254,15 +283,11 @@ local function bout(width: number): (any) -> ()
 			rows[r + 1] = line
 		end
 		etaler(m.lisse, rows, columns, random)
-		for i = 1, 5 do
+		for i = 2, 4, 2 do
 			local angle = math.rad(i * 30 + 4)
-			local at = V(math.cos(angle), 0, -math.sin(angle)) * (half + 0.4)
-			if i % 2 == 0 then
-				caillou(m.lisse, at, 0.55, i)
-			else
-				touffe(m.lisse, at + V(0, 0.05, 0), 1.1, i)
-			end
+			caillou(m.lisse, V(math.cos(angle), 0, -math.sin(angle)) * (half + 0.4), 0.55, i)
 		end
+		planter(m, herbes)
 	end
 end
 
@@ -299,9 +324,21 @@ local function croisee(width: number, branch: number, gauche: boolean, droite: b
 	end
 end
 
+-- Une touffe dans chaque angle, en retrait de l'arrondi
+local function bordentDepart(width: number, branch: number): { Touffe }
+	local flare = Plan.evase(Config, branch)
+	local side, reach = branch / 2 + RIVE + flare, width / 2 + RIVE + flare
+	local away = math.max(0, flare - LISIERE + RIVE - 0.2) * math.sqrt(0.5)
+	local list: { Touffe } = {}
+	for _, s in { -1, 1 } do
+		table.insert(list, { at = V(s * (side - away), 0.05, -(reach - away)), size = 1.25, seed = 3 + s })
+	end
+	return list
+end
+
 -- Départ d'un chemin large de branch sur le côté d'un autre, large de width : il s'y évase en deux arrondis. Repère : au milieu du
 -- croisement, l'embranchement vers -Z
-local function depart(width: number, branch: number): (any) -> ()
+local function depart(width: number, branch: number, herbes: { Touffe }): (any) -> ()
 	return function(m)
 		local random = Random.new(math.floor(width + branch * 5))
 		local host, columns = profil(width), profil(branch)
@@ -327,13 +364,13 @@ local function depart(width: number, branch: number): (any) -> ()
 			rang(reach - flare * math.cos(angle), side - flare * math.sin(angle), i / 6, true)
 		end
 		etaler(m.lisse, rows, columns, random, 2)
-		-- Une touffe et des cailloux dans chaque angle
+		-- Des cailloux dans chaque angle
 		for _, s in { -1, 1 } do
 			local corner = V(s * (side - flare * 0.62), 0, -(reach - flare * 0.62))
-			touffe(m.lisse, corner + V(0, 0.05, 0), 1.25, 3 + s)
 			caillou(m.lisse, corner + V(s * 0.75, 0, 0.5), 0.6, 4 + s)
 			caillou(m.lisse, corner + V(-s * 0.3, 0, -0.95), 0.42, 7 + s)
 		end
+		planter(m, herbes)
 	end
 end
 
@@ -375,8 +412,6 @@ local function fourche(width: number, branch: number, aside: number, length: num
 		langues(m.lisse, side, 1, 2, random)
 		for i = 1, 3 do
 			galet(m.lisse, V((random:NextNumber() - 0.5) * width * 0.7, 0.155, length * (i - 0.5) / 3), random:NextNumber(0.2, 0.42), i)
-			local rim: Vector3 = side[i * 2][1][1]
-			touffe(m.lisse, V(rim.X + sens * 0.2, 0.05, rim.Z), 1.1, i)
 		end
 	end
 end
@@ -394,27 +429,50 @@ local function moule(parent: Instance, key: string, cf: CFrame, make: (any) -> (
 	Bloc.moule(parent, key, cf, make, { etire = stretch, ombre = false })
 end
 
--- Chemin de terre tout droit entre deux points
-function Terre.chemin(parent: Instance, from: Vector3, to: Vector3, width: number)
+-- L'herbe peut-elle pousser à ces endroits, vus de at ? cf : centre de la ferme ; enTerre : son allée n'est pas goudronnée. Un morceau
+-- dont une touffe toucherait une cour, un trottoir ou un tapis roulant n'en a aucune
+local function pousse(cf: CFrame, enTerre: boolean, at: CFrame, herbes: { Touffe }): boolean
+	for _, one in herbes do
+		local spot = cf:PointToObjectSpace(at * one.at)
+		if not Prairie.free(Config, spot.X, spot.Z, 0.3, enTerre) then
+			return false
+		end
+	end
+	return true
+end
+
+-- Pose un morceau, avec ses touffes si elles ont la place
+local function border(parent: Instance, key: string, at: CFrame, cf: CFrame, enTerre: boolean, herbes: { Touffe }, make: ({ Touffe }) -> (any) -> (), stretch: Vector3?)
+	if pousse(cf, enTerre, at, herbes) then
+		moule(parent, key, at, make(herbes), stretch)
+	else
+		moule(parent, key .. ":ras", at, make({}), stretch)
+	end
+end
+
+-- Chemin de terre tout droit entre deux points. cf, enTerre : voir pousse
+function Terre.chemin(parent: Instance, from: Vector3, to: Vector3, width: number, ferme: CFrame, enTerre: boolean)
 	local cf, length = Voirie.entre(from, to)
 	if length < 0.05 then
 		return
 	end
 	sol(parent, cf, width, length)
 	if length < 3 then
-		moule(parent, string.format("chemin:%g:nu:%.2f", width, length), cf, droit(width, length, 1, true))
+		moule(parent, string.format("chemin:%g:nu:%.2f", width, length), cf, droit(width, length, 1, true, {}))
 		return
 	end
 	-- Deux dessins s'y suivent en alternance
 	local unit = if length < 10 then COURT else PAS
 	Voirie.repeter(from, to, unit, function(at, stretch, i)
 		local variant = i % 2 + 1
-		moule(parent, `chemin:{width}:{unit}:{variant}`, at, droit(width, unit, variant, false), stretch)
+		border(parent, `chemin:{width}:{unit}:{variant}`, at, ferme, enTerre, bordent(width, unit, variant), function(herbes)
+			return droit(width, unit, variant, false, herbes)
+		end, stretch)
 	end)
 end
 
--- Tous ces morceaux (voir Plan.chemins). cf : centre de la ferme, au sol
-function Terre.poser(parent: Instance, cf: CFrame, morceaux: { Plan.Morceau })
+-- Tous ces morceaux (voir Plan.chemins). cf : centre de la ferme, au sol ; enTerre : voir pousse
+function Terre.poser(parent: Instance, cf: CFrame, morceaux: { Plan.Morceau }, enTerre: boolean)
 	-- Repère au sol en (x, z), tourné vers { dx, dz }
 	local function at(spot: { number }, way: { number }): CFrame
 		return cf * CFrame.lookAlong(V(spot[1], 0, spot[2]), V(way[1], 0, way[2]))
@@ -423,16 +481,20 @@ function Terre.poser(parent: Instance, cf: CFrame, morceaux: { Plan.Morceau })
 		local width = piece.width
 		local half = width / 2
 		if piece.genre == "droit" then
-			Terre.chemin(parent, cf * V(piece.from[1], 0, piece.from[2]), cf * V(piece.to[1], 0, piece.to[2]), width)
+			Terre.chemin(parent, cf * V(piece.from[1], 0, piece.from[2]), cf * V(piece.to[1], 0, piece.to[2]), width, cf, enTerre)
 		elseif piece.genre == "bout" then
 			local here = at(piece.at, piece.way)
 			sol(parent, here * CF(0, 0, -half / 2), width, half)
-			moule(parent, `chemin:{width}:bout`, here, bout(width))
+			border(parent, `chemin:{width}:bout`, here, cf, enTerre, bordentBout(width), function(herbes)
+				return bout(width, herbes)
+			end)
 		elseif piece.genre == "virage" then
 			local here, radius = at(piece.at, piece.way), Plan.courbe(Config, width)
 			sol(parent, here * CF(0, 0, (half - radius) / 2), width, radius + half)
 			sol(parent, here * CF((half + radius) / 2, 0, 0), radius - half, width)
-			moule(parent, `chemin:{width}:virage`, here, virage(width))
+			border(parent, `chemin:{width}:virage`, here, cf, enTerre, bordentVirage(width), function(herbes)
+				return virage(width, herbes)
+			end)
 		elseif piece.genre == "fourche" then
 			local here = at(piece.at, piece.way)
 			local sens = if piece.aside > 0 then 1 else -1
@@ -448,7 +510,9 @@ function Terre.poser(parent: Instance, cf: CFrame, morceaux: { Plan.Morceau })
 				local out = at(piece.at, way)
 				sides[if here.RightVector:Dot(out.LookVector) > 0 then 1 else -1] = true
 				sol(parent, out * CF(0, 0, -(half + reach) / 2), branch, reach - half)
-				moule(parent, `chemin:{width}:depart:{branch}`, out, depart(width, branch))
+				border(parent, `chemin:{width}:depart:{branch}`, out, cf, enTerre, bordentDepart(width, branch), function(herbes)
+					return depart(width, branch, herbes)
+				end)
 			end
 			moule(parent, `chemin:{width}:croisee:{branch}:{sides[-1]}:{sides[1]}`, here, croisee(width, branch, sides[-1], sides[1]))
 		end
@@ -495,14 +559,9 @@ function Terre.cour(parent: Instance, cf: CFrame, width: number, depth: number):
 			local across = CFrame.Angles(0, i * 1.3, 0) * V(0, 0, 0.05)
 			m.lisse:face({ at - along - across, at - along + across, at + along + across, at + along - across }, Vector3.yAxis, choix({ C.paille, clair(C.paille, 0.15), sombre(C.paille, 0.12) }, i))
 		end
-		for i = 1, 14 do
+		for i = 3, 12, 3 do
 			local angle = i / 14 * math.pi * 2
-			local x, z = math.cos(angle) * COUR[1] * 0.49, math.sin(angle) * COUR[2] * 0.49
-			if i % 3 == 0 then
-				m.lisse:boule(V(0.7, 0.45, 0.6), CF(x, 0.1, z) * CFrame.Angles(0, i, 0), choix(Voirie.PAVE, i), "rocher", { graine = i, finesse = 0 })
-			else
-				touffe(m.lisse, V(x, 0.05, z), 1.1, i)
-			end
+			m.lisse:boule(V(0.7, 0.45, 0.6), CF(math.cos(angle) * COUR[1] * 0.49, 0.1, math.sin(angle) * COUR[2] * 0.49) * CFrame.Angles(0, i, 0), choix(Voirie.PAVE, i), "rocher", { graine = i, finesse = 0 })
 		end
 	end, { etire = V(width / COUR[1], 1, depth / COUR[2]), ombre = false })
 	return ground

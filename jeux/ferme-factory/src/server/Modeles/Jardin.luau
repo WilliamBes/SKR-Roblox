@@ -214,7 +214,7 @@ function Jardin.build(parent: Instance, cf: CFrame, seed: number, halfGate: numb
 	for _, pad in Config.Farm.pads do
 		Terre.cour(garden, cf * CF(pad[1], 0, pad[2]), pad[3], pad[4])
 	end
-	Decor.mailbox(garden, at(-16.4, -156.3))
+	Decor.mailbox(garden, at(Config.Farm.mailbox[1], Config.Farm.mailbox[2]))
 	Decor.hayBale(garden, at(17, -154.4, 8))
 	Decor.hayBale(garden, at(20.8, -154, -6))
 	Decor.hayBale(garden, at(18.8, -154.2, 3) * CF(0, 1.9, 0))

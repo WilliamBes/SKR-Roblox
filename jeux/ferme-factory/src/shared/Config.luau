@@ -1233,8 +1233,10 @@ Config.Farm = {
 	garage = { at = { -85, -115.5 }, size = { 48, 33 }, places = { player = { -71.5, -115.5 }, courier = { -98.5, -115.5 } }, kiosk = { -85, -127.5 } },
 	-- Route qui y mène depuis l'allée : z de son axe, largeur (bordures en plus), et la cour devant le garage, { x, z,
 	-- largeur, profondeur }, où même le camion peut manœuvrer
-	garageRoad = { z = -140.2, width = 11, court = { -86.5, -142, 52, 20 } },
+	-- lamps : les lampadaires qui l'éclairent, côté rue
+	garageRoad = { z = -140.2, width = 11, court = { -86.5, -142, 52, 20 }, lamps = { { -100.5, -154 }, { -73.5, -154 } } },
 	signpost = { -19, -149.6 }, -- poteau fléché vers le garage, au coin de sa route
+	mailbox = { -16.4, -156.3 },
 	-- Les transporteurs : leurs places d'attente devant le stockage, et où ils se tiennent pour prendre ou déposer à
 	-- chaque lieu, devant les zones, du côté du chemin
 	porter = {
@@ -1286,8 +1288,8 @@ Config.Farm = {
 }
 
 -- Prairie touffue, dessinée par chaque appareil autour de la caméra (voir client/Herbe). Par carré de
--- cell studs de côté : tufts touffes (de height studs de haut) et, avec la chance flowers, un bouquet.
--- radius : distance dessinée. touch… : valeurs sur téléphone. interval : secondes entre deux choix des
+-- cell studs de côté : tufts touffes (de height studs de haut, dont les brins se penchent de reach au plus) et, avec la chance
+-- flowers, un bouquet. radius : distance dessinée. touch… : valeurs sur téléphone. interval : secondes entre deux choix des
 -- carrés à semer ; ils poussent ensuite un par image.
 Config.Grass = {
 	cell = 16,
@@ -1296,6 +1298,7 @@ Config.Grass = {
 	radius = 88,
 	touchRadius = 56,
 	height = { 0.55, 1.3 },
+	reach = 0.75,
 	flowers = 0.5,
 	interval = 0.1,
 }

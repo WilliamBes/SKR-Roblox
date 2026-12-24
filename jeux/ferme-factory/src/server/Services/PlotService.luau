@@ -155,7 +155,7 @@ function PlotService.terrain(decor: Instance, cf: CFrame, index: number): Part
 	end
 	-- Garage, allées de terre entre les rangées, petits chemins (l'allée principale et la route du garage : voir refresh)
 	Garage.build(decor, cf * CFrame.new(Config.Farm.garage.at[1], 0, Config.Farm.garage.at[2]))
-	Terre.poser(decor, cf, Plan.chemins(Config))
+	Terre.poser(decor, cf, Plan.chemins(Config), false)
 	for _, slab in Config.Farm.slabs do
 		Voirie.dalles(decor, at(slab.from), at(slab.to), slab.width)
 	end
