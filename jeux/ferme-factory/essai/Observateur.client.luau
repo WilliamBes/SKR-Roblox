@@ -112,7 +112,7 @@ task.spawn(function()
 	print("[mesure] par seconde, images / pire image en ms / formes recues : " .. table.concat(texte, " "))
 	local temps = {}
 	for i, s in secondes do
-		table.insert(temps, string.format("%d:%d/%.0f/%.0f/%.0f/%.0f", i - 1, s.neuves, s.rendu, s.gpu, s.coeur, s.physique))
+		table.insert(temps, string.format("%d:%d/%.2f/%.2f/%.2f/%.2f", i - 1, s.neuves, s.rendu, s.gpu, s.coeur, s.physique))
 	end
 	print("[mesure] par seconde, maillages nouveaux / rendu / carte graphique / coeur / physique (sommes brutes du moteur) : " .. table.concat(temps, " "))
 	print(string.format("[mesure] derniere image selon le moteur : rendu %.3f, carte graphique %.3f, coeur %.3f, physique %.3f, image %.3f", Stats.RenderCPUFrameTime, Stats.RenderGPUFrameTime, Stats.HeartbeatTime, Stats.PhysicsStepTime, Stats.FrameTime))
