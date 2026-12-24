@@ -28,26 +28,21 @@ Este juego tiene compras opcionales, incluidos objetos aleatorios. Las probabili
 
 ## Português (`pt`)
 
+Pas en ligne : le filtre de texte de Roblox a refusé trois versions le 24 décembre 2026, dont celle-ci, sans dire quel mot le gêne.
+
 ```
-Esmaga um bloco surpresa na tua prensa gigante e descobre que brinquedo sai!
+Aperte um bloco surpresa com a sua prensa gigante e veja qual brinquedo aparece!
 
-Depois escolhe: GUARDA ou ESMAGA DE NOVO para ter um mais raro. Se falhares, SPLAT! O brinquedo fica liso como uma panqueca.
+Depois escolha: ficar com o brinquedo, ou tentar outra vez para ganhar um mais raro.
 
-🧸 Coleciona 40 brinquedos de 5 famílias, de Comum a Divino
-📅 Procura o brinquedo da semana: chega outro toda sexta-feira
-🤫 Encontra o brinquedo secreto escondido em cada família
-✨ Funde 3 brinquedos iguais: enorme, de ouro e depois arco-íris
-⚔️ Desafia um amigo para um duelo de prensas. Ninguém perde nada!
-🎁 Quebra o bloco gigante com todo o servidor
-🐾 Abre cápsulas para ganhar mascotes e auras
-🥞 Troca as tuas panquecas repetidas
-🔁 Faz rebirth para desbloquear novos brinquedos e prensas
+Colecione 40 brinquedos de 5 famílias.
+Toda sexta-feira chega um novo brinquedo da semana.
+Junte 3 brinquedos iguais para ganhar um melhor.
+Jogue com amigos para ganhar mais.
 
-Jogar com amigos no teu servidor aumenta os teus ganhos.
+Funciona no celular, tablet e computador.
 
-No celular, tablet e computador, em 15 idiomas.
-
-Este jogo tem compras opcionais, incluindo itens aleatórios. As chances aparecem no jogo antes da compra.
+O jogo tem compras opcionais, incluindo itens aleatórios. As chances aparecem no jogo antes da compra.
 ```
 
 ## Deutsch (`de`)
@@ -125,23 +120,23 @@ Questo gioco offre acquisti facoltativi, compresi oggetti casuali. Le probabilit
 ## Türkçe (`tr`)
 
 ```
-Dev presinin altında sürpriz bir bloğu ez ve hangi oyuncağın çıktığını gör!
+Dev presinle sürpriz blokları aç ve hangi oyuncağın çıktığını gör!
 
-Sonra seç: TUT ya da daha nadir bir oyuncak için TEKRAR BAS. Tutmazsa SPLAT! Oyuncağın krep gibi yamyassı olur.
+Sonra seçimini yap: oyuncağı sakla ya da daha nadir bir oyuncak için presi yeniden kullan. Olmazsa oyuncağın krepe dönüşür!
 
-🧸 5 aileden 40 oyuncak topla, Yaygın'dan İlahi'ye
-📅 Haftanın oyuncağını ara: her cuma yenisi gelir
-🤫 Her ailede saklanan gizli oyuncağı bul
-✨ Aynı 3 oyuncağı birleştir: dev, altın, sonra gökkuşağı
-⚔️ Arkadaşını pres düellosuna çağır. Kimse bir şey kaybetmez!
-🎁 Dev bloğu tüm sunucuyla birlikte kır
-🐾 Kapsüllerden pet ve aura kazan
+🧸 5 aileden 40 oyuncak topla
+📅 Haftanın oyuncağını bul: her cuma yeni bir oyuncak gelir
+🤫 Her ailenin gizli oyuncağını keşfet
+✨ Aynı 3 oyuncağı birleştir ve özel bir oyuncak yap
+⚔️ Arkadaşını pres düellosuna davet et
+🎁 Dev bloğu sunucudaki herkesle birlikte aç
+🐾 Kapsüllerden evcil hayvanlar ve auralar kazan
 🥞 Fazla kreplerini takas et
-🔁 Rebirth yap, yeni oyuncaklar ve presler aç
+🔁 Rebirth ile yeni oyuncaklar ve presler aç
 
-Sunucunda arkadaşlarınla oynamak kazancını artırır.
+Aynı sunucuda arkadaşlarınla oynamak kazancını artırır.
 
-Telefon, tablet ve bilgisayarda, 15 dilde.
+Telefon, tablet ve bilgisayar için, 15 dilde.
 
 Bu oyunda rastgele eşyalar dahil isteğe bağlı satın alımlar vardır. Olasılıklar satın almadan önce oyunda gösterilir.
 ```

@@ -308,7 +308,7 @@ function FenetreRecompenses.start(ctx: any)
 	end
 
 	local DRAW: { [string]: (Frame) -> Page } = { missions = missions, gifts = presents, streak = streak, codes = codes }
-	local window = fenetres.lazy("Recompenses", "rewards_title", "🎁", WIDTH, HEIGHT, "pink", function(window: Fenetres.Window)
+	local window = fenetres.lazy("Recompenses", "rewards_title", "🎁", WIDTH, HEIGHT, "pink", function(built: Fenetres.Window)
 		local list: { Fenetres.Tab } = {}
 		for _, tab in TABS do
 			table.insert(list, {
@@ -324,7 +324,7 @@ function FenetreRecompenses.start(ctx: any)
 				end,
 			})
 		end
-		tabs = Fenetres.tabs(ctx, window, "pink", list)
+		tabs = Fenetres.tabs(ctx, built, "pink", list)
 		return function(state: any)
 			for _, page in pages do
 				if page.write then
