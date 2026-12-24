@@ -174,24 +174,23 @@ end
 -- elle s'ouvre à ce moment-là : seules restent visibles les formes déjà posées dans le monde, tout ce qui se construit ensuite
 -- manque. Une copie de chacune attend donc sous la carte, hors de vue. En ligne, un appareil n'ouvre qu'un jeu à la fois
 local EN_ESSAI = RunService:IsStudio() and RunService:IsServer() and RunService:IsRunning()
-local reserve: Folder? = nil
 local garees = 0
-local function garer(part: MeshPart)
-	if not EN_ESSAI then
-		return
-	end
-	local SHAPES = Config.Shapes
-	local folder = reserve
+local habillees: { [MeshPart]: boolean } = {} -- celles qu'un mannequin porte
+local function reserve(): Folder
+	local folder = workspace:FindFirstChild("ReserveStudio")
 	if not folder then
 		folder = Instance.new("Folder")
 		folder.Name = "ReserveStudio"
 		folder.Parent = workspace
-		reserve = folder
 	end
+	return folder
+end
+local function garer(part: MeshPart, parent: Instance)
+	local SHAPES = Config.Shapes
 	local copie = part:Clone()
 	copie.CanCollide, copie.CanQuery, copie.CanTouch, copie.CastShadow = false, false, false, false
 	copie.Position = Vector3.new(Config.Map.farmDistance + (garees % SHAPES.row - SHAPES.row / 2) * SHAPES.step, -SHAPES.depth, (garees // SHAPES.row - SHAPES.row / 2) * SHAPES.step)
-	copie.Parent = folder
+	copie.Parent = parent
 	garees += 1
 end
 
@@ -407,6 +406,43 @@ function Formes.attendre(demandees: Lot, joueur: boolean?)
 		end
 	end
 	attentes -= if joueur then 1 else 0
+end
+
+-- Le moteur affiche à part ce qui est rangé dans un personnage : pour ces formes-là, la copie posée sous la carte ne suffit pas (voir
+-- garer), il en faut une sur un personnage. Dans Studio, des mannequins les portent donc, une fois prêtes. demander : renvoie les
+-- demandes de tout ce qu'un joueur peut tenir ou conduire
+function Formes.habiller(demander: () -> Lot)
+	if not EN_ESSAI then
+		return
+	end
+	local demandees = demander()
+	Formes.attendre(demandees)
+	local mannequin: Model, porte = nil :: any, 0
+	for _, demande in demandees do
+		for _, name in demande.formes do
+			local part = cache[name]
+			if not part or habillees[part] then
+				continue
+			end
+			habillees[part] = true
+			if porte % Config.Shapes.load == 0 then
+				if mannequin then
+					mannequin.Parent = reserve()
+				end
+				mannequin = Instance.new("Model")
+				mannequin.Name = "Mannequin"
+				local humanoid = Instance.new("Humanoid")
+				humanoid.RequiresNeck, humanoid.BreakJointsOnDeath, humanoid.EvaluateStateMachine = false, false, false
+				humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+				humanoid.Parent = mannequin
+			end
+			garer(part, mannequin)
+			porte += 1
+		end
+	end
+	if mannequin then
+		mannequin.Parent = reserve()
+	end
 end
 
 local function rien(): { Geometrie }
@@ -690,8 +726,8 @@ function Formes._fondre(trace: Trace, collision: Enum.CollisionFidelity): MeshPa
 	end
 	part.Anchored = true
 	part.Material = Enum.Material.SmoothPlastic
-	if not prise then
-		garer(part)
+	if EN_ESSAI and not prise then
+		garer(part, reserve())
 	end
 	return part
 end

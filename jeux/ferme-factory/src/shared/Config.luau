@@ -1792,8 +1792,8 @@ Config.Far = {
 Config.Registered = { patience = 10, refusals = 10, entry = 15, far = 60 }
 
 -- Formes fabriquées (voir shared/Formes) : secondes laissées au moteur pour en rendre une. Dans Studio, une copie de chacune reste à
--- depth studs sous la première ferme, par rangs de row, tous les step studs
-Config.Shapes = { patience = 60, depth = 400, row = 36, step = 6 }
+-- depth studs sous la première ferme, par rangs de row, tous les step studs ; load : celles que porte un mannequin
+Config.Shapes = { patience = 60, depth = 400, row = 36, step = 6, load = 40 }
 
 -- Statistiques du jeu publié (voir server/Services/StatsService et Comptes). every : secondes entre deux envois des
 -- mouvements d'argent ; skus : ce qui rapporte ou coûte sans être un bouton, une amélioration ou un véhicule. Ces noms
