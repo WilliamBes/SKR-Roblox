@@ -2,6 +2,8 @@
 -- Cibles : première vente en moins de 2 min, première amélioration vers 3 min, fermier vers 20 min, puis un
 -- employé toutes les 30 min environ (éleveur vers 50 min, porteur vers 80, livreur vers 110).
 -- Modèle simplifié : les raretés sont remplacées par leur gain moyen, les trajets par des durées fixes.
+-- S'arrête au dernier employé. Avec « complet », continue jusqu'à ce que tout soit acheté (arbres et véhicules, de 10 à 12 h
+-- de jeu visées), en comptant aussi ce que le jeu offre chaque jour.
 local Config = require("../src/shared/Config")
 local Donnees = require("../src/shared/Donnees")
 local Garage = require("../src/shared/Garage")
@@ -19,6 +21,25 @@ local RARITY_BONUS = 1.3 -- gain moyen dû aux produits rares et légendaires
 -- tout le champ au fermier dès qu'il l'engage (connecté, mais sans travailler).
 local ACTIVE = true
 local SIZE = Config.CrateSize
+local COMPLET = ... == "complet"
+
+-- Une séance de jeu par jour : chaque $ gagné en vaut un peu plus, avec les quêtes, les cadeaux, la série et la nuit
+-- d'absence, comptés en minutes de revenus. Les missions et les amis ne sont pas comptés.
+local SESSION, NIGHT = 90, 30
+local function offered(): number
+	local function worth(reward: any): number
+		return (reward.money or 0) + (if reward.boost and reward.boost[1] == "production" then reward.boost[2] / 60 else 0)
+	end
+	local minutes = Config.Quests.count * Config.Quests.reward.money + NIGHT
+	for _, gift in Config.Gifts do
+		minutes += worth(gift.reward)
+	end
+	for _, reward in Config.Streak.rewards do
+		minutes += worth(reward) / #Config.Streak.rewards
+	end
+	return minutes / SESSION
+end
+local BONUS = if COMPLET then 1 + offered() else 1
 
 local data = Donnees.new(Config)
 data.seeds = { Config.StartSeeds, 0, 0 }
@@ -56,7 +77,7 @@ local function produce(building: string, n: number)
 end
 
 local function addEarnings(amount: number)
-	data.money += amount
+	data.money += amount * BONUS
 	data.earned += amount
 	income += amount
 end
@@ -435,11 +456,29 @@ local function delivery(): number
 	return length / Livraison.speed(Config, data) + 2 * Config.Workers.courier.gesture
 end
 
-local LIMIT = 12 * 3600
+local LIMIT = if COMPLET then 24 * 3600 else 12 * 3600
+
+-- Reste-t-il une amélioration ou un véhicule à acheter ?
+local function done(): boolean
+	if not data.owned.baker then
+		return false
+	elseif not COMPLET then
+		return true
+	end
+	for _, building in Config.TreeOrder do
+		for _, branch in Config.Trees[building] do
+			if Progression.rank(data, building, branch.key) < #branch.costs then
+				return false
+			end
+		end
+	end
+	return Garage.count(Config, data) == #Config.VehicleOrder
+end
+
 local nextDelivery = 0
 local nextReport = 600
 local reports = {}
-while time < LIMIT and not data.owned.baker do
+while time < LIMIT and not done() do
 	time += 1
 	automation()
 	carriers()
@@ -481,7 +520,7 @@ for _, report in reports do
 	table.insert(line, string.format("%s=%.1f", clock(report[1]), report[2]))
 end
 print("  " .. table.concat(line, "  "))
-print(string.format("Fin à %s, boulanger %s", clock(time), if data.owned.baker then "engagé" else "PAS atteint"))
+print(string.format("Fin à %s, %s", clock(time), if done() then (if COMPLET then "tout est acheté" else "boulanger engagé") else "PAS terminé"))
 local levels = {}
 for _, building in Config.TreeOrder do
 	table.insert(levels, building .. " " .. Progression.buildingLevel(Config, data, building))

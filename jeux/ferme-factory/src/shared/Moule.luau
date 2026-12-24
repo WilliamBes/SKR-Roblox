@@ -269,7 +269,8 @@ end
 -- couleur vaut pour la bande qui part du point. o.pans : nombre de côtés ; o.de, o.a : angles en degrés pour ne faire
 -- qu'une part (pans compte alors les côtés de cette part) ; o.tranches : false pour ne pas fermer les deux côtés d'une part ;
 -- o.boucle : le profil se referme sur lui-même (pneu, anneau) ; o.lisse : surface lisse au lieu de facettes ;
--- o.ouvert : sans disques aux deux bouts ; o.force : ombre au pied
+-- o.ouvert : sans disques aux deux bouts ; o.force : ombre au pied ; o.flancs : longueur droite entre les deux moitiés, le
+-- long de X (cuve ou seau allongé)
 function Couche.tour(self: any, profil: { { any } }, cf: CFrame, color: Color3, o: any?)
 	local options = o or {}
 	local sides = options.pans or 12
@@ -277,12 +278,14 @@ function Couche.tour(self: any, profil: { { any } }, cf: CFrame, color: Color3, 
 	local whole = math.abs(to - from) > TAU - 1e-3
 	-- Un cercle entier est tourné d'un demi-pan, comme les prismes du jeu : un pan à plat devant
 	local shift = if whole then math.pi / sides else 0
+	local droit = (options.flancs or 0) / 2
 	local faces: { Face } = {}
 	local count = #profil
 	local function at(i: number, j: number): Vector3
 		local p = profil[(i - 1) % count + 1]
 		local angle = from + shift + (to - from) * j / sides
-		return cf * V(math.cos(angle) * p[1], p[2], -math.sin(angle) * p[1])
+		local x = math.cos(angle)
+		return cf * V(x * p[1] + (if x > 0 then droit else -droit), p[2], -math.sin(angle) * p[1])
 	end
 	-- Direction de la surface d'une bande, puis en un point du profil
 	local function slope(i: number): Vector2
@@ -308,10 +311,11 @@ function Couche.tour(self: any, profil: { { any } }, cf: CFrame, color: Color3, 
 				local high = if i < last or options.boucle then (n + slope(i % count + 1)).Unit else n
 				normals = { normal(low, j), normal(high, j), normal(high, j + 1), normal(low, j + 1) }
 			end
-			if a[1] < 1e-4 then
+			-- Sur l'axe, deux coins se confondent (sauf entre les deux moitiés d'une cuve allongée)
+			if a[1] < 1e-4 and (points[1] - points[4]).Magnitude < 1e-4 then
 				points = { points[1], points[2], points[3] }
 				normals = normals and { normals[1], normals[2], normals[3] }
-			elseif b[1] < 1e-4 then
+			elseif b[1] < 1e-4 and (points[2] - points[3]).Magnitude < 1e-4 then
 				points = { points[1], points[2], points[4] }
 				normals = normals and { normals[1], normals[2], normals[4] }
 			end

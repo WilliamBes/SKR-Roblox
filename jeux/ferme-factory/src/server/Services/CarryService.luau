@@ -12,13 +12,13 @@ local Session = require(script.Parent.Session)
 
 local CarryService = {}
 
-
 type Shown = { key: string, model: Model, n: number }
 type Load = { holder: BasePart, kind: string, crates: { Shown } }
 
 local held: { [Player]: string } = {} -- outil choisi par chaque joueur
 -- Ce que montre chaque modèle « Caisses » : sur quoi, et ses caisses dans l'ordre du chargement
 local loads: { [Instance]: Load } = setmetatable({}, { __mode = "k" }) :: any
+local levels: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any -- cran d'eau montré par chaque seau tenu
 local showHandlers: { (Player) -> () } = {}
 
 -- fn(joueur) après chaque changement de ce qu'il porte
@@ -26,17 +26,30 @@ function CarryService.onShow(fn: (Player) -> ())
 	table.insert(showHandlers, fn)
 end
 
--- Met l'outil choisi dans la main ; kind nil : les mains sont prises
-local function showTool(character: Model, kind: string?)
+-- Met l'outil choisi dans la main, au rang acheté ; kind nil : les mains sont prises
+local function showTool(character: Model, data: any, kind: string?)
+	local rank = if kind then Outils.rang(kind, data) else nil
 	local current = character:FindFirstChild("Outil")
-	if current then
-		if current:GetAttribute("Kind") == kind then
-			return
-		end
+	if current and (current:GetAttribute("Kind") ~= kind or current:GetAttribute("Rank") ~= rank) then
 		current:Destroy()
+		current = nil
 	end
-	if kind then
-		Outils.build(kind).Parent = character
+	if kind and rank and not current then
+		Outils.build(kind, rank).Parent = character
+	end
+end
+
+-- Le niveau de l'eau suit ce qui reste dans le seau, par crans
+local function showWater(character: Model, data: any)
+	local tool = character:FindFirstChild("Outil")
+	if not tool or tool:GetAttribute("Kind") ~= "can" then
+		return
+	end
+	local steps = Config.CanSteps
+	local level = math.ceil(data.can / Travail.tools(Config, data).can * steps - 1e-6)
+	if levels[tool] ~= level then
+		levels[tool] = level
+		Outils.eau(tool, level / steps)
 	end
 end
 
@@ -56,7 +69,10 @@ function CarryService.show(player: Player)
 
 	local riding = data ~= nil and data.vehicle ~= ""
 	local empty = not data or #data.carried == 0
-	showTool(character, if data and empty and not riding then held[player] or Travail.TOOLS[1] else nil)
+	showTool(character, data, if data and empty and not riding then held[player] or Travail.TOOLS[1] else nil)
+	if data then
+		showWater(character, data)
+	end
 	local old = character:FindFirstChild("Caisses")
 	if empty then
 		if old then
@@ -124,6 +140,15 @@ function CarryService.init()
 		if type(tool) == "string" and table.find(Travail.TOOLS, tool) then
 			held[player] = tool
 			CarryService.show(player)
+		end
+	end)
+	-- Un rang de plus se voit aussitôt dans la main, et l'eau baisse à chaque arrosage
+	Session.onState(function(player, data)
+		local character = player.Character
+		local tool = character and character:FindFirstChild("Outil")
+		if character and tool then
+			showTool(character, data, tool:GetAttribute("Kind") :: string)
+			showWater(character, data)
 		end
 	end)
 	Session.onLeave(function(player)

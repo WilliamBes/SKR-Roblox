@@ -1,6 +1,6 @@
 -- L'eau des asperseurs. Quand les tuyaux arrosent une parcelle, le serveur écrit jusqu'à quelle heure sur son modèle
 -- (attribut « Until ») : ses têtes vont et viennent, chacune lance son jet, et on l'entend de près. Chaque appareil n'anime que
--- les parcelles les plus proches (Config.Irrigation).
+-- les parcelles les plus proches (Config.Irrigation). Et l'eau que le joueur verse de son seau (Config.Pour).
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -23,33 +23,64 @@ local CHECK = 0.3 -- secondes entre deux choix des parcelles à animer
 type Tete = { part: BasePart, pied: CFrame, pose: CFrame, drops: ParticleEmitter }
 type Parcelle = { heads: { Tete }, elapsed: number, sound: Sound }
 
-local function jet(part: BasePart, buse: CFrame, rate: number): ParticleEmitter
-	local spot = Instance.new("Attachment")
-	spot.Parent = part
-	spot.WorldCFrame = buse
+-- Des gouttes étirées dans leur chute, à l'arrêt. face : par où elles partent
+local function gouttes(parent: Instance, face: Enum.NormalId, slowest: number, fastest: number, flight: number, size: { number }): ParticleEmitter
 	local drops = Instance.new("ParticleEmitter")
 	drops.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	drops.EmissionDirection = Enum.NormalId.Front
+	drops.EmissionDirection = face
 	drops.Orientation = Enum.ParticleOrientation.VelocityParallel
-	drops.Speed = NumberRange.new(SPEED * WATER.slowest, SPEED)
+	drops.Speed = NumberRange.new(slowest, fastest)
 	drops.Acceleration = Vector3.new(0, -OPTIONS.gravity, 0)
-	drops.Lifetime = NumberRange.new(OPTIONS.flight)
+	drops.Lifetime = NumberRange.new(flight)
 	drops.SpreadAngle = Vector2.new(OPTIONS.spray, OPTIONS.spray)
-	drops.Size = NumberSequence.new(WATER.size[1], WATER.size[2])
+	drops.Size = NumberSequence.new(size[1], size[2])
 	drops.Squash = NumberSequence.new(WATER.squash)
 	drops.Transparency = NumberSequence.new(WATER.transparency[1], WATER.transparency[2])
 	drops.Color = ColorSequence.new(Color3.fromRGB(WATER.color[1], WATER.color[2], WATER.color[3]))
 	drops.LightInfluence = 0
 	drops.LightEmission = 0.2
-	drops.Rate = rate
 	drops.Enabled = false
-	drops.Parent = spot
+	drops.Parent = parent
 	return drops
+end
+
+local function jet(part: BasePart, buse: CFrame, rate: number): ParticleEmitter
+	local spot = Instance.new("Attachment")
+	spot.Parent = part
+	spot.WorldCFrame = buse
+	local drops = gouttes(spot, Enum.NormalId.Front, SPEED * WATER.slowest, SPEED, OPTIONS.flight, WATER.size)
+	drops.Rate = rate
+	return drops
+end
+
+-- L'eau du seau tombe d'un coup sur les cases arrosées : leur milieu et leur étendue, envoyés par le serveur
+local function verser(ctx: any, phone: boolean)
+	local pour = Config.Pour
+	local limits = if phone then pour.phone else pour
+	local cloud = Instance.new("Part")
+	cloud.Name = "EauDuSeau"
+	cloud.Anchored = true
+	cloud.CanCollide = false
+	cloud.CanQuery = false
+	cloud.CanTouch = false
+	cloud.CastShadow = false
+	cloud.Transparency = 1
+	-- Le temps d'arriver au sol
+	local flight = (math.sqrt(pour.speed ^ 2 + 2 * OPTIONS.gravity * pour.height) - pour.speed) / OPTIONS.gravity
+	local shower = gouttes(cloud, Enum.NormalId.Bottom, pour.speed * 0.6, pour.speed, flight, pour.size)
+	cloud.Parent = workspace
+	ctx.onEvent("pour", function(center: Vector3, spread: Vector3, count: number)
+		local tile = Config.Farm.tile * 0.8
+		cloud.Size = Vector3.new(spread.X + tile, 0.4, spread.Z + tile)
+		cloud.CFrame = CFrame.new(center + Vector3.new(0, pour.height, 0))
+		shower:Emit(math.min(limits.most, count * limits.drops))
+	end)
 end
 
 function Arrosage.start(ctx: any)
 	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	local limits = if phone then OPTIONS.phone else OPTIONS
+	verser(ctx, phone)
 	local known: { [Model]: Parcelle } = {}
 	local running: { [Model]: Parcelle } = {}
 

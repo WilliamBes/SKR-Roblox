@@ -521,7 +521,7 @@ function Fermiers.start(ctx: any)
 				end
 			end
 			-- Bord du seau, d'où tombe l'eau
-			scatter(rig, shown, phase, base, grip * CFrame.new(0, -0.8, -0.75))
+			scatter(rig, shown, phase, base, grip * CFrame.new(0, -0.6, -0.78))
 
 			local status = (anchor:GetAttribute("Status") or "") :: string
 			if status ~= rig.status then

@@ -52,9 +52,13 @@ function Prairie.free(config: any, x: number, z: number, radius: number): boolea
 		if key ~= "field" and box(building.at[1], building.at[2], 20, 15) then
 			return false
 		end
-		for _, name in { "fill", "input", "output", "panel" } do
+		if box(building.panel[1], building.panel[2], 6, 5) then
+			return false
+		end
+		for _, name in { "fill", "input", "output" } do
 			local spot = (building :: any)[name]
-			if spot and box(spot[1], spot[2], 6, 5) then
+			local size = if name == "output" then config.Storage.zone else farm.zone
+			if spot and box(spot[1], spot[2], size[1] / 2 + 0.5, size[2] / 2 + 0.5) then
 				return false
 			end
 		end

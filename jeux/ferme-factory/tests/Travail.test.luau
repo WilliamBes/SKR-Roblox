@@ -275,4 +275,23 @@ assert(#rained == 1 and #rained[1].cells == #data.plots[1], "toutes les cases")
 assert(data.plots[1][1].t == 100 / Config.Field.drySlowdown and data.tankWater == tank and data.xp.tank == xp, "sans eau ni XP")
 assert(#Travail.rain(Config, data, 0) == 0, "déjà arrosées")
 
+-- Le plus grand seau arrose large, mais une parcelle lui demande encore plusieurs gestes : les tuyaux, eux, l'arrosent seuls
+local strong = Donnees.new(Config)
+Travail.ensurePlots(Config, strong)
+strong.upgrades.player = { bucket = #Config.Buckets - 1 }
+local last = Config.Buckets[#Config.Buckets]
+strong.can = last.can
+local gestures = 0
+for index, cell in strong.plots[1] do
+	cell.s, cell.r, cell.t, cell.w = Champ.PLANTED, 1, 100, false
+end
+for index, cell in strong.plots[1] do
+	if not cell.w then
+		local cells = Travail.work(Config, strong, "can", 1, index, 0, low).cells
+		assert(#cells > 0 and #cells <= last.pour ^ 2, "la zone du dernier seau")
+		gestures += 1
+	end
+end
+assert(gestures >= 4 and strong.can == last.can - #strong.plots[1], "une parcelle : au moins quatre gestes, une unité d'eau par case")
+
 print("Travail OK")
