@@ -4,7 +4,7 @@
 -- data.vehicles[sorte] = true : acheté. Le gyropode, premier de Config.VehicleOrder, est à tout le monde.
 -- data.garage : deux places, "player" (ce que conduit le joueur) et "courier" (ce que conduit le livreur ; "" : son vélo de
 -- service). now : le véhicule en service, want : celui choisi. Ils diffèrent tant que l'ancien n'est pas rentré et vide
--- (voir settle).
+-- (voir settle). swap : la place qui a demandé le dernier échange, et ce qu'elle a laissé à l'autre.
 local Progression = require("./Progression")
 
 local Garage = {}
@@ -72,10 +72,17 @@ function Garage.assign(config: any, data: any, place: any, kind: any): boolean
 	if not service and not (config.Vehicles[kind] and Garage.owns(config, data, kind) and Garage.fits(config, place, kind)) then
 		return false
 	end
-	local want = data.garage.want
+	local garage = data.garage
+	local now, want, swap = garage.now, garage.want, garage.swap
+	-- Changer d'avis avant qu'un échange soit fait l'annule : l'autre retrouve son véhicule
+	if swap and swap.place == place and (now[place] ~= want[place] or now[other] ~= want[other]) then
+		want[place], want[other] = swap.left, want[place]
+	end
+	garage.swap = nil
 	local left = want[place]
 	want[place] = kind
 	if not service and want[other] == kind then
+		garage.swap = { place = place, left = left }
 		if other == "player" then
 			want.player = if left == "" then best(config, data, kind) else left
 		else
