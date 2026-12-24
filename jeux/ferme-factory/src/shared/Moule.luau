@@ -136,6 +136,12 @@ Moule.triangles = triangles
 ----------------------------------------------------------------------------------------------------
 -- Une couche : tous les volumes d'une même matière
 
+-- Ce que l'ombre peinte retire de clarté à une hauteur donnée d'un volume : t = 0 à son pied, 1 en haut. force : voir pour
+function Moule.ombre(t: number, force: number?): Color3
+	local up = math.clamp(t * 1.5, 0, 1)
+	return WHITE:Lerp(SHADE, (force or 1) * (1 - up * up * (3 - 2 * up)))
+end
+
 local Couche = {}
 Couche.__index = Couche
 
@@ -164,8 +170,7 @@ local function pour(self: any, faces: { Face }, force: number)
 				local step = math.round((point.Y - low) / span * 24)
 				local shade = shades[step]
 				if not shade then
-					local t = math.clamp(step / 24 * 1.5, 0, 1)
-					shade = WHITE:Lerp(SHADE, force * (1 - t * t * (3 - 2 * t)))
+					shade = Moule.ombre(step / 24, force)
 					shades[step] = shade
 				end
 				color = times(color, shade)
@@ -764,11 +769,22 @@ function Couche.feuille(self: any, length: number, width: number, lean: number, 
 end
 
 -- Face libre, plate et convexe : elle regarde vers out. jour : éclairée comme si elle regardait par là (une chute d'eau
--- reste claire même à l'ombre)
-function Couche.face(self: any, points: { Vector3 }, out: Vector3, color: Color3, jour: Vector3?)
+-- reste claire même à l'ombre) ; teintes : la couleur de chaque point, au lieu d'une seule
+function Couche.face(self: any, points: { Vector3 }, out: Vector3, color: Color3, jour: Vector3?, teintes: { Color3 }?)
 	-- Une copie : la même liste sert souvent aux deux côtés d'une face, et chaque point est ensuite ramené au centre
 	local normals = if jour then table.create(#points, jour) else nil
-	pour(self, { { points = table.clone(points), out = out, color = color, normals = normals } }, 0)
+	pour(self, { { points = table.clone(points), out = out, color = color, colors = teintes, normals = normals } }, 0)
+end
+
+-- Rond ou ovale plat posé sur une surface, qui regarde vers l'avant de cf : yeux, joues, boutons
+function Couche.pastille(self: any, width: number, height: number, cf: CFrame, color: Color3, sides: number?)
+	local points, n = {}, sides or 12
+	for i = 1, n do
+		local angle = (i - 0.5) / n * TAU
+		points[i] = cf * V(math.cos(angle) * width / 2, math.sin(angle) * height / 2, 0)
+	end
+	pour(self, { { points = points, out = cf.LookVector, color = color } }, 0)
+	simple(self, "Block", V(width, height, 0.02), cf, color)
 end
 
 ----------------------------------------------------------------------------------------------------

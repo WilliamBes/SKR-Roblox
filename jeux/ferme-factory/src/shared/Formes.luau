@@ -419,35 +419,6 @@ function Formes.boite(size: Vector3, options: BoiteOptions?): BasePart
 	return part
 end
 
--- Tronc de cône à pans plats, debout (axe Y), de taille 1 : à étirer avec Size.
--- top : diamètre du haut par rapport au bas (1 : prisme, 0 : pointe, plus de 1 : évasé)
-function Formes.tronc(sides: number, top: number): BasePart
-	local ratio = math.round(top * 20) / 20
-	local widest = math.max(1, ratio)
-	return obtain(`tronc:{sides}:{ratio}`, function()
-		local low, high = 0.5 / widest, 0.5 * ratio / widest
-		local faces: { Face } = {}
-		local bottomRing, topRing = {}, {}
-		for i = 1, sides do
-			local a, b = (i - 0.5) / sides * math.pi * 2, (i + 0.5) / sides * math.pi * 2
-			local from, to = Vector3.new(math.cos(a), 0, math.sin(a)), Vector3.new(math.cos(b), 0, math.sin(b))
-			local down, up = Vector3.new(0, -0.5, 0), Vector3.new(0, 0.5, 0)
-			local points = { from * low + down, from * high + up, to * high + up, to * low + down }
-			if high < 1e-3 then
-				points = { from * low + down, up, to * low + down }
-			end
-			table.insert(faces, { points = points, out = (from + to).Unit + Vector3.new(0, low - high, 0) })
-			table.insert(bottomRing, from * low + down)
-			table.insert(topRing, from * high + up)
-		end
-		table.insert(faces, { points = bottomRing, out = Vector3.new(0, -1, 0) })
-		if high >= 1e-3 then
-			table.insert(faces, { points = topRing, out = Vector3.new(0, 1, 0) })
-		end
-		return faces, painted
-	end) or plain(Enum.PartType.Block)
-end
-
 -- Objet moulé (voir Moule) : une pièce par matière, avec son centre dans le repère de l'objet. make remplit le moule ; il
 -- n'est appelé qu'une fois par key, qui doit donc dire tout ce qui change la forme ou les couleurs. Une matière refusée par
 -- l'appareil revient en pièces simples. fondre : matières rangées avec « lisse » (voir Moule.confondre)
@@ -541,26 +512,6 @@ function Formes.touffe(variant: number): BasePart
 	end) or plain(Enum.PartType.Block)
 end
 
--- Disque plat de taille 1, face vers -Z, sans ombre peinte : yeux, joues, bouches (voir Visage).
--- Size : largeur, hauteur, épaisseur.
-function Formes.pastille(): BasePart
-	return obtain("pastille", function()
-		local faces: { Face } = {}
-		local front, back = {}, {}
-		local f, b = Vector3.new(0, 0, -0.5), Vector3.new(0, 0, 0.5)
-		for i = 1, 24 do
-			local a, c = i / 24 * math.pi * 2, (i + 1) / 24 * math.pi * 2
-			local from, to = Vector3.new(math.cos(a), math.sin(a), 0) / 2, Vector3.new(math.cos(c), math.sin(c), 0) / 2
-			table.insert(faces, { points = { from + f, from + b, to + b, to + f }, out = from + to })
-			table.insert(front, from + f)
-			table.insert(back, from + b)
-		end
-		table.insert(faces, { points = front, out = Vector3.new(0, 0, -1) })
-		table.insert(faces, { points = back, out = Vector3.new(0, 0, 1) })
-		return faces, nil
-	end) or plain(Enum.PartType.Block)
-end
-
 -- Icosaèdre de départ d'un caillou
 local G = (1 + math.sqrt(5)) / 2
 local CORNERS = {
@@ -630,7 +581,6 @@ end
 
 -- Fabrique d'avance toutes les formes étirables. À appeler au tout début du démarrage.
 function Formes.prechauffer()
-	Formes.pastille()
 	for _, sides in { 6, 8, 12 } do
 		Formes.prisme(sides)
 	end

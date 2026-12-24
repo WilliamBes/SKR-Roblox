@@ -132,8 +132,9 @@ local function corps(m: any, hat: string)
 		box(0.36, 0.34, 0.16, at(0, 3.98, -0.57), scarf, { arete = 0.06 })
 	end
 
-	-- Cheveux
+	-- Tête, visage et cheveux
 	local head = TETE
+	Visage.humain(m.lisse, head, { moustache = hat == "straw" or cuisinier or vendeur, cheveux = hair })
 	box(1.86, 1.35, 0.35, head * at(0, 0.25, 0.78), hair, { arete = 0.1 })
 	for _, side in { -1, 1 } do
 		box(0.18, 0.95, 1.02, head * at(side * 0.91, 0.4, 0.38), hair, { arete = 0.05 })
@@ -205,9 +206,6 @@ function Personnage.build(parent: Instance, name: string, shirt: Color3, hat: st
 	Bloc.moule(model, `personnage:{hat}`, CFrame.identity, function(m)
 		corps(m, hat)
 	end, { teinte = { mur = shirt } })
-	Visage.humain(function(part: BasePart)
-		part.Parent = model
-	end, TETE, { moustache = hat == "straw" or hat == "chef" or hat == "canotier", cheveux = Personnage.cheveux(hat) })
 	model.Parent = parent
 	return model
 end

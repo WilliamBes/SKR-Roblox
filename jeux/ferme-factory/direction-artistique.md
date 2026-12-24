@@ -103,7 +103,8 @@ Construire avec elles : c'est ce qui garantit la famille.
 | `Nature` | arbres (sept espèces), buissons, rochers, clôtures, palissades |
 | `Decor` | fleurs, paille, tonneaux, souches, bordure de champ |
 | `Logos` | logo d'un produit dans son rond : en relief (`pastille`) sur les machines, ou imprimé à plat (`imprime`) sur un emballage |
-| `Visage.humain`, `Visage.oeil`, `Visage.pastille` | visage commun |
+| `Visage.humain`, `Visage.oeil` | visage commun, dessiné dans un moule |
+| `Tenues`, `Textures` (côté client) | garde-robe des personnages qui marchent, employés et villageois : tissu, coiffe, coiffure, objet tenu ; treize pièces par personnage, motifs compris. Leurs gestes sont dans `Poses` |
 | `Animaux` | les animaux de la ferme |
 
 Ce que les scripts côté client construisent suit les mêmes règles avec `Formes`, `Palette` et `Visage`.
