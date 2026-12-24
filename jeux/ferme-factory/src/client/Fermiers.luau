@@ -6,8 +6,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Cagette = require(ReplicatedStorage.Shared.Cagette)
+local Conduite = require(ReplicatedStorage.Shared.Conduite)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Trajets = require(ReplicatedStorage.Shared.Trajets)
+local Conducteur = require(script.Parent.Conducteur)
 local ModeleFermier = require(script.Parent.ModeleFermier)
 local Vehicule = require(script.Parent.Vehicule)
 local UI = require(script.Parent.Composants)
@@ -23,9 +25,6 @@ local KEEPER_TOOL_OF = { plant = "seed", water = "can" }
 local WATER = Color3.fromRGB(110, 190, 245)
 local SEED = Color3.fromRGB(245, 205, 90)
 local WHEAT = Color3.fromRGB(240, 200, 80)
-
-local SEAT = 1.6 -- hauteur du dessous du personnage assis, quand ses pieds sont à l'origine
-local PEDALS = { bike = true, trike = true } -- véhicules du livreur où il pédale
 
 type Piece = { part: BasePart, joint: string, offset: CFrame }
 type Rig = {
@@ -46,7 +45,8 @@ type Rig = {
 	loadKey: string,
 	vehicle: Model?, -- le véhicule du livreur
 	vehicleKind: string?, -- sa sorte (Config.VehicleOrder)
-	spins: { any }, -- ses roues et son pédalier
+	train: any, -- ce qui y bouge : roues, guidon, pédalier, remorque (voir Vehicule.train)
+	corps: any, -- ses mesures de conducteur
 	route: Trajets.Suivi?, -- le trajet en cours, et le texte d'où il vient
 	routeKey: string,
 	bend: number, -- virage en cours, en radians par stud (positif vers la gauche)
@@ -152,9 +152,9 @@ end
 
 ----------------------------------------------------------------------------------------------------
 
--- Repère de chaque articulation pour une pose, à partir des pieds
-local function solve(base: CFrame, p: any): { [string]: CFrame }
-	local rotation = {
+-- Repère de chaque articulation pour une pose, à partir des pieds. seated : ce dont tourne chacune chez qui conduit
+local function solve(base: CFrame, p: any, seated: { [string]: CFrame }?): { [string]: CFrame }
+	local rotation: { [string]: CFrame } = {
 		hips = CFrame.identity,
 		torso = CFrame.Angles(0, rad(p.turn), 0) * CFrame.Angles(rad(-p.bend), 0, 0),
 		head = CFrame.Angles(0, rad(p.headYaw), 0) * CFrame.Angles(rad(-p.headPitch), 0, 0),
@@ -175,9 +175,10 @@ local function solve(base: CFrame, p: any): { [string]: CFrame }
 		if joint.parent then
 			from = joints[joint.parent] * CFrame.new(joint.at - bind[joint.parent])
 		else
-			from = base * CFrame.new(joint.at + Vector3.new(0, p.drop, 0))
+			from = base * CFrame.new(joint.at + Vector3.new(0, if seated then 0 else p.drop, 0))
 		end
-		joints[joint.name] = from * rotation[joint.name]
+		local turned = if seated then seated[ModeleFermier.R15[joint.name]] else rotation[joint.name]
+		joints[joint.name] = if turned then from * turned else from
 	end
 	return joints
 end
@@ -231,7 +232,7 @@ local function makeRig(parent: Instance, kind: string): Rig
 	}, { UI.corner(20), UI.stroke(UI.Colors.red, 4) })
 	local bubbleIcon = UI.emoji(face, "🌱", UDim2.fromScale(0.5, 0.5), 50)
 	bubble.Adornee = top
-	return { kind = kind, model = model, pieces = pieces, tools = tools, bits = bits, bubble = bubble, bubbleIcon = bubbleIcon, position = Vector3.zero, yaw = 0, clock = 0, stride = 0, status = "", crates = {}, loadKey = "", spins = {}, route = nil, routeKey = "", bend = 0 }
+	return { kind = kind, model = model, pieces = pieces, tools = tools, bits = bits, bubble = bubble, bubbleIcon = bubbleIcon, position = Vector3.zero, yaw = 0, clock = 0, stride = 0, status = "", crates = {}, loadKey = "", train = nil, corps = nil, route = nil, routeKey = "", bend = 0 }
 end
 
 -- Ce qui vole pendant le geste : eau du seau, graines semées, brins coupés
@@ -339,9 +340,10 @@ local function haul(rig: any, base: CFrame, parts: { BasePart }, frames: { CFram
 	end
 end
 
--- Le livreur sur son véhicule (attribut Vehicle du repère) : sa pose au guidon, les roues et les caisses. step :
--- distance faite, négative en marche arrière. Renvoie le repère où il est assis.
-local function drive(rig: any, anchor: BasePart, base: CFrame, p: any, step: number, parts: { BasePart }, frames: { CFrame }): CFrame
+-- Le livreur sur son véhicule (attribut Vehicle du repère) : le véhicule, ses roues, ses caisses et sa position de conduite,
+-- les mêmes que pour un joueur. step : distance faite, négative en marche arrière ; turned : radians tournés, positif à
+-- gauche. Renvoie ce dont tourne chaque articulation, et le repère de ses pieds.
+local function drive(rig: any, anchor: BasePart, base: CFrame, step: number, turned: number, dt: number, parts: { BasePart }, frames: { CFrame }): ({ [string]: CFrame }?, CFrame)
 	local kind = (anchor:GetAttribute("Vehicle") :: string?) or "trike"
 	if rig.vehicle and rig.vehicleKind ~= kind then
 		rig.vehicle:Destroy()
@@ -350,44 +352,30 @@ local function drive(rig: any, anchor: BasePart, base: CFrame, p: any, step: num
 	if not rig.vehicle then
 		rig.vehicle = copy("Livraison." .. kind, rig.model)
 		if not rig.vehicle then
-			return base
+			return nil, base
 		end
 		rig.vehicleKind = kind
-		rig.spins = Vehicule.spins(rig.vehicle)
+		rig.train = Vehicule.train(rig.vehicle)
+		rig.corps = rig.corps or ModeleFermier.corps()
 	end
-	local seat = rig.vehicle:GetAttribute("Assise") :: CFrame
+	local car, train = Config.Vehicles[kind], rig.train
+	Vehicule.roll(train, step, turned, Conduite.guess(car, if step < 0 then -rig.bend else rig.bend), dt)
+	local seat = rig.vehicle.PrimaryPart.PivotOffset:Inverse()
 	table.insert(parts, rig.vehicle.PrimaryPart)
 	table.insert(frames, base * seat)
-	for _, spin in rig.spins do
-		if step ~= 0 then
-			spin.angle = (spin.angle + step * spin.rate) % (2 * math.pi)
-			spin.weld.C0 = spin.rest * CFrame.Angles(spin.angle, 0, 0)
-		end
-	end
+	-- Les caisses suivent la remorque, s'il y en a une
+	local trailer = train.trailer
+	local bed = if trailer then base * seat * trailer.weld.C0 * trailer.rest:Inverse() * seat:Inverse() else base
 	for i, crate in rig.crates do
 		local place = rig.vehicle:GetAttribute("Place" .. i)
 		if place then
 			local root = crate.PrimaryPart :: BasePart
 			table.insert(parts, root)
-			table.insert(frames, base * place * root.PivotOffset:Inverse())
+			table.insert(frames, bed * place * root.PivotOffset:Inverse())
 		end
 	end
-	p.bend, p.turn, p.drop = 14, 0, seat.Y + 0.13 - SEAT
-	if PEDALS[kind] then
-		-- Les jambes pédalent à la cadence du vélo, les mains sont au guidon
-		local phase = rig.stride * Config.Bike.pedal * 2 * math.pi
-		p.thighL, p.thighR = 66 + 16 * math.sin(phase), 66 - 16 * math.sin(phase)
-		p.shinL, p.shinR = -62 - 18 * math.sin(phase + 1.2), -62 + 18 * math.sin(phase + 1.2)
-	else
-		-- Assis, pieds aux pédales, les mains au guidon ou au volant
-		p.bend = 6
-		p.thighL, p.thighR = 80, 80
-		p.shinL, p.shinR = -66, -66
-	end
-	p.armL, p.armR, p.foreL, p.foreR = 62, 62, 14, 14
-	p.rollL, p.rollR = -4, 4
-	p.headPitch = -8
-	return base * CFrame.new(0, 0, seat.Z)
+	local lift = CFrame.new(0, if car.rider.seat then 0 else car.lift or 0, 0)
+	return Conducteur.pose(rig.corps, kind, lift:Inverse(), train.steer, if train.pedals then train.pedals.angle else 0, true), base * lift
 end
 
 -- Avance un employé d'une image : sur son trajet tant qu'il dure, puis jusqu'à son but. Renvoie la distance faite (négative
@@ -478,12 +466,14 @@ function Fermiers.start(ctx: any)
 				rig.stride += if driving then step else step / 5.5
 			end
 			local turn = (yaw - rig.yaw + math.pi) % (2 * math.pi) - math.pi
-			rig.yaw += turn * math.min(1, dt * 14)
+			local turned = turn * math.min(1, dt * 14)
+			rig.yaw += turned
 
 			local shown = if driving then "idle" elseif walking then "walk" else action
 			local phase = if walking then rig.stride % 1 else (rig.clock / GESTURE) % 1
 			local base = CFrame.new(rig.position) * CFrame.Angles(0, rig.yaw, 0)
 			local p = pose(shown, phase, rig.clock)
+			local seated: { [string]: CFrame }?
 			if walking and action == "water" then
 				-- Seau porté comme par le joueur : par la poignée, bras le long du corps. Le coude plie
 				-- un peu : plus petit que le joueur, le fermier ferait traîner le seau par terre
@@ -498,9 +488,9 @@ function Fermiers.start(ctx: any)
 				haul(rig, base, parts, frames)
 			elseif driving then
 				equip(rig, anchor)
-				base = drive(rig, anchor, base, p, step, parts, frames)
+				seated, base = drive(rig, anchor, base, step, turned, dt, parts, frames)
 			end
-			local joints = solve(base, p)
+			local joints = solve(base, p, seated)
 			for _, piece in rig.pieces do
 				table.insert(parts, piece.part)
 				table.insert(frames, joints[piece.joint] * piece.offset)

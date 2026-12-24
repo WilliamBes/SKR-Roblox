@@ -84,4 +84,16 @@ assert(Conduite.lean(bike, 20, 2, 196) > 0 and Conduite.lean(bike, 20, -2, 196) 
 assert(Conduite.lean(bike, 0, 2, 196) == 0, "droit à l'arrêt")
 assert(Conduite.lean(bike, 1000, 3, 196) == bike.lean, "inclinaison bornée")
 
+-- Les roues avant : du côté du guidon, de l'autre quand on recule vers une direction, et moins braquées à pleine vitesse
+local _, _, ahead = Conduite.step(bike, 8, 1, 1)
+local _, _, back = Conduite.step(bike, -3, math.pi - 0.3, 1)
+local _, _, held = Conduite.steer(bike, 0, 0, -0.5)
+assert(ahead == 1 and back > 0 and held == -0.5, "le guidon va où l'on veut aller")
+assert(select(3, Conduite.step(bike, 8, 1, 0)) == 0, "joystick lâché, il revient droit")
+for kind, car in Config.Vehicles do
+	assert(Conduite.lock(car, 0, 1) == car.lock and Conduite.lock(car, 0, -1) == -car.lock, kind .. " : braquage à fond à l'arrêt")
+	assert(Conduite.lock(car, car.speed, 1) < car.lock * 0.7, kind .. " : moins à pleine vitesse")
+	assert(Conduite.guess(car, 0) == 0 and Conduite.guess(car, 0.02) > 0 and Conduite.guess(car, -9) == -car.lock, kind .. " : braquage deviné, borné")
+end
+
 print("Conduite OK")

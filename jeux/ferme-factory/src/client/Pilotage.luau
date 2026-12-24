@@ -28,10 +28,18 @@ type Ride = {
 	align: AlignOrientation,
 	parts: { Instance },
 	ground: RaycastParams,
+	wheel: number, -- place du guidon, de -1 à 1, positive à gauche
 	turned: number, -- rotation que la caméra n'a pas encore suivie
 	pace: number, -- vitesse à laquelle la caméra tourne (rad/s)
 	zoom: { number }?, -- recul de la caméra avant de monter : au plus près, au plus loin
 }
+
+local ride: Ride? = nil
+
+-- Place du guidon que tient le joueur (de -1 à 1, positive à gauche)
+function Pilotage.wheel(): number
+	return if ride then ride.wheel else 0
+end
 
 local function yawOf(cf: CFrame): number
 	local look = cf.LookVector
@@ -111,6 +119,7 @@ local function mount(character: Model, humanoid: Humanoid, root: BasePart, kind:
 		align = align,
 		parts = { force, align, center, body },
 		ground = ground,
+		wheel = 0,
 		turned = 0,
 		pace = 0,
 	}
@@ -178,11 +187,11 @@ local function drive(ride: Ride, wish: Vector3, manual: boolean, dt: number)
 
 	local accel, turn
 	if manual then
-		accel, turn = Conduite.steer(car, speed, -wish.Z, -wish.X)
+		accel, turn, ride.wheel = Conduite.steer(car, speed, -wish.Z, -wish.X)
 	else
 		local push = math.min(1, wish.Magnitude)
 		local angle = if push > 0 then Conduite.angle(math.atan2(-wish.X, -wish.Z) - ride.yaw) else 0
-		accel, turn = Conduite.step(car, speed, angle, push)
+		accel, turn, ride.wheel = Conduite.step(car, speed, angle, push)
 	end
 	local lean = 0
 	if grounded then
@@ -244,7 +253,6 @@ function Pilotage.start(ctx: any)
 		return CFrame.Angles(0, yaw, 0):VectorToWorldSpace(stick())
 	end
 
-	local ride: Ride? = nil
 	RunService.PreSimulation:Connect(function(dt)
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")

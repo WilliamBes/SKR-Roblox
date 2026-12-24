@@ -52,13 +52,13 @@ local function weld(main: BasePart, part: BasePart): Weld
 	return joint
 end
 
--- Accroche à main les pièces d'un modèle. Un sous-modèle (roue, pédalier, remorque) tient à sa pièce
--- principale, qui peut alors tourner ; « Repos » : la place de celle-ci quand rien ne tourne.
+-- Accroche à main les pièces d'un modèle. Un sous-modèle (roue, guidon, remorque) tient à sa pièce principale, qui peut
+-- alors tourner ; « Repos » : la place de celle-ci quand rien ne tourne.
 function Vehicules.fix(main: BasePart, model: Instance)
 	for _, child in model:GetChildren() do
 		if child:IsA("BasePart") and child ~= main then
 			weld(main, child)
-		elseif child:IsA("Model") then
+		elseif child:IsA("Model") and child.PrimaryPart then -- sans pièce pendant l'essai du démarrage
 			local hub = child.PrimaryPart :: BasePart
 			local joint = weld(main, hub)
 			joint:SetAttribute("Repos", joint.C0)

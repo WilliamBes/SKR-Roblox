@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Formes = require(ReplicatedStorage.Shared.Formes)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Visage = require(ReplicatedStorage.Shared.Visage)
+local Conducteur = require(script.Parent.Conducteur)
 local Textures = require(script.Parent.Textures)
 
 local ModeleFermier = {}
@@ -20,8 +21,10 @@ ModeleFermier.joints = {
 	{ name = "hips", parent = nil, at = Vector3.new(0, 1.9, 0) },
 	{ name = "thighL", parent = "hips", at = Vector3.new(-0.48, 1.85, 0) },
 	{ name = "shinL", parent = "thighL", at = Vector3.new(-0.48, 1.15, 0) },
+	{ name = "footL", parent = "shinL", at = Vector3.new(-0.48, 0.55, 0.05) },
 	{ name = "thighR", parent = "hips", at = Vector3.new(0.48, 1.85, 0) },
 	{ name = "shinR", parent = "thighR", at = Vector3.new(0.48, 1.15, 0) },
+	{ name = "footR", parent = "shinR", at = Vector3.new(0.48, 0.55, 0.05) },
 	{ name = "torso", parent = "hips", at = Vector3.new(0, 2.05, 0) },
 	{ name = "head", parent = "torso", at = Vector3.new(0, 3.8, 0) },
 	{ name = "armL", parent = "torso", at = Vector3.new(-1.2, 3.45, 0) },
@@ -31,6 +34,36 @@ ModeleFermier.joints = {
 }
 -- Creux de chaque main, depuis le pivot du coude
 ModeleFermier.hand = Vector3.new(0, -0.9, -0.05)
+-- Nom de ces articulations chez un personnage R15 : le livreur conduit comme les joueurs (voir Conducteur)
+ModeleFermier.R15 = {
+	hips = "Root",
+	torso = "Waist",
+	head = "Neck",
+	armL = "LeftShoulder",
+	foreL = "LeftElbow",
+	thighL = "LeftHip",
+	shinL = "LeftKnee",
+	footL = "LeftAnkle",
+	armR = "RightShoulder",
+	foreR = "RightElbow",
+	thighR = "RightHip",
+	shinR = "RightKnee",
+	footR = "RightAnkle",
+}
+
+-- Ses mesures de conducteur ; son repère est à ses pieds
+function ModeleFermier.corps(): any
+	local joints, at = {}, {}
+	for _, joint in ModeleFermier.joints do
+		at[joint.name] = joint.at
+		local from = if joint.parent then joint.at - at[joint.parent] else joint.at
+		joints[ModeleFermier.R15[joint.name]] = { from = CFrame.new(from), to = CFrame.identity }
+	end
+	local wrist = { from = CFrame.new(ModeleFermier.hand), to = CFrame.identity }
+	joints.LeftWrist, joints.RightWrist = wrist, wrist
+	local sole = CFrame.new(0, 0.55, 0.21) -- du milieu de la semelle à la cheville
+	return Conducteur.mesurer(joints, CFrame.identity, { Left = sole, Right = sole }, 0.45)
+end
 
 function ModeleFermier.part(parent: Instance, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?): Part
 	local part = Instance.new("Part")
@@ -56,7 +89,7 @@ ModeleFermier.styles = {
 	porter = { shirt = C.feuille, band = C.cuir, scarf = C.rouge, moustache = true },
 	artisan = { shirt = C.creme, band = C.boisSombre, scarf = C.orange, moustache = true },
 	baker = { shirt = C.rose, band = C.rouge, scarf = C.creme, moustache = false },
-	courier = { shirt = C.turquoise, band = C.orange, scarf = C.creme, moustache = false },
+	courier = { shirt = C.turquoise, band = C.orange, scarf = C.creme, moustache = false, cap = true },
 }
 
 -- Construit le personnage. Renvoie le modèle et ses pièces, avec l'articulation de chacune.
@@ -128,10 +161,11 @@ function ModeleFermier.build(parent: Instance?, kind: string?): (Model, { { part
 		current = "shin" .. name
 		motif(Textures.denim(block(0.86, 0.54, 0.86, at(x, 1.02, 0.02), C.jean, 0.07), 0.07, faces))
 		block(0.98, 0.26, 0.98, at(x, 0.9, 0.02), C.jeanClair, 0.05)
-		-- Botte : semelle, gros bout et tige
+		-- Botte : tige, puis semelle et gros bout, qui plient à la cheville
+		block(0.86, 0.5, 0.8, at(x, 0.72, 0.05), C.cuir, 0.08)
+		current = "foot" .. name
 		block(0.94, 0.22, 1.34, at(x, 0.11, -0.16), C.boisSombre, 0.05)
 		block(0.9, 0.5, 1.26, at(x, 0.42, -0.16), C.cuir, 0.1, { 1, 0.86 })
-		block(0.86, 0.5, 0.8, at(x, 0.72, 0.05), C.cuir, 0.08)
 	end
 
 	------------------------------------------------------------------------------------------------
@@ -190,6 +224,17 @@ function ModeleFermier.build(parent: Instance?, kind: string?): (Model, { { part
 		block(lock[2], 0.36, 0.24, head * at(lock[1], 0.74, -0.78) * CFrame.Angles(0, 0, lock[3]), Palette.clair(C.cheveux, (i % 2) * 0.08), 0.06)
 	end
 
+	if style.cap then
+		-- Casquette de livreur, à visière et à écusson : un chapeau de paille ne tiendrait pas dans une cabine
+		local cap = head * at(0, 0.82, 0.08) * CFrame.Angles(math.rad(5), 0, 0)
+		block(1.96, 0.28, 1.86, cap * at(0, 0.02, 0), style.band, 0.06)
+		block(1.9, 0.5, 1.8, cap * at(0, 0.34, 0), style.shirt, 0.14, { 0.78, 0.78 })
+		block(1.5, 0.12, 0.9, cap * at(0, -0.02, -1.2) * CFrame.Angles(math.rad(-10), 0, 0), style.band, 0.05, { 0.9, 0.9 })
+		block(0.5, 0.44, 0.06, cap * at(0, 0.3, -0.88) * CFrame.Angles(math.rad(14), 0, 0), C.creme, 0.02)
+		block(0.2, 0.26, 0.24, cap * at(0, 0.3, -0.84) * CFrame.Angles(math.rad(14), 0, 0), C.ble, 0.04, { 1.3, 1.3 })
+		model.Parent = parent
+		return model, pieces
+	end
 	-- Chapeau de paille à pans, posé en arrière pour laisser le visage à la lumière, et son épi
 	local hat = head * at(0, 0.9, 0.14) * CFrame.Angles(math.rad(9), 0, 0)
 	cone(10, 1.45, 3.44, 0.16, hat * at(0, 0.08, 0), C.paille)
