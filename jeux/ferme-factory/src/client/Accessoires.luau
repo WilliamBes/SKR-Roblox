@@ -89,4 +89,20 @@ function Accessoires.build(parent: Instance?, name: string?, color: Color3?, sca
 	return model, pieces
 end
 
+-- De quoi ouvrir un parapluie et le refermer : sa toile s'écarte du manche, de 0, roulée, à 1
+function Accessoires.toile(pieces: { Figurine.Piece }): (number) -> ()
+	local full: { { size: Vector3, offset: CFrame } } = {}
+	for i, piece in pieces do
+		full[i] = { size = piece.part.Size, offset = piece.offset }
+	end
+	return function(amount)
+		local wide = 0.12 + 0.88 * amount
+		local spread = V(wide, 1, wide)
+		for i, piece in pieces do
+			piece.part.Size = full[i].size * spread
+			piece.offset = CF(full[i].offset.Position * spread) * full[i].offset.Rotation
+		end
+	end
+end
+
 return Accessoires

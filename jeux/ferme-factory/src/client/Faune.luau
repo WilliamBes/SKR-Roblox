@@ -52,7 +52,7 @@ local SWIM = 2.6 -- studs par seconde, au plus : quand ils rejoignent leur ronde
 
 type Canard = { bete: Bestiaire.Bete, small: boolean, behind: number, nest: Vector3, rank: number, at: Vector3?, yaw: number, speed: number, sleep: number }
 
-local function mare(folder: Instance, mark: BasePart): (Instant) -> ()
+local function mare(folder: Instance, mark: BasePart, ctx: any): (Instant) -> ()
 	local ducks = SET.ducks
 	local origin = mark.CFrame
 	local flock: { Canard } = {}
@@ -84,6 +84,7 @@ local function mare(folder: Instance, mark: BasePart): (Instant) -> ()
 		Enabled = false,
 		Parent = splash,
 	})
+	local plouf = ctx.near("Plouf", Config.Ambience.splash, splash, "effects")
 	local shown, leap = false, 0
 	-- Dans l'air ou non, à l'image d'avant : l'eau jaillit quand il sort et quand il retombe
 	local flying = false
@@ -148,6 +149,7 @@ local function mare(folder: Instance, mark: BasePart): (Instant) -> ()
 			if leap > 0.5 then
 				splash.CFrame *= CF(0, 0, -jump.reach)
 				drops:Emit(14)
+				plouf:Play()
 			end
 		end
 		flying = air
@@ -346,7 +348,7 @@ function Faune.start(ctx: any)
 	local groups: { [Instance]: (Instant) -> () } = {}
 	for tag, build in { Mare = mare, Ruche = ruche, Moineaux = moineaux } :: { [string]: any } do
 		local function add(mark: Instance)
-			groups[mark] = build(folder, mark)
+			groups[mark] = build(folder, mark, ctx)
 		end
 		for _, mark in CollectionService:GetTagged(tag) do
 			add(mark)

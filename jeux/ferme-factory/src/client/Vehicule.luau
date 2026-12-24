@@ -1,5 +1,5 @@
 -- Le véhicule côté écran : le bouton pour monter et descendre, puis, pour chaque joueur qui conduit, sa position de conduite
--- (voir Conducteur), les roues qui tournent et braquent, et la remorque qui suit.
+-- (voir Conducteur), les roues qui tournent et braquent, la remorque qui suit, le phare et le bruit du moteur.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Garage = require(ReplicatedStorage.Shared.Garage)
 local Conducteur = require(script.Parent.Conducteur)
 local Lumieres = require(script.Parent.Lumieres)
+local Moteurs = require(script.Parent.Moteurs)
 local Pilotage = require(script.Parent.Pilotage)
 local UI = require(script.Parent.Composants)
 
@@ -255,6 +256,7 @@ function Vehicule.start(ctx: any)
 			end
 			if model.PrimaryPart then
 				Lumieres.phare(model.PrimaryPart, rider.kind)
+				Moteurs.tourner(ctx, model.PrimaryPart, rider.kind, speed, dt)
 			end
 			local ground = Vehicule.ground(model)
 			if rig and ground then

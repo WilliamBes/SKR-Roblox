@@ -76,7 +76,7 @@ function Mobilier.banc(parent: Instance, cf: CFrame, free: boolean?)
 	Bloc.mur(parent, V(5.2, 1.55, 1.9), cf * CF(0, 0.78, -0.05), Enum.Material.Wood)
 	Bloc.mur(parent, V(5.2, 1.9, 0.4), cf * CF(0, 2.5, 0.95), Enum.Material.Wood)
 	if free then
-		Mobilier.assise(parent, cf * CF(0, 0, -0.1), 1.58, { -1.15, 1.15 })
+		Mobilier.assise(parent, cf * CF(0, 0, -0.1), 1.58, { -1.5, 1.5 })
 	end
 end
 

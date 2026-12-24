@@ -70,6 +70,7 @@ function Pieces.start(ctx: any)
 			return
 		end
 		clock = 0
+		ctx.coinsLand = os.clock() + SET.burst + SET.travel -- le compteur les attend
 		for i = 1, SET.count do
 			local angle = (i + random:NextNumber(-0.3, 0.3)) / SET.count * math.pi * 2
 			local reach = SET.spread * random:NextNumber(0.45, 1)

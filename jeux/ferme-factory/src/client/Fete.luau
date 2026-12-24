@@ -11,10 +11,10 @@ local Fete = {}
 local look = Config.Fireworks
 local TEXTURE = "rbxasset://textures/particles/sparkles_main.dds"
 local DRAG = 1.9 -- l'air qui freine les étincelles
-local FUSES = 4 -- fusées réutilisées tour à tour, une seule à la fois dans le ciel ou presque
+local FUSES = 6 -- fusées réutilisées tour à tour
 local GOLD = Color3.fromRGB(255, 226, 150)
 
-type Fuse = { part: Part, trail: ParticleEmitter, bursts: { ParticleEmitter }, flash: ParticleEmitter }
+type Fuse = { part: Part, sky: Part, trail: ParticleEmitter, bursts: { ParticleEmitter }, flash: ParticleEmitter, glitter: ParticleEmitter }
 
 local function emitter(parent: Instance, props: { [string]: any }): ParticleEmitter
 	local made: any = Instance.new("ParticleEmitter")
@@ -29,13 +29,18 @@ local function emitter(parent: Instance, props: { [string]: any }): ParticleEmit
 	return made
 end
 
-local function fuse(): Fuse
+local function ghost(name: string, size: number): Part
 	local part = Instance.new("Part")
-	part.Name = "Fusee"
+	part.Name = name
 	part.Anchored = true
 	part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
 	part.Transparency = 1
-	part.Size = Vector3.one * 0.4
+	part.Size = Vector3.one * size
+	return part
+end
+
+local function fuse(): Fuse
+	local part, sky = ghost("Fusee", 0.4), ghost("Crepite", look.reach * 1.5)
 	local bursts = {}
 	-- Une grande corolle, et une plus petite d'une autre couleur au milieu
 	for i, size in { 1, 0.55 } do
@@ -50,9 +55,22 @@ local function fuse(): Fuse
 		})
 	end
 	part.Parent = workspace
+	sky.Parent = workspace
 	return {
 		part = part,
+		sky = sky,
 		bursts = bursts,
+		-- Ce qui crépite dans toute la corolle quand elle s'éteint
+		glitter = emitter(sky, {
+			Color = ColorSequence.new(Color3.fromRGB(255, 246, 220)),
+			Shape = Enum.ParticleEmitterShape.Sphere,
+			ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
+			Speed = NumberRange.new(0, 2),
+			Acceleration = Vector3.new(0, -6, 0),
+			Lifetime = NumberRange.new(0.25, 0.8),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, look.size * 0.42), NumberSequenceKeypoint.new(1, 0) }),
+			LightEmission = 1,
+		}),
 		-- L'éclair du départ
 		flash = emitter(part, { Speed = NumberRange.new(0), Lifetime = NumberRange.new(0.3), Size = NumberSequence.new(look.reach * 1.1, 0), LightEmission = 1 }),
 		trail = emitter(part, {
@@ -77,7 +95,7 @@ local function color(): Color3
 	return Color3.fromRGB(pick[1], pick[2], pick[3])
 end
 
--- Monte en ralentissant, puis éclate. glow : de la lumière la nuit, des couleurs franches le jour
+-- Monte en ralentissant, éclate, puis crépite. glow : de la lumière la nuit, des couleurs franches le jour
 local function launch(one: Fuse, sparks: number, glow: number)
 	local camera = workspace.CurrentCamera
 	local _, yaw = camera.CFrame:ToOrientation()
@@ -102,6 +120,11 @@ local function launch(one: Fuse, sparks: number, glow: number)
 		burst.LightEmission = glow
 		burst:Emit(if i == 1 then sparks else sparks // 2)
 	end
+	one.sky.CFrame = one.part.CFrame
+	for _ = 1, 3 do
+		task.wait(0.3)
+		one.glitter:Emit(sparks // 6)
+	end
 end
 
 function Fete.start(ctx: any)
@@ -114,7 +137,7 @@ function Fete.start(ctx: any)
 			turn = turn % FUSES + 1
 			fuses[turn] = fuses[turn] or fuse()
 			task.spawn(launch, fuses[turn], sparks, look.glow + (1 - look.glow) * ctx.night)
-			task.wait(between(look.pause))
+			task.wait(if math.random() < look.double then 0.25 else between(look.pause))
 		end
 		celebrating = false
 	end

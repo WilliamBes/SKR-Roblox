@@ -39,8 +39,10 @@ type Rig = {
 	prop: { Figurine.Piece }, -- ce qu'il a en main
 	canopy: Model?, -- son parapluie, dès la première averse
 	umbrella: { Figurine.Piece },
+	unfurl: ((number) -> ())?,
+	unfurled: number, -- de 0 à 1 : sa toile est tendue
 	notes: { BillboardGui },
-	dog: { model: Model, pieces: { Figurine.Piece }, at: Vector3, yaw: number, stride: number, trot: number, sit: number }?,
+	dog: { model: Model, pieces: { Figurine.Piece }, at: Vector3, yaw: number, stride: number, trot: number, sit: number, bark: Sound }?,
 	rank: number,
 	shown: boolean,
 	at: Vector3,
@@ -57,7 +59,7 @@ type Rig = {
 	wave: number, -- de 0 à 1 : il salue
 	until_: number, -- fin du salut
 	again: number, -- pas d'autre salut avant
-	shelter: number, -- de 0 à 1 : son parapluie est ouvert
+	shelter: number, -- de 0 à 1 : il lève son parapluie, et l'ouvre
 }
 
 ----------------------------------------------------------------------------------------------------
@@ -169,7 +171,8 @@ function Villageois.start(ctx: any)
 		local dog
 		if who.dog then
 			local body, parts = Chien.build(nil)
-			dog = { model = body, pieces = parts, at = V(0, -100, 0), yaw = 0, stride = 0, trot = 0, sit = 0 }
+			local bark = ctx.near("Aboiement", Config.Ambience.bark, parts[1].part, "effects")
+			dog = { model = body, pieces = parts, at = V(0, -100, 0), yaw = 0, stride = 0, trot = 0, sit = 0, bark = bark }
 		end
 		rigs[i] = {
 			day = Promenade.new(Config, who, cycle),
@@ -181,6 +184,8 @@ function Villageois.start(ctx: any)
 			prop = prop,
 			umbrella = {},
 			canopy = nil,
+			unfurl = nil,
+			unfurled = -1,
 			notes = {},
 			dog = dog,
 			rank = i,
@@ -207,7 +212,7 @@ function Villageois.start(ctx: any)
 	local function sing(rig: Rig, near: boolean)
 		if near and #rig.notes == 0 then
 			for i = 1, NOTES do
-				local note = UI.make("BillboardGui", { Name = "Note", Size = UDim2.fromScale(1.1, 1.1), LightInfluence = 0, Adornee = rig.pieces[1].part, Parent = rig.model })
+				local note = UI.make("BillboardGui", { Name = "Note", Size = UDim2.fromScale(1.3, 1.3), LightInfluence = 0, Brightness = 1.6, Adornee = rig.pieces[1].part, Parent = rig.model })
 				UI.emoji(note, "🎵", UDim2.fromScale(0.5, 0.5), 1).Size = UDim2.fromScale(1, 1)
 				rig.notes[i] = note
 			end
@@ -216,8 +221,8 @@ function Villageois.start(ctx: any)
 			note.Enabled = near
 			if near then
 				local t = (rig.clock * 0.36 + i / NOTES) % 1
-				note.StudsOffsetWorldSpace = V(math.sin(t * 5 + i * 2.1) * 0.8 + (i - 2) * 0.7, 3.4 + t * 3.4, 0)
-				local size = math.min(1, t * 5, (1 - t) * 4) * 1.1
+				note.StudsOffsetWorldSpace = V(math.sin(t * 5 + i * 2.1) * 0.9 + (i - 2) * 1.3, 3.7 + t * 4.2, 0)
+				local size = math.min(1, t * 5, (1 - t) * 4) * 1.3
 				note.Size = UDim2.fromScale(size, size)
 			end
 		end
@@ -290,6 +295,11 @@ function Villageois.start(ctx: any)
 				rig.gaze = math.clamp(angle, -66, 66)
 				if now > rig.again and rig.free and rig.shelter < 0.1 then
 					rig.again, rig.until_ = now + SET.greet.again, now + SET.greet.wave
+					if rig.dog then
+						local bark = rig.dog.bark
+						bark:Play()
+						task.delay(0.45, bark.Play, bark)
+					end
 				end
 			end
 		end
@@ -327,6 +337,13 @@ function Villageois.start(ctx: any)
 		if arm and rig.shelter > 0.02 then
 			if not rig.canopy and rig.tenue.umbrella then
 				rig.canopy, rig.umbrella = Accessoires.build(nil, "umbrella", rig.tenue.umbrella, rig.scale)
+				rig.unfurl = Accessoires.toile(rig.umbrella)
+			end
+			-- Le bras se lève d'abord, puis la toile se tend
+			local spread = math.clamp((rig.shelter - 0.45) / 0.5, 0, 1)
+			if rig.unfurl and spread ~= rig.unfurled then
+				rig.unfurled = spread
+				rig.unfurl(spread)
 			end
 			local hand = joints["fore" .. arm] * CF(ModeleFermier.hand * rig.scale)
 			local lean = if arm == "L" then -1 else 1

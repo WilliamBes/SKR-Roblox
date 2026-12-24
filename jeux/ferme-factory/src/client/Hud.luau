@@ -21,7 +21,7 @@ function Hud.money(ctx: any, position: UDim2, anchor: Vector2, parent: GuiObject
 	local face = UI.surface(holder, "dark", 23)
 	UI.emoji(face, "💰", UDim2.new(0, 28, 0.5, 0), 36)
 	local label = UI.text({ Name = "Montant", Position = UDim2.fromOffset(52, 7), Size = UDim2.new(1, -68, 1, -14), Max = 27, Text = "0 $", TextColor3 = UI.Colors.cash, Parent = face })
-	-- Le montant défile jusqu'au nouveau
+	-- Le montant défile jusqu'au nouveau, dès que les pièces arrivent s'il y en a (voir Pieces)
 	local shown: number? = nil
 	local goal, speed = 0, 0
 	local rolling: RBXScriptConnection? = nil
@@ -37,6 +37,9 @@ function Hud.money(ctx: any, position: UDim2, anchor: Vector2, parent: GuiObject
 		end
 		speed = math.abs(goal - shown) / Config.Coins.roll
 		rolling = rolling or RunService.Heartbeat:Connect(function(dt)
+			if os.clock() < (ctx.coinsLand or 0) then
+				return
+			end
 			local now = shown :: number
 			now = if now < goal then math.min(goal, now + speed * dt) else math.max(goal, now - speed * dt)
 			shown = now

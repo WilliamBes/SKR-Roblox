@@ -29,11 +29,11 @@ local function cap(dx: number, dz: number): number
 	return math.atan2(-dx, -dz)
 end
 
--- Place d'un banc de la place, et le cap de qui s'y assoit : il regarde la fontaine. ahead : tant de studs devant lui
-function Promenade.banc(config: any, number: number, side: number, ahead: number): (number, number, number)
+-- Place d'un banc de la place, et le cap de qui s'y assoit : il regarde la fontaine. along : studs depuis son milieu ; ahead :
+-- tant de studs devant lui
+function Promenade.banc(config: any, number: number, along: number, ahead: number): (number, number, number)
 	local bench = config.Map.benches[number]
 	local angle, reach = math.rad(bench[1]), bench[2] - ahead
-	local along = side * config.Villagers.bench.aside
 	local x, z = math.sin(angle) * reach + math.cos(angle) * along, -math.cos(angle) * reach + math.sin(angle) * along
 	return x, z, cap(-math.sin(angle), math.cos(angle))
 end
@@ -88,9 +88,10 @@ function Promenade.new(config: any, person: any, cycle: number): Emploi
 			local seat, side = step.bench, step.side or 1
 			local sx, sz = x, z
 			if seat then
-				local fx, fz = Promenade.banc(config, seat, side, settings.bench.front)
+				local along = side * (person.aside or settings.bench.aside)
+				local fx, fz = Promenade.banc(config, seat, along, settings.bench.front)
 				walk(fx, fz)
-				sx, sz, yaw = Promenade.banc(config, seat, side, 0)
+				sx, sz, yaw = Promenade.banc(config, seat, along, 0)
 			elseif step.look then
 				yaw = cap(step.look[1] - x, step.look[2] - z)
 			end

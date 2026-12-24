@@ -968,8 +968,10 @@ Config.DayNight = {
 		{ seconds = 780, hour = 16.4, look = "day" },
 		{ seconds = 70, hour = 17.1, look = "golden" },
 		{ seconds = 50, hour = 17.75, look = "dusk" },
-		{ seconds = 40, hour = 20.5, look = "night", ease = true },
-		{ seconds = 170, hour = 23.5, look = "night" },
+		-- Passé 17 h 50, Roblox peint un ciel noir : le soleil attend que la nuit ait tendu son voile de nuages
+		{ seconds = 24, hour = 17.84, look = "night" },
+		{ seconds = 22, hour = 20.5, look = "night", ease = true },
+		{ seconds = 164, hour = 23.5, look = "night" },
 		{ seconds = 30, hour = 29.95, look = "darkest" },
 		{ seconds = 45, hour = 30.5, look = "dawn" },
 		{ seconds = 75, hour = 37.4, look = "day", ease = true },
@@ -1049,7 +1051,7 @@ Config.NightLights = {
 	window = { 255, 152, 48 },
 	off = { 214, 219, 224 },
 	halo = { count = 14, phone = 6, view = 110, range = 22, far = 28, low = 6, soft = 14, brightness = 0.75, color = { 255, 196, 120 }, fade = 0.6 },
-	dim = 0.55,
+	dim = 0.7,
 	headlight = {
 		range = 46,
 		angle = 78,
@@ -1070,7 +1072,7 @@ Config.NightLights = {
 }
 -- L'arc-en-ciel, quand la pluie cesse en plein jour (voir client/ArcEnCiel). away, radius, low : distance au joueur, rayon et
 -- hauteur de ses pieds ; seconds : combien de temps il reste ; fade : secondes pour paraître, puis pour s'effacer
-Config.Rainbow = { away = 400, radius = 290, low = -22, seconds = 80, fade = { 7, 14 }, transparency = 0.72 }
+Config.Rainbow = { away = 400, radius = 290, low = -22, seconds = 80, fade = { 7, 14 }, transparency = 0.62 }
 -- Les petites bêtes que chaque appareil anime autour du joueur (voir client/Faune) ; la nuit, elles dorment
 Config.Wildlife = {
 	view = { computer = 130, phone = 85 }, -- studs : au-delà, on ne les dessine pas
@@ -1267,17 +1269,20 @@ Config.Grass = {
 ----------------------------------------------------------------------------------------------------
 -- Sons et réglages du joueur
 
--- Sons fournis avec Roblox, et du catalogue Pro Sound Effects offert à tous les jeux. volume : niveau à 100 % ; pitch : hauteur ; gap : secondes avant de le rejouer
+-- Sons fournis avec Roblox, et du catalogue Pro Sound Effects offert à tous les jeux. volume : niveau à 100 % ; pitch : hauteur ;
+-- gap : secondes avant de le rejouer ; span : le morceau qu'on en joue, en secondes
 Config.Sounds = {
 	click = { id = "rbxasset://sounds/button.wav", volume = 0.35, pitch = 1, gap = 0.05 },
 	harvest = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.12, pitch = 1.3, gap = 0.12 },
 	good = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.4, pitch = 0.8, gap = 0.2 },
-	level = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.6, pitch = 0.6, gap = 0.2 },
+	level = { id = "rbxassetid://9119447936", volume = 0.5, pitch = 1, gap = 0.6 }, -- un carillon
+	sale = { id = "rbxassetid://9113728049", volume = 0.3, pitch = 1, gap = 0.5 }, -- un tiroir-caisse
 	hoe = { id = "rbxassetid://9114083746", volume = 0.35, pitch = 1, gap = 0.12 },
 	seed = { id = "rbxassetid://9114083746", volume = 0.18, pitch = 1.7, gap = 0.12 },
 	can = { id = "rbxassetid://9117942005", volume = 0.25, pitch = 1.3, gap = 0.2 },
 	crate = { id = "rbxassetid://9117534186", volume = 0.35, pitch = 0.9, gap = 0.15 },
-	coin = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.14, pitch = 2.1, gap = 0.04 },
+	coin = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.1, pitch = 2.1, gap = 0.04 },
+	rooster = { id = "rbxassetid://9114370190", volume = 0.3, pitch = 1, gap = 60, span = { 7.55, 9 } }, -- au lever du jour
 }
 -- Musique de fond : une radio. Les morceaux (gratuits dans le Creator Store, d'APM Music) passent dans cet ordre, puis
 -- recommencent, et chacun s'éteint pendant que le suivant monte. fade : secondes de ce passage ; skip : le même quand le
@@ -1307,7 +1312,8 @@ Config.Villagers = {
 	from = 1165, -- au lever du jour
 	times = 4, -- rentrés avant la nuit
 	inside = 3.4, -- studs derrière la porte : on ne les voit plus
-	bench = { aside = 1.15, front = 2.4, height = 1.57 }, -- place de chacun depuis le milieu du banc, d'où il s'assoit, hauteur
+	-- Place de chacun depuis le milieu du banc (la sienne : aside), d'où il s'assoit, hauteur
+	bench = { aside = 1.55, front = 2.4, height = 1.57 },
 	view = { computer = 190, phone = 120 }, -- studs : au-delà, on ne les dessine pas
 	calm = 60, -- plus loin, ils ne bougent qu'une image sur deux
 	-- Le joueur à moins de near studs : on le regarde ; on le salue pendant wave secondes, pas plus d'une fois toutes les again
@@ -1338,6 +1344,7 @@ Config.Villagers = {
 		{
 			name = "girl",
 			home = 12,
+			aside = 1.15,
 			steps = {
 				{ by = { { 103, -28 }, { 103, -10.8 }, { 56, -10.8 }, { 44, -11.2 }, { 33, -15 } }, run = true },
 				{ by = { { 30, -20 }, { 32, -26 }, { 28, -31 }, { 22, -31 }, { 20, -26 }, { 24, -20 }, { 30, -20 }, { 32, -26 }, { 28, -31 }, { 22, -31 }, { 20, -26 }, { 24, -20 }, { 30, -20 }, { 32, -26 }, { 28, -31 }, { 22, -31 } }, run = true, act = "jump", till = 48, look = { 27, -26 } },
@@ -1349,6 +1356,7 @@ Config.Villagers = {
 		{
 			name = "boy",
 			home = 10,
+			aside = 1.15,
 			steps = {
 				{ by = { { 103, -53 }, { 103, -10.8 }, { 56, -10.8 }, { 44, -11.2 }, { 33, -15 } }, run = true },
 				{ by = { { 30, -20 }, { 32, -26 }, { 28, -31 }, { 22, -31 }, { 20, -26 }, { 24, -20 }, { 30, -20 }, { 32, -26 }, { 28, -31 }, { 22, -31 }, { 20, -26 }, { 24, -20 }, { 30, -20 }, { 32, -26 } }, run = true, act = "jump", till = 49, look = { 22, -31 } },
@@ -1381,10 +1389,10 @@ Config.Villagers = {
 			home = 14,
 			pace = 0.95,
 			steps = {
-				{ by = { { 103, 26.3 }, { 103, 10.8 }, { 56, 10.8 }, { 46, 13.4 } }, act = "pour", seconds = 9, look = { 47.5, 17.3 } },
-				{ by = { { 45.4, 10 }, { 45.4, -10 }, { 46, -13.4 } }, act = "pour", seconds = 9, look = { 47.5, -17.3 } },
-				{ by = { { 43.4, -13.6 }, { 41.9, -18 }, { 40.6, -26.5 }, { 38.8, -33 }, { 36, -36 }, { 27.8, -39.4 }, { 18, -42 }, { 13.4, -44 }, { 13.6, -45.7 } }, act = "pour", seconds = 9, look = { 17.3, -47.5 } },
-				{ by = { { 10, -45.5 }, { -10, -45.5 }, { -13.6, -45.7 } }, act = "pour", seconds = 9, look = { -17.3, -47.5 } },
+				{ by = { { 103, 26.3 }, { 103, 10.8 }, { 56, 10.8 }, { 45.85, 13 } }, act = "pour", seconds = 9, look = { 47.5, 17.3 } },
+				{ by = { { 45.4, 10 }, { 45.4, -10 }, { 45.85, -13 } }, act = "pour", seconds = 9, look = { 47.5, -17.3 } },
+				{ by = { { 43.4, -13.6 }, { 41.9, -18 }, { 40.6, -26.5 }, { 38.8, -33 }, { 36, -36 }, { 27.8, -39.4 }, { 18, -42 }, { 13, -44 }, { 13.25, -45.5 } }, act = "pour", seconds = 9, look = { 17.3, -47.5 } },
+				{ by = { { 10, -45.5 }, { -10, -45.5 }, { -13.25, -45.5 } }, act = "pour", seconds = 9, look = { -17.3, -47.5 } },
 				{ by = { { -10, -45.5 }, { 10, -44 }, { 13.6, -40.5 }, { 14.6, -36 } }, act = "sit", bench = 1, side = -1, till = 176 },
 				{ by = { { 14.6, -36 }, { 13.8, -31 }, { 22.3, -22.3 }, { 30.5, -12 }, { 36, 0 }, { 43, 10.2 }, { 56, 10.8 }, { 103, 10.8 }, { 103, 26.3 } } },
 			},
@@ -1428,9 +1436,30 @@ Config.Ambience = {
 	falls = { id = 9126198525, volume = 0.55, near = 30, range = 230, pitch = 0.55 },
 	sprinklers = { id = 9126200774, volume = 0.22, near = 14, range = 75 }, -- les asperseurs d'une parcelle
 	river = { id = 9126198525, volume = 0.16, range = 55, pitch = 0.8 },
+	bees = { id = 9113414134, volume = 0.12, near = 6, range = 34 },
+	-- Joués une fois : le chien qui salue, le poisson qui retombe
+	bark = { id = 9114370190, volume = 0.22, near = 12, range = 90, span = { 9.75, 10.15 }, once = true },
+	splash = { id = 9117947034, volume = 0.3, near = 10, range = 70, once = true },
 	hush = 0.35,
 	night = 0.1,
 	fade = 4, -- secondes pour passer d'un volume à l'autre
+}
+-- Bruit d'un véhicule monté, en boucle (voir client/Moteurs). volume, pitch : à l'arrêt, puis lancé ; span : le morceau du son
+-- qui se répète, en secondes. near, range : studs jusqu'où on l'entend en entier, puis plus du tout
+Config.Engines = {
+	near = 28,
+	range = 110,
+	kinds = {
+		gyro = { id = 9112908919, volume = { 0, 0.2 }, pitch = { 1.5, 2.2 } }, -- électrique : muet à l'arrêt
+		-- Sans moteur : le cliquet de la roue
+		bike = { id = 9118047029, volume = { 0, 0.16 }, pitch = { 0.7, 1.15 }, span = { 1, 8 } },
+		trike = { id = 9118047029, volume = { 0, 0.16 }, pitch = { 0.62, 1 }, span = { 1, 8 } },
+		quad = { id = 9112786418, volume = { 0.2, 0.4 }, pitch = { 0.9, 1.5 }, span = { 0, 14 } },
+		tractor = { id = 9112754989, volume = { 0.4, 0.7 }, pitch = { 0.85, 1.3 } },
+		pickup = { id = 9112919458, volume = { 0.11, 0.21 }, pitch = { 0.9, 1.45 } },
+		truck = { id = 9112971190, volume = { 0.16, 0.3 }, pitch = { 0.85, 1.25 }, span = { 40, 100 } },
+		airship = { id = 9112812234, volume = { 0.05, 0.085 }, pitch = { 0.8, 1.2 } },
+	},
 }
 -- Pluie sur tout le serveur : secondes avant la première, durée, pause entre deux (tirée entre les deux nombres),
 -- secondes entre deux arrosages. look : gouttes autour de l'objectif (le ciel : voir Config.DayNight.rain)
@@ -1495,17 +1524,18 @@ Config.ServerBoostOrder = { "party", "sales", "production", "xp", "staff", "grow
 
 -- Feux d'artifice pendant le jour de fête (boost), dans le ciel devant le joueur : pause, secondes entre deux ; away, height :
 -- où ils éclatent, en studs ; rise : secondes de montée ; sparks : étincelles de chacun (phone : sur téléphone) ; size,
--- reach : leur taille et leur portée, en studs ; glow : 0, des couleurs franches sur un ciel clair, à 1, de la lumière
+-- reach : leur taille et leur portée, en studs ; double : chances qu'un second parte aussitôt ; glow : 0, des couleurs franches sur un ciel clair, à 1, de la lumière
 Config.Fireworks = {
 	boost = "party",
 	pause = { 1.1, 2.8 },
-	away = { 65, 115 },
-	height = { 44, 72 },
-	rise = 0.9,
-	sparks = 64,
-	phone = 36,
-	size = 3.8,
-	reach = 25,
+	away = { 75, 125 },
+	height = { 52, 84 },
+	rise = 0.95,
+	sparks = 104,
+	phone = 52,
+	size = 4.4,
+	reach = 33,
+	double = 0.45,
 	glow = 0.25,
 	colors = { { 255, 92, 120 }, { 255, 190, 60 }, { 120, 230, 110 }, { 90, 200, 255 }, { 190, 130, 255 }, { 255, 130, 210 } },
 }

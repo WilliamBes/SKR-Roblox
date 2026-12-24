@@ -156,7 +156,7 @@ cadeaux, quotidien (série), passes, reglages (volumes), tutoriel (étape), dern
 
 ### 16. Jour/nuit (`feat/ferme-jour-nuit`)
 
-- Cycle décoratif, lumières le soir. Dernière priorité, après la publication si besoin.
+- Cycle décoratif, lumières le soir : fait avec le lot 10 de la grande amélioration (`Config.DayNight`, `shared/Journee`, `client/Ciel`, `client/Lumieres`).
 
 ## Grande amélioration (à partir du 23 décembre 2026)
 
@@ -277,7 +277,7 @@ Mesures hors de Studio, six parcelles pleines : 981 pièces au lieu de 10 226, 1
 
 ### Lot 10. Fin du plan
 
-- [ ] Jour et nuit (étape 16).
+- [x] Jour et nuit (étape 16) : un tour en 21 minutes, lampes, fenêtres et phares allumés le soir, nuit bleue où l'on voit clair.
 - [ ] Badges et rappels : ce qui dépend du compte Roblox est listé pour Florian.
 - [ ] Dix langues de plus.
 - [ ] Essais complets, `CHECKLIST.md`.
@@ -290,9 +290,9 @@ Idées de finition, relevées en parcourant le jeu :
 - [x] Fond de chaque ferme : verger, ruches, mare aux canards, coin pique-nique.
 - [x] Oiseaux qui picorent et s'envolent, papillons le jour, abeilles, poisson qui saute.
 - [x] S'asseoir sur les bancs.
-- [ ] Argent qui défile et pièces qui volent à la vente ; étoiles quand un bâtiment s'améliore.
-- [ ] Arc-en-ciel après la pluie.
-- [ ] Sons : caisse, carillon des améliorations, éclaboussures, moteurs des véhicules, coq à l'aube.
+- [x] Argent qui défile et pièces qui volent à la vente ; étoiles quand un bâtiment s'améliore.
+- [x] Arc-en-ciel après la pluie.
+- [x] Sons : caisse, carillon des améliorations, éclaboussures, moteurs des véhicules, coq à l'aube, abeilles, chien.
 - [ ] Confort des menus, relus un par un.
 
 ### Optimisation finale

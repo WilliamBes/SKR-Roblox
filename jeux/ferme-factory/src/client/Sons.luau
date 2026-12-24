@@ -95,16 +95,26 @@ local function radio(target: SoundGroup): () -> ()
 	end
 end
 
--- Un fond en boucle, à l'endroit donné
-local function loop(name: string, info: any, target: SoundGroup, parent: Instance): Sound
+-- Un son, à l'endroit donné. id : son adresse ; info : voir Config.Sounds
+local function make(name: string, id: string, info: any, target: SoundGroup, parent: Instance): Sound
 	local sound = Instance.new("Sound")
 	sound.Name = name
-	sound.SoundId = "rbxassetid://" .. info.id
+	sound.SoundId = id
 	sound.Volume = info.volume
 	sound.PlaybackSpeed = info.pitch or 1
-	sound.Looped = true
+	if info.span then
+		sound.PlaybackRegionsEnabled = true
+		sound.PlaybackRegion = NumberRange.new(info.span[1], info.span[2])
+	end
 	sound.SoundGroup = target
 	sound.Parent = parent
+	return sound
+end
+
+-- Un fond en boucle, ou un bruit qui n'est joué qu'une fois (once)
+local function loop(name: string, info: any, target: SoundGroup, parent: Instance): Sound
+	local sound = make(name, "rbxassetid://" .. info.id, info, target, parent)
+	sound.Looped = not info.once
 	return sound
 end
 
@@ -117,8 +127,8 @@ local function near(name: string, info: any, target: SoundGroup, part: BasePart)
 	return sound
 end
 
--- Partout : vent, oiseaux le jour, grillons la nuit, la pluie quand elle tombe, et la rivière près de sa rive. Autour de leur
--- source : poules, fontaine et cascades
+-- Partout : vent, oiseaux le jour, grillons la nuit, la pluie quand elle tombe, la rivière près de sa rive, et le coq au lever
+-- du jour. Autour de leur source : poules, fontaine, cascades et ruches
 local function playAmbience(ctx: any, target: SoundGroup)
 	local settings = Config.Ambience
 	loop("Vent", settings.wind, target, SoundService):Play()
@@ -127,9 +137,16 @@ local function playAmbience(ctx: any, target: SoundGroup)
 	for key, name in { birds = "Oiseaux", crickets = "Grillons", rain = "BruitPluie", river = "Riviere" } do
 		grounds[key] = { sound = loop(name, settings[key], target, SoundService), level = 0 }
 	end
+	local dark = false
 	task.spawn(function()
 		while true do
 			local seconds = task.wait(0.1)
+			if ctx.night > 0.9 then
+				dark = true
+			elseif dark and ctx.night < 0.5 then
+				dark = false
+				ctx.sound("rooster")
+			end
 			local wet = workspace:GetAttribute("Pluie") == true
 			local calm = if wet then settings.hush else 1
 			local at = workspace.CurrentCamera.Focus.Position
@@ -152,7 +169,7 @@ local function playAmbience(ctx: any, target: SoundGroup)
 		end
 	end)
 
-	for tag, info in { Caquet = settings.hens, Fontaine = settings.fountain, Cascade = settings.falls } do
+	for tag, info in { Caquet = settings.hens, Fontaine = settings.fountain, Cascade = settings.falls, Ruche = settings.bees } do
 		local function place(source: Instance)
 			local part = if source:IsA("BasePart") then source else source:FindFirstChildWhichIsA("BasePart", true) or source:WaitForChild("Part", 5)
 			if part then
@@ -186,21 +203,16 @@ function Sons.start(ctx: any)
 		last[name] = now
 		local sound = sounds[name]
 		if not sound then
-			sound = Instance.new("Sound")
-			sound.Name = name
-			sound.SoundId = info.id
-			sound.Volume = info.volume
-			sound.PlaybackSpeed = info.pitch
-			sound.SoundGroup = groups.effects
-			sound.Parent = SoundService
+			sound = make(name, info.id, info, groups.effects, SoundService)
 			sounds[name] = sound
 		end
 		sound:Play()
 	end
 
-	-- info : une entrée de Config.Ambience ; part : d'où vient le bruit. Il reste à le lancer
-	function ctx.near(name: string, info: any, part: BasePart): Sound
-		return near(name, info, groups.ambience, part)
+	-- info : comme dans Config.Ambience ; part : d'où vient le bruit ; channel : la famille du son, sinon l'ambiance. Il reste à
+	-- le lancer
+	function ctx.near(name: string, info: any, part: BasePart, channel: string?): Sound
+		return near(name, info, (groups :: any)[channel or "ambience"], part)
 	end
 
 	UI.onPress(function()
@@ -221,8 +233,10 @@ function Sons.start(ctx: any)
 	ctx.onEvent("harvest", function()
 		ctx.sound("harvest")
 	end)
-	ctx.onEvent("notify", function(_, _, tone)
-		if tone == "good" then
+	ctx.onEvent("notify", function(key: string, _, tone)
+		if key == "msg_sold" then
+			ctx.sound("sale")
+		elseif tone == "good" then
 			ctx.sound("good")
 		end
 	end)
