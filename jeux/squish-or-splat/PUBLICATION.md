@@ -62,7 +62,20 @@ Les 13 autres langues : [PUBLICATION-LANGUES.md](PUBLICATION-LANGUES.md).
 
 ## Genre
 
-*Simulation* → *Incremental Simulator* : presser, gagner, améliorer, recommencer plus fort. ([Liste des genres](https://create.roblox.com/docs/production/publishing/experience-genres), relue le 24 décembre 2026.)
+*Simulation* → *Incremental Simulator* : presser, gagner, améliorer, recommencer plus fort. ([Liste des genres](https://create.roblox.com/docs/production/publishing/experience-genres), relue le 24 décembre 2026.) En place depuis ce jour, modifiable à nouveau le 23 janvier 2027.
+
+## Classification
+
+Questionnaire envoyé le 24 décembre 2026. Note de Roblox : Mild (léger), pour violence légère répétée et tirages aléatoires payants.
+
+- Violence : oui, contre les personnages (presse de la place) et les jouets. Cadre fantastique, style enfantin, réactions irréalistes, sans sang ni blessure.
+- Achats numériques : oui. Éléments aléatoires : oui. Vente entre joueurs : non (les crêpes se gagnent en jouant et se troquent sans monnaie).
+- Communication, blocage, signalement, modération, limite aux amis : oui, fournis par Roblox.
+- Tout le reste : non.
+
+À refaire si une mise à jour change une de ces réponses.
+
+**Attention :** la page *Infos sur le jeu* affichée en français remplace le titre et la description anglais par les textes français à chaque enregistrement. Remettre l'anglais ensuite, ou l'ouvrir en anglais.
 
 ## Avant de copier ces textes
 
