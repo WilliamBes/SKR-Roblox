@@ -114,7 +114,7 @@ allures[1] = function(m)
 	for i, face in faces do
 		Batir.bardage(m.bois, face[2], high, face[1], old, { graine = i * 2, large = 0.86, sombre = sombre(old, 0.2) })
 	end
-	Batir.angles(m, w, d, high + 0.1, at, C.boisSombre, 0.6, floor)
+	Batir.angles(m, w, d, high - 0.35, at, C.boisSombre, 0.6, floor)
 	Batir.comble(m, w, d, floor + high, roof, at, C.toit, { rives = C.boisClair, rive = 0.5, pignon = { m.bois, sombre(old, 0.06) }, rangs = 4, large = 1.7, debord = 0.9 })
 	local front = faces[1]
 	trappe(m, sur(front, -4.4, 0.1), 2.3, 2.7, floor + 0.1, 3.7, C.boisClair)
@@ -160,7 +160,7 @@ allures[2] = function(m)
 			end
 		end
 	end
-	Batir.angles(m, w, d, top, at, C.boisSombre, 0.8)
+	Batir.angles(m, w, d, top - 0.55, at, C.boisSombre, 0.8)
 	local ridge = Batir.comble(m, w, d, top, roof, at, C.rouge, { pignon = { m.mur, paint }, rangs = 5, large = 1.6, debord = 1 })
 	Annexes.lanterneau(m, at * CF(0, ridge - 0.3, 0), 2.5, C.creme, C.rouge, 1)
 	local front = faces[1]
@@ -215,7 +215,7 @@ allures[3] = function(m)
 	local at = CF(0, 0, 4.5)
 	Batir.soubassement(m, w, d, stone, at)
 	m.mur:pave(V(w, top - stone, d), at * CF(0, (top + stone) / 2, 0), C.creme, { force = 0.4 })
-	Batir.angles(m, w, d, top, at, C.boisSombre, 0.85)
+	Batir.angles(m, w, d, top - 0.6, at, C.boisSombre, 0.85)
 	local faces = Batir.faces(w, d, at)
 	for i, face in faces do
 		local cf, half = face[1] :: CFrame, (face[2] :: number) / 2

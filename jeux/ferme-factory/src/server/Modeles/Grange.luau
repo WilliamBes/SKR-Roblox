@@ -189,7 +189,7 @@ local function nef(m: any, o: any)
 			Batir.poutre(m, { -wide / 2, y }, { wide / 2, y }, 0.46, cf * CF(0, 0, -0.06), o.trim)
 		end
 	end
-	Batir.angles(m, w, d, top, at, o.trim, 0.9)
+	Batir.angles(m, w, d, top - 0.6, at, o.trim, 0.9)
 	-- Trumeaux de part et d'autre de l'ouverture, et linteau
 	local front = faces[1]
 	local jamb = (w - o.ouverture) / 2
@@ -464,7 +464,7 @@ local function couronne(m: any)
 	for i = 0, 11 do
 		local z = AVANT - 0.6 + i * 2.3
 		if math.abs(z - 5) > 7.6 or math.abs(z - 5) < 4.4 then
-			m.lisse:losange(V(0.55, 1.2, 0.55), CF(0, 24.9, z), C.jaune, { uni = true })
+			m.lisse:losange(V(0.55, 1.2, 0.55), CF(0, 24.05, z), C.jaune, { uni = true })
 		end
 	end
 	-- Mâts et oriflammes aux deux coins de la façade

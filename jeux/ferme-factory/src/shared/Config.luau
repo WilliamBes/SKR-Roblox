@@ -892,6 +892,17 @@ Config.Farm = {
 		mill = { at = { -88, 40 }, turn = 0, scale = 1.5, input = { -102, 14 }, output = { -74, 14 }, panel = { -88, 14 }, label = { -88, 40, 32 } },
 		bakery = { at = { -42, 112 }, turn = 0, scale = 1.7, input = { -58, 86 }, output = { -26, 86 }, panel = { -42, 86 }, label = { -42, 112, 28 } },
 	},
+	-- Abords du champ, entre les parcelles et la clôture, tournés vers les parcelles : { x, z, étendue le long de la clôture,
+	-- profondeur }. fertilizer : les doseurs d'engrais au bord des parcelles, un par rang
+	edge = {
+		seeds = { 110.6, -112, 34, 9.4 }, -- la grainerie, son étal, ses silos et sa serre
+		press = { 110.8, -86, 6, 5 },
+		output = { 111, -61, 10.6, 8 },
+		scarecrow = { 109.5, -37, 5, 2 },
+		tools = { 111.4, -11.5, 9, 5 },
+		farmer = { 110.6, 28, 31, 9.4 }, -- la maison, le potager et le tableau d'honneur
+		fertilizer = { x = 103.4, z = { -121, -103, -47, -29, 27, 45 } },
+	},
 	-- Panneau d'améliorations du personnage : face au réservoir, entre la route du garage et la clôture
 	character = { -36, -151.2 },
 	-- L'employé de chaque bâtiment qui transforme : sa place devant (home), où il dépose (feed) et ramasse (collect), et
