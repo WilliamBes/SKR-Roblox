@@ -2,8 +2,8 @@
 -- server/Services/Chantier. Sans API Roblox : testé hors de Studio.
 local Arrivage = {}
 
--- Les rangs, du plus pressé au moins pressé : ce que le joueur attend devant son écran de chargement ; ce qu'il regarde dès qu'il
--- entre (ses cultures, le reste de l'horizon) ; le décor, du plus proche au plus loin ; ce qui l'anime ; ce qui peut s'acheter
+-- Les rangs, du plus pressé au moins pressé : ce que le joueur attend devant son écran de chargement ; ce qu'il voit s'il se retourne
+-- (le reste de l'horizon) ; le décor, du plus proche au plus loin ; ce qui l'anime ; ce qui peut s'acheter
 Arrivage.ENTREE = 0
 Arrivage.UTILE = 1
 Arrivage.DECOR = 2

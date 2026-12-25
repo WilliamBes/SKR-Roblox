@@ -216,8 +216,8 @@ local function poser(farm: Farm, morceau: Morceau, signature: string)
 	end
 end
 
--- Fait un morceau de la ferme parmi ceux qui ont changé et dont les formes sont prêtes, le plus proche de l'entrée. entree : tous
--- ceux que le joueur attend pour entrer, et eux seuls. Renvoie s'il a changé quelque chose
+-- Fait un morceau de la ferme parmi ceux qui ont changé et dont les formes sont prêtes, le plus proche de l'arrivée. entree : son
+-- joueur attend devant son écran de chargement, ceux qui l'entourent viennent d'un coup. Renvoie s'il a changé quelque chose
 local function construire(farm: Farm, entree: boolean?): boolean
 	local data = farm.data
 	local change = false
@@ -226,18 +226,17 @@ local function construire(farm: Farm, entree: boolean?): boolean
 	for _, morceau in MORCEAUX do
 		local wanted = morceau.aspect(data)
 		local current = farm.builds[morceau.cle]
-		if (if current then current.signature else nil) == wanted or (entree and not morceau.proche) then
+		if (if current then current.signature else nil) == wanted then
 			continue
-		elseif not entree and (change or os.clock() - debut > PASSAGE) then
+		elseif not (entree and morceau.proche) and (change or os.clock() - debut > PASSAGE) then
 			farm.reste = true -- la suite au prochain passage
 			break
 		end
 		if wanted then
 			local aspect = `ferme.{morceau.cle}.{wanted}{if morceau.varie then "." .. farm.index else ""}`
-			local presse = morceau.proche or (farm.owner ~= nil and Session.data(farm.owner) ~= nil)
 			local prete = Formes.prete(aspect, function(bin)
 				morceau.batir(bin, CFrame.identity, farm.index, data)
-			end, presse)
+			end, farm.owner ~= nil)
 			if not prete then
 				continue
 			end
@@ -276,19 +275,22 @@ function PlotService.ouvrir(farm: Farm)
 	farm.ouverte, farm.reste = true, true
 end
 
--- Construit l'entrée de la ferme de ce joueur, morceau par morceau. Renvoie vrai une fois tout debout
-function PlotService.entree(player: Player): boolean
+-- Construit la ferme de ce joueur pendant son écran de chargement, morceau par morceau. Renvoie si ce qui l'entoure est debout,
+-- puis si toute la ferme l'est
+function PlotService.entree(player: Player): (boolean, boolean)
 	local farm = owners[player]
 	if not farm then
-		return true
+		return true, true
 	end
 	construire(farm, true)
+	local proche, entiere = true, true
 	for _, morceau in MORCEAUX do
-		if morceau.proche and (if farm.builds[morceau.cle] then farm.builds[morceau.cle].signature else nil) ~= morceau.aspect(farm.data) then
-			return false
+		local current = farm.builds[morceau.cle]
+		if (if current then current.signature else nil) ~= morceau.aspect(farm.data) then
+			proche, entiere = proche and not morceau.proche, false
 		end
 	end
-	return true
+	return proche, entiere
 end
 
 local function buildFarm(index: number): Farm

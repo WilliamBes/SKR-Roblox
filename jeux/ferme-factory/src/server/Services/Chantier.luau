@@ -1,8 +1,8 @@
 -- L'ordre des travaux. Le moteur ne fabrique qu'une quarantaine de formes par seconde (voir shared/Formes) : le jeu arrive donc par
 -- étapes, de la plus pressée à la plus lointaine (voir shared/Arrivage). Devant son écran de chargement, un joueur n'attend que ce
--- qui l'entoure : l'entrée de sa ferme (voir PlotService), les routes, les montagnes devant lui, ce qu'il a dans les mains. Le reste
--- se construit pendant qu'il joue, du plus proche au plus loin, puis ce qui peut s'acheter. Un modèle du jeu se construit donc ici
--- une fois à blanc.
+-- qui l'entoure : sa ferme (voir PlotService) et ses cultures, les routes, les montagnes devant lui, ce qu'il a dans les mains. Le
+-- reste se construit pendant qu'il joue, du plus proche au plus loin, puis ce qui peut s'acheter. Un modèle du jeu se construit donc
+-- ici une fois à blanc.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 
@@ -88,8 +88,11 @@ local function prevoir()
 		Outils.essai(bin, data)
 	end)
 	livrer("Depart", Arrivage.ENTREE, FormesAppareil.depart)
+	livrer("Champs", Arrivage.ENTREE, FormesAppareil.champs)
+	ajouter("fond", Arrivage.ENTREE, function(bin)
+		PlotService.essai(bin, 1, Donnees.new(Config), false)
+	end)
 
-	livrer("Champs", Arrivage.UTILE, FormesAppareil.champs)
 	-- Un joueur neuf n'en a pas besoin avant une bonne minute : le décor d'abord. Pour les autres, voir avancer
 	ajouter("caisses", Arrivage.VIE, function(bin)
 		for item in Config.Items do
@@ -224,8 +227,8 @@ function Chantier.ouvrir()
 	Formes.attendre(lot)
 end
 
--- Prépare l'arrivée d'un joueur, et attend que tout ce qui l'entoure soit debout. La suite de sa ferme se construit ensuite sans
--- lui (voir PlotService)
+-- Prépare l'arrivée d'un joueur, et attend que tout ce qui l'entoure soit debout, puis le reste de sa ferme, un instant. Une ferme
+-- déjà grande se finit ensuite pendant qu'il joue (voir PlotService)
 local function accueillir(player: Player, data: any)
 	local farm = PlotService.get(player)
 	if not farm then
@@ -252,55 +255,40 @@ local function accueillir(player: Player, data: any)
 		end
 	end
 	local limite = os.clock() + Config.Loading.timeout
-	local prete = false
-	while not prete and player.Parent and os.clock() < limite do
-		prete = PlotService.entree(player) and Formes.finies(lot)
+	local patience = math.huge -- jusqu'à quand on attend encore le fond de sa ferme
+	while player.Parent and os.clock() < limite do
+		local prete, entiere = PlotService.entree(player)
+		prete = prete and Formes.finies(lot)
 		for _, une in proches do
 			prete = prete and une.finie
 		end
-		if not prete then
-			task.wait()
+		if prete then
+			patience = math.min(patience, os.clock() + Config.Loading.farm)
+			if entiere or os.clock() >= patience then
+				break
+			end
 		end
+		task.wait()
 	end
-	if (Config.Shapes :: any).hold then -- ESSAI
+	Formes.hater(false)
+	if personne then
+		personne = false
 		Formes.hater(false)
-		if personne then
-			personne = false
-			Formes.hater(false)
-		end
-		Formes.retenir(true)
-		task.spawn(function()
-			local fin = os.clock() + Config.Loading.entry
-			while player.Parent and not player:GetAttribute("Entre") and os.clock() < fin do
-				task.wait()
-			end
-			Formes.retenir(false)
-			attendus -= 1
-			for _, une in etapes do
-				if une.rang == Arrivage.UTILE and not une.finie then
-					task.spawn(lancer, une, true)
-				end
-			end
-		end)
-		return
 	end
-	attendus -= 1
-	-- Ce qu'il regardera en premier passe devant le reste de sa ferme : ses cultures, et l'horizon derrière lui
-	for _, une in etapes do
-		if une.rang == Arrivage.UTILE and not une.finie then
-			task.spawn(lancer, une, true)
-		end
-	end
-	-- On fabrique à plein régime jusqu'à ce que son écran se lève
+	-- Son appareil découvre tout cela derrière son écran : rien de plus ne lui arrive tant qu'il n'est pas entré
+	Formes.retenir(true)
 	task.spawn(function()
 		local fin = os.clock() + Config.Loading.entry
 		while player.Parent and not player:GetAttribute("Entre") and os.clock() < fin do
 			task.wait()
 		end
-		Formes.hater(false)
-		if personne then
-			personne = false
-			Formes.hater(false)
+		Formes.retenir(false)
+		attendus -= 1
+		-- L'horizon derrière lui passe devant le décor
+		for _, une in etapes do
+			if une.rang == Arrivage.UTILE and not une.finie then
+				task.spawn(lancer, une, true)
+			end
 		end
 	end)
 end

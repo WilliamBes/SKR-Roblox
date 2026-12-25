@@ -16,7 +16,7 @@ local Config = require(shared:WaitForChild("Config"))
 local T = require(shared:WaitForChild("T"))
 local Telechargement = require(shared:WaitForChild("Telechargement"))
 local settings = Config.Loading
-local SMOOTH, STEADY = 0.06, 5 -- secondes d'une image fluide, et combien il en faut de suite
+local SMOOTH, STEADY = 0.06, 0.4 -- secondes : au plus pour une image fluide, et sans aucune plus longue pour être au calme
 local LANDING = 2 -- secondes laissées au personnage pour toucher le sol
 
 local gui = Instance.new("ScreenGui")
@@ -148,29 +148,22 @@ if model then
 		floor = math.max(floor, 0.93 * done)
 	end)
 end
--- Le serveur peut ralentir : il fabriquait à plein régime pour ce joueur
-local remotes = ReplicatedStorage:FindFirstChild("Remotes")
-local action = remotes and remotes:FindFirstChild("Action")
-local function entrer()
-	if action and action:IsA("RemoteEvent") then
-		action:FireServer("entered")
-	end
-end
-if not (Config.Shapes :: any).hold then -- ESSAI
-	entrer()
-end
-
--- Chaque objet nouveau fige l'image un instant : on ne se lève qu'une fois l'appareil au calme
+-- Chaque objet nouveau fige l'image un instant : on ne se lève qu'une fois l'appareil au calme. D'ici là, le serveur n'envoie rien
 if farm then
 	scene = CFrame.lookAt(farm * Vector3.new(table.unpack(settings.camera)), farm * Vector3.new(table.unpack(settings.target)))
 end
-local limit, calm = os.clock() + settings.calm, 0
-while calm < STEADY and os.clock() < limit do
-	calm = if task.wait() < SMOOTH then calm + 1 else 0
+local since = os.clock()
+local calm = since
+while os.clock() - calm < STEADY and os.clock() - since < settings.calm do
+	if task.wait() > SMOOTH then
+		calm = os.clock()
+	end
 end
-print(string.format("[mesure] au calme apres %.2f s (%s)", os.clock() - limit + settings.calm, if calm >= STEADY then "vraiment" else "fin de l'attente")) -- ESSAI
-if (Config.Shapes :: any).hold then -- ESSAI
-	entrer()
+print(string.format("[mesure] au calme apres %.2f s (%s)", os.clock() - since, if os.clock() - calm >= STEADY then "vraiment" else "fin de l'attente")) -- ESSAI
+local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+local action = remotes and remotes:FindFirstChild("Action")
+if action and action:IsA("RemoteEvent") then
+	action:FireServer("entered")
 end
 local left = settings.minimum - (os.clock() - started)
 if left > 0 then

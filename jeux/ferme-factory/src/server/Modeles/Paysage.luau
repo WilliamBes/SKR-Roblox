@@ -102,9 +102,10 @@ local function belvedere(parent: Instance, angle: number)
 	Voirie.lampadaire(parent, (cf * CFrame.new(9.5, 0, 0.6)).Position, -cf.RightVector)
 end
 
--- Les quarts des montagnes que l'on a devant soi en arrivant sur cette ferme : elle est à cheval sur les deux
+-- Les quarts des montagnes que l'on voit en arrivant sur cette ferme : elle est à cheval sur les deux premiers, et le troisième ferme
+-- l'horizon au-dessus de ses champs, vers lesquels on est tourné
 function Paysage.devant(ferme: number): { string }
-	return { "relief" .. (ferme - 1) % 4, "relief" .. (ferme - 2) % 4 }
+	return { "relief" .. (ferme - 1) % 4, "relief" .. (ferme - 2) % 4, "relief" .. (ferme - 3) % 4 }
 end
 
 -- Le pays par zones (voir services/Chantier)

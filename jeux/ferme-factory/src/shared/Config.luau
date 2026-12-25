@@ -34,14 +34,15 @@ Config.Notifications = 10
 -- camera, target : vue de la ferme en fond, dans le repère de la ferme (z négatif vers la route), en studs ; back, tilt : recul et
 -- inclinaison de la vue derrière le joueur, quand il prend la main, en studs et en degrés ; tips : nombre d'astuces (tip_1…)
 -- Le reste du monde arrive pendant qu'on joue, du plus proche au plus loin (voir server/Services/Chantier). near : studs autour
--- du point d'arrivée où tout est prêt avant d'entrer ; entry : secondes laissées à l'appareil pour lever son écran ; late : secondes
--- où un appareil attend les formes qui arrivent ensuite ; batch : objets envoyés aux appareils par image, une fois des joueurs là ;
--- zones : celles que l'on voit derrière sa ferme en arrivant (voir server/Modeles/Paysage)
+-- du point d'arrivée où tout est prêt avant d'entrer ; farm : secondes où l'on attend, en plus, le reste de sa ferme ; entry :
+-- secondes laissées à l'appareil pour lever son écran ; late : secondes où un appareil attend les formes qui arrivent ensuite ;
+-- batch : objets envoyés aux appareils par image, une fois des joueurs là ; zones : celles que l'on voit derrière sa ferme en
+-- arrivant (voir server/Modeles/Paysage)
 Config.Loading = {
 	minimum = 1.2,
 	fade = 0.5,
 	timeout = 40,
-	calm = 1.5,
+	calm = 4,
 	view = 0.4,
 	tips = 3,
 	camera = { 75, 48, -215 },
@@ -49,6 +50,7 @@ Config.Loading = {
 	back = 12.5,
 	tilt = 15,
 	near = 55,
+	farm = 3,
 	entry = 12,
 	late = 300,
 	batch = 60,
