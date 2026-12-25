@@ -1,4 +1,4 @@
--- Les récompenses, dans le menu : missions et quêtes du jour, cadeaux du temps de jeu, série quotidienne et codes,
+-- Les récompenses, d'un bouton toujours à l'écran : missions et quêtes du jour, cadeaux du temps de jeu, série quotidienne et codes,
 -- un onglet chacun. Le serveur vérifie chaque demande ; l'écran calcule seulement ce qu'il faut montrer.
 local ExperienceNotificationService = game:GetService("ExperienceNotificationService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -192,7 +192,7 @@ function FenetreRecompenses.start(ctx: any)
 	end
 
 	----------------------------------------------------------------------------------------------------
-	-- Série : sept jours, le dernier plus gros
+	-- Série : sept jours, dont deux gros lots, en or
 
 	local function streak(page: Frame): Page
 		UI.note({ Position = UDim2.fromOffset(24, 0), Size = UDim2.new(1, -48, 0, 24), Max = 17, TextColor3 = UI.Colors.ink, Text = ctx.tr("streak_hint"), Parent = page })
@@ -201,7 +201,11 @@ function FenetreRecompenses.start(ctx: any)
 		for i in Config.Streak.rewards do
 			local card = Fenetres.card(page, UDim2.fromOffset(22 + (i - 1) * dayWidth, 34), UDim2.fromOffset(dayWidth - 8, 208))
 			local title = UI.text({ Position = UDim2.fromOffset(4, 8), Size = UDim2.new(1, -8, 0, 22), Max = 16, TextColor3 = UI.Colors.ink, Text = "", Parent = card })
-			local icon = UI.emoji(card, "🎁", UDim2.new(0.5, 0, 0, 60), if i == #Config.Streak.rewards then 60 else 46)
+			local big = Config.Streak.big[i]
+			if big then
+				UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.Tones.coin[1], UI.Tones.coin[2]), Parent = card })
+			end
+			local icon = UI.emoji(card, "🎁", UDim2.new(0.5, 0, 0, 60), if big then 60 else 46)
 			local fill = pills(card, dayWidth - 14, function(n)
 				return UDim2.fromOffset(3, 94 + (n - 1) * 28)
 			end)
@@ -239,7 +243,10 @@ function FenetreRecompenses.start(ctx: any)
 					local taken = i < current or (i == current and not ready)
 					day.title.Text = ctx.tr("streak_day", { i })
 					UI.setEmoji(day.icon, if taken then "✅" else "🎁")
-					day.card.BackgroundColor3 = if i == current and ready then UI.Tones.sel[1] else Color3.new(1, 1, 1)
+					local now = i == current and ready
+					day.card.BackgroundColor3 = if now and not Config.Streak.big[i] then UI.Tones.sel[1] else Color3.new(1, 1, 1)
+					local edge = day.card:FindFirstChildOfClass("UIStroke") :: UIStroke
+					edge.Color, edge.Thickness = if now then UI.Tones.go[2] else UI.Colors.line, if now then 4 else 2
 					day.fill(state, Config.Streak.rewards[i])
 				end
 				claimDay.set(ctx.tr(if ready then "rewards_claim" else "streak_tomorrow"), if ready then "go" else "off")
@@ -334,19 +341,20 @@ function FenetreRecompenses.start(ctx: any)
 			clock(state)
 		end
 	end)
-	local button = ctx.addButton("Recompenses", "🎁", "rewards_title", "pink", function()
+	local button = ctx.addMain("Recompenses", "🎁", "rewards_title", "pink", function()
 		fenetres.toggle(window)
 	end)
 
-	-- Le point rouge du menu : quelque chose attend le joueur
+	-- Quelque chose attend le joueur : le bouton porte une pastille rouge et scintille un peu
 	local reminder = UI.dot(button)
+	local twinkle = UI.twinkle(button, 18)
 	local function remind(state: any)
 		local any = false
 		for _, on in ready(state) do
 			any = any or on
 		end
 		reminder.Visible = any
-		ctx.remind("Recompenses", any)
+		twinkle(any)
 	end
 	ctx.onState(remind)
 	task.spawn(function()

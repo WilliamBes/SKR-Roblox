@@ -1,7 +1,9 @@
 -- Briques de l'interface : boutons à dégradé, bord fin de la même couleur, tranche et reflet en diagonale.
 -- Une « teinte » (go, info, sel…) donne quatre couleurs : claire, pleine, foncée, très foncée.
 -- Titres et boutons en Fredoka One, à contour foncé quand le texte est clair ; explications en Nunito, sans contour.
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -35,7 +37,8 @@ Composants.Tones = {
 	off = { hex("e3e0e8"), hex("c9c4d1"), hex("938c9f"), hex("57505f") }, -- impossible pour l'instant
 	future = { hex("857b91"), hex("6a6177"), hex("50475d"), hex("3b3346") }, -- pas encore découvert
 	card = { hex("ffffff"), hex("f4eefb"), hex("cbbfdb"), hex("5b4a70") }, -- neutre
-	dark = { hex("6a5376"), hex("4a3658"), hex("2e2038"), hex("2e2038") }, -- argent
+	dark = { hex("6a5376"), hex("4a3658"), hex("2e2038"), hex("2e2038") }, -- un gain
+	coin = { hex("ffe57f"), hex("f8b91f"), hex("b9790a"), hex("6b4500") }, -- l'argent que l'on possède : une pièce d'or
 } :: { [string]: Tone }
 local Tones = Composants.Tones
 
@@ -450,6 +453,67 @@ function Composants.dot(button: GuiObject): Frame
 		ZIndex = 5,
 		Parent = button,
 	}, { Composants.corner(9), Composants.stroke(WHITE, 2.5) })
+end
+
+-- Une petite lueur en croix, qui naît et s'éteint sans fin. Renvoie de quoi l'animer
+local function glint(button: GuiObject, position: UDim2, size: number, every: number): (Frame, Tween)
+	local star = make("Frame", { Name = "Lueur", AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, Rotation = 12, Visible = false, ZIndex = 4, Parent = button })
+	local fade = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) })
+	for i = 0, 1 do
+		make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = if i == 0 then UDim2.new(1, 0, 0, size * 0.17) else UDim2.new(0, size * 0.17, 1, 0),
+			BackgroundColor3 = WHITE,
+			Parent = star,
+		}, { make("UICorner", { CornerRadius = UDim.new(0.5, 0) }), make("UIGradient", { Rotation = i * 90, Transparency = fade }) })
+	end
+	local scale = make("UIScale", { Scale = 0, Parent = star })
+	return star, TweenService:Create(scale, TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true, every), { Scale = 1 })
+end
+
+-- Fait scintiller un peu un bouton tant que quelque chose y attend le joueur : un reflet le traverse de temps en temps, et deux
+-- lueurs naissent à ses coins. radius : celui de ses angles. Renvoie de quoi l'allumer et l'éteindre
+function Composants.twinkle(button: GuiObject, radius: number): (boolean) -> ()
+	local face = button:FindFirstChild("Face") :: Frame
+	local band = make("UIGradient", {
+		Rotation = SHINE_ANGLE,
+		Offset = Vector2.new(-1, 0),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.36, 1),
+			NumberSequenceKeypoint.new(0.5, 0.35),
+			NumberSequenceKeypoint.new(0.64, 1),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+	})
+	local sheen = make("Frame", { Name = "Eclat", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, Visible = false, ZIndex = 4, Parent = face }, { Composants.corner(radius), band })
+	local tweens = { TweenService:Create(band, TweenInfo.new(1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, false, 2), { Offset = Vector2.new(1, 0) }) }
+	local shown: { Frame } = { sheen }
+	for i, corner in { UDim2.new(0, 9, 0, 12), UDim2.new(1, -11, 0.62, 0) } do
+		local star, tween = glint(button, corner, 26 - i * 4, 1 + i * 0.7)
+		table.insert(shown, star)
+		table.insert(tweens, tween)
+	end
+	local lit = false
+	return function(on: boolean)
+		-- Qui préfère moins d'animations garde seulement la pastille
+		on = on and not GuiService.ReducedMotionEnabled
+		if on == lit then
+			return
+		end
+		lit = on
+		for _, part in shown do
+			part.Visible = on
+		end
+		for _, tween in tweens do
+			if on then
+				tween:Play()
+			else
+				tween:Cancel()
+			end
+		end
+	end
 end
 
 export type Pill = { frame: Frame, label: TextLabel, set: (string, string?, Color3?) -> () }

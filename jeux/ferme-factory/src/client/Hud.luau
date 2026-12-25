@@ -13,14 +13,16 @@ local Hud = {}
 local MARGIN = 16
 local BUTTON = 80 -- côté d'un bouton
 local GAP = 12
+local STEP = BUTTON + GAP + 2 -- d'un bouton toujours à l'écran au suivant
 local PAD = 14 -- marge du menu déplié
+local MENU = "OuvrirMenu"
 
--- Compteur d'argent : chiffres jaunes sur prune, qui défilent quand il change
+-- Compteur d'argent, de la couleur d'une pièce d'or : ses chiffres défilent quand il change
 function Hud.money(ctx: any, position: UDim2, anchor: Vector2, parent: GuiObject?): Frame
 	local holder = UI.make("Frame", { Name = "Argent", AnchorPoint = anchor, Position = position, Size = UDim2.fromOffset(186, 46), BackgroundTransparency = 1, ZIndex = 5, Parent = parent or ctx.gui })
-	local face = UI.surface(holder, "dark", 23)
+	local face = UI.surface(holder, "coin", 23)
 	UI.emoji(face, "💰", UDim2.new(0, 28, 0.5, 0), 36)
-	local label = UI.text({ Name = "Montant", Position = UDim2.fromOffset(52, 7), Size = UDim2.new(1, -68, 1, -14), Max = 27, Text = "0 $", TextColor3 = UI.Colors.cash, Parent = face })
+	local label = UI.text({ Name = "Montant", Position = UDim2.fromOffset(52, 7), Size = UDim2.new(1, -68, 1, -14), Max = 27, Text = "0 $", Outline = UI.Tones.coin[4], Parent = face })
 	-- Le montant défile jusqu'au nouveau, dès que les pièces arrivent s'il y en a (voir Pieces)
 	local shown: number? = nil
 	local goal, speed = 0, 0
@@ -66,22 +68,30 @@ function Hud.start(ctx: any)
 		Name = "Boutons",
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, MARGIN, 0.46, 0),
-		Size = UDim2.fromOffset(BUTTON, BUTTON * 2 + GAP),
+		Size = UDim2.fromOffset(BUTTON, BUTTON),
 		BackgroundTransparency = 1,
 		Parent = ctx.gui,
 	})
 	local count = 0
 	local function place(props: any): any
-		props.Position = UDim2.fromOffset(0, count * (BUTTON + GAP + 2))
+		props.Position = UDim2.fromOffset(0, count * STEP)
 		props.Size = UDim2.fromOffset(BUTTON, BUTTON)
 		props.Parent = column
+		column.Size = UDim2.fromOffset(BUTTON, count * STEP + BUTTON)
 		count += 1
 		return props
 	end
 
-	-- Bouton toujours à l'écran. Renvoie le bouton et de quoi changer son dessin et son nom
+	local fold: (boolean) -> ()
+
+	-- Bouton toujours à l'écran ; l'appuyer replie le menu. Renvoie le bouton et de quoi changer son dessin et son nom
 	function ctx.addMain(name: string, icon: string, labelKey: string, tone: string, onClick: () -> ()): (TextButton, (string, string) -> ())
-		local button, face, label = UI.tile(place({ Name = name }), icon, ctx.tr(labelKey), tone, onClick)
+		local button, face, label = UI.tile(place({ Name = name }), icon, ctx.tr(labelKey), tone, function()
+			if name ~= MENU then
+				fold(false)
+			end
+			onClick()
+		end)
 		return button, function(newIcon: string, newKey: string)
 			UI.setEmoji(face:FindFirstChild("Icone") :: Frame, newIcon)
 			label.Text = ctx.tr(newKey)
@@ -97,7 +107,6 @@ function Hud.start(ctx: any)
 	local panel = UI.make("Frame", {
 		Name = "Menu",
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, MARGIN + BUTTON + 18, 0.46, (BUTTON + GAP + 2) / 2 + 2),
 		Size = UDim2.fromOffset(0, BUTTON + PAD * 2 + 4),
 		BackgroundTransparency = 1,
 		Visible = false,
@@ -109,7 +118,7 @@ function Hud.start(ctx: any)
 	local body = UI.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.Colors.cream, ZIndex = 2, Parent = panel }, { UI.corner(22), UI.stroke(lip, 2) })
 	local buttons: { TextButton } = {}
 
-	local function fold(open: boolean)
+	function fold(open: boolean)
 		panel.Visible = open
 		UI.recolor(menu, if open then "orange" else "sel")
 	end
@@ -149,10 +158,12 @@ function Hud.start(ctx: any)
 
 	-- À appeler après les boutons toujours à l'écran : Menu vient sous eux
 	function ctx.addMenu()
-		menu = ctx.addMain("OuvrirMenu", "menu", "ui_menu", "sel", function()
+		menu = ctx.addMain(MENU, "menu", "ui_menu", "sel", function()
 			fold(not panel.Visible)
 		end)
 		dot = UI.dot(menu)
+		-- Déplié à la hauteur de son bouton, le dernier de la colonne
+		panel.Position = UDim2.new(0, MARGIN + BUTTON + 18, column.Position.Y.Scale, (count - 1) * STEP / 2 + 2)
 	end
 end
 

@@ -92,6 +92,8 @@ MaFerme.start(ctx)
 ArbreAmeliorations.start(ctx)
 Vehicule.start(ctx)
 Portage.start()
+-- Entre le véhicule et le menu : ce qui attend le joueur se voit sans rien ouvrir
+FenetreRecompenses.start(ctx)
 
 -- Le menu et ses boutons, dans l'ordre
 ctx.addMenu()
@@ -99,7 +101,6 @@ ctx.addButton("Maison", "🏠", "ui_home", "go", function()
 	ctx.fenetres.close()
 	ctx.send("home")
 end)
-FenetreRecompenses.start(ctx)
 Invitation.start(ctx)
 Repartition.start(ctx)
 FenetreLivreur.start(ctx)
