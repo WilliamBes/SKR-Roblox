@@ -76,7 +76,7 @@ assert(Progression.upgrade(Config, data, "player", "seeds") and Progression.valu
 for building, keys in {
 	player = { "seeds", "walk", "bucket" },
 	tank = { "drill", "capacity" },
-	field = { "compactor", "speed", "worker" },
+	field = { "compactor", "speed", "yield", "worker" },
 	coop = { "hens", "input", "compactor", "speed", "grinder", "worker" },
 	mill = { "input", "compactor", "speed", "worker" },
 	bakery = { "input", "compactor", "speed", "worker" },

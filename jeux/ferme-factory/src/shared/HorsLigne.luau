@@ -2,10 +2,8 @@
 -- réservoir puis du seau, blé du poulailler, place libre. Le forage et le livreur s'arrêtent. Module pur : le temps
 -- avance par tranches de config.Offline.step secondes, jusqu'à ce que plus rien ne bouge ou au plafond de durée.
 local Atelier = require("./Atelier")
-local Caisses = require("./Caisses")
 local Convoyeurs = require("./Convoyeurs")
 local Progression = require("./Progression")
-local Rarete = require("./Rarete")
 local Transport = require("./Transport")
 local Travail = require("./Travail")
 
@@ -27,7 +25,8 @@ end
 -- Le fermier plante puis récolte au plus cells cases. Chaque plant boit une unité d'eau : celle du réservoir, puis
 -- celle du seau. Renvoie le blé récolté, et ce qui l'arrête : "full", "noWater", "noSeed" ou nil.
 local function farm(config: any, data: any, cells: number, random: () -> number): (number, string?)
-	for done = 0, cells - 1 do
+	local done = 0 -- blés récoltés : une case en donne parfois deux
+	for _ = 1, cells do
 		if Progression.outputFree(config, data, "field") < 1 then
 			return done, "full"
 		elseif data.tankWater < 1 and data.can < 1 then
@@ -44,12 +43,9 @@ local function farm(config: any, data: any, cells: number, random: () -> number)
 			data.can -= 1
 		end
 		Progression.addXp(config, data, "tank", 1)
-		local consumed = { 0, 0, 0 }
-		consumed[seed] = 1
-		Caisses.add(Travail.stock(data, "field"), "wheat", Rarete.output(config.Transmission, consumed, random()), 1)
-		Progression.addXp(config, data, "field", 1)
+		done += select(2, Travail.reap(config, data, seed, random))
 	end
-	return cells, nil
+	return done, nil
 end
 
 -- Fait tourner la ferme pendant seconds secondes d'absence. Renvoie { produced = { [article] = nombre }, seconds =

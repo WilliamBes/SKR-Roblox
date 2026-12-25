@@ -103,6 +103,15 @@ local function produce(building: string, n: number)
 	Progression.addXp(Config, data, building, n)
 end
 
+-- Une récolte de n cases, avec les doubles du rendement tant qu'il y a la place
+local doubles = 0
+local function gather(n: number)
+	doubles += n * value("field", "yield")
+	local more = math.clamp(math.floor(doubles), 0, math.max(0, capacity("field") - out.field - n))
+	doubles %= 1
+	produce("field", n + more)
+end
+
 local function addEarnings(amount: number)
 	data.money += amount * BONUS
 	data.earned += amount
@@ -131,7 +140,7 @@ local function automation()
 		if n > 0 then
 			farmerCarry -= n
 			data.seeds[1] -= n
-			produce("field", n)
+			gather(n)
 			payWater(n)
 		end
 		farmerCarry = math.min(farmerCarry, tiles)
@@ -460,7 +469,7 @@ local function choose()
 			-- Le fermier a pu remplir la sortie entre-temps
 			tiles = math.min(tiles, seedCount(), capacity("field") - out.field)
 			data.seeds[1] -= tiles
-			produce("field", tiles)
+			gather(tiles)
 			payWater(tiles)
 			if firstSale then
 				firstSale = false

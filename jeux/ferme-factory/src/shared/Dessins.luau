@@ -180,6 +180,26 @@ icons["🌾"] = {
 	{ { 50, 77, 22, 9, "red", 0.4 } },
 }
 
+-- Un petit épi au pied en x, penché de lean degrés
+local function ear(x: number, lean: number): { any }
+	local layers = {}
+	local cos, sin = math.cos(math.rad(lean)), math.sin(math.rad(lean))
+	local function grain(dx: number, y: number, width: number, height: number, color: string, angle: number)
+		local dy = y - 92
+		table.insert(layers, { { x + dx * cos - dy * sin, 92 + dx * sin + dy * cos, width, height, color, 0.5, angle + lean } })
+	end
+	grain(0, 66, 6, 52, "straw", 0)
+	for _, y in { 56, 41, 27 } do
+		grain(-9, y, 12, 21, "wheat", -36)
+		grain(9, y, 12, 21, "wheat", 36)
+	end
+	grain(0, 17, 12, 22, "wheat", 0)
+	return layers
+end
+
+-- Deux épis pour un : le rendement du champ
+icons["gerbes"] = stack(ear(40, -17), ear(60, 17), { { 50, 80, 34, 10, "red", 0.4 } })
+
 icons["🥚"] = stack(
 	poly("cream", oval(50, 51, 68, 86, 0.11, 34)),
 	{ "flat", { 36, 36, 10, 22, "white", 0.5, 30 }, { 30, 54, 7, 7, "white", 0.5 } }

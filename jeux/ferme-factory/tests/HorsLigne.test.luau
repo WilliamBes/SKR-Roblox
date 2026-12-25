@@ -36,6 +36,15 @@ data.seeds, data.can, data.tankWater = { 15, 0, 0 }, 10, 10
 result = HorsLigne.run(Config, data, 3600, middle)
 assert(result.produced.wheat == 15 and data.tankWater == 0 and data.can == 5, "le réservoir, puis le seau")
 
+-- Avec le rendement, une case donne parfois deux blés, sans une graine de plus
+data = Donnees.new(Config)
+data.owned.farmer, data.upgrades.field = true, { yield = 10 }
+data.seeds, data.tankWater = { 10, 0, 0 }, 100
+result = HorsLigne.run(Config, data, 3600, function()
+	return 0.1
+end)
+assert(result.produced.wheat == 20 and data.tankWater == 90 and result.stop == "noSeed", "deux blés par graine")
+
 -- Les porteurs vident le champ dans le stockage : le fermier continue jusqu'à ce que tout soit plein
 data = Donnees.new(Config)
 data.owned.farmer, data.owned.barn, data.owned.porter = true, true, true

@@ -17,6 +17,7 @@ local ArbreFiche = {}
 
 local SHEET = 340 -- largeur de la fiche
 local BOX = 74 -- hauteur du cadre d'une valeur
+local PRICE = 112 -- largeur de l'étiquette du prix, sur le bouton
 local FEW = 7 -- rangs au-delà desquels leurs points se resserrent
 ArbreFiche.WIDTH = SHEET
 
@@ -24,6 +25,15 @@ function ArbreFiche.id(branch: any): string
 	return branch.name or branch.key
 end
 local id = ArbreFiche.id
+
+-- Couleur d'un prix sur une étiquette foncée : rouge si l'argent manque, vert si l'étape s'achète tout de suite (open), crème
+-- s'il faut autre chose d'abord
+function ArbreFiche.priceColor(state: any, cost: number, open: boolean): Color3
+	if cost > state.money + 1e-9 then
+		return UI.Colors.unpayable
+	end
+	return if open then UI.Colors.payable else UI.Colors.cream
+end
 
 -- Panneau crème, au bord et à la tranche dorés. Renvoie le panneau, puis sa face
 local function panel(props: any): (Frame, Frame)
@@ -149,6 +159,19 @@ function ArbreFiche.new(ctx: any, screen: Frame, margin: number)
 		end
 	end, 23)
 	action.button.Name = "Ameliorer"
+	-- Le prix, à droite du bouton
+	local tag = UI.make("Frame", { Name = "Prix", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -9, 0.5, 0), Size = UDim2.fromOffset(PRICE, 38), BackgroundColor3 = UI.Tones.dark[3], ZIndex = 3, Parent = action.button:FindFirstChild("Face") }, { UI.corner(19) })
+	local price = UI.text({ Position = UDim2.fromOffset(9, 5), Size = UDim2.new(1, -18, 1, -10), Max = 22, Outline = UI.Tones.dark[3], Parent = tag })
+	-- Ce que dit le bouton, avec le prix de l'étape s'il s'achète
+	local function offer(text: string, tone: string, state: any?, cost: number?)
+		action.set(text, tone)
+		tag.Visible = cost ~= nil
+		action.label.Size = UDim2.new(1, if cost then -PRICE - 26 else -20, 0.72, 0)
+		if cost then
+			price.Text = Marche.money(cost)
+			price.TextColor3 = ArbreFiche.priceColor(state, cost, true)
+		end
+	end
 
 	----------------------------------------------------------------------------------------------------
 	-- La page
@@ -282,33 +305,34 @@ function ArbreFiche.new(ctx: any, screen: Frame, margin: number)
 	-- Le bouton dit toujours ce qui bloque
 	local function writeAction(state: any)
 		local branch = Progression.branch(Config, building, key)
-		left.Text = ""
+		left.Text, left.TextColor3 = "", UI.Colors.soft
 		if branch.shop then
-			action.set(ctx.tr("tree_way"), "go")
+			offer(ctx.tr("tree_way"), "go")
 			return
 		elseif wanted then
-			action.set(ctx.tr("tree_use", { wanted }), "info")
+			offer(ctx.tr("tree_use", { wanted }), "info")
 			return
 		end
 		local bought = Progression.rank(state, building, key)
 		local block, detail = Progression.upgradeBlock(Config, state, building, key)
 		local cost = branch.costs[bought + 1]
 		if block == "max" then
-			action.set(ctx.tr("ui_max"), "sel")
+			offer(ctx.tr("ui_max"), "sel")
 		elseif Progression.rankSoon(Config, building, key, bought + 1) then
-			action.set(ctx.tr("ui_soon"), "off")
+			offer(ctx.tr("ui_soon"), "off")
 		elseif block == "level" then
-			action.set(ctx.tr("ui_needLevel", { ctx.tr("name_" .. building), detail }), "off")
+			offer(ctx.tr("ui_needLevel", { ctx.tr("name_" .. building), detail }), "off")
 			left.Text = Marche.money(cost)
+			left.TextColor3 = if cost <= state.money + 1e-9 then UI.Colors.gain else UI.Colors.poor
 		elseif block == "employee" then
-			action.set(ctx.tr("hint_needHire", { ctx.tr("name_" .. detail) }), "off")
+			offer(ctx.tr("hint_needHire", { ctx.tr("name_" .. detail) }), "off")
 		elseif block == "needs" then
-			action.set(ctx.tr("hint_needFirst", { branchName(building, detail) }), "off")
+			offer(ctx.tr("hint_needFirst", { branchName(building, detail) }), "off")
 		elseif block == "money" then
-			action.set(ctx.tr("ui_upgrade") .. " · " .. Marche.money(cost), "off", UI.Colors.poor)
+			offer(ctx.tr("ui_upgrade"), "off", state, cost)
 			left.Text = ctx.tr("ui_missing", { Marche.money(cost - state.money + 0.005) })
 		else
-			action.set(ctx.tr("ui_upgrade") .. " · " .. UI.cash(Marche.money(cost)), "go")
+			offer(ctx.tr("ui_upgrade"), "go", state, cost)
 			left.Text = ctx.tr("ui_left", { Marche.money(state.money - cost) })
 		end
 	end

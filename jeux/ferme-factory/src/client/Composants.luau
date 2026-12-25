@@ -49,6 +49,9 @@ Composants.Colors = {
 	cash = hex("ffe45e"), -- l'argent, toujours en jaune
 	poor = hex("a3172a"), -- pas assez d'argent, plein
 	gain = hex("1f6427"), -- ce qu'on gagne
+	-- Un prix sur une étiquette foncée : on peut le payer, ou pas
+	payable = hex("7df05c"),
+	unpayable = hex("ff6f66"),
 	outline = hex("3a2236"), -- contour d'un texte clair hors d'un bouton
 	line = hex("e6d8ea"), -- bord d'une carte
 	track = hex("e4d9ec"), -- fond d'une barre

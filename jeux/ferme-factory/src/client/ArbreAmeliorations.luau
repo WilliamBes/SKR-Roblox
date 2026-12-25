@@ -23,7 +23,7 @@ local UI = require(script.Parent.Composants)
 local ArbreAmeliorations = {}
 
 local HEIGHT, WIDTH = Alveoles.HEIGHT, Alveoles.WIDTH
-local LAYOUT = { step = 84, row = 76 } -- d'une alvéole à la suivante, d'une rangée à la suivante
+local LAYOUT = { step = 92, row = 79 } -- d'une alvéole à la suivante, d'une rangée à la suivante
 local CENTER = HEIGHT + 14 -- hauteur de l'alvéole du bâtiment, posée sur le tronc
 local TRUNK = -104 -- abscisse du tronc : les rangées commencent vers 0
 local LINE = 10 -- épaisseur d'un trait
@@ -36,7 +36,6 @@ local MARGIN = 16
 local TOP, BOTTOM = 68, 62 -- place du titre en haut, du compteur et de l'argent en bas
 
 local WHITE = Color3.new(1, 1, 1)
-local TOO_EXPENSIVE = Color3.fromRGB(255, 208, 202)
 
 -- Trait droit et arrondi d'un point à un autre, sur la même rangée ou l'un sous l'autre
 local function line(parent: GuiObject, x1: number, y1: number, x2: number, y2: number, color: Color3)
@@ -132,8 +131,8 @@ function ArbreAmeliorations.start(ctx: any)
 			local at = places[branch.key]
 			right = math.max(right, (Arbre.spot(at, LAYOUT.step, math.max(1, #branch.costs))))
 			foot = if at.from then foot else at.y
-			-- Une rangée passe devant celles du dessous : leurs traits partent de derrière ses cases
-			local frame = UI.make("Frame", { Name = branch.key, BackgroundTransparency = 1, ZIndex = 2 + count - at.y / LAYOUT.row, Parent = tree })
+			-- Une rangée passe devant celles qu'elle débloque : leurs traits partent de derrière ses cases
+			local frame = UI.make("Frame", { Name = branch.key, BackgroundTransparency = 1, ZIndex = 2 + count - at.depth, Parent = tree })
 			rows[branch.key] = { frame = frame, place = at, drawn = "" }
 		end
 		bounds = Rect.new(TRUNK - CENTER / 2, -CENTER / 2, right + WIDTH / 2 + LABEL_GAP + LABEL.X, (count - 1) * LAYOUT.row + CENTER / 2)
@@ -158,35 +157,40 @@ function ArbreAmeliorations.start(ctx: any)
 	-- Une case à acheter ou achetée : son dessin, ce qu'elle donne, et son prix ou le niveau demandé. Celle des véhicules
 	-- n'a que son dessin. active : l'étape en service
 	local function cell(state: any, branch: any, x: number, y: number, n: number, kind: string, active: number, selected: boolean)
-		local look, foot, tint = kind, "", UI.Colors.cash
+		local look, foot = kind, ""
+		local price = false -- le texte du bas est un prix
 		if kind ~= "bought" then
 			local block = if kind == "next" then Progression.upgradeBlock(Config, state, building, branch.key) else nil
 			local level = branch.levels[n]
 			if not Progression.hasLevel(Config, state, building, level) then
-				foot, tint = ctx.tr("ui_level", { level }), WHITE
+				foot = ctx.tr("ui_level", { level })
 				look = if kind == "next" then "locked" else "later"
 			else
-				foot = Marche.money(branch.costs[n])
+				foot, price = Marche.money(branch.costs[n]), true
 				if block == "employee" or block == "needs" then
 					look = "locked"
-				elseif block == "money" then
-					tint = TOO_EXPENSIVE
 				end
 			end
 		elseif n > active and not branch.shop then
 			look = "asleep"
 		end
 		local outline = UI.Tones[branch.tone][4]
-		local holder = Alveoles.case(rows[branch.key].frame, branch.key .. n, x, y, HEIGHT, branch.tone, look, selected)
+		local height = Alveoles.height(look)
+		local size = height / HEIGHT
+		local holder = Alveoles.case(rows[branch.key].frame, branch.key .. n, x, y, height, branch.tone, look, selected)
 		local plain = foot == ""
 		if branch.shop then
 			UI.emoji(holder, branch.icon, UDim2.fromScale(0.5, 0.5), 46, 4)
 		else
-			UI.emoji(holder, branch.icon, UDim2.fromScale(0.5, if plain then 0.36 else 0.27), if plain then 36 else 27, 4)
-			Alveoles.gain(holder, UDim2.fromScale(0.5, if plain then 0.6 else 0.42), WIDTH - 12, 21, Arbre.effect(Config, building, branch, branch.values[n + 1]), { Max = 18, Outline = outline })
+			UI.emoji(holder, branch.icon, UDim2.fromScale(0.5, if plain then 0.36 else 0.25), (if plain then 36 else 27) * size, 4)
+			Alveoles.gain(holder, UDim2.fromScale(0.5, if plain then 0.6 else 0.4), (WIDTH - 12) * size, 21 * size, Arbre.effect(Config, building, branch, branch.values[n + 1]), { Max = math.floor(18 * size), Outline = outline })
 		end
-		if not plain then
-			Alveoles.gain(holder, UDim2.fromScale(0.5, 0.67), WIDTH - 22, 18, foot, { Max = 16, Outline = outline, TextColor3 = tint })
+		if price then
+			-- Sur une étiquette foncée, le vert et le rouge se lisent quelle que soit la couleur de la branche
+			local tag = UI.make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.77), Size = UDim2.fromOffset(62 * size, 21 * size), BackgroundColor3 = UI.Tones.dark[3], ZIndex = 4, Parent = holder }, { UI.corner(10.5 * size) })
+			UI.text({ Position = UDim2.fromOffset(4, 1), Size = UDim2.new(1, -8, 1, -2), Max = 17, Text = foot, TextColor3 = ArbreFiche.priceColor(state, branch.costs[n], look == "next"), Outline = UI.Tones.dark[3], Parent = tag })
+		elseif not plain then
+			Alveoles.gain(holder, UDim2.fromScale(0.5, 0.67), (WIDTH - 22) * size, 18 * size, foot, { Max = 16, Outline = outline })
 		end
 		-- L'étape en service, si le joueur n'a pas gardé la plus haute
 		if n == active and active < Progression.rank(state, building, branch.key) then
@@ -245,7 +249,7 @@ function ArbreAmeliorations.start(ctx: any)
 		local selected = shownCell(state, branch)
 		for n, kind in cells do
 			if kind == "future" then
-				Alveoles.case(frame, branch.key .. n, x[n], y, HEIGHT, "future", "future", false).Interactable = false
+				Alveoles.case(frame, branch.key .. n, x[n], y, Alveoles.height("future"), "future", "future", false).Interactable = false
 			else
 				cell(state, branch, x[n], y, n, kind, active, n == selected)
 			end
@@ -269,11 +273,18 @@ function ArbreAmeliorations.start(ctx: any)
 	-- Redessine les rangées qui ont changé : celle de la fiche tout de suite, puis une par image, pour ne rien figer
 	local pass = 0
 	local function render(state: any, level: number)
+		-- Peut-on payer cette étape ?
+		local function payable(branch: any, n: number): number
+			return if (branch.costs[n] or 0) <= state.money + 1e-9 then 1 else 0
+		end
 		pass += 1
 		local turn = pass
 		local function draw(branch: any): boolean
+			local rank = Progression.rank(state, building, branch.key)
 			local parts: { any } = {
-				Progression.rank(state, building, branch.key),
+				rank,
+				payable(branch, rank + 1),
+				payable(branch, rank + 2),
 				Progression.active(state, building, branch.key),
 				(Progression.upgradeBlock(Config, state, building, branch.key)) or "",
 				shownCell(state, branch),

@@ -10,6 +10,7 @@ local Modeles = script.Parent.Parent.Modeles
 local Bloc = require(Modeles.Bloc)
 local Marquage = require(Modeles.Marquage)
 local Rayonnage = require(Modeles.Rayonnage)
+local Appui = require(script.Parent.Appui)
 local CarryService = require(script.Parent.CarryService)
 local PlotService = require(script.Parent.PlotService)
 local Session = require(script.Parent.Session)
@@ -41,7 +42,9 @@ local function show(site: Site, data: any)
 		end
 	end
 	Rayonnage.count(site.store, held, #data.barn, capacity)
-	site.store.prompt:SetAttribute("TextKey", if Transport.canTopUp(Config, data) then "prompt_topup" else "prompt_take")
+	local offer = Transport.offer(Config, data)
+	site.store.prompt:SetAttribute("TextKey", "prompt_" .. offer)
+	Appui.proposer(site.store.prompt, if #data.carried > 0 and offer ~= "store" then "prompt_store" else nil)
 end
 
 local function build(farm: PlotService.Farm): Site
@@ -64,8 +67,9 @@ local function build(farm: PlotService.Farm): Site
 		Session.changed(player)
 	end
 
-	putDown.Triggered:Connect(function(player)
-		local data = owner(player, input)
+	-- Range ce que porte le joueur, depuis l'une ou l'autre zone
+	local function put(player: Player, pad: Part)
+		local data = owner(player, pad)
 		if not data then
 			return
 		end
@@ -76,11 +80,17 @@ local function build(farm: PlotService.Farm): Site
 		else
 			done(player, data)
 		end
+	end
+	putDown.Triggered:Connect(function(player)
+		put(player, input)
 	end)
 
-	store.prompt.Triggered:Connect(function(player)
+	Appui.ecouter(store.prompt, function(player)
 		local data = owner(player, store.pad)
 		if not data then
+			return
+		elseif Transport.offer(Config, data) == "store" then
+			put(player, store.pad)
 			return
 		end
 		local wanted, slot = Rayonnage.nearest(store, player)
@@ -92,6 +102,8 @@ local function build(farm: PlotService.Farm): Site
 			Rayonnage.free(store, slot)
 		end
 		done(player, data)
+	end, function(player)
+		put(player, store.pad)
 	end)
 	return site
 end
