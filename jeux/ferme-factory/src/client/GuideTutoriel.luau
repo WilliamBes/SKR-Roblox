@@ -10,11 +10,12 @@ local Tutoriel = require(ReplicatedStorage.Shared.Tutoriel)
 local Cases = require(script.Parent.Cases)
 local Fenetres = require(script.Parent.Fenetres)
 local Fleche = require(script.Parent.Fleche)
+local MagasinVehicules = require(script.Parent.MagasinVehicules)
 local UI = require(script.Parent.Composants)
 
 local GuideTutoriel = {}
 
-local ICONS = { hoe = "houe", plant = "🌱", water = "seau", fill = "💧", refill = "💧", harvest = "🌾", wait = "🌾", take = "📦", ride = "gyropode", sell = "💰", seeds = "🌱", upgrade = "houe", earn = "💰", topup = "💰", buycoop = "🐔", feed = "🐔", hatch = "🥚", egg = "🥚" }
+local ICONS = { hoe = "houe", plant = "🌱", water = "seau", fill = "💧", refill = "💧", harvest = "🌾", wait = "🌾", take = "📦", ride = "gyropode", sell = "💰", seeds = "🌱", upgrade = "houe", earn = "💰", topup = "💰", buycoop = "🐔", feed = "🐔", hatch = "🥚", egg = "🥚", vehicles = "vendeur" }
 -- Où mène la flèche pour chaque objectif hors du champ : la clé de l'état qui donne le lieu
 local PLACES = { seeds = "seedMerchant", upgrade = "upgradePad", fill = "fill", refill = "fill", take = "output", ride = "vehicle", buycoop = "coopButton", feed = "coopInput", hatch = "coopOutput", egg = "coopOutput" }
 local FREE = { earn = true, topup = true } -- le joueur s'organise : ni flèche ni traînée
@@ -124,12 +125,19 @@ function GuideTutoriel.start(ctx: any)
 		return best
 	end
 
-	local function targetOf(position: Vector3): Vector3?
+	-- Le but, et un point du chemin quand il y en a un
+	local function targetOf(position: Vector3): (Vector3?, Vector3?)
 		local goal = guide.goal
 		if FREE[goal] then
 			return nil
 		elseif FIELD[goal] then
 			return nearestTile(goal, position)
+		elseif goal == "vehicles" then
+			-- Le magasin n'est pas encore debout : la carte seule
+			if not guide.dealer then
+				return nil
+			end
+			return MagasinVehicules.chemin(guide.dealer)
 		end
 		return guide[PLACES[goal] or "merchant"]
 	end
@@ -151,8 +159,13 @@ function GuideTutoriel.start(ctx: any)
 	end
 
 	local arrow = Fleche.new()
-	local target: Vector3? = nil
+	local target: Vector3?, through: Vector3? = nil, nil
 	local since, clock = 0, 0
+	-- Passé le point du chemin, on va tout droit
+	local function lead(goal: Vector3?, position: Vector3, via: Vector3?)
+		local direct = goal ~= nil and via ~= nil and (position - goal).Magnitude < (via - goal).Magnitude + 6
+		arrow.show(goal, position, ctx.state.farm, clock, if direct then nil else via)
+	end
 	RunService.Heartbeat:Connect(function(dt)
 		clock += dt
 		since += dt
@@ -180,16 +193,13 @@ function GuideTutoriel.start(ctx: any)
 			present(going.text, going.icon, true)
 			title.Text = ctx.tr(going.text)
 			finger.Visible = false
-			-- Passé le point du chemin, on va tout droit
-			local via = going.via
-			local direct = via ~= nil and (root.Position - going.target).Magnitude < (via - going.target).Magnitude + 6
-			arrow.show(going.target, root.Position, ctx.state.farm, clock, if direct then nil else via)
+			lead(going.target, root.Position, going.via)
 			return
 		end
 
 		if since >= 0.2 then
 			since = 0
-			target = targetOf(root.Position)
+			target, through = targetOf(root.Position)
 		end
 		local goal = guide.goal
 		present(goal, ICONS[goal], false)
@@ -213,7 +223,7 @@ function GuideTutoriel.start(ctx: any)
 			local above = if tool == "seed" then 40 else 4
 			finger.Position = UDim2.fromOffset(top.X / scale, top.Y / scale - above - math.abs(math.sin(clock * 5)) * 14)
 		end
-		arrow.show(target, root.Position, ctx.state.farm, clock)
+		lead(target, root.Position, through)
 	end)
 end
 

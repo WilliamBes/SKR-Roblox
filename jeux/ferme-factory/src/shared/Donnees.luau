@@ -14,10 +14,13 @@ function Donnees.new(config: any): any
 		bags = 0, -- sacs de graines achetés
 		earned = 0, -- argent gagné depuis le début
 		tutorial = 0, -- dernière étape du tutoriel atteinte (voir Tutoriel)
+		dealer = false, -- a déjà parlé au vendeur de véhicules
 		started = false, -- le sac de graines offert a été donné
 		owned = {} :: { [string]: boolean }, -- bâtiments, employés et convoyeurs achetés
 		xp = {} :: { [string]: number }, -- XP de chaque bâtiment
-		upgrades = {}, -- upgrades[bâtiment][branche] = rang
+		upgrades = {}, -- upgrades[bâtiment][branche] = rang acheté
+		picked = {}, -- picked[bâtiment][branche] = rang plus bas que le joueur a remis en service (voir Progression.pick)
+		trees = 0, -- 1 : ses rangs comptent les étapes d'aujourd'hui (voir Donnees.migrate)
 		seeds = { 0, 0, 0 }, -- graines de blé par rareté
 		seedChoice = 0, -- rareté que le joueur veut planter (0 : les plus rares d'abord)
 		can = 0, -- eau dans le seau
@@ -140,7 +143,7 @@ function Donnees.migrate(config: any, data: any)
 	-- Le choix d'une graine ne dure que le temps d'une visite
 	data.seedChoice = 0
 	-- Le tutoriel a gagné l'étape de la première amélioration, après les graines : l'ancien tutoriel fini (12
-	-- étapes, premier œuf pondu) reste fini. Les autres se recalent seuls (voir Tutoriel.advance).
+	-- étapes, premier œuf pondu) passe à la suite. Les autres se recalent seuls (voir Tutoriel.advance).
 	if data.tutorial == 12 and (data.xp.coop or 0) > 0 then
 		data.tutorial = 13
 	end

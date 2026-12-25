@@ -109,7 +109,15 @@ assert(advance(30) == "feed" and goal(30) == "hatch", "l'œuf arrive")
 Atelier.step(Config, data, "coop", 20, low)
 assert(advance(30) == "" and goal(30) == "egg", "le ramasser")
 Travail.takeCrate(Config, data, "coop")
-assert(advance(30) == "egg" and goal(30) == "fini", "premier œuf : fini")
+assert(advance(30) == "egg" and goal(30) == "vehicles", "premier œuf : aller voir le vendeur de véhicules")
+data.dealer = true
+assert(advance(30) == "vehicles" and goal(30) == "fini", "vu : fini")
+
+-- Passé le voir dès l'arrivée : les autres étapes restent à faire
+data = Donnees.new(Config)
+Travail.ensurePlots(Config, data)
+data.dealer = true
+assert(advance(0) == "join" and goal(0) == "hoe", "le tutoriel commence au début")
 
 -- Une étape sautée est quand même signalée, dans l'ordre
 data = Donnees.new(Config)
@@ -126,11 +134,13 @@ work("hoe", 0)
 advance(0)
 assert(goal(0) == "seeds", "sans graines")
 
--- L'ancien tutoriel fini (douze étapes) reste fini avec la nouvelle étape
+-- L'ancien tutoriel fini (douze étapes) passe tout de suite au vendeur ; qui a déjà un véhicule l'a vu
 data = Donnees.new(Config)
 data.tutorial, data.xp.coop = 12, 5
 Donnees.migrate(Config, data)
-assert(data.tutorial == #Tutoriel.STEPS and goal(0) == "fini", "toujours fini")
+assert(advance(0) == "" and goal(0) == "vehicles", "il reste le vendeur")
+data.vehicles = { bike = true }
+assert(advance(0) == "vehicles" and goal(0) == "fini", "déjà client")
 
 -- Un ancien joueur n'a pas de tutoriel, ni de statistiques
 data = Donnees.new(Config)

@@ -37,21 +37,21 @@ end
 
 type Card = { button: TextButton, pill: UI.Pill, lock: Frame, veil: Frame }
 
+-- Où se tenir devant ce comptoir, et le point de la place du village par où passer
+function MagasinVehicules.chemin(counter: Vector3): (Vector3, Vector3)
+	local spot = Config.Map.vehicleShop
+	local toward = Vector3.new(spot[1], 0, spot[2]).Unit
+	return Vector3.new(counter.X, 0.5, counter.Z) - toward * 5, toward * (Config.Map.plaza / 2 + 2)
+end
+
 -- Mène le joueur au magasin, par la place du village
 function MagasinVehicules.montrer(ctx: any)
 	local world = workspace:FindFirstChild("Monde")
 	local shop = world and world:FindFirstChild("MagasinVehicules", true)
 	local counter = shop and shop:FindFirstChild("Comptoir")
 	if counter and counter:IsA("BasePart") then
-		local spot = Config.Map.vehicleShop
-		local toward = Vector3.new(spot[1], 0, spot[2]).Unit
-		ctx.showWay({
-			icon = "vendeur",
-			text = "way_vehicles",
-			target = Vector3.new(counter.Position.X, 0.5, counter.Position.Z) - toward * 5,
-			via = toward * (Config.Map.plaza / 2 + 2),
-			near = ARRIVED,
-		})
+		local target, via = MagasinVehicules.chemin(counter.Position)
+		ctx.showWay({ icon = "vendeur", text = "way_vehicles", target = target, via = via, near = ARRIVED })
 	end
 end
 

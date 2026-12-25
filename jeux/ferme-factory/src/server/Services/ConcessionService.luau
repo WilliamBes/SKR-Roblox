@@ -12,12 +12,34 @@ local WorldService = require(script.Parent.WorldService)
 
 local ConcessionService = {}
 
+-- Dès que le magasin est debout : ready(comptoir, magasin)
+function ConcessionService.quand(ready: (BasePart, Instance) -> ())
+	WorldService.quand("magasin", function(folder)
+		local shop = folder:FindFirstChild("MagasinVehicules") :: Instance
+		ready(shop:FindFirstChild("Comptoir") :: BasePart, shop)
+	end)
+end
+
+-- Le joueur a parlé au vendeur (voir Tutoriel)
+local function met(player: Player)
+	local data = Session.data(player)
+	if data and not data.dealer then
+		data.dealer = true
+		Session.changed(player)
+	end
+end
+
 function ConcessionService.init()
 	local counter: BasePart? = nil
 	local exit: BasePart? = nil
-	WorldService.quand("magasin", function(folder)
-		local shop = folder:FindFirstChild("MagasinVehicules") :: Instance
-		counter, exit = shop:FindFirstChild("Comptoir") :: BasePart, shop:FindFirstChild("Sortie") :: BasePart
+	ConcessionService.quand(function(desk, shop)
+		counter, exit = desk, shop:FindFirstChild("Sortie") :: BasePart
+		-- Au comptoir ou devant un véhicule exposé : c'est le même menu
+		for _, prompt in shop:GetDescendants() do
+			if prompt:IsA("ProximityPrompt") and prompt.Name == "Vehicules" then
+				prompt.Triggered:Connect(met)
+			end
+		end
 	end)
 	local function here(player: Player): boolean
 		if counter and Session.near(player, counter.Position, Config.Map.shopReach) then

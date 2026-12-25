@@ -1,5 +1,5 @@
 -- Le tutoriel : le blé, le gyropode, la première vente, le premier sac de graines et la première amélioration, puis
--- le premier œuf. Module pur : config = Config, data = sauvegarde. data.tutorial = dernière étape atteinte (0 : pas
+-- le premier œuf, et enfin le vendeur de véhicules. Module pur : config = Config, data = sauvegarde. data.tutorial = dernière étape atteinte (0 : pas
 -- commencé). Elle ne recule jamais.
 local Atelier = require("./Atelier")
 local Caisses = require("./Caisses")
@@ -10,7 +10,7 @@ local Travail = require("./Travail")
 local Tutoriel = {}
 
 -- Étapes de l'entonnoir, dans l'ordre. La première est l'arrivée, chaque autre un objectif réussi.
-Tutoriel.STEPS = { "join", "hoe", "plant", "water", "harvest", "take", "ride", "sell", "seeds", "upgrade", "coop", "feed", "egg" }
+Tutoriel.STEPS = { "join", "hoe", "plant", "water", "harvest", "take", "ride", "sell", "seeds", "upgrade", "coop", "feed", "egg", "vehicles" }
 -- Dernière étape de la première partie (le blé)
 Tutoriel.WHEAT_DONE = table.find(Tutoriel.STEPS, "upgrade") :: number
 -- L'amélioration proposée au débutant : la houe, la moins chère
@@ -101,6 +101,8 @@ local function reached(config: any, data: any, field: any): number
 		coop and (laid or fed(config, data)),
 		-- Le premier œuf est ramassé
 		coop and laid and (field.carriedEggs > 0 or eggs(data) == 0),
+		-- Il a parlé au vendeur. Passé le voir plus tôt, il n'y retourne pas, mais finit d'abord le reste.
+		data.tutorial >= #Tutoriel.STEPS - 1 and (data.dealer or next(data.vehicles) ~= nil),
 	}
 	for i = #done, 1, -1 do
 		if done[i] then
@@ -131,7 +133,7 @@ end
 -- compléter le seau au réservoir), "take", "ride" (le gyropode), "sell",
 -- "seeds" (en acheter), "upgrade" (la première amélioration), "earn" (vendre pour le prix du poulailler) ou
 -- "topup" (compléter ce qui manque pour le poulailler ou pour l'amélioration), "buycoop", "feed",
--- "hatch" (l'œuf arrive) ou "egg" (le ramasser).
+-- "hatch" (l'œuf arrive), "egg" (le ramasser) ou "vehicles" (aller voir le vendeur de véhicules).
 -- done et total : l'avancée de l'objectif, quand il se compte. save : { money, price } quand il faut
 -- réunir une somme.
 function Tutoriel.guide(config: any, data: any, now: number): any
@@ -238,6 +240,8 @@ function Tutoriel.guide(config: any, data: any, now: number): any
 			return goal("hatch")
 		end
 		return feed()
+	elseif objective == "vehicles" then
+		return goal("vehicles")
 	end
 	if field.carried > 0 then
 		return goal("sell")
