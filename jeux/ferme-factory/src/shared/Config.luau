@@ -1355,8 +1355,8 @@ Config.Sounds = {
 	harvest = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.12, pitch = 1.3, gap = 0.12 },
 	good = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.4, pitch = 0.8, gap = 0.2 },
 	level = { id = "rbxassetid://9119447936", volume = 0.5, pitch = 1, gap = 0.6 }, -- un carillon
-	sale = { id = "rbxassetid://127645268874265", volume = 0.42, pitch = 1, gap = 0.5 }, -- une poignée de pièces, à la vente
-	till = { id = "rbxassetid://9113728049", volume = 0.2, pitch = 1, gap = 0.5 }, -- et le tiroir-caisse, dessous
+	sale = { id = "rbxassetid://127645268874265", volume = 0.7, pitch = 1, gap = 0.5 }, -- une poignée de pièces, à la vente
+	till = { id = "rbxassetid://9113728049", volume = 0.3, pitch = 1, gap = 0.5 }, -- et le tiroir-caisse, dessous
 	hoe = { id = "rbxassetid://9114083746", volume = 0.35, pitch = 1, gap = 0.12 },
 	seed = { id = "rbxassetid://9114083746", volume = 0.18, pitch = 1.7, gap = 0.12 },
 	can = { id = "rbxassetid://9117942005", volume = 0.25, pitch = 1.3, gap = 0.2 },
@@ -1365,9 +1365,9 @@ Config.Sounds = {
 	-- précédente. rise : hauteur de la première et de la dernière d'une série, qui monte
 	coin = { gap = 0.04, rise = { 0.94, 1.18 }, takes = {
 		{ id = "rbxassetid://9113850116", volume = 0.32, span = { 0, 0.27 } },
-		{ id = "rbxassetid://9125444738", volume = 0.26, span = { 0, 0.14 } },
+		{ id = "rbxassetid://9125444738", volume = 0.22, span = { 0, 0.14 } },
 		{ id = "rbxassetid://9113850116", volume = 0.32, span = { 0, 0.27 } },
-		{ id = "rbxassetid://9113849910", volume = 0.7, span = { 0, 0.16 } },
+		{ id = "rbxassetid://9113849910", volume = 1.2, span = { 0, 0.16 } },
 	} },
 	rooster = { id = "rbxassetid://9114370190", volume = 0.3, pitch = 1, gap = 60, span = { 7.55, 9 } }, -- au lever du jour
 }
