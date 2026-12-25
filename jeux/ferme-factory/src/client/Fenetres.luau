@@ -25,7 +25,7 @@ export type Window = {
 	draw: ((Window) -> ((any) -> ())?)?, -- pas encore dessinée (voir lazy)
 	update: ((any) -> ())?,
 }
-export type Action = { button: TextButton, set: (string, string, Color3?) -> () }
+export type Action = { button: TextButton, label: TextLabel, set: (string, string, Color3?) -> () }
 export type Tab = { key: string, text: string, draw: (Frame) -> (), hidden: boolean? }
 export type Tabs = {
 	pages: { [string]: Frame }, -- où placer le contenu de chaque onglet
@@ -40,6 +40,7 @@ function Fenetres.action(parent: GuiObject, position: UDim2, size: UDim2, tone: 
 	local label = UI.text({ Position = UDim2.new(0, 10, 0.14, 0), Size = UDim2.new(1, -20, 0.72, 0), Max = max or 22, RichText = true, Text = "", Tone = tone, Parent = face })
 	return {
 		button = b,
+		label = label,
 		set = function(text: string, newTone: string, textColor: Color3?)
 			label.Text = text
 			UI.recolor(b, newTone)

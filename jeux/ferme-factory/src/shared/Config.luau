@@ -60,6 +60,9 @@ Config.Loading = {
 Config.HintDelay = 3
 -- Distance maximale pour se servir d'une invite (réservoir, caisses, marchand), en studs
 Config.PromptReach = 18
+-- Invite à deux actions (voir Services/Appui), en secondes. hold : garder la touche autant pour la seconde, lâchée avant,
+-- c'est la première ; settle : attente avant de conclure à un appui bref
+Config.Press = { hold = 0.6, settle = 0.05 }
 Config.PickPause = 0.25 -- secondes entre deux choix d'un rang déjà acheté : chacun refait un bâtiment
 
 ----------------------------------------------------------------------------------------------------
@@ -270,6 +273,9 @@ Config.Trees = {
 		{ key = "compactor", icon = "🗜️", tone = PACK, values = CRATES, costs = { 6, 10, 18, 30, 50, 90, 150, 250, 450, 750 }, levels = { 4, 6, 8, 10, 12, 14, 17, 19, 21, 24 } },
 		-- Vitesse de pousse
 		{ key = "speed", icon = "⚡", name = "growth", tone = "sel", values = { 1, 1.15, 1.3, 1.45, 1.6, 1.75, 1.9, 2, 2.1, 2.2, 2.3 }, costs = { 5, 10, 20, 40, 80, 150, 300, 600, 1200, 2500 }, levels = { 3, 5, 7, 10, 13, 16, 19, 22, 25, 28 } },
+		-- Rendement : chance qu'une case récoltée donne deux blés au lieu d'un. Cher sur la fin : c'est le blé qui limite les
+		-- grandes fermes, et tout acheter doit rester long (voir outils/simulation.sh complet)
+		{ key = "yield", icon = "gerbes", tone = "mint", values = { 0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5 }, costs = { 25, 80, 220, 550, 1300, 3000, 6500, 12000, 18000, 26000 }, levels = { 5, 8, 11, 14, 17, 20, 24, 28, 32, 36 } },
 		{ key = "worker", icon = "👷", tone = WORKER, employee = "farmer", values = PACE, costs = { 15, 25, 45, 80, 150, 250, 450, 800, 1500, 2500 }, levels = { 7, 9, 11, 14, 17, 20, 23, 26, 29, 32 } },
 		-- Largeur de chaque geste du fermier, une fois sa vitesse améliorée. L'arrosage est le moins cher : sans tuyaux,
 		-- c'est ce qui lui prend le plus de temps
@@ -363,7 +369,7 @@ Config.Pads = {
 	-- (plus haut, il sortirait de l'écran de qui est au pied du bâtiment)
 	logoReach = 95,
 	logoFull = 55,
-	levelReach = 22,
+	levelReach = 34,
 	levelAbove = 1.5,
 	levelTop = 26,
 	again = 5, -- l'invite qui rouvre l'arbre d'un panneau apparaît à cette distance
@@ -1345,8 +1351,8 @@ Config.Farm = {
 -- carrés à semer ; ils poussent ensuite un par image.
 Config.Grass = {
 	cell = 16,
-	tufts = 36,
-	touchTufts = 18,
+	tufts = 24,
+	touchTufts = 12,
 	radius = 88,
 	touchRadius = 56,
 	height = { 0.55, 1.3 },

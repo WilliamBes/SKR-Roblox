@@ -128,6 +128,7 @@ Prix de marché de départ (Commun) : blé 0,10 $, œuf 0,40 $, farine 0,42 $, b
 
 - Au début : une tonne à eau. Remplir son seau coûte un peu d'argent.
 - Améliorations : capacité (tonne, citerne, château d'eau), **forage** (eau gratuite, débit améliorable), **tuyaux** qui arrosent seuls 2 parcelles par rang avec l'eau du réservoir, puis abreuvent aussi les bâtiments au 2e rang.
+- L'eau gratuite ne bloque jamais le joueur : garder la touche d'action au réservoir achète ce qui manque et remplit le seau en entier (demandé par Florian le 25 décembre 2026).
 - Le visuel évolue avec la branche : la tonne devient un château d'eau une fois tout amélioré.
 
 ## Champ
@@ -139,6 +140,7 @@ Prix de marché de départ (Commun) : blé 0,10 $, œuf 0,40 $, farine 0,42 $, b
 - Houe, semoir, faucille et arrosage : 1 case au départ, puis de 2 × 2 à 9 × 9, une étape d'amélioration à chaque fois. Chaque geste a sa propre amélioration (demandé par Florian le 25 décembre 2026).
 - Seau : arrose un nombre limité de cases, puis se remplit au réservoir. Il contient de plus en plus d'eau et devient un arrosoir.
 - Le blé récolté va dans le buffer de sortie du champ, en caisses.
+- Amélioration « rendement » : une chance de récolter deux blés sur une case, de 5 à 50 % en dix étapes (demandé par Florian le 25 décembre 2026).
 
 ## Poulailler
 
@@ -175,8 +177,9 @@ Demandé par Florian le 25 décembre 2026 : dix étapes d'achat par amélioratio
 
 ## Arbre d'améliorations
 
-- Style hexagonal de l'image d'inspiration : une rangée par amélioration, qui part du bâtiment vers la droite, une couleur par branche, cases numérotées, prix sur la prochaine case, compteur « 15 / 30 améliorés ». En éventail autour du centre, dix étapes par branche ne tenaient plus sur un téléphone.
+- Style hexagonal de l'image d'inspiration : une rangée par amélioration, qui part du bâtiment vers la droite, une couleur par branche, cases numérotées, prix sur les prochaines cases, compteur « 15 / 30 améliorés ». En éventail autour du centre, dix étapes par branche ne tenaient plus sur un téléphone.
 - Chaque case exige un niveau d'XP du bâtiment.
+- Demandé par Florian le 25 décembre 2026 : le moins d'étapes en haut ; la prochaine case de chaque rangée plus grande et bien cerclée de blanc, les suivantes un peu plus petites, les achetées inchangées ; le prix en vert quand on peut l'acheter, en rouge quand l'argent manque.
 - **Ouverture : un panneau au sol devant chaque bâtiment.** Le joueur marche dessus, l'arbre s'ouvre.
 - Doit marcher au doigt : glisser pour se déplacer, pincer ou boutons +/− pour zoomer.
 
@@ -199,6 +202,7 @@ Demandé par Florian le 25 décembre 2026 : dix étapes d'achat par amélioratio
 
 - Graines, outils et seau vont dans la **barre d'inventaire.**
 - Les productions (blé, œufs, farine, brioches) sont des **caisses visibles.** Le joueur les porte dans les bras (1 caisse au début) ou sur un véhicule.
+- Garder la touche d'action devant un rangement y repose les caisses que l'on porte : chacune à la sortie du bâtiment qui l'a produite, ou n'importe laquelle au stockage (demandé par Florian le 25 décembre 2026).
 
 ## Transport automatique
 

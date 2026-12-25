@@ -418,6 +418,15 @@ function Transport.canTopUp(config: any, data: any): boolean
 	end)
 end
 
+-- Ce que propose l'invite devant les étagères du stockage : "take", en prendre ; plus de place, "topup", compléter celles que
+-- l'on porte ; sinon "store", les ranger. Quand c'est autre chose, garder la touche les range aussi.
+function Transport.offer(config: any, data: any): string
+	if #data.carried < Progression.carrySlots(config, data) then
+		return "take"
+	end
+	return if Transport.canTopUp(config, data) then "topup" else "store"
+end
+
 -- Complète les caisses entamées que porte le joueur avec celles du stockage, les moins remplies d'abord. Renvoie le nombre
 -- d'objets ajoutés.
 function Transport.topUp(data: any): number

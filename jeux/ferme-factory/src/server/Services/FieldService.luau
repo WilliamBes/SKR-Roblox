@@ -14,6 +14,7 @@ local Bloc = require(Modeles.Bloc)
 local Decor = require(Modeles.Decor)
 local Marquage = require(Modeles.Marquage)
 local Rayonnage = require(Modeles.Rayonnage)
+local Appui = require(script.Parent.Appui)
 local CarryService = require(script.Parent.CarryService)
 local PlotService = require(script.Parent.PlotService)
 local Session = require(script.Parent.Session)
@@ -28,6 +29,7 @@ type Field = {
 	folder: Folder,
 	tiles: { [number]: { Part } },
 	fill: Part,
+	bucket: ProximityPrompt, -- celle du seau, au réservoir
 	store: Rayonnage.Rayonnage,
 }
 
@@ -85,14 +87,19 @@ local function showOutput(farm: PlotService.Farm, data: any)
 		local wheat = { icon = Config.Items.wheat.icon, n = 1, text = tostring(math.floor(Caisses.count(stock))), rarities = Caisses.rarities(stock, "wheat") }
 		Rayonnage.count(field.store, { wheat }, Caisses.crates(stock, Progression.crateSize(Config, data, "field")), Progression.value(Config, data, "field", "output"))
 		field.store.prompt:SetAttribute("TextKey", "prompt_" .. Travail.offer(Config, data, "field", "wheat"))
+		Appui.proposer(field.store.prompt, if Travail.returnable(Config, data, "field", "wheat") then "prompt_putback" else nil)
 	else
 		Bloc.signItems(field.store.pad, {})
+		Appui.proposer(field.store.prompt, nil)
 	end
 end
 
--- Avec le forage, le panneau du réservoir montre l'eau gratuite disponible
+-- Avec le forage, le panneau du réservoir montre l'eau gratuite disponible, et garder la touche achète celle qui manque
 local function showTank(farm: PlotService.Farm, data: any)
-	local fill = fields[farm.index].fill
+	local field = fields[farm.index]
+	local fill = field.fill
+	local missing = if data then Travail.waterMissing(Config, data) else 0
+	Appui.proposer(field.bucket, if missing > 0 then "prompt_fillAll" else nil, if missing > 0 then Marche.money(missing) else nil)
 	if data and Progression.value(Config, data, "tank", "drill") > 0 then
 		fill:SetAttribute("SignValue", math.floor(data.tankWater) .. " / " .. Progression.value(Config, data, "tank", "capacity"))
 	else
@@ -168,15 +175,16 @@ local function build(farm: PlotService.Farm)
 	local water, fill = Marquage.zone(zones, PlotService.at(farm, buildings.tank.fill), Config.Farm.zone, "sign_water", "prompt_fill")
 	local store = Rayonnage.zone(zones, PlotService.outputCFrame(farm, "field"), "field", "sign_harvest")
 	local take = store.prompt
-	fields[farm.index] = { folder = folder, tiles = {}, fill = water, store = store }
+	fields[farm.index] = { folder = folder, tiles = {}, fill = water, bucket = fill, store = store }
 
-	fill.Triggered:Connect(function(player)
+	-- whole : en achetant l'eau gratuite qui manque
+	local function draught(player: Player, whole: boolean)
 		local data = atOwnPrompt(player, farm, fill)
 		if not data then
 			return
 		end
 		local before = data.money
-		local units, paid, reason = Travail.fillCan(Config, data)
+		local units, paid, reason = Travail.fillCan(Config, data, whole)
 		if units > 0 then
 			Session.send(player, "gesture", "can")
 		end
@@ -192,24 +200,41 @@ local function build(farm: PlotService.Farm)
 		end
 		showTank(farm, data)
 		Session.changed(player)
+	end
+	Appui.ecouter(fill, function(player)
+		draught(player, false)
+	end, function(player)
+		draught(player, true)
 	end)
 
-	take.Triggered:Connect(function(player)
+	local function done(player: Player, data: any)
+		showOutput(farm, data)
+		CarryService.show(player)
+		Session.changed(player)
+	end
+	Appui.ecouter(take, function(player)
 		local data = atOwnPrompt(player, farm, take)
 		if not data then
 			return
 		end
 		local wanted, slot = Rayonnage.nearest(store, player)
-		local done, why = Travail.answer(Config, data, "field", "wheat", wanted)
-		if not done then
-			Session.hint(player, if why == "hands" then "hint_full" else "hint_empty")
+		local did, why = Travail.answer(Config, data, "field", "wheat", wanted)
+		if not did then
+			Session.hint(player, if why == "hands" then "hint_handsFull" elseif why == "full" then "hint_storageFull" else "hint_empty")
 			return
-		elseif done == "take" then
+		elseif did == "take" then
 			Rayonnage.free(store, slot)
 		end
-		showOutput(farm, data)
-		CarryService.show(player)
-		Session.changed(player)
+		done(player, data)
+	end, function(player)
+		local data = atOwnPrompt(player, farm, take)
+		if not data then
+			return
+		elseif Travail.putAll(Config, data, "field", "wheat") then
+			done(player, data)
+		else
+			Session.hint(player, "hint_storageFull")
+		end
 	end)
 end
 
@@ -222,7 +247,7 @@ local function pour(player: Player, tiles: { Part }, cells: { number })
 	Session.send(player, "pour", (low + high) / 2, high - low, #cells)
 end
 
--- Montre au joueur ce qu'un geste a récolté sur la parcelle p : un « +1 » par case, ou un seul total par rareté, au milieu,
+-- Montre au joueur ce qu'un geste a récolté sur la parcelle p : un « +1 » (ou « +2 ») par case, ou un seul total par rareté, au milieu,
 -- pour une grande zone. row : sa ligne, les totaux se lisant en colonne, le plus rare en haut. Chaque appareil le dessine
 -- (voir client/Cultures).
 function FieldService.reaped(player: Player, farm: PlotService.Farm, p: number, harvests: { any })
@@ -233,7 +258,7 @@ function FieldService.reaped(player: Player, farm: PlotService.Farm, p: number, 
 	local labels = {}
 	if #harvests <= Config.Field.labels then
 		for _, harvest in harvests do
-			table.insert(labels, { at = tiles[harvest.index].Position, rarity = harvest.rarity, n = 1, row = 0 })
+			table.insert(labels, { at = tiles[harvest.index].Position, rarity = harvest.rarity, n = harvest.n, row = 0 })
 		end
 	else
 		local low, high = tiles[harvests[1].index].Position, tiles[harvests[1].index].Position
@@ -241,7 +266,7 @@ function FieldService.reaped(player: Player, farm: PlotService.Farm, p: number, 
 		for _, harvest in harvests do
 			local at = tiles[harvest.index].Position
 			low, high = low:Min(at), high:Max(at)
-			counts[harvest.rarity] = (counts[harvest.rarity] or 0) + 1
+			counts[harvest.rarity] = (counts[harvest.rarity] or 0) + harvest.n
 		end
 		for rarity = #Config.Rarities, 1, -1 do
 			if counts[rarity] then

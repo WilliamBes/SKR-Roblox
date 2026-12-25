@@ -352,4 +352,62 @@ end
 assert(#strong.plots == 3 and #Travail.plots(Config, strong) == 2, "deux parcelles en service sur trois")
 assert(Travail.farmerTask(Config, strong, 0) == nil, "rien à faire sur la troisième, encore en terre")
 
+-- Remplir le seau à fond : l'eau du forage d'abord, puis celle qui manque, payée
+do
+	local farm = Donnees.new(Config)
+	local price = Config.Field.waterPrice
+	farm.can, farm.money, farm.tankWater = 0, 1, 0
+	assert(Travail.waterMissing(Config, farm) == 0, "sans forage, un appui achète déjà tout")
+	farm.upgrades.tank = { drill = 1 }
+	farm.tankWater = 12.7
+	assert(math.abs(Travail.waterMissing(Config, farm) - 20 * price) < 1e-9, "le prix de ce qui manque")
+	local units, paid = Travail.fillCan(Config, farm, true)
+	assert(units == 32 and math.abs(paid - 20 * price) < 1e-9 and farm.can == 32, "plein")
+	assert(math.abs(farm.tankWater - 0.7) < 1e-9 and math.abs(farm.money - 1 + paid) < 1e-9, "12 gratuites, 20 payées")
+	assert(Travail.waterMissing(Config, farm) == 0 and select(3, Travail.fillCan(Config, farm, true)) == "full", "rien à acheter")
+	farm.can, farm.tankWater, farm.money = 0, 12, price * 5
+	assert(Travail.fillCan(Config, farm) == 12 and farm.money == price * 5, "un appui bref ne prend que la gratuite")
+	farm.can, farm.tankWater = 0, 12
+	assert(Travail.fillCan(Config, farm, true) == 17 and farm.money < 1e-9, "on achète ce qu'on peut payer")
+	farm.can, farm.tankWater = 0, 12
+	assert(Travail.fillCan(Config, farm, true) == 12, "sans argent, reste la gratuite")
+	assert(select(3, Travail.fillCan(Config, farm, true)) == "money", "ni eau, ni argent")
+end
+
+-- Reposer tout ce qui vient d'ici, même mêlé à autre chose, et même quand un appui bref ferait autre chose
+do
+	local farm = Donnees.new(Config)
+	farm.vehicle = "trike"
+	local function wheat(n: number): any
+		return { item = "wheat", rarity = 1, n = n, cap = 50 }
+	end
+	assert(not Travail.returnable(Config, farm, "field", "wheat"), "les mains vides")
+	farm.carried = { wheat(50), { item = "egg", rarity = 1, n = 5, cap = 50 }, wheat(20) }
+	assert(Travail.offer(Config, farm, "field", "wheat") == "take" and Travail.returnable(Config, farm, "field", "wheat"), "de la place : prendre, ou garder la touche pour reposer")
+	assert(not Travail.returnable(Config, farm, "mill", "flour"), "rien qui vienne du moulin")
+	assert(Travail.putAll(Config, farm, "field", "wheat") and #farm.carried == 1 and farm.carried[1].item == "egg", "tout le blé est reposé, l'œuf reste")
+	assert(farm.output.field.wheat[1] == 70 and not Travail.putAll(Config, farm, "field", "wheat"), "plus rien à reposer")
+	farm.carried = { { item = "egg", rarity = 1, n = 5, cap = 50 }, wheat(50), wheat(50) }
+	assert(Travail.putAll(Config, farm, "field", "wheat") and #farm.carried == 2 and farm.carried[2].n == 20, "autant qu'il y a de place")
+	assert(not Travail.putAll(Config, farm, "field", "wheat"), "plus de place")
+	farm.vehicle = ""
+	farm.carried = { wheat(50) }
+	assert(Travail.offer(Config, farm, "field", "wheat") == "putback" and not Travail.returnable(Config, farm, "field", "wheat"), "mains pleines : un appui suffit")
+	assert(select(2, Travail.answer(Config, farm, "field", "wheat")) == "full", "la réserve est pleine")
+end
+
+-- Le rendement : deux blés pour une case, si la chance le veut et s'il y a la place
+do
+	local farm = Donnees.new(Config)
+	local capacity = Progression.outputFree(Config, farm, "field")
+	assert(select(2, Travail.reap(Config, farm, 1, low)) == 1, "sans l'amélioration, un seul")
+	farm.upgrades.field = { yield = 10 }
+	assert(select(2, Travail.reap(Config, farm, 1, low)) == 2 and farm.output.field.wheat[1] == 3 and farm.xp.field == 3, "deux, et un XP chacun")
+	assert(select(2, Travail.reap(Config, farm, 1, function()
+		return 0.51
+	end)) == 1, "pas de chance")
+	farm.output.field = { wheat = { capacity - 1, 0, 0 } }
+	assert(select(2, Travail.reap(Config, farm, 1, low)) == 1 and Progression.outputFree(Config, farm, "field") == 0, "une seule place : un seul")
+end
+
 print("Travail OK")

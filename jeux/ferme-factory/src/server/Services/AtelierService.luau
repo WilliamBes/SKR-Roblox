@@ -11,6 +11,7 @@ local Modeles = script.Parent.Parent.Modeles
 local Bloc = require(Modeles.Bloc)
 local Marquage = require(Modeles.Marquage)
 local Rayonnage = require(Modeles.Rayonnage)
+local Appui = require(script.Parent.Appui)
 local CarryService = require(script.Parent.CarryService)
 local PlotService = require(script.Parent.PlotService)
 local Session = require(script.Parent.Session)
@@ -56,6 +57,7 @@ local function show(site: Site, data: any, building: string)
 	local made = { icon = Config.Items[recipe.output].icon, n = 1, text = tostring(math.floor(Caisses.count(stock))), rarities = Caisses.rarities(stock, recipe.output) }
 	Rayonnage.count(site.store, { made }, Caisses.crates(stock, Progression.crateSize(Config, data, building)), Progression.value(Config, data, building, "output"))
 	site.store.prompt:SetAttribute("TextKey", "prompt_" .. Travail.offer(Config, data, building, recipe.output))
+	Appui.proposer(site.store.prompt, if Travail.returnable(Config, data, building, recipe.output) then "prompt_putback" else nil)
 end
 
 local function build(farm: PlotService.Farm, building: string): Site
@@ -73,6 +75,11 @@ local function build(farm: PlotService.Farm, building: string): Site
 		end
 		return Session.data(player)
 	end
+	local function done(player: Player, data: any)
+		show(site, data, building)
+		CarryService.show(player)
+		Session.changed(player)
+	end
 
 	feed.Triggered:Connect(function(player)
 		local data = owner(player, input)
@@ -85,27 +92,32 @@ local function build(farm: PlotService.Farm, building: string): Site
 			return
 		end
 		Session.notify(player, "msg_fed", { items, water }, "good")
-		show(site, data, building)
-		CarryService.show(player)
-		Session.changed(player)
+		done(player, data)
 	end)
 
-	store.prompt.Triggered:Connect(function(player)
+	Appui.ecouter(store.prompt, function(player)
 		local data = owner(player, store.pad)
 		if not data then
 			return
 		end
 		local wanted, slot = Rayonnage.nearest(store, player)
-		local done, why = Travail.answer(Config, data, building, item, wanted)
-		if not done then
-			Session.hint(player, if why == "hands" then "hint_handsFull" elseif building == "coop" then "hint_noEgg" else "hint_noProduct")
+		local did, why = Travail.answer(Config, data, building, item, wanted)
+		if not did then
+			Session.hint(player, if why == "hands" then "hint_handsFull" elseif why == "full" then "hint_storageFull" elseif building == "coop" then "hint_noEgg" else "hint_noProduct")
 			return
-		elseif done == "take" then
+		elseif did == "take" then
 			Rayonnage.free(store, slot)
 		end
-		show(site, data, building)
-		CarryService.show(player)
-		Session.changed(player)
+		done(player, data)
+	end, function(player)
+		local data = owner(player, store.pad)
+		if not data then
+			return
+		elseif Travail.putAll(Config, data, building, item) then
+			done(player, data)
+		else
+			Session.hint(player, "hint_storageFull")
+		end
 	end)
 	return site
 end

@@ -111,7 +111,12 @@ assert(Transport.canTopUp(Config, data), "de quoi la compléter")
 assert(select(2, Transport.takeAll(Config, data)) == nil and data.carried[1].n == 50, "complétée, même les mains pleines")
 assert(#data.barn == 2 and data.barn[1].n == 32 and data.barn[2].n == 9, "la moins remplie s'est vidée")
 assert(not Transport.canTopUp(Config, data) and select(2, Transport.takeAll(Config, data)) == "hands", "pleine : les mains sont pleines")
+-- Devant les étagères : compléter ou prendre, sinon ranger
+assert(Transport.offer(Config, data) == "store", "pleine : on la range")
+data.carried[1].n = 20
+assert(Transport.offer(Config, data) == "topup", "entamée : on la complète")
 data.carried = {}
+assert(Transport.offer(Config, data) == "take", "les mains vides : on prend")
 data.barn = {}
 assert(select(2, Transport.take(Config, data)) == "empty", "stockage vide")
 

@@ -9,7 +9,9 @@ local Alveoles = {}
 local RATIO = math.sqrt(3) / 2 -- largeur d'une alvéole, pour une hauteur de 1
 Alveoles.HEIGHT = 88
 Alveoles.WIDTH = Alveoles.HEIGHT * RATIO
-Alveoles.RING = 7 -- largeur de l'anneau de la case que montre la fiche
+-- Hauteur d'une case : celle à acheter ensuite, la plus grande et cerclée de blanc ; celles d'après, plus petites
+Alveoles.GOAL, Alveoles.AFTER = 91, 76
+Alveoles.RING = 5 -- largeur de l'anneau d'une case à acheter ensuite, et de celle que montre la fiche
 
 local WHITE = Color3.new(1, 1, 1)
 
@@ -34,10 +36,19 @@ function Alveoles.shape(parent: GuiObject, height: number, top: Color3, bottom: 
 	end
 end
 
+-- Hauteur d'une case de l'arbre selon son look (voir case)
+function Alveoles.height(look: string): number
+	return if look == "next" or look == "locked"
+		then Alveoles.GOAL
+		elseif look == "later" or look == "future" then Alveoles.AFTER
+		else Alveoles.HEIGHT
+end
+
 -- Une case de l'arbre, centrée en x, y. look : "bought", "asleep" (achetée, mais une étape plus basse est en service), "next",
--- "locked" (la suivante, pas encore permise), "later" ou "future". selected : entourée, la fiche en parle
+-- "locked" (la suivante, pas encore permise), "later" ou "future". selected : cerclée d'or, la fiche en parle
 function Alveoles.case(parent: GuiObject, name: string, x: number, y: number, height: number, tone: string, look: string, selected: boolean): TextButton
 	local colors = UI.Tones[tone]
+	local goal = look == "next" or look == "locked"
 	local holder = UI.make("TextButton", {
 		Name = name,
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -45,7 +56,7 @@ function Alveoles.case(parent: GuiObject, name: string, x: number, y: number, he
 		Size = UDim2.fromOffset(height * RATIO, height),
 		BackgroundTransparency = 1,
 		Text = "",
-		ZIndex = if selected then 4 else 3,
+		ZIndex = if selected then 5 elseif goal then 4 else 3,
 		Parent = parent,
 	})
 	-- Une case à venir n'a ni tranche ni reflet : il y en a des dizaines
@@ -54,13 +65,15 @@ function Alveoles.case(parent: GuiObject, name: string, x: number, y: number, he
 		Alveoles.shape(holder, height - 9, colors[1], colors[2], 3)
 		return holder
 	end
-	if selected or look == "next" then
+	if goal or selected then
 		local color = if selected then UI.Colors.cash else WHITE
-		Alveoles.shape(holder, height + (if selected then Alveoles.RING * 2 else 8), color, color, 1, 1)
+		Alveoles.shape(holder, height + Alveoles.RING * 2, color, color, 1)
 	end
 	local dim = look == "locked" or look == "later"
 	local edge = if dim then colors[4] else colors[3]
-	Alveoles.shape(holder, height, colors[4], colors[4], 2, 3)
+	if not goal then
+		Alveoles.shape(holder, height, colors[4], colors[4], 2, 3)
+	end
 	Alveoles.shape(holder, height, edge, edge, 2)
 	local top, bottom = colors[1], colors[2]
 	if look == "later" then

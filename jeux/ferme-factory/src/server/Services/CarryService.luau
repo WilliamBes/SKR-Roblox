@@ -12,6 +12,9 @@ local Session = require(script.Parent.Session)
 
 local CarryService = {}
 
+-- Sur un véhicule, une boîte à œufs tourne le dos à la route : son couvercle ne cache plus les œufs au conducteur
+local OPEN_BACK = CFrame.Angles(0, math.pi, 0)
+
 type Shown = { key: string, model: Model, n: number }
 type Load = { holder: BasePart, kind: string, crates: { Shown } }
 
@@ -120,7 +123,7 @@ function CarryService.show(player: Player)
 		end
 		local offset = CFrame.new(0, 0.2 + (i - 1) * (Caisse.SIZE.Y + 0.2), -(Caisse.SIZE.Z / 2 + 0.8))
 		if racks[i] then
-			offset = ground * racks[i]
+			offset = ground * racks[i] * (if crate.item == "egg" then OPEN_BACK else CFrame.identity)
 		end
 		local built = Caisse.loaded(model, crate, root.CFrame * offset, i)
 		crates[i] = { key = key, model = built, n = crate.n }

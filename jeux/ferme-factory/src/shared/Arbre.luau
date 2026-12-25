@@ -15,32 +15,64 @@ function Arbre.cells(rank: number, max: number, shown: boolean): { string }
 	return cells
 end
 
--- Où pousse chaque branche d'un arbre, de gauche à droite : une rangée par branche, de haut en bas dans l'ordre de l'arbre, et
--- celles qu'une autre débloque (needs) juste sous elle. Une rangée sur deux est décalée d'une demi-case : les cases
--- s'emboîtent comme dans une ruche. size : { step, row } (d'une case à la suivante, d'une rangée à la suivante).
--- Renvoie { [clé] = { x, y, from } }, le centre de sa première case (y vers le bas, comme à l'écran) et l'abscisse de la case
--- qui la débloque (sans from, elle part du tronc) ; puis le nombre de rangées.
+-- Nombre de cases d'une branche. Celle qui renvoie au magasin (shop) n'en a qu'une
+function Arbre.steps(branch: any): number
+	return math.max(1, #branch.costs)
+end
+
+-- Où pousse chaque branche d'un arbre, de gauche à droite : une rangée par branche, celles qui ont le moins de cases en haut
+-- (à égalité, dans l'ordre de l'arbre). Celles qu'une autre débloque (needs) restent collées à elle : au-dessus si elles sont
+-- plus courtes, dessous sinon. Une rangée sur deux est décalée d'une demi-case : les cases s'emboîtent comme dans une ruche.
+-- size : { step, row } (d'une case à la suivante, d'une rangée à la suivante).
+-- Renvoie { [clé] = { x, y, from, depth } }, le centre de sa première case (y vers le bas, comme à l'écran), l'abscisse de la case
+-- qui la débloque (sans from, elle part du tronc) et combien de branches la séparent du tronc ; puis le nombre de rangées.
 function Arbre.layout(branches: { any }, size: any): ({ [string]: any }, number)
+	type Block = { rows: { any }, least: number, order: number }
+	-- Les branches d'un groupe, de haut en bas : celle qui le porte, et tout ce qu'elle débloque
+	local function blocks(opener: string?): { Block }
+		local list: { Block } = {}
+		for order, branch in branches do
+			if branch.needs == opener then
+				local own = Arbre.steps(branch)
+				local above, below, least = {}, {}, own
+				for _, child in blocks(branch.key) do
+					local side = if child.least < own then above else below
+					table.move(child.rows, 1, #child.rows, #side + 1, side)
+					least = math.min(least, child.least)
+				end
+				table.insert(above, branch)
+				table.move(below, 1, #below, #above + 1, above)
+				table.insert(list, { rows = above, least = least, order = order })
+			end
+		end
+		table.sort(list, function(a, b)
+			return if a.least == b.least then a.order < b.order else a.least < b.least
+		end)
+		return list
+	end
+
 	local places: { [string]: any } = {}
 	local rows = 0
-	local function grow(branch: any, from: number?)
-		local x = rows % 2 * size.step / 2
-		if from then
-			-- Au moins une case plus loin que celle qui la débloque : le trait qui les relie se voit
-			x += math.ceil((from + size.step - x) / size.step) * size.step
+	for _, block in blocks(nil) do
+		for _, branch in block.rows do
+			places[branch.key] = { x = rows % 2 * size.step / 2, y = rows * size.row, depth = 0 }
+			rows += 1
 		end
-		places[branch.key] = { x = x, y = rows * size.row, from = from }
-		rows += 1
+	end
+	-- Au moins une case plus loin que celle qui la débloque : le trait qui les relie se voit
+	local function push(opener: any)
 		for _, child in branches do
-			if child.needs == branch.key then
-				local opener = Arbre.spot(places[branch.key], size.step, child.needsRank or 1)
-				grow(child, opener)
+			if child.needs == opener.key then
+				local place, from = places[child.key], places[opener.key]
+				place.from, place.depth = Arbre.spot(from, size.step, child.needsRank or 1), from.depth + 1
+				place.x += math.ceil((place.from + size.step - place.x) / size.step) * size.step
+				push(child)
 			end
 		end
 	end
 	for _, branch in branches do
 		if not branch.needs then
-			grow(branch)
+			push(branch)
 		end
 	end
 	return places, rows
@@ -75,7 +107,7 @@ function Arbre.effect(config: any, building: string, branch: any, value: number)
 		return "×" .. value
 	elseif key == "pipes" and value == 0 then
 		return "—"
-	elseif key == "grinder" then
+	elseif key == "grinder" or key == "yield" then
 		return "+" .. math.floor(value * 100 + 0.5) .. "%"
 	end
 	return tostring(value)

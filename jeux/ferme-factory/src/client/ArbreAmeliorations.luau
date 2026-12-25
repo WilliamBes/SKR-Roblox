@@ -23,20 +23,22 @@ local UI = require(script.Parent.Composants)
 local ArbreAmeliorations = {}
 
 local HEIGHT, WIDTH = Alveoles.HEIGHT, Alveoles.WIDTH
-local LAYOUT = { step = 84, row = 76 } -- d'une alvéole à la suivante, d'une rangée à la suivante
+local LAYOUT = { step = 92, row = 79 } -- d'une alvéole à la suivante, d'une rangée à la suivante
 local CENTER = HEIGHT + 14 -- hauteur de l'alvéole du bâtiment, posée sur le tronc
 local TRUNK = -104 -- abscisse du tronc : les rangées commencent vers 0
 local LINE = 10 -- épaisseur d'un trait
+local PRICE = Vector2.new(70, 28) -- étiquette d'un prix : large, pour se lire sur un petit téléphone
 local LABEL = Vector2.new(190, 44) -- nom d'une branche, au bout
 local LABEL_GAP = 12
 local DRAG = 10 -- pixels à partir desquels un appui devient un glissement
 local ZOOM_MIN, ZOOM_MAX, ZOOM_STEP = 0.36, 1.5, 1.2
 local FIT_MAX = 1.3 -- à l'ouverture
+local READABLE = 0.46 -- à l'ouverture aussi, taille à l'écran sous laquelle un prix ne se lit plus
 local MARGIN = 16
 local TOP, BOTTOM = 68, 62 -- place du titre en haut, du compteur et de l'argent en bas
+local SPILL, FADE = 240, 28 -- voile : débord sous l'encoche et les boutons de Roblox, puis longueur du fondu
 
 local WHITE = Color3.new(1, 1, 1)
-local TOO_EXPENSIVE = Color3.fromRGB(255, 208, 202)
 
 -- Trait droit et arrondi d'un point à un autre, sur la même rangée ou l'un sous l'autre
 local function line(parent: GuiObject, x1: number, y1: number, x2: number, y2: number, color: Color3)
@@ -85,6 +87,23 @@ function ArbreAmeliorations.start(ctx: any)
 	----------------------------------------------------------------------------------------------------
 	-- Habillage fixe : titre, niveau et compteur à gauche, argent, fiche à droite
 
+	-- L'arbre qu'on glisse s'efface en haut et en bas : sinon ses cases passeraient sous les textes
+	local function veil(edge: number, height: number)
+		local solid = 1 - FADE / (height + SPILL)
+		UI.make("Frame", {
+			Name = "Voile",
+			AnchorPoint = Vector2.new(0.5, edge),
+			Position = UDim2.new(0.5, 0, edge, (edge * 2 - 1) * SPILL),
+			Size = UDim2.new(3, 0, 0, height + SPILL),
+			BackgroundColor3 = UI.Tones.dark[3],
+			ZIndex = 4,
+			Parent = screen,
+		}, {
+			UI.make("UIGradient", { Rotation = 90 - edge * 180, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(solid, 0), NumberSequenceKeypoint.new(1, 1) }) }),
+		})
+	end
+	veil(0, TOP)
+	veil(1, BOTTOM - 14)
 	local title = UI.text({ Position = UDim2.fromOffset(MARGIN + 2, 8), Size = UDim2.fromOffset(450, 30), Max = 25, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5, Parent = screen })
 	local bar = UI.bar(screen, UDim2.fromOffset(MARGIN + 2, 45), UDim2.fromOffset(220, 14), "go", true)
 	bar.frame.ZIndex = 5
@@ -132,8 +151,8 @@ function ArbreAmeliorations.start(ctx: any)
 			local at = places[branch.key]
 			right = math.max(right, (Arbre.spot(at, LAYOUT.step, math.max(1, #branch.costs))))
 			foot = if at.from then foot else at.y
-			-- Une rangée passe devant celles du dessous : leurs traits partent de derrière ses cases
-			local frame = UI.make("Frame", { Name = branch.key, BackgroundTransparency = 1, ZIndex = 2 + count - at.y / LAYOUT.row, Parent = tree })
+			-- Une rangée passe devant celles qu'elle débloque : leurs traits partent de derrière ses cases
+			local frame = UI.make("Frame", { Name = branch.key, BackgroundTransparency = 1, ZIndex = 2 + count - at.depth, Parent = tree })
 			rows[branch.key] = { frame = frame, place = at, drawn = "" }
 		end
 		bounds = Rect.new(TRUNK - CENTER / 2, -CENTER / 2, right + WIDTH / 2 + LABEL_GAP + LABEL.X, (count - 1) * LAYOUT.row + CENTER / 2)
@@ -144,12 +163,18 @@ function ArbreAmeliorations.start(ctx: any)
 		UI.emoji(center, Config.BuildingIcons[key], UDim2.fromScale(0.5, 0.5), 56, 4)
 	end
 
-	-- Tout l'arbre visible, entre le titre et l'argent, à gauche de la fiche
+	-- Tout l'arbre visible, entre le titre et l'argent, à gauche de la fiche. Sur un petit téléphone, un arbre de dix rangées
+	-- serait illisible : il garde toute sa largeur, s'ouvre sur la branche choisie, et se glisse pour voir les autres
 	local function fit()
 		local size = screen.AbsoluteSize / ctx.scale.Scale
 		local width, height = size.X - ArbreFiche.WIDTH - MARGIN * 3, size.Y - TOP - BOTTOM
-		zoom.Scale = math.clamp(math.min(width / bounds.Width, height / bounds.Height), ZOOM_MIN, FIT_MAX)
-		pan = -(bounds.Min + bounds.Max) / 2 * zoom.Scale
+		local wide = width / bounds.Width
+		zoom.Scale = math.clamp(math.max(math.min(wide, height / bounds.Height), math.min(wide, READABLE / ctx.scale.Scale)), ZOOM_MIN, FIT_MAX)
+		local middle = (bounds.Min + bounds.Max) / 2
+		local hidden = math.max(0, bounds.Height - height / zoom.Scale) / 2 -- ce qui dépasse, en haut comme en bas
+		local row = rows[chosen]
+		local y = if row then math.clamp(row.place.y, middle.Y - hidden, middle.Y + hidden) else middle.Y
+		pan = -Vector2.new(middle.X, y) * zoom.Scale
 		place()
 	end
 
@@ -158,35 +183,40 @@ function ArbreAmeliorations.start(ctx: any)
 	-- Une case à acheter ou achetée : son dessin, ce qu'elle donne, et son prix ou le niveau demandé. Celle des véhicules
 	-- n'a que son dessin. active : l'étape en service
 	local function cell(state: any, branch: any, x: number, y: number, n: number, kind: string, active: number, selected: boolean)
-		local look, foot, tint = kind, "", UI.Colors.cash
+		local look, foot = kind, ""
+		local price = false -- le texte du bas est un prix
 		if kind ~= "bought" then
 			local block = if kind == "next" then Progression.upgradeBlock(Config, state, building, branch.key) else nil
 			local level = branch.levels[n]
 			if not Progression.hasLevel(Config, state, building, level) then
-				foot, tint = ctx.tr("ui_level", { level }), WHITE
+				foot = ctx.tr("ui_level", { level })
 				look = if kind == "next" then "locked" else "later"
 			else
-				foot = Marche.money(branch.costs[n])
+				foot, price = Marche.money(branch.costs[n]), true
 				if block == "employee" or block == "needs" then
 					look = "locked"
-				elseif block == "money" then
-					tint = TOO_EXPENSIVE
 				end
 			end
 		elseif n > active and not branch.shop then
 			look = "asleep"
 		end
 		local outline = UI.Tones[branch.tone][4]
-		local holder = Alveoles.case(rows[branch.key].frame, branch.key .. n, x, y, HEIGHT, branch.tone, look, selected)
+		local height = Alveoles.height(look)
+		local size = height / HEIGHT
+		local holder = Alveoles.case(rows[branch.key].frame, branch.key .. n, x, y, height, branch.tone, look, selected)
 		local plain = foot == ""
 		if branch.shop then
 			UI.emoji(holder, branch.icon, UDim2.fromScale(0.5, 0.5), 46, 4)
 		else
-			UI.emoji(holder, branch.icon, UDim2.fromScale(0.5, if plain then 0.36 else 0.27), if plain then 36 else 27, 4)
-			Alveoles.gain(holder, UDim2.fromScale(0.5, if plain then 0.6 else 0.42), WIDTH - 12, 21, Arbre.effect(Config, building, branch, branch.values[n + 1]), { Max = 18, Outline = outline })
+			UI.emoji(holder, branch.icon, UDim2.fromScale(0.5, if plain then 0.36 else 0.21), (if plain then 36 else 27) * size, 4)
+			Alveoles.gain(holder, UDim2.fromScale(0.5, if plain then 0.6 else 0.35), (WIDTH - 12) * size, 21 * size, Arbre.effect(Config, building, branch, branch.values[n + 1]), { Max = math.floor(18 * size), Outline = outline })
 		end
-		if not plain then
-			Alveoles.gain(holder, UDim2.fromScale(0.5, 0.67), WIDTH - 22, 18, foot, { Max = 16, Outline = outline, TextColor3 = tint })
+		if price then
+			-- Sur une étiquette foncée, le vert et le rouge se lisent quelle que soit la couleur de la branche
+			local tag = UI.make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.75), Size = UDim2.fromOffset(PRICE.X * size, PRICE.Y * size), BackgroundColor3 = UI.Tones.dark[3], ZIndex = 4, Parent = holder }, { UI.corner(PRICE.Y / 2 * size) })
+			UI.text({ Position = UDim2.fromOffset(4, 1), Size = UDim2.new(1, -8, 1, -2), Max = 25, Text = foot, TextColor3 = ArbreFiche.priceColor(state, branch.costs[n], look == "next"), Outline = UI.Tones.dark[3], Parent = tag })
+		elseif not plain then
+			Alveoles.gain(holder, UDim2.fromScale(0.5, 0.67), (WIDTH - 16) * size, 21 * size, foot, { Max = 19, Outline = outline })
 		end
 		-- L'étape en service, si le joueur n'a pas gardé la plus haute
 		if n == active and active < Progression.rank(state, building, branch.key) then
@@ -245,7 +275,7 @@ function ArbreAmeliorations.start(ctx: any)
 		local selected = shownCell(state, branch)
 		for n, kind in cells do
 			if kind == "future" then
-				Alveoles.case(frame, branch.key .. n, x[n], y, HEIGHT, "future", "future", false).Interactable = false
+				Alveoles.case(frame, branch.key .. n, x[n], y, Alveoles.height("future"), "future", "future", false).Interactable = false
 			else
 				cell(state, branch, x[n], y, n, kind, active, n == selected)
 			end
@@ -269,11 +299,18 @@ function ArbreAmeliorations.start(ctx: any)
 	-- Redessine les rangées qui ont changé : celle de la fiche tout de suite, puis une par image, pour ne rien figer
 	local pass = 0
 	local function render(state: any, level: number)
+		-- Peut-on payer cette étape ?
+		local function payable(branch: any, n: number): number
+			return if (branch.costs[n] or 0) <= state.money + 1e-9 then 1 else 0
+		end
 		pass += 1
 		local turn = pass
 		local function draw(branch: any): boolean
+			local rank = Progression.rank(state, building, branch.key)
 			local parts: { any } = {
-				Progression.rank(state, building, branch.key),
+				rank,
+				payable(branch, rank + 1),
+				payable(branch, rank + 2),
 				Progression.active(state, building, branch.key),
 				(Progression.upgradeBlock(Config, state, building, branch.key)) or "",
 				shownCell(state, branch),
