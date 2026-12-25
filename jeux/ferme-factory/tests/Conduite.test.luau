@@ -113,9 +113,10 @@ local function measure(car: any): (number, number, number)
 end
 for kind, car in Config.Vehicles do
 	assert(Conduite.tune(car, 1, 75).speed == car.speed and Conduite.tune(car, 1, 75).brake == car.brake, kind .. " : inchangé sans bonus")
+	assert(math.abs(Conduite.tune(car, Config.Asphalt, Config.TopSpeed * Config.Asphalt).speed - car.speed * 1.25) < 1e-6, kind .. " : un quart plus vite sur l'asphalte")
 	for _, boost in { Config.Passes.vehicle.factor, 10 } do
-		local quick = Conduite.tune(car, boost, Config.TopSpeed.player)
-		assert(math.abs(quick.speed - math.min(car.speed * boost, Config.TopSpeed.player)) < 1e-6, kind .. " : vitesse, bornée")
+		local quick = Conduite.tune(car, boost, Config.TopSpeed)
+		assert(math.abs(quick.speed - math.min(car.speed * boost, Config.TopSpeed)) < 1e-6, kind .. " : vitesse, bornée")
 		if boost == Config.Passes.vehicle.factor then
 			assert(quick.speed == car.speed * boost, kind .. " : le moteur turbo donne tout son bonus")
 			local run, hold, radius = measure(car)

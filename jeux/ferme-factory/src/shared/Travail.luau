@@ -14,15 +14,23 @@ Travail.TOOLS = { "hoe", "seed", "can" }
 -- Outils du personnage : côté de la zone labourée (hoe), semée (seed), arrosée (pour) et récoltée (sickle) d'un
 -- geste, et contenance du seau (can)
 function Travail.tools(config: any, data: any): any
-	local hoe = config.Tools[Progression.value(config, data, "player", "tools")]
-	local bucket = config.Buckets[Progression.value(config, data, "player", "bucket")]
 	return {
-		hoe = hoe.hoe,
+		hoe = Progression.value(config, data, "player", "tools"),
 		seed = Progression.value(config, data, "player", "seeder"),
 		sickle = Progression.value(config, data, "player", "sickle"),
-		pour = bucket.pour,
-		can = bucket.can,
+		pour = Progression.value(config, data, "player", "pour"),
+		can = Progression.value(config, data, "player", "bucket"),
 	}
+end
+
+-- Le joueur a repris un seau trop petit pour l'eau qu'il portait : le trop-plein retourne au réservoir, tant qu'il y a de la
+-- place
+function Travail.spill(config: any, data: any)
+	local extra = data.can - Travail.tools(config, data).can
+	if extra > 0 then
+		data.can -= extra
+		data.tankWater += math.clamp(Progression.value(config, data, "tank", "capacity") - data.tankWater, 0, extra)
+	end
 end
 
 -- Stock de sortie d'un bâtiment, créé au besoin
@@ -93,6 +101,11 @@ function Travail.ensurePlots(config: any, data: any)
 			data.plots[p] = Champ.resize(plot, config.Field.size)
 		end
 	end
+end
+
+-- Les parcelles en service. Les autres attendent telles quelles, si le joueur est revenu à un champ plus petit.
+function Travail.plots(config: any, data: any): { { any } }
+	return table.move(data.plots, 1, math.min(#data.plots, Progression.value(config, data, "field", "plots")), 1, {})
 end
 
 -- Arrose une case. Chaque unité d'eau utilisée fait progresser le réservoir.
@@ -217,13 +230,14 @@ function Travail.farmerTask(config: any, data: any, now: number, current: number
 	for action in config.Workers.farmer.zones do
 		band = math.max(band, Progression.farmerZone(config, data, action))
 	end
-	local p, index, action = Champ.nextTask(data.plots, now, can, current, last, band)
+	local plots = Travail.plots(config, data)
+	local p, index, action = Champ.nextTask(plots, now, can, current, last, band)
 	if p then
 		return { p = p, index = index, action = action }, nil
 	end
 	-- Le plus pressé d'abord : la place, puis l'eau, puis les graines
 	local lacks = { full = false, noWater = false, noSeed = false }
-	for number, plot in data.plots do
+	for number, plot in plots do
 		for _, cell in plot do
 			if not can.harvest and Champ.isRipe(cell, now) then
 				lacks.full = true
@@ -240,6 +254,17 @@ end
 -- Cases que couvre un geste du fermier
 function Travail.farmerCells(config: any, data: any, task: any): { number }
 	return Champ.block(task.index, config.Field.size, Progression.farmerZone(config, data, task.action))
+end
+
+-- Part d'un geste entier que lui demande celui-ci, selon les cases qu'il reste à faire dans sa zone
+function Travail.farmerShare(config: any, data: any, task: any, now: number): number
+	local plot, left = data.plots[task.p], 0
+	for _, i in Travail.farmerCells(config, data, task) do
+		if Champ.wants(plot[i], task.action, now) then
+			left += 1
+		end
+	end
+	return Progression.gestureShare(config, Progression.farmerZone(config, data, task.action), left)
 end
 
 -- Le fermier fait le geste choisi, avec sa propre largeur de travail (branches farmer…) et non celle des
@@ -287,11 +312,12 @@ function Travail.farmerWork(config: any, data: any, task: any, now: number, rand
 	return result
 end
 
--- Le forage pompe de l'eau dans le réservoir, jusqu'à sa capacité
+-- Le forage pompe de l'eau dans le réservoir, jusqu'à sa capacité. Il peut en contenir plus, si le joueur est revenu à un
+-- réservoir plus petit : cette eau reste.
 function Travail.pump(config: any, data: any, seconds: number)
-	local rate = Progression.value(config, data, "tank", "drill")
-	if rate > 0 then
-		data.tankWater = math.min(Progression.value(config, data, "tank", "capacity"), data.tankWater + rate * seconds)
+	local rate, capacity = Progression.value(config, data, "tank", "drill"), Progression.value(config, data, "tank", "capacity")
+	if rate > 0 and data.tankWater < capacity then
+		data.tankWater = math.min(capacity, data.tankWater + rate * seconds)
 	end
 end
 
@@ -299,9 +325,10 @@ end
 -- Renvoie { { p, cells } } : les cases arrosées de chaque parcelle.
 function Travail.irrigate(config: any, data: any, now: number): { any }
 	local result = {}
-	for p = 1, math.min(Travail.piped(config, data), #data.plots) do
+	local plots = Travail.plots(config, data)
+	for p = 1, math.min(Travail.piped(config, data), #plots) do
 		local cells = {}
-		for i, cell in data.plots[p] do
+		for i, cell in plots[p] do
 			if pipe(config, data, cell, now) then
 				table.insert(cells, i)
 			end
@@ -405,9 +432,20 @@ function Travail.takeCrate(config: any, data: any, building: string, wanted: any
 	return crate, nil
 end
 
--- Comme takeCrate mais, sur un véhicule, charge d'un coup tout ce qui tient dessus. Renvoie le nombre de caisses.
+-- Complète les caisses entamées que porte le joueur avec ce qui attend à la sortie d'un bâtiment. Renvoie le nombre d'objets
+-- ajoutés.
+function Travail.topUp(data: any, building: string): number
+	local stock = Travail.stock(data, building)
+	return Caisses.fill(data.carried, function(item, rarity, n)
+		return Caisses.remove(stock, item, rarity, n)
+	end)
+end
+
+-- Comme takeCrate mais, sur un véhicule, charge d'un coup tout ce qui tient dessus, en complétant d'abord les caisses
+-- entamées qui y sont. Renvoie le nombre de caisses prises.
 function Travail.takeCrates(config: any, data: any, building: string, wanted: any?): number
 	local taken = 0
+	Travail.topUp(data, building)
 	while Travail.takeCrate(config, data, building, if taken == 0 then wanted else nil) do
 		taken += 1
 		if data.vehicle == "" then
@@ -460,6 +498,37 @@ function Travail.putBack(config: any, data: any, building: string, item: string)
 		table.remove(data.carried)
 	end
 	return true
+end
+
+-- Ce que propose l'invite devant les caisses d'un bâtiment qui produit item : "take", en prendre ; plus de place, "topup",
+-- compléter celles que l'on porte ; sinon "putback", reposer la dernière
+function Travail.offer(config: any, data: any, building: string, item: string): string
+	if #data.carried < Progression.carrySlots(config, data) then
+		return "take"
+	end
+	local stock = Travail.stock(data, building)
+	if Caisses.fillable(data.carried, function(kind, rarity)
+		return if stock[kind] then stock[kind][rarity] else 0
+	end) then
+		return "topup"
+	end
+	return if data.carried[#data.carried].item == item then "putback" else "take"
+end
+
+-- Le joueur répond à cette invite. wanted : la caisse la plus proche de lui. Renvoie ce qu'il a fait, ou nil et pourquoi :
+-- "hands" (plus de place) ou "empty" (rien à prendre).
+function Travail.answer(config: any, data: any, building: string, item: string, wanted: any?): (string?, string?)
+	local offer = Travail.offer(config, data, building, item)
+	if offer == "topup" then
+		Travail.topUp(data, building)
+	elseif #data.carried >= Progression.carrySlots(config, data) then
+		if not Travail.putBack(config, data, building, item) then
+			return nil, "hands"
+		end
+	elseif Travail.takeCrates(config, data, building, wanted) == 0 then
+		return nil, "empty"
+	end
+	return offer, nil
 end
 
 return Travail

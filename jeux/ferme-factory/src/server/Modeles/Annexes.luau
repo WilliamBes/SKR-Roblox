@@ -640,29 +640,37 @@ local function obstacle(parent: Instance, cf: CFrame, width: number, height: num
 	Bloc.mur(parent, V(width, height, depth), cf * CF(0, height / 2, 0), Enum.Material.Wood)
 end
 
--- Réserve de matières, de plus en plus grande : un coffre, deux, une trémie, un silo, puis un second, plus haut, derrière
+-- Réserve de matières, de plus en plus grande : un coffre, deux, une trémie, un silo, puis un second, plus haut, derrière.
+-- Un rang par ligne : le modèle, sa taille, et celle du second
+local RESERVES: { { any } } = {
+	{ "coffre", 0.88 },
+	{ "coffre", 1 },
+	{ "coffre", 1, 0.96 },
+	{ "coffre", 1, 1.12 },
+	{ "tremie", 0.9 },
+	{ "tremie", 1 },
+	{ "silo", 0.9 },
+	{ "silo", 1 },
+	{ "silo", 1, 1.08 },
+	{ "silo", 1, 1.25 },
+}
+-- Ce qu'aucun joueur ne traverse : largeur et hauteur ; second : où va le second
+local TAS: { [string]: { any } } = {
+	coffre = { 4.5, 3, second = CF(0.3, 0, 4.6) * tourne(0, 8, 0) },
+	tremie = { 4.6, 10 },
+	silo = { 6, 11, second = CF(0, 0, 8) * tourne(0, 25, 0) },
+}
 function Annexes.reserve(parent: Instance, cf: CFrame, level: number)
-	if level <= 0 then
+	local reserve = RESERVES[math.min(level, #RESERVES)]
+	if not reserve then
 		return
-	elseif level <= 2 then
-		poser(parent, "coffre", cf)
-		obstacle(parent, cf, 4.6, 3, 3)
-		if level == 2 then
-			local second = cf * CF(0.3, 0, 4.6)
-			poser(parent, "coffre", second * tourne(0, 8, 0), 1.12)
-			obstacle(parent, second, 5, 3.4, 3.4)
-		end
-	elseif level == 3 then
-		poser(parent, "tremie", cf)
-		obstacle(parent, cf, 4.6, 10, 4.6)
-	else
-		poser(parent, "silo", cf)
-		obstacle(parent, cf, 6, 11, 6)
-		if level >= 5 then
-			local second = cf * CF(0, 0, 8)
-			poser(parent, "silo", second * tourne(0, 25, 0), 1.25)
-			obstacle(parent, second, 7.4, 14, 7.4)
-		end
+	end
+	local name = reserve[1]
+	local tas = TAS[name]
+	for i = 1, #reserve - 1 do
+		local at, scale = if i == 1 then cf else cf * tas.second, reserve[i + 1]
+		poser(parent, name, at, scale)
+		obstacle(parent, at, tas[1] * scale, tas[2] * scale, (if name == "coffre" then 3 else tas[1]) * scale)
 	end
 end
 
@@ -685,15 +693,18 @@ function Annexes.sortie(parent: Instance, cf: CFrame, level: number)
 	end
 end
 
--- Presse à caisses : de bois, de fonte, puis hydraulique
+-- Presse à caisses : de bois, de fonte, puis hydraulique, chacune de plus en plus grosse. Un rang par ligne : modèle, taille
+local PRESSES = { { 1, 0.94 }, { 1, 1 }, { 1, 1.06 }, { 2, 0.94 }, { 2, 1 }, { 2, 1.06 }, { 3, 0.92 }, { 3, 0.96 }, { 3, 1 }, { 3, 1.04 }, { 3, 1.08 } }
 function Annexes.presse(parent: Instance, cf: CFrame, level: number)
-	if level > 0 then
-		poser(parent, "presse" .. math.min(level, 3), cf)
+	local presse = PRESSES[math.min(level, #PRESSES)]
+	if presse then
+		poser(parent, "presse" .. presse[1], cf, presse[2])
 		obstacle(parent, cf, 4.6, 7, 3.6)
 	end
 end
 
--- Les rouages de la vitesse, dans une baie posée sur un mur : un de plus à chaque rang, qui entraîne les autres.
+-- Les rouages de la vitesse, dans une baie posée sur un mur : ils tournent plus vite à chaque rang, et une roue de plus vient
+-- presque à chaque fois, qui entraîne les autres.
 -- cf : au milieu de la baie, sur le mur. { x, y, rayon, angle }
 local TRAIN = {
 	{ -1.75, 0.65, 1.5, 0 },
@@ -709,7 +720,7 @@ function Annexes.rouages(parent: Instance, cf: CFrame, level: number, scale: num
 		return
 	end
 	poser(parent, "baie", cf, scale, false)
-	for i = 1, math.min(level, #TRAIN) do
+	for i = 1, math.min(math.ceil(level * 0.6), #TRAIN) do
 		local gear = TRAIN[i]
 		local model = Bloc.model(parent, "Rouage")
 		local at = cf * CF(gear[1] * scale, gear[2] * scale, -(0.42 + (i % 2) * 0.16) * scale)
@@ -724,21 +735,26 @@ function Annexes.rouages(parent: Instance, cf: CFrame, level: number, scale: num
 			model.PrimaryPart = parts.toit
 		end
 		-- Une roue sur deux tourne dans l'autre sens, les petites plus vite
-		model:SetAttribute("Speed", (if i % 2 == 0 then -1 else 1) * (0.7 + level * 0.25) / gear[3])
+		model:SetAttribute("Speed", (if i % 2 == 0 then -1 else 1) * (0.7 + level * 0.15) / gear[3])
 		model:AddTag("Helice")
 	end
 end
 
--- Tableau d'honneur : une étoile par rang de l'employé
+-- Tableau d'honneur : une étoile par rang de l'employé, sur deux lignes à partir de six
 function Annexes.honneur(parent: Instance, cf: CFrame, stars: number)
 	if stars <= 0 then
 		return
 	end
 	poser(parent, "honneur", cf)
 	obstacle(parent, cf, 3.8, 5, 0.6)
+	local rows = if stars > 5 then 2 else 1
+	local top = math.ceil(stars / rows)
 	for i = 1, stars do
-		local x = (i - (stars + 1) / 2) * 0.86
-		poser(parent, "etoile", cf * CF(x, 2.5 + (i % 2) * 0.1, -0.2), math.min(1, 3.2 / stars), false)
+		local row = if i > top then 1 else 0
+		local count, column = if row == 0 then top else stars - top, if row == 0 then i else i - top
+		local x = (column - (count + 1) / 2) * math.min(0.86, 3.3 / top)
+		local y = if rows == 1 then 2.5 + (i % 2) * 0.1 else 2.84 - row * 0.66
+		poser(parent, "etoile", cf * CF(x, y, -0.2), math.min(1, 3.1 / top), false)
 	end
 end
 

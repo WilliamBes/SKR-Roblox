@@ -122,6 +122,11 @@ local function chaussee(width: number, variant: number): (any) -> ()
 	end
 end
 
+-- Marque ce qui porte les roues sur l'asphalte : l'appareil du joueur y roule plus vite (voir client/Pilotage)
+function Voirie.asphalte(part: BasePart)
+	part:SetAttribute("Asphalte", true)
+end
+
 -- Route entre deux points, large de width sans ses caniveaux. gutters : largeur des caniveaux, portés par les trottoirs,
 -- que le sol invisible couvre aussi
 function Voirie.route(parent: Instance, from: Vector3, to: Vector3, width: number, gutters: number?)
@@ -129,7 +134,7 @@ function Voirie.route(parent: Instance, from: Vector3, to: Vector3, width: numbe
 	if length < 0.05 then
 		return
 	end
-	Bloc.mur(parent, V(width + (gutters or 0) * 2, 1, length), cf * CF(0, SOL.road - 0.5, 0))
+	Voirie.asphalte(Bloc.mur(parent, V(width + (gutters or 0) * 2, 1, length), cf * CF(0, SOL.road - 0.5, 0)))
 	repeter(from, to, Voirie.LONGUEUR, function(at, stretch, i)
 		local variant = i % 2 + 1
 		Bloc.moule(parent, `route:{width}:{variant}`, at, chaussee(width, variant), { etire = stretch, ombre = false })
@@ -142,13 +147,14 @@ function Voirie.carrefour(parent: Instance, from: Vector3, to: Vector3, width: n
 	local part = Bloc.part(parent, V(width, 1, length), cf * CF(0, SOL.road - 0.5, 0), GOUDRON)
 	part.CastShadow = false
 	part.Name = "Goudron"
+	Voirie.asphalte(part)
 end
 
 -- Passage piéton en travers d'une route qui va de from à to
 local PASSAGE = { 16, 6 }
 function Voirie.passage(parent: Instance, from: Vector3, to: Vector3, width: number, gutters: number?)
 	local cf, length = entre(from, to)
-	Bloc.mur(parent, V(width + (gutters or 0) * 2, 1, length), cf * CF(0, SOL.road - 0.5, 0))
+	Voirie.asphalte(Bloc.mur(parent, V(width + (gutters or 0) * 2, 1, length), cf * CF(0, SOL.road - 0.5, 0)))
 	Bloc.moule(parent, "passage", cf, function(m)
 		local half, depth = PASSAGE[1] / 2, PASSAGE[2] / 2
 		local rows = { {}, {}, {}, {} }
@@ -397,7 +403,10 @@ function Voirie.virage(parent: Instance, centre: Vector3, a: Vector3, b: Vector3
 		local cf = base * CFrame.Angles(0, math.rad(i * PART), 0)
 		for _, kind in { "route", "dedans", "dehors" } do
 			local layer = if kind == "route" then "lisse" else "pierre"
-			Bloc.moule(parent, `virage:{kind}`, cf, part(kind, inner, outer, walk), { solide = { layer }, ombre = false })
+			local parts = Bloc.moule(parent, `virage:{kind}`, cf, part(kind, inner, outer, walk), { solide = { layer }, ombre = false })
+			if kind == "route" and parts.lisse then
+				Voirie.asphalte(parts.lisse)
+			end
 		end
 	end
 end

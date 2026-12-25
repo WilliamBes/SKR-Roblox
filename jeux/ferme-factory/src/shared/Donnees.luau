@@ -14,10 +14,13 @@ function Donnees.new(config: any): any
 		bags = 0, -- sacs de graines achetés
 		earned = 0, -- argent gagné depuis le début
 		tutorial = 0, -- dernière étape du tutoriel atteinte (voir Tutoriel)
+		dealer = false, -- a déjà parlé au vendeur de véhicules
 		started = false, -- le sac de graines offert a été donné
 		owned = {} :: { [string]: boolean }, -- bâtiments, employés et convoyeurs achetés
 		xp = {} :: { [string]: number }, -- XP de chaque bâtiment
-		upgrades = {}, -- upgrades[bâtiment][branche] = rang
+		upgrades = {}, -- upgrades[bâtiment][branche] = rang acheté
+		picked = {}, -- picked[bâtiment][branche] = rang plus bas que le joueur a remis en service (voir Progression.pick)
+		trees = 0, -- 1 : ses rangs comptent les étapes d'aujourd'hui (voir Donnees.migrate, qui le met à jour)
 		seeds = { 0, 0, 0 }, -- graines de blé par rareté
 		seedChoice = 0, -- rareté que le joueur veut planter (0 : les plus rares d'abord)
 		can = 0, -- eau dans le seau
@@ -63,8 +66,19 @@ end
 -- Améliorations passées d'un bâtiment au personnage : { bâtiment, ancienne branche, nouvelle branche }
 local MOVED = { { "field", "tools", "tools" }, { "field", "input", "seeds" }, { "tank", "bucket", "bucket" } }
 
--- Ce que garde un joueur qui recommence : ses réglages, et ce qu'il a payé en Robux
-local KEPT = { "settings", "purchases", "boosts", "granted", "serverBoosts", "given" }
+-- Étapes que comptaient les branches allongées depuis : un rang d'avant garde sa part de la branche (voir Donnees.migrate)
+local STEPS: { [string]: { [string]: number } } = {
+	player = { seeds = 6, walk = 4, bucket = 7 },
+	tank = { drill = 5, capacity = 5 },
+	field = { compactor = 2, speed = 6, worker = 5 },
+	coop = { hens = 6, input = 5, compactor = 3, speed = 6, grinder = 4, worker = 4 },
+	mill = { input = 4, compactor = 3, speed = 5, worker = 3 },
+	bakery = { input = 4, compactor = 3, speed = 5, worker = 3 },
+	barn = { capacity = 5, speed = 2 },
+}
+
+-- Ce que garde un joueur qui recommence : ses réglages, et ce qu'il a payé en Robux. trees : une sauvegarde neuve est à jour
+local KEPT = { "settings", "purchases", "boosts", "granted", "serverBoosts", "given", "trees" }
 
 -- Une sauvegarde neuve pour qui recommence
 function Donnees.restart(config: any, old: any): any
@@ -112,6 +126,19 @@ function Donnees.migrate(config: any, data: any)
 			ranks[move[2]] = nil
 		end
 	end
+	-- Une seule fois : ses rangs dans les branches allongées
+	if (data.trees or 0) < 1 then
+		data.trees = 1
+		for building, steps in STEPS do
+			local ranks = data.upgrades[building] or {}
+			for _, branch in config.Trees[building] do
+				local before = steps[branch.key]
+				if before and ranks[branch.key] then
+					ranks[branch.key] = math.ceil(ranks[branch.key] * #branch.costs / before)
+				end
+			end
+		end
+	end
 	-- Le personnage part avec l'XP déjà gagnée par la ferme
 	if (data.xp.player or 0) == 0 then
 		local total = 0
@@ -140,7 +167,7 @@ function Donnees.migrate(config: any, data: any)
 	-- Le choix d'une graine ne dure que le temps d'une visite
 	data.seedChoice = 0
 	-- Le tutoriel a gagné l'étape de la première amélioration, après les graines : l'ancien tutoriel fini (12
-	-- étapes, premier œuf pondu) reste fini. Les autres se recalent seuls (voir Tutoriel.advance).
+	-- étapes, premier œuf pondu) passe à la suite. Les autres se recalent seuls (voir Tutoriel.advance).
 	if data.tutorial == 12 and (data.xp.coop or 0) > 0 then
 		data.tutorial = 13
 	end

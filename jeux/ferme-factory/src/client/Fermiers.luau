@@ -284,10 +284,10 @@ local function move(rig: Rig, anchor: BasePart, now: number, dt: number): (numbe
 	local text = (anchor:GetAttribute("Trajet") or "") :: string
 	if text ~= rig.routeKey then
 		rig.routeKey = text
-		rig.route = if text == "" then nil else Trajets.lire(text, Config.Paths.reverse)
+		rig.route = if text == "" then nil else Trajets.lire(Config, text)
 	end
 	if rig.route then
-		local x, y, z, yaw, bend, back, moving = Trajets.place(rig.route, now, Config.Paths.reverse)
+		local x, y, z, yaw, bend, back, moving = Trajets.place(Config, rig.route, now)
 		if moving then
 			local position = Vector3.new(x, y, z)
 			local step = (position - rig.position).Magnitude

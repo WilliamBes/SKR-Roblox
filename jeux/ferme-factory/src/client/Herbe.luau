@@ -11,6 +11,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Formes = require(ReplicatedStorage.Shared.Formes)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Prairie = require(ReplicatedStorage.Shared.Prairie)
+local Progression = require(ReplicatedStorage.Shared.Progression)
 
 local Herbe = {}
 
@@ -190,8 +191,7 @@ function Herbe.start(ctx: any)
 			table.insert(keys, key)
 		end
 		table.sort(keys)
-		local plots = state.upgrades and state.upgrades.field and state.upgrades.field.plots
-		local now = table.concat(keys, ",") .. tostring(plots)
+		local now = table.concat(keys, ",") .. Progression.active(state, "field", "plots")
 		if now ~= built then
 			built = now
 			last = nil

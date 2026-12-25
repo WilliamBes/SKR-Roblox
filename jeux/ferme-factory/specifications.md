@@ -136,8 +136,8 @@ Prix de marché de départ (Commun) : blé 0,10 $, œuf 0,40 $, farine 0,42 $, b
 - Cycle d'une case : labourer à la houe, planter une graine, arroser, attendre, récolter. Après la récolte, la case redevient de la terre à relabourer.
 - **Sans eau, un plant pousse deux fois moins vite.** Il ne meurt pas.
 - **Une récolte ne rend jamais de graine.** Il faut racheter des graines au marchand.
-- Houe : laboure 1 case, puis 2 × 2, 3 × 3 avec les améliorations.
-- Seau : arrose un nombre limité de cases, puis se remplit au réservoir. Devient un arrosoir (zone plus large, plus de capacité).
+- Houe, semoir, faucille et arrosage : 1 case au départ, puis de 2 × 2 à 9 × 9, une étape d'amélioration à chaque fois. Chaque geste a sa propre amélioration (demandé par Florian le 25 décembre 2026).
+- Seau : arrose un nombre limité de cases, puis se remplit au réservoir. Il contient de plus en plus d'eau et devient un arrosoir.
 - Le blé récolté va dans le buffer de sortie du champ, en caisses.
 
 ## Poulailler
@@ -166,14 +166,16 @@ Prix de marché de départ (Commun) : blé 0,10 $, œuf 0,40 $, farine 0,42 $, b
 - Buffer de sortie (obligatoire pour tous)
 - Buffer d'entrée (obligatoire pour tous)
 - Vitesse de production
-- Compacteur : caisses plus grandes (50, 75, 100, 150 items, départ)
+- Compacteur : caisses plus grandes (de 50 à 150 objets, de 10 en 10)
 - Leviers propres à un bâtiment : parcelles et outils (champ), forage et tuyaux (réservoir), broyeur (poulailler), fours (boulangerie), etc.
 
 Chaque bâtiment a ses propres branches : les arbres sont asymétriques.
 
+Demandé par Florian le 25 décembre 2026 : dix étapes d'achat par amélioration (huit pour les zones, de 2 × 2 à 9 × 9), et le choix de remettre en service une étape déjà achetée, avec une confirmation quand elle est plus basse que la dernière achetée. Restent à part, faute de sens au-delà : parcelles (5), sortie des caisses (3), tuyaux (3), fours (3), nombre de porteurs (2), charrette (1).
+
 ## Arbre d'améliorations
 
-- Style hexagonal de l'image d'inspiration : branches partant du centre, une couleur par branche, cases numérotées, prix sur la prochaine case, « ? » pour la case suivante encore cachée, compteur « 15 / 30 améliorés ».
+- Style hexagonal de l'image d'inspiration : une rangée par amélioration, qui part du bâtiment vers la droite, une couleur par branche, cases numérotées, prix sur la prochaine case, compteur « 15 / 30 améliorés ». En éventail autour du centre, dix étapes par branche ne tenaient plus sur un téléphone.
 - Chaque case exige un niveau d'XP du bâtiment.
 - **Ouverture : un panneau au sol devant chaque bâtiment.** Le joueur marche dessus, l'arbre s'ouvre.
 - Doit marcher au doigt : glisser pour se déplacer, pincer ou boutons +/− pour zoomer.
@@ -182,7 +184,7 @@ Chaque bâtiment a ses propres branches : les arbres sont asymétriques.
 
 - Le bâtiment change selon les améliorations de chaque branche : taille, matériaux, couleurs, pièces ajoutées.
 - Exemple : sortie du champ niveau 5, un silo de plus ou plus gros.
-- 3 ou 4 stades visuels par branche. Plus le bâtiment est amélioré, plus il est sophistiqué. L'évolution suit toujours les améliorations achetées.
+- Chaque étape change quelque chose : 3 à 5 grandes allures par branche, et un détail de plus entre deux (taille, tonneau, étoile, machine plus rapide). Plus le bâtiment est amélioré, plus il est sophistiqué. L'évolution suit toujours les améliorations achetées.
 
 ## Employés
 

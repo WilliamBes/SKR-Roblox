@@ -81,8 +81,8 @@ local function shelf(parent: Instance, cf: CFrame): Model
 end
 
 -- cf : au sol, au centre de la zone, le fond vers +Z
-function Rayonnage.zone(parent: Instance, cf: CFrame, building: string, sign: string, icon: string): Rayonnage
-	local pad, prompt = Marquage.zone(parent, cf, Config.Storage.zone, sign, icon, "prompt_take")
+function Rayonnage.zone(parent: Instance, cf: CFrame, building: string, sign: string): Rayonnage
+	local pad, prompt = Marquage.zone(parent, cf, Config.Storage.zone, sign, "prompt_take")
 	pad:SetAttribute("SignHeight", SIGN_HEIGHT)
 	prompt.MaxActivationDistance = Config.Storage.reach
 	return { parent = parent, building = building, pad = pad, prompt = prompt, shelves = {}, crates = {}, shown = {} }

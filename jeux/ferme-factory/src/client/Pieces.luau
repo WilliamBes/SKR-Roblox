@@ -1,5 +1,5 @@
--- Les pièces d'une vente ou d'une récompense : elles jaillissent, puis filent vers le compteur d'argent, en haut à gauche,
--- qui défile et sursaute à chaque arrivée.
+-- Les pièces d'une vente ou d'une récompense : elles jaillissent du marchand ou du personnage, puis filent vers le compteur
+-- d'argent, en haut à gauche, qui défile, sursaute et tinte à chaque arrivée.
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -11,7 +11,7 @@ local Pieces = {}
 
 local SET = Config.Coins
 
-type Piece = { icon: Frame, from: Vector2, out: Vector2, start: number }
+type Piece = { icon: Frame, from: Vector2, out: Vector2, start: number, rank: number }
 
 function Pieces.start(ctx: any)
 	local counter: Frame = ctx.counter
@@ -38,7 +38,7 @@ function Pieces.start(ctx: any)
 				coin.icon:Destroy()
 				table.remove(coins, i)
 				jolt = 1
-				ctx.sound("coin")
+				ctx.sound("coin", (coin.rank - 1) / (SET.count - 1))
 			elseif t >= 0 then
 				local at
 				if t < SET.burst then
@@ -76,7 +76,7 @@ function Pieces.start(ctx: any)
 			local reach = SET.spread * random:NextNumber(0.45, 1)
 			local icon = UI.emoji(ctx.gui, "piece", UDim2.fromOffset(at.X, at.Y), SET.size, 40)
 			icon.Visible = false
-			table.insert(coins, { icon = icon, from = at, out = Vector2.new(math.cos(angle), math.sin(angle)) * reach, start = i * SET.gap })
+			table.insert(coins, { icon = icon, from = at, out = Vector2.new(math.cos(angle), math.sin(angle)) * reach, start = i * SET.gap, rank = i })
 		end
 		running = running or RunService.RenderStepped:Connect(step)
 	end
@@ -86,9 +86,15 @@ function Pieces.start(ctx: any)
 		local view = workspace.CurrentCamera.ViewportSize / ctx.scale.Scale
 		return Vector2.new(view.X / 2, view.Y * 0.62)
 	end
+	-- Le marchand, là où on le voit ; hors de l'écran, le personnage
+	local function seller(): Vector2
+		local at = Config.Map.merchant
+		local spot, seen = workspace.CurrentCamera:WorldToScreenPoint(Vector3.new(at[1], SET.chest, at[2]))
+		return if seen then (Vector2.new(spot.X, spot.Y) - ctx.gui.AbsolutePosition) / ctx.scale.Scale else middle()
+	end
 	ctx.onEvent("notify", function(key: string)
 		if key == "msg_sold" then
-			burst(middle())
+			burst(seller())
 		end
 	end)
 	ctx.onEvent("reward", function(got: any)

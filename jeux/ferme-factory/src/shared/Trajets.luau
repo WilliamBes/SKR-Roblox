@@ -1,8 +1,8 @@
 -- Les trajets des employés : trottoirs, chemins et passages à pied, routes et rond-point au volant. Tout est calculé
 -- d'avance sur un réseau fixe : personne ne cherche son chemin. Module pur.
 --
--- Repère de la ferme : { x, z }, z négatif vers la route. Un trajet est une ligne de points { x, y, z, recul? } aux
--- virages déjà arrondis ; recul : ce point se rejoint en marche arrière.
+-- Repère de la ferme : { x, z }, z négatif vers la route. Un trajet est une ligne de points { x, y, z, allure? } aux
+-- virages déjà arrondis ; allure : comment ce point se rejoint, "r" en marche arrière, "a" au volant sur l'asphalte.
 local Plan = require("./Plan")
 
 local Trajets = {}
@@ -220,9 +220,9 @@ local function decaler(config: any, axis: { { any } }): { { any } }
 	return result
 end
 
--- Pose la ligne sur le sol : { x, y, z }. smooth : longueur sur laquelle une marche est adoucie (véhicules) ; field :
--- hauteur des parcelles cultivées
-local function poser(config: any, line: { Point }, paved: boolean, smooth: number, field: number?): { Point }
+-- Pose la ligne sur le sol : { x, y, z, allure? }. smooth : longueur sur laquelle une marche est adoucie (véhicules) ;
+-- field : hauteur des parcelles cultivées ; wheels : il est au volant, et va plus vite sur l'asphalte
+local function poser(config: any, line: { Point }, paved: boolean, smooth: number, field: number?, wheels: boolean?): { Point }
 	local STEP = 0.5
 	local result: { Point } = {}
 	local half = config.Field.size * config.Farm.tile / 2 + 1
@@ -235,6 +235,10 @@ local function poser(config: any, line: { Point }, paved: boolean, smooth: numbe
 			end
 		end
 		return Plan.hauteur(config, x, z, paved)
+	end
+	-- L'asphalte est le seul sol à cette hauteur
+	local function pace(top: number): string?
+		return if wheels and top == config.Ground.road then "a" else nil
 	end
 	local previous = height(line[1][1], line[1][2])
 	table.insert(result, { line[1][1], previous, line[1][2] })
@@ -250,11 +254,11 @@ local function poser(config: any, line: { Point }, paved: boolean, smooth: numbe
 				if math.abs(here - previous) > 1e-3 then
 					-- Une marche : montée ou descente en smooth studs, sans dépasser le tronçon
 					local before = math.max(0, t - smooth / length)
-					table.insert(result, { a[1] + (b[1] - a[1]) * before, previous, a[2] + (b[2] - a[2]) * before, b[3] })
-					table.insert(result, { x, here, z, b[3] })
+					table.insert(result, { a[1] + (b[1] - a[1]) * before, previous, a[2] + (b[2] - a[2]) * before, pace(previous) })
+					table.insert(result, { x, here, z, pace(here) })
 					previous = here
 				elseif k == n then
-					table.insert(result, { x, here, z, b[3] })
+					table.insert(result, { x, here, z, pace(here) })
 				end
 			end
 		end
@@ -371,7 +375,7 @@ function Trajets.livreur(config: any, paved: boolean, from: string, to: string, 
 	local path = farm.paths[1]
 	local join = config.Map.courier.join
 	local RAYON = 6.5
-	-- D'abord les angles { x, z, recul, rayon }
+	-- D'abord les angles { x, z, _, rayon }
 	local corners: { { any } } = {}
 	local function add(x: number, z: number, radius: number?)
 		table.insert(corners, { x, z, nil, radius or RAYON })
@@ -401,7 +405,7 @@ function Trajets.livreur(config: any, paved: boolean, from: string, to: string, 
 		-- Il dépasse sa place puis y rentre en marche arrière, prêt à repartir
 		add(if from == "load" then lane else -lane, back)
 		add(home[1] - 8.5, back)
-		parking = { { home[1] - 8.5, back }, { home[1], back, true, 8 }, { home[1], home[2], true } }
+		parking = { { home[1] - 8.5, back }, { home[1], back, nil, 8 }, { home[1], home[2] } }
 	else
 		if from == "home" then
 			-- Du garage au village sans passer par le stockage : il tourne à gauche en sortant
@@ -416,11 +420,11 @@ function Trajets.livreur(config: any, paved: boolean, from: string, to: string, 
 		end
 	end
 	local line = arrondir(corners, RAYON)
-	local route = poser(config, line, paved, 2)
+	local route = poser(config, line, paved, 2, nil, true)
 	if parking then
 		for i, point in poser(config, arrondir(parking, 8), paved, 1) do
 			if i > 1 then
-				point[4] = true
+				point[4] = "r"
 				table.insert(route, point)
 			end
 		end
@@ -432,13 +436,19 @@ end
 ----------------------------------------------------------------------------------------------------
 -- Le temps
 
--- Longueur d'un trajet ; une marche arrière compte pour plusieurs fois la sienne
+-- Ce que compte chaque stud d'un tronçon, selon son allure : plus en marche arrière, moins sur l'asphalte
+local function poids(config: any, pace: string?): number
+	return if pace == "r" then config.Paths.reverse elseif pace == "a" then 1 / config.Asphalt else 1
+end
+
+-- Longueur d'un trajet, telle que la ressent qui roule à la même vitesse partout : une marche arrière compte pour
+-- plusieurs fois la sienne
 function Trajets.longueur(config: any, points: { Point }): number
 	local total = 0
 	for i = 2, #points do
 		local a, b = points[i - 1], points[i]
 		local length = math.sqrt((b[1] - a[1]) ^ 2 + (b[3] - a[3]) ^ 2)
-		total += if b[4] then length * config.Paths.reverse else length
+		total += length * poids(config, b[4])
 	end
 	return total
 end
@@ -450,13 +460,13 @@ export type Suivi = { depart: number, duree: number, elan: number, points: { Poi
 function Trajets.ecrire(depart: number, duree: number, elan: number, points: { Point }): string
 	local words = { string.format("%.2f", depart), string.format("%.3f", duree), string.format("%.2f", elan) }
 	for _, p in points do
-		table.insert(words, string.format("%.2f,%.2f,%.2f%s", p[1], p[2], p[3], if p[4] then ",r" else ""))
+		table.insert(words, string.format("%.2f,%.2f,%.2f%s", p[1], p[2], p[3], if p[4] then "," .. p[4] else ""))
 	end
 	return table.concat(words, ";")
 end
 
--- Relit un trajet. reverse : voir Config.Paths
-function Trajets.lire(text: string, reverse: number): Suivi?
+-- Relit un trajet
+function Trajets.lire(config: any, text: string): Suivi?
 	local words = string.split(text, ";")
 	if #words < 4 then
 		return nil
@@ -464,7 +474,7 @@ function Trajets.lire(text: string, reverse: number): Suivi?
 	local points: { Point }, totaux, caps = {}, { 0 }, {}
 	for i = 4, #words do
 		local n = string.split(words[i], ",")
-		table.insert(points, { tonumber(n[1]) or 0, tonumber(n[2]) or 0, tonumber(n[3]) or 0, n[4] == "r" })
+		table.insert(points, { tonumber(n[1]) or 0, tonumber(n[2]) or 0, tonumber(n[3]) or 0, n[4] })
 	end
 	-- Direction de chaque tronçon, celle du nez du véhicule même en marche arrière
 	local ways = {}
@@ -472,8 +482,8 @@ function Trajets.lire(text: string, reverse: number): Suivi?
 		local a, b = points[i - 1], points[i]
 		local dx, dz = b[1] - a[1], b[3] - a[3]
 		local length = math.sqrt(dx * dx + dz * dz)
-		local sign = if b[4] then -1 else 1
-		totaux[i] = totaux[i - 1] + (if b[4] then length * reverse else length)
+		local sign = if b[4] == "r" then -1 else 1
+		totaux[i] = totaux[i - 1] + length * poids(config, b[4])
 		ways[i - 1] = if length > 1e-4 then math.atan2(-dx * sign, -dz * sign) else ways[i - 2]
 	end
 	for i in points do
@@ -505,7 +515,7 @@ end
 
 -- Où il est à l'heure now : x, y, z, cap (angle autour de Y), virage (radians par stud, positif vers la gauche), vrai en
 -- marche arrière, et vrai tant qu'il roule ou marche
-function Trajets.place(suivi: Suivi, now: number, reverse: number): (number, number, number, number, number, boolean, boolean)
+function Trajets.place(config: any, suivi: Suivi, now: number): (number, number, number, number, number, boolean, boolean)
 	local points, totaux, caps = suivi.points, suivi.totaux, suivi.caps
 	local t = now - suivi.depart
 	local total = totaux[#totaux]
@@ -528,9 +538,9 @@ function Trajets.place(suivi: Suivi, now: number, reverse: number): (number, num
 	local span = totaux[low + 1] - totaux[low]
 	local k = if span > 0 then math.clamp((at - totaux[low]) / span, 0, 1) else 1
 	local turn = (caps[low + 1] - caps[low] + math.pi) % (2 * math.pi) - math.pi
-	local length = if b[4] then span / reverse else span
+	local length = span / poids(config, b[4])
 	local bend = if length > 0.05 then turn / length else 0
-	return a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k, caps[low] + turn * k, bend, b[4] == true, t < suivi.duree
+	return a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k, caps[low] + turn * k, bend, b[4] == "r", t < suivi.duree
 end
 
 return Trajets

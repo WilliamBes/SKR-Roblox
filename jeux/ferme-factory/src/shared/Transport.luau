@@ -339,18 +339,22 @@ function Transport.unload(config: any, data: any, porter: string): number
 	return delivered
 end
 
--- À l'arrivée du joueur : ce que les porteurs avaient sur le dos retourne d'où ça venait, et les graines du livreur,
--- déjà payées, rejoignent la réserve
-function Transport.recover(data: any)
-	for _, load in data.hauling or {} do
+-- Ce que les porteurs ont sur le dos retourne d'où ça venait, et les graines du livreur, déjà payées, rejoignent la réserve :
+-- à l'arrivée du joueur, ou pour un seul porteur (only) qui quitte son service
+function Transport.recover(data: any, only: string?)
+	data.hauling = data.hauling or {}
+	for porter, load in data.hauling do
+		if only and porter ~= only then
+			continue
+		end
 		for _, crate in load.crates do
 			giveBack(data, load.from, crate)
 		end
 		for rarity, n in load.seeds or {} do
 			data.seeds[rarity] += n
 		end
+		data.hauling[porter] = nil
 	end
-	data.hauling = {}
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -407,12 +411,47 @@ function Transport.take(config: any, data: any, wanted: any?): (any, string?)
 	return crate, nil
 end
 
--- Comme take mais, sur un véhicule, charge d'un coup toutes les caisses du même article qui tiennent dessus.
--- Renvoie leur nombre, et pourquoi quand c'est 0.
+-- Les mains ou le véhicule pleins, le joueur peut-il compléter une caisse entamée avec celles du stockage ?
+function Transport.canTopUp(config: any, data: any): boolean
+	return #data.carried >= Progression.carrySlots(config, data) and Caisses.fillable(data.carried, function(item, rarity)
+		return Transport.rarities(data, item)[rarity]
+	end)
+end
+
+-- Complète les caisses entamées que porte le joueur avec celles du stockage, les moins remplies d'abord. Renvoie le nombre
+-- d'objets ajoutés.
+function Transport.topUp(data: any): number
+	return Caisses.fill(data.carried, function(item, rarity, n)
+		local got = 0
+		while got < n do
+			local least: number? = nil
+			for i, crate in data.barn do
+				if crate.item == item and crate.rarity == rarity and (not least or crate.n < data.barn[least].n) then
+					least = i
+				end
+			end
+			if not least then
+				break
+			end
+			local crate = data.barn[least]
+			local part = math.min(crate.n, n - got)
+			crate.n -= part
+			got += part
+			if crate.n <= 0 then
+				table.remove(data.barn, least)
+			end
+		end
+		return got
+	end)
+end
+
+-- Comme take mais, sur un véhicule, charge d'un coup toutes les caisses du même article qui tiennent dessus. Les caisses
+-- entamées que l'on porte sont d'abord complétées. Renvoie le nombre de caisses prises, et pourquoi quand rien n'a bougé.
 function Transport.takeAll(config: any, data: any, wanted: any?): (number, string?)
+	local filled = Transport.topUp(data)
 	local first, why = Transport.take(config, data, wanted)
 	if not first then
-		return 0, why
+		return 0, if filled > 0 then nil else why
 	end
 	local taken = 1
 	while data.vehicle ~= "" do

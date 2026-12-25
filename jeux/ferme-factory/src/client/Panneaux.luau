@@ -2,7 +2,6 @@
 -- Le serveur marque les pièces (tags « Panneau » et « Invite ») et donne les clés de texte.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Dessins = require(ReplicatedStorage.Shared.Dessins)
@@ -16,10 +15,6 @@ local CHIP = Vector2.new(140, 36) -- pastille d'un objet compté
 local DETAIL = 30 -- hauteur de la ligne des raretés
 local FAR = 130 -- studs : un panneau sans distance propre se voit de loin
 local MISSING = Color3.fromRGB(255, 150, 138)
-local FADE = TweenInfo.new(0.25, Enum.EasingStyle.Quad)
-local MARGIN = 2 -- studs de plus pour s'effacer que pour apparaître : rien ne clignote à la limite
--- Dessin d'un panneau : au-dessus de ses textes, ou seul, posé à leur place
-local HIGH, LOW = UDim2.new(0.5, 0, 0, 23), UDim2.new(0.5, 0, 1, -23)
 
 type Chip = { icon: string, text: TextLabel, detail: Frame, rarities: { UI.Pill } }
 
@@ -76,9 +71,10 @@ function Panneaux.start(ctx: any)
 		local root = sign.root
 		-- De haut en bas : l'icône dessinée, puis les textes : le nom, le compteur et les objets comptés
 		local top = if drawn then 48 else 0
-		local picture = if drawn then UI.emoji(root, icon, HIGH, 46) else nil
-		local near = part:GetAttribute("SignNear")
-		local texts = UI.make(if near then "CanvasGroup" else "Frame", { Name = "Textes", Position = UDim2.fromOffset(0, top), BackgroundTransparency = 1, Parent = root })
+		if drawn then
+			UI.emoji(root, icon, UDim2.new(0.5, 0, 0, 23), 46)
+		end
+		local texts = UI.make("Frame", { Name = "Textes", Position = UDim2.fromOffset(0, top), BackgroundTransparency = 1, Parent = root })
 		local label = UI.text({ Size = UDim2.new(1, 0, 0, 28), Max = 23, Parent = texts })
 		local counter = UI.text({ Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 22), Max = 18, Parent = texts })
 		local row = UI.make("Frame", { Size = UDim2.new(1, 0, 0, CHIP.Y + DETAIL), BackgroundTransparency = 1, Parent = texts })
@@ -147,33 +143,6 @@ function Panneaux.start(ctx: any)
 		write()
 		items()
 		part:GetAttributeChangedSignal("SignItems"):Connect(items)
-		if not near then
-			return
-		end
-		-- SignNear : de plus loin, le panneau n'est qu'un dessin. Les textes arrivent en fondu quand on s'approche.
-		local close = false
-		texts.Visible, texts.GroupTransparency = false, 1
-		if picture then
-			picture.Position = LOW
-		end
-		function sign.onNear(distance: number)
-			local now = distance <= near + (if close then MARGIN else 0)
-			if now == close then
-				return
-			end
-			close = now
-			if picture then
-				TweenService:Create(picture, FADE, { Position = if now then HIGH else LOW }):Play()
-			end
-			texts.Visible = true
-			local fade = TweenService:Create(texts, FADE, { GroupTransparency = if now then 0 else 1 })
-			fade.Completed:Once(function(state)
-				if state == Enum.PlaybackState.Completed then
-					texts.Visible = close
-				end
-			end)
-			fade:Play()
-		end
 	end)
 
 	Panneaux.watch("Lettres", function(label)

@@ -505,7 +505,7 @@ local function eclairer(parts: { [string]: BasePart })
 end
 
 -- Places des poules dans l'enclos : { x, z, tourne }
-local PERCHES = { { -3, -8.6, 30 }, { 2.4, -5.2, -50 }, { 5.2, -7.4, 170 }, { -6.6, -7.3, 110 }, { -0.6, -4.2, 200 }, { 8.3, -9.4, 60 }, { -7.6, -4, -20 }, { 1.4, -9.8, -120 }, { 3.4, -8.1, 100 } }
+local PERCHES = { { -3, -8.6, 30 }, { 2.4, -5.2, -50 }, { 5.2, -7.4, 170 }, { -6.6, -7.3, 110 }, { -0.6, -4.2, 200 }, { 8.3, -9.4, 60 }, { -7.6, -4, -20 }, { 1.4, -9.8, -120 }, { 3.4, -8.1, 100 }, { -4.4, -3.4, 80 }, { 8.9, -6.6, -100 }, { -5.2, -9.7, 190 }, { 4.9, -3.4, 20 } }
 
 function Poulailler.build(model: Instance, base: CFrame, ranks: { [string]: number }, look: number)
 	eclairer(Bloc.moule(model, "poulailler:" .. look, base, allures[look], { fondre = FONDRE }))
@@ -521,26 +521,28 @@ function Poulailler.build(model: Instance, base: CFrame, ranks: { [string]: numb
 	end
 
 	local hens = ranks.hens or 0
-	for i = 1, 3 + hens do
+	for i = 1, math.min(3 + hens, #PERCHES) do
 		local spot = PERCHES[i]
 		local hen = Animaux.poule(model, base * CF(spot[1], 0.14, spot[2]) * tourne(0, spot[3], 0), i)
 		if i == 1 then
 			hen:AddTag("Caquet") -- d'où viennent les bruits de poules (voir client/Sons)
 		end
 	end
-	for i = 1, hens // 2 do
+	for i = 1, (hens + 1) // 3 do
 		Animaux.poussin(model, base * CF(-3.9 + i * 0.9, 0.14, -9.8 + (i % 2) * 0.7) * tourne(0, i * 70, 0))
 	end
 
+	-- Broyeur : la meule à bras, puis la machine, chacune grossit à chaque rang et se peint en route
 	local grinder = ranks.grinder or 0
 	if grinder > 0 then
-		local machine = grinder >= 3
-		local scale = if grinder % 2 == 0 then 1.22 else 1
+		local machine = grinder > 5
+		local step = (grinder - 1) % 5
+		local scale = 1 + step * 0.055
 		local at = base * CF(-15.6, 0, -4.6) * tourne(0, -12, 0)
 		Bloc.moule(model, if machine then "poulailler:broyeur" else "poulailler:meule", at, if machine then broyeur else meule, {
 			fondre = { "bois", "metal", "pierre", "terre" },
 			echelle = scale,
-			teinte = { toit = if not machine then (if grinder == 2 then C.turquoise else clair(C.pierre, 0.1)) elseif grinder == 4 then C.jaune else C.turquoise },
+			teinte = { toit = if not machine then (if step >= 2 then C.turquoise else clair(C.pierre, 0.1)) elseif step >= 2 then C.jaune else C.turquoise },
 		})
 		Bloc.mur(model, V(4, 5, 3.6), at * CF(0, 2.5, 0), Enum.Material.Metal)
 	end

@@ -17,6 +17,7 @@ local ICONS = {
 	prompt_fill = "seau",
 	prompt_take = "📦",
 	prompt_putback = "📦",
+	prompt_topup = "📦",
 	prompt_store = "📦",
 	prompt_sit = "banc",
 }

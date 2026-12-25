@@ -706,7 +706,7 @@ local function obstacles(model: Instance, base: CFrame): Part
 	local function mur(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, material: Enum.Material?): Part
 		return Bloc.mur(model, V(x1 - x0, y1 - y0, z1 - z0), base * CF((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), material)
 	end
-	mur(-BORD, BORD, SOL - 1, SOL, ROUTE, AVANT)
+	Voirie.asphalte(mur(-BORD, BORD, SOL - 1, SOL, ROUTE, AVANT))
 	mur(-COTE - 0.4, COTE + 0.4, F - 1, F, AVANT - 0.4, DOS + 0.4)
 	mur(-9.3, 9.3, F - 1, F, SEUIL - 0.7, AVANT)
 	mur(-COTE - 0.4, COTE + 0.4, F, MURS, DOS - 0.5, DOS + 0.4)

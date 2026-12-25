@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Relief = require(ReplicatedStorage.Shared.Relief)
@@ -14,6 +15,7 @@ local UI = require(script.Parent.Composants)
 local Sons = {}
 
 local LOAD_TIMEOUT = 10 -- secondes avant de passer un morceau qui ne se charge pas
+local FADE = 0.06 -- secondes où un extrait s'éteint, au lieu d'être coupé net
 
 local function group(name: string): SoundGroup
 	local made = Instance.new("SoundGroup")
@@ -196,23 +198,59 @@ function Sons.start(ctx: any)
 		end
 	end)
 
-	local sounds: { [string]: Sound } = {}
+	-- Les prises d'un son, chacune dans son objet : la suivante ne coupe pas celle d'avant. turn : la dernière jouée ; fades : de
+	-- quoi éteindre celles qui sont des extraits
+	type Voice = { takes: { Sound }, turn: number, fades: { [Sound]: Tween } }
+	local voices: { [string]: Voice } = {}
 	local last: { [string]: number } = {}
-	-- name : clé de Config.Sounds
-	function ctx.sound(name: string)
+	local function voiceOf(name: string): Voice
+		local voice = voices[name]
+		if not voice then
+			local info = Config.Sounds[name]
+			voice = { takes = {}, turn = 0, fades = {} }
+			for i, take in info.takes or { info } do
+				voice.takes[i] = make(name, take.id, take, groups.effects, SoundService)
+			end
+			voices[name] = voice
+		end
+		return voice
+	end
+	-- name : clé de Config.Sounds ; part : pour un son qui monte (rise), où on en est de la série, de 0 à 1
+	function ctx.sound(name: string, part: number?)
 		local info = Config.Sounds[name]
 		local now = os.clock()
 		if now - (last[name] or 0) < info.gap then
 			return
 		end
 		last[name] = now
-		local sound = sounds[name]
-		if not sound then
-			sound = make(name, info.id, info, groups.effects, SoundService)
-			sounds[name] = sound
+		local voice = voiceOf(name)
+		voice.turn = voice.turn % #voice.takes + 1
+		local sound, take = voice.takes[voice.turn], (info.takes or { info })[voice.turn]
+		if info.rise then
+			sound.PlaybackSpeed = info.rise[1] + (info.rise[2] - info.rise[1]) * (part or 0)
+		end
+		if take.span then
+			if voice.fades[sound] then
+				voice.fades[sound]:Cancel()
+			end
+			sound.Volume = take.volume
+			local seconds = (take.span[2] - take.span[1]) / sound.PlaybackSpeed
+			local fade = TweenService:Create(sound, TweenInfo.new(FADE, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, seconds - FADE), { Volume = 0 })
+			voice.fades[sound] = fade
+			fade:Play()
 		end
 		sound:Play()
 	end
+	-- Ceux d'une vente sont chargés d'avance : la première compte autant que les autres
+	task.spawn(function()
+		local first: { Instance } = {}
+		for _, name in { "sale", "till", "coin" } do
+			for _, sound in voiceOf(name).takes do
+				table.insert(first, sound)
+			end
+		end
+		ContentProvider:PreloadAsync(first)
+	end)
 
 	-- info : comme dans Config.Ambience ; part : d'où vient le bruit ; channel : la famille du son, sinon l'ambiance. Il reste à
 	-- le lancer
@@ -227,13 +265,17 @@ function Sons.start(ctx: any)
 	ctx.onEvent("gesture", function(tool: string)
 		ctx.sound(tool)
 	end)
-	-- Caisse prise ou posée
-	local crates: number? = nil
+	-- Caisse prise, posée ou complétée
+	local crates: number?, objects = nil, 0
 	ctx.onState(function(state)
-		if crates and crates ~= #state.carried then
+		local held = 0
+		for _, crate in state.carried do
+			held += crate.n
+		end
+		if crates and (crates ~= #state.carried or held > objects) then
 			ctx.sound("crate")
 		end
-		crates = #state.carried
+		crates, objects = #state.carried, held
 	end)
 	ctx.onEvent("harvest", function()
 		ctx.sound("harvest")
@@ -241,6 +283,7 @@ function Sons.start(ctx: any)
 	ctx.onEvent("notify", function(key: string, _, tone)
 		if key == "msg_sold" then
 			ctx.sound("sale")
+			ctx.sound("till")
 		elseif tone == "good" then
 			ctx.sound("good")
 		end

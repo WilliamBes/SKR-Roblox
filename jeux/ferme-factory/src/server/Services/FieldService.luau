@@ -84,9 +84,7 @@ local function showOutput(farm: PlotService.Farm, data: any)
 		local stock = Travail.stock(data, "field")
 		local wheat = { icon = Config.Items.wheat.icon, n = 1, text = tostring(math.floor(Caisses.count(stock))), rarities = Caisses.rarities(stock, "wheat") }
 		Rayonnage.count(field.store, { wheat }, Caisses.crates(stock, Progression.crateSize(Config, data, "field")), Progression.value(Config, data, "field", "output"))
-		local top = data.carried[#data.carried]
-		local putBack = #data.carried >= Progression.carrySlots(Config, data) and top.item == "wheat"
-		field.store.prompt:SetAttribute("TextKey", if putBack then "prompt_putback" else "prompt_take")
+		field.store.prompt:SetAttribute("TextKey", "prompt_" .. Travail.offer(Config, data, "field", "wheat"))
 	else
 		Bloc.signItems(field.store.pad, {})
 	end
@@ -167,8 +165,8 @@ local function build(farm: PlotService.Farm)
 	local folder = Bloc.folder(farm.folder, "Parcelles")
 	local zones = Bloc.folder(farm.folder, "Zones")
 	local buildings = Config.Farm.buildings
-	local water, fill = Marquage.zone(zones, PlotService.at(farm, buildings.tank.fill), Config.Farm.zone, "sign_water", "💧", "prompt_fill")
-	local store = Rayonnage.zone(zones, PlotService.outputCFrame(farm, "field"), "field", "sign_harvest", "🌾")
+	local water, fill = Marquage.zone(zones, PlotService.at(farm, buildings.tank.fill), Config.Farm.zone, "sign_water", "prompt_fill")
+	local store = Rayonnage.zone(zones, PlotService.outputCFrame(farm, "field"), "field", "sign_harvest")
 	local take = store.prompt
 	fields[farm.index] = { folder = folder, tiles = {}, fill = water, store = store }
 
@@ -201,17 +199,12 @@ local function build(farm: PlotService.Farm)
 		if not data then
 			return
 		end
-		if #data.carried >= Progression.carrySlots(Config, data) then
-			if not Travail.putBack(Config, data, "field", "wheat") then
-				Session.hint(player, "hint_full")
-				return
-			end
-		else
-			local wanted, slot = Rayonnage.nearest(store, player)
-			if Travail.takeCrates(Config, data, "field", wanted) == 0 then
-				Session.hint(player, "hint_empty")
-				return
-			end
+		local wanted, slot = Rayonnage.nearest(store, player)
+		local done, why = Travail.answer(Config, data, "field", "wheat", wanted)
+		if not done then
+			Session.hint(player, if why == "hands" then "hint_full" else "hint_empty")
+			return
+		elseif done == "take" then
 			Rayonnage.free(store, slot)
 		end
 		showOutput(farm, data)
@@ -227,6 +220,36 @@ local function pour(player: Player, tiles: { Part }, cells: { number })
 		low, high = low:Min(tiles[i].Position), high:Max(tiles[i].Position)
 	end
 	Session.send(player, "pour", (low + high) / 2, high - low, #cells)
+end
+
+-- Montre au joueur ce qu'un geste a récolté sur la parcelle p : un « +1 » par case, ou un seul total par rareté, au milieu,
+-- pour une grande zone. row : sa ligne, les totaux se lisant en colonne, le plus rare en haut. Chaque appareil le dessine
+-- (voir client/Cultures).
+function FieldService.reaped(player: Player, farm: PlotService.Farm, p: number, harvests: { any })
+	local tiles = fields[farm.index].tiles[p]
+	if not tiles then
+		return
+	end
+	local labels = {}
+	if #harvests <= Config.Field.labels then
+		for _, harvest in harvests do
+			table.insert(labels, { at = tiles[harvest.index].Position, rarity = harvest.rarity, n = 1, row = 0 })
+		end
+	else
+		local low, high = tiles[harvests[1].index].Position, tiles[harvests[1].index].Position
+		local counts: { number } = {}
+		for _, harvest in harvests do
+			local at = tiles[harvest.index].Position
+			low, high = low:Min(at), high:Max(at)
+			counts[harvest.rarity] = (counts[harvest.rarity] or 0) + 1
+		end
+		for rarity = #Config.Rarities, 1, -1 do
+			if counts[rarity] then
+				table.insert(labels, { at = (low + high) / 2, rarity = rarity, n = counts[rarity], row = #labels })
+			end
+		end
+	end
+	Session.send(player, "harvest", labels)
 end
 
 local function work(player: Player, data: any, tool: any, p: any, index: any)
@@ -268,9 +291,7 @@ local function work(player: Player, data: any, tool: any, p: any, index: any)
 		end
 	else
 		showOutput(farm, data)
-		for _, harvest in result.harvests do
-			Session.send(player, "harvest", tiles[harvest.index].Position, harvest.rarity)
-		end
+		FieldService.reaped(player, farm, p, result.harvests)
 	end
 	Session.changed(player)
 end

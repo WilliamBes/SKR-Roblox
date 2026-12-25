@@ -22,6 +22,7 @@ type Ride = {
 	root: BasePart,
 	car: any,
 	boost: number, -- ce qui pousse son moteur (voir Progression.rideBoost)
+	asphalt: boolean, -- roule-t-il sur l'asphalte ? Il y va plus vite
 	yaw: number,
 	lean: number,
 	tilt: number,
@@ -42,13 +43,19 @@ function Pilotage.wheel(): number
 	return if ride then ride.wheel else 0
 end
 
+-- Les réglages du véhicule : ceux de son moteur, et plus vite sur l'asphalte
+local function tune(kind: string, boost: number, asphalt: boolean): any
+	local road = if asphalt then Config.Asphalt else 1
+	return Conduite.tune(Config.Vehicles[kind], boost * road, Config.TopSpeed * road)
+end
+
 local function yawOf(cf: CFrame): number
 	local look = cf.LookVector
 	return math.atan2(-look.X, -look.Z)
 end
 
 local function mount(character: Model, humanoid: Humanoid, root: BasePart, kind: string, boost: number): Ride
-	local car = Conduite.tune(Config.Vehicles[kind], boost, Config.TopSpeed.player)
+	local car = tune(kind, boost, false)
 	humanoid.PlatformStand = true
 	local center = Instance.new("Attachment")
 	center.Name = "Pilotage"
@@ -113,6 +120,7 @@ local function mount(character: Model, humanoid: Humanoid, root: BasePart, kind:
 		root = root,
 		car = car,
 		boost = boost,
+		asphalt = false,
 		yaw = yawOf(root.CFrame),
 		lean = 0,
 		tilt = 0,
@@ -162,9 +170,10 @@ local function drive(mounted: Ride, wish: Vector3, manual: boolean, dt: number)
 	local velocity = root.AssemblyLinearVelocity
 	local speed = velocity:Dot(forward)
 
-	-- Le sol sous chaque roue : sa hauteur et la pente
+	-- Le sol sous chaque roue : sa hauteur, la pente, et si c'est de l'asphalte
 	local rest = mounted.humanoid.HipHeight + root.Size.Y / 2 + (car.lift or 0)
 	local heights = {}
+	local asphalt = false
 	if car.hover then
 		-- Un engin qui vole suit le plus haut de ce qui est dessous et, selon son élan, de ce qui arrive devant
 		for _, reach in { -car.wheels[2], 0, car.wheels[1], car.wheels[1] + math.max(0, speed) * car.ahead / 2, car.wheels[1] + math.max(0, speed) * car.ahead } do
@@ -172,6 +181,7 @@ local function drive(mounted: Ride, wish: Vector3, manual: boolean, dt: number)
 			local hit = workspace:Spherecast(from, SWEEP, Vector3.new(0, -2 * car.climb - rest, 0), mounted.ground)
 			if hit then
 				heights[1] = math.max(heights[1] or hit.Position.Y, hit.Position.Y)
+				asphalt = asphalt or (reach == 0 and hit.Instance:GetAttribute("Asphalte") == true)
 			end
 		end
 	else
@@ -179,12 +189,19 @@ local function drive(mounted: Ride, wish: Vector3, manual: boolean, dt: number)
 			local from = root.Position + forward * reach + Vector3.new(0, car.step - rest, 0)
 			local hit = workspace:Raycast(from, Vector3.new(0, -(car.step + car.travel), 0), mounted.ground)
 			heights[i] = hit and hit.Position.Y
+			asphalt = asphalt or (hit ~= nil and hit.Instance:GetAttribute("Asphalte") == true)
 		end
 	end
 	local front, back = heights[1], heights[2]
 	local floor = if front and back then (front + back) / 2 else front or back
 	local pitch = if front and back then math.atan2(front - back, car.wheels[1] + car.wheels[2]) else 0
 	local grounded = floor ~= nil and root.Position.Y - floor - rest < car.travel
+	-- En l'air, il garde l'allure du sol qu'il a quitté
+	if floor and asphalt ~= mounted.asphalt then
+		mounted.asphalt = asphalt
+		car = tune(mounted.kind, mounted.boost, asphalt)
+		mounted.car = car
+	end
 
 	local accel, turn
 	if manual then
@@ -273,7 +290,7 @@ function Pilotage.start(ctx: any)
 		ride = now
 		-- Un boost de serveur commence ou finit en pleine route
 		if now.boost ~= boost then
-			now.boost, now.car = boost, Conduite.tune(Config.Vehicles[kind :: string], boost, Config.TopSpeed.player)
+			now.boost, now.car = boost, tune(now.kind, boost, now.asphalt)
 		end
 		local manual = ctx.settings.steering == "vehicle"
 		drive(now, wanted(manual), manual, math.min(dt, 1 / 20))

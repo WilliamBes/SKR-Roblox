@@ -753,10 +753,11 @@ local function rarete(index: number): Color3
 	return Color3.fromRGB(table.unpack(Config.Rarities[index].color))
 end
 
--- Réserve de graines du joueur, rank de 0 à 6 : le bâtiment grandit tous les deux rangs ; l'étal gagne une caisse à chaque
--- rang ; un silo arrive au troisième, un autre au cinquième, la serre au quatrième et la pousse dorée au dernier
+-- Réserve de graines du joueur, rank de 0 à 10. Chaque rang y ajoute quelque chose : une caisse à l'étal (BACS), un silo au
+-- quatrième et au huitième, la serre au sixième, la pousse dorée au dernier ; le bâtiment grandit au troisième et au sixième
+local BACS = { 1, 2, 4, 5, 7, 9 }
 function Abords.grainerie(parent: Instance, cf: CFrame, rank: number)
-	local look = if rank >= 4 then 3 elseif rank >= 2 then 2 else 1
+	local look = if rank >= 6 then 3 elseif rank >= 3 then 2 else 1
 	poser(parent, "grainerie" .. look, cf, { fondre = PIERRE })
 	local width, height = ({ 8, 10, 11 })[look], ({ 8, 9, 12 })[look]
 	obstacle(parent, cf * CF(0, 0, 0.9), width + 0.4, height, 7.2)
@@ -764,34 +765,36 @@ function Abords.grainerie(parent: Instance, cf: CFrame, rank: number)
 		local stand = cf * CF(-8.9, 0, 0.4)
 		poser(parent, "etal", stand)
 		obstacle(parent, stand, 5, 3.4, 2.6)
-		for i = 1, rank do
-			local col, row = (i - 1) % 3, (i - 1) // 3
-			local tint = if i <= 2 then GRAIN else rarete((i - 1) // 2 + 1)
-			poser(parent, "bac", stand * CF((col - 1) * 1.48, 0.94 + row * 1.44, -0.72 + row * 1.25) * tourne(-9, 0, 0), { teinte = { toit = tint }, ombre = false, fondre = PIERRE })
+		for i, from in BACS do
+			if rank >= from then
+				local col, row = (i - 1) % 3, (i - 1) // 3
+				local tint = if i <= 2 then GRAIN else rarete((i - 1) // 2 + 1)
+				poser(parent, "bac", stand * CF((col - 1) * 1.48, 0.94 + row * 1.44, -0.72 + row * 1.25) * tourne(-9, 0, 0), { teinte = { toit = tint }, ombre = false, fondre = PIERRE })
+			end
 		end
 	end
-	if rank >= 3 then
+	if rank >= 4 then
 		local bin = cf * CF(-14, 0, 0.9)
 		poser(parent, "silo", bin)
 		obstacle(parent, bin, 4.4, 9, 4.4)
 	end
-	if rank >= 5 then
-		local bin = cf * CF(-18.8, 0, 0.7)
-		poser(parent, "silo", bin * tourne(0, 14, 0), { echelle = 1.16 })
-		obstacle(parent, bin, 5, 10, 5)
-	end
-	if rank >= 4 then
+	if rank >= 6 then
 		local glass = cf * CF(width / 2, 0, 0.9)
 		poser(parent, "serre", glass, { fondre = PIERRE })
 		obstacle(parent, glass * CF(2.5, 0, 0), 5, 6, 6.4)
 	end
-	if rank >= 6 then
+	if rank >= 8 then
+		local bin = cf * CF(-18.8, 0, 0.7)
+		poser(parent, "silo", bin * tourne(0, 14, 0), { echelle = 1.16 })
+		obstacle(parent, bin, 5, 10, 5)
+	end
+	if rank >= 10 then
 		poser(parent, "couronne", cf * CF(0, 18.8, 1.7), { ombre = false })
 	end
 end
 
--- Les fers du râtelier : acier, turquoise, puis or
-local FERS = { clair(C.acier, 0.3), C.turquoise, C.jaune }
+-- Les fers du râtelier, un par largeur : de l'acier à l'or
+local FERS = { clair(C.acier, 0.3), C.sapin, C.turquoise, C.bleuClair, C.orange, C.rouge, C.petale, C.violet, C.jaune }
 
 function Abords.ratelier(parent: Instance, cf: CFrame, ranks: { [string]: number })
 	poser(parent, "ratelier", cf)
@@ -802,11 +805,12 @@ function Abords.ratelier(parent: Instance, cf: CFrame, ranks: { [string]: number
 	end
 end
 
--- Chemise et chapeau changent avec l'engrais ; un doseur par rang au bord des parcelles
+-- Chemise et chapeau changent avec l'engrais, le chapeau doré au dernier rang ; un doseur à chaque autre rang au bord des
+-- parcelles
 function Abords.epouvantail(parent: Instance, cf: CFrame, speed: number)
 	poser(parent, "epouvantail", cf, {
 		fondre = { "bois", "metal", "pierre", "terre" },
-		teinte = { mur = if speed >= 3 then C.bleu else C.rouge, toit = if speed >= 5 then C.jaune else C.cuir },
+		teinte = { mur = if speed >= 5 then C.bleu else C.rouge, toit = if speed >= 10 then C.jaune else C.cuir },
 	})
 	obstacle(parent, cf, 1.8, 6, 1.2)
 end
@@ -816,9 +820,9 @@ function Abords.doseur(parent: Instance, cf: CFrame)
 	obstacle(parent, cf, 1.7, 3.2, 1.7)
 end
 
--- La maison grandit avec la vitesse du fermier, rank de 0 à 5 ; ses étoiles sont au tableau d'honneur
+-- La maison grandit avec la vitesse du fermier, rank de 0 à 10 ; ses étoiles, une par rang, sont au tableau d'honneur
 function Abords.maison(parent: Instance, cf: CFrame, rank: number)
-	local look = if rank >= 4 then 3 elseif rank >= 2 then 2 else 1
+	local look = if rank >= 7 then 3 elseif rank >= 3 then 2 else 1
 	poser(parent, "maison" .. look, cf, { fondre = PIERRE })
 	obstacle(parent, cf * CF(0, 0, 0.9), ({ 10.6, 11.4, 12.4 })[look], ({ 7, 8, 11.6 })[look], 7.4)
 	if look == 1 then
@@ -831,7 +835,7 @@ function Abords.maison(parent: Instance, cf: CFrame, rank: number)
 	Annexes.honneur(parent, cf * CF(9.8, 0, -1.2) * tourne(0, -12, 0), rank)
 end
 
--- Tous les abords. farm : centre de la ferme, au sol ; ranks : améliorations du champ ; seeds : rang de la réserve de graines
+-- Tous les abords. farm : centre de la ferme, au sol ; ranks : rangs du champ ; seeds : rang de la réserve de graines
 function Abords.build(parent: Instance, farm: CFrame, ranks: { [string]: number }, owned: any, seeds: number)
 	local edge = Config.Farm.edge
 	local function at(spot: { number }): CFrame
@@ -844,7 +848,7 @@ function Abords.build(parent: Instance, farm: CFrame, ranks: { [string]: number 
 	Annexes.presse(parent, at(edge.press), rank("compactor") + 1)
 	Annexes.sortie(parent, at(edge.output), rank("output"))
 	Abords.epouvantail(parent, at(edge.scarecrow), rank("speed"))
-	for i = 1, rank("speed") do
+	for i = 1, math.min(rank("speed"), #edge.fertilizer.z) do
 		Abords.doseur(parent, at({ edge.fertilizer.x, edge.fertilizer.z[i] }))
 	end
 	Abords.ratelier(parent, at(edge.tools), ranks)
