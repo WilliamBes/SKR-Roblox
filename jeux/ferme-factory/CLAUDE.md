@@ -28,6 +28,7 @@ Briques obligatoires : `src/shared/Palette.luau` (couleurs), `src/shared/Formes.
 - Textes écrits dans le monde (panneaux, invites) : créés ou traduits côté client.
 - Sauvegarde : pas de tableau à trous ni de clé numérique isolée (limite du DataStore).
 - Aucun achat Robux ne donne d'argent, de graines, ni ne change les chances.
+- Améliorations : `Progression.rank` est le rang acheté (prix, niveau, « tout est acheté »), `Progression.active` celui que le joueur a mis en service. Tout effet et tout aspect suit `Progression.value` ou `active`, jamais `rank`. Un achat remet sa branche au dernier rang.
 - Livrer un bâtiment, un employé ou une amélioration : le retirer de `Config.Soon` (sinon il reste « Coming soon »).
 - Nouveau modèle, même construit en cours de partie : il doit se construire une fois à blanc avant de se construire pour de bon (voir « Chargement par zone »). La géométrie (`make`) se calcule après coup : rien d'autre ne doit en dépendre, et une couche peut manquer pendant l'essai (`if parts.bois then`). Sinon Studio affiche « Forme fabriquée seule… » (une demi-seconde d'attente par forme) ou « … en cours de partie » (le joueur voit un bloc simple).
 - Objet moulé qui bouge (roue, animal, véhicule, caisse portée) : `mobile = true` dans `Bloc.moule` ou `Bloc.mobile(modèle)`. De loin, `client/Lointain` remplace chaque objet par sa version allégée et cache le vrai (`LocalTransparencyModifier`) : ne pas toucher à cette propriété sans demander à `Lointain.remplace`.

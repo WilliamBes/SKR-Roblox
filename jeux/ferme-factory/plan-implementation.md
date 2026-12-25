@@ -374,6 +374,25 @@ La copie ne coûte rien à dessiner depuis une ferme, même caméra baissée ; a
 
 Essayés sans gain, à ne pas refaire (écran levé après 21 à 22,6 s, une partie chacun) : laisser reposer une forme une demi-seconde avant de s'en servir, n'en remettre que quatre à la fois au moteur pendant l'entrée, les espacer moitié moins pendant le jeu. N'attendre que la moitié de la ferme et des montagnes levait l'écran à 14 s, mais le jeu tournait alors à 14 images par seconde pendant cinq secondes.
 
+### Retours du 25 décembre 2026
+
+Demandés par Florian après avoir joué.
+
+- [x] Cadeaux des jours 2 et 7 beaucoup plus intéressants (argent, graines rares et légendaires, production doublée), montrés en or.
+- [x] Récompenses sorties du menu, sur leur propre bouton entre le véhicule et le menu ; il scintille un peu quand un cadeau attend.
+- [x] Niveau et barre d'expérience d'un bâtiment visibles seulement de près. Logos retirés des zones de caisses, posés au-dessus des champs, du poulailler, du moulin et de la boulangerie, visibles à moyenne distance.
+- [x] Véhicules 25 % plus rapides sur l'asphalte, celui du livreur aussi.
+- [x] Une caisse entamée se complète avec ce qui attend dans un bâtiment, à pied comme au volant.
+- [x] Dernière étape du tutoriel : une visite au vendeur de véhicules.
+- [x] Fond de l'argent en jaune pièce d'or, même dessin.
+- [x] Sons de vente et de pièces qui tombent dans la tirelire, choisis d'après leur fiche et une mesure : à juger à l'oreille par Florian.
+- [x] Défaut corrigé : la houe et le seau élargissaient aussi l'arrosage. Il a maintenant sa propre amélioration.
+- [x] Zones de 2 × 2 à 9 × 9 pour la houe, la faucille, le semoir et l'arrosage, et pour les quatre gestes du fermier, qui partent de « fermier plus rapide ». Marche jusqu'à × 2. Dix étapes pour toutes les autres améliorations citées par Florian.
+- [x] Un aspect pour chaque étape : 9 houes, 9 allures pour semer, 11 seaux, et un détail de plus sur les bâtiments.
+- [x] N'importe quelle étape achetée peut être remise en service, avec une confirmation quand elle est plus basse que la dernière achetée. Les anciennes sauvegardes sont converties à l'arrivée du joueur (`data.trees`), sans rien perdre.
+- [x] Écran des améliorations refait en rangées : en éventail, dix étapes par branche étaient illisibles sur un téléphone.
+- [x] Équilibrage refait avec la simulation : mêmes premiers pas qu'avant, tout acheté vers 10 h 50 de jeu.
+
 ## Contrôles à chaque étape
 
 1. `./outils/verifier.sh` affiche `OK`.
