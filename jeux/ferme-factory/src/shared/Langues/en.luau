@@ -299,6 +299,7 @@ return {
 	tip_1 = "Tip: water your wheat, it grows 10 times faster.",
 	tip_2 = "Tip: each friend here gives you more sales and XP.",
 	tip_3 = "Tip: a legendary harvest sells for 10 times more.",
+	tip_4 = "Tip: your vehicle goes 25% faster on asphalt.",
 	branch_pace = "Porter speed",
 	branch_seeder = "Seeder",
 	branch_sickle = "Sickle",

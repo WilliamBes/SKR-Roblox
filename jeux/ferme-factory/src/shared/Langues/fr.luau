@@ -291,6 +291,7 @@ return {
 	tip_1 = "Astuce : arrose ton blé, il pousse 10 fois plus vite.",
 	tip_2 = "Astuce : chaque ami présent te donne plus de ventes et d'XP.",
 	tip_3 = "Astuce : une récolte légendaire se vend 10 fois plus cher.",
+	tip_4 = "Astuce : sur l'asphalte, ton véhicule roule 25 % plus vite.",
 	branch_pace = "Vitesse des porteurs",
 	branch_seeder = "Semoir",
 	branch_sickle = "Faucille",

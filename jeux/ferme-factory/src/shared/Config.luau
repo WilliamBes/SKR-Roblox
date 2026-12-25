@@ -44,7 +44,7 @@ Config.Loading = {
 	timeout = 40,
 	calm = 4,
 	view = 0.4,
-	tips = 3,
+	tips = 4,
 	camera = { 75, 48, -215 },
 	target = { 0, 4, -70 },
 	back = 12.5,
@@ -1349,18 +1349,26 @@ Config.Grass = {
 -- Sons et réglages du joueur
 
 -- Sons fournis avec Roblox, et du catalogue Pro Sound Effects offert à tous les jeux. volume : niveau à 100 % ; pitch : hauteur ;
--- gap : secondes avant de le rejouer ; span : le morceau qu'on en joue, en secondes
+-- gap : secondes avant de le rejouer ; span : le morceau qu'on en joue, en secondes ; takes : plusieurs prises, une par une
 Config.Sounds = {
 	click = { id = "rbxasset://sounds/button.wav", volume = 0.35, pitch = 1, gap = 0.05 },
 	harvest = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.12, pitch = 1.3, gap = 0.12 },
 	good = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.4, pitch = 0.8, gap = 0.2 },
 	level = { id = "rbxassetid://9119447936", volume = 0.5, pitch = 1, gap = 0.6 }, -- un carillon
-	sale = { id = "rbxassetid://9113728049", volume = 0.3, pitch = 1, gap = 0.5 }, -- un tiroir-caisse
+	sale = { id = "rbxassetid://127645268874265", volume = 0.42, pitch = 1, gap = 0.5 }, -- une poignée de pièces, à la vente
+	till = { id = "rbxassetid://9113728049", volume = 0.2, pitch = 1, gap = 0.5 }, -- et le tiroir-caisse, dessous
 	hoe = { id = "rbxassetid://9114083746", volume = 0.35, pitch = 1, gap = 0.12 },
 	seed = { id = "rbxassetid://9114083746", volume = 0.18, pitch = 1.7, gap = 0.12 },
 	can = { id = "rbxassetid://9117942005", volume = 0.25, pitch = 1.3, gap = 0.2 },
 	crate = { id = "rbxassetid://9117534186", volume = 0.35, pitch = 0.9, gap = 0.15 },
-	coin = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.1, pitch = 2.1, gap = 0.04 },
+	-- Une pièce d'or qui tombe dans la tirelire. Plusieurs prises qui alternent, à la même force : une pièce ne coupe pas la
+	-- précédente. rise : hauteur de la première et de la dernière d'une série, qui monte
+	coin = { gap = 0.04, rise = { 0.94, 1.18 }, takes = {
+		{ id = "rbxassetid://9113850116", volume = 0.32, span = { 0, 0.27 } },
+		{ id = "rbxassetid://9125444738", volume = 0.26, span = { 0, 0.14 } },
+		{ id = "rbxassetid://9113850116", volume = 0.32, span = { 0, 0.27 } },
+		{ id = "rbxassetid://9113849910", volume = 0.7, span = { 0, 0.16 } },
+	} },
 	rooster = { id = "rbxassetid://9114370190", volume = 0.3, pitch = 1, gap = 60, span = { 7.55, 9 } }, -- au lever du jour
 }
 -- Musique de fond : une radio. Les morceaux (gratuits dans le Creator Store, d'APM Music) passent dans cet ordre, puis
@@ -1656,10 +1664,10 @@ Config.Fireworks = {
 	colors = { { 255, 92, 120 }, { 255, 190, 60 }, { 120, 230, 110 }, { 90, 200, 255 }, { 190, 130, 255 }, { 255, 130, 210 } },
 }
 
--- Les pièces d'une vente filent du comptoir au compteur d'argent (voir client/Pieces). count : leur nombre ; burst : secondes
--- où elles jaillissent, jusqu'à spread pixels ; travel : secondes de vol ; gap : écart entre deux arrivées ; roll : secondes
--- que met le compteur à défiler
-Config.Coins = { count = 9, burst = 0.22, spread = 74, travel = 0.5, gap = 0.05, size = 30, roll = 0.7 }
+-- Les pièces d'une vente filent du marchand (chest : hauteur de ses mains, en studs) au compteur d'argent (voir
+-- client/Pieces). count : leur nombre ; burst : secondes où elles jaillissent, jusqu'à spread pixels ; travel : secondes de
+-- vol ; gap : écart entre deux arrivées, assez long pour entendre tinter chacune ; roll : secondes que met le compteur à défiler
+Config.Coins = { count = 9, burst = 0.22, spread = 74, travel = 0.5, gap = 0.07, size = 30, roll = 0.7, chest = 3.6 }
 -- Le nuage de poussière et les étoiles d'un bâtiment construit ou agrandi (voir client/Etoiles). dust, stars : grains, moitié
 -- moins sur téléphone ; small : part qui reste pour une amélioration qui ne change pas de niveau
 Config.Sparkle = { dust = 34, stars = 46, small = 0.45, colors = { { 255, 236, 150 }, { 255, 255, 240 }, { 255, 206, 90 } } }
