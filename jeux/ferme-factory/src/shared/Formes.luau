@@ -201,9 +201,9 @@ end
 --   s'arrête 40 ms pour chacune, et une zone en amène vingt d'un coup (mesuré dans Studio). La copie la lui montre aussitôt ;
 -- - dans Studio, l'application Roblox efface toutes les formes si elle s'ouvre pendant un essai : seules restent visibles celles
 --   déjà posées dans le monde, tout ce qui se construit ensuite manque. En ligne, un appareil n'ouvre qu'un jeu à la fois.
--- En ligne, seul ce qui se prépare pendant que des joueurs jouent en a donc une
+-- En ligne, seul ce qui se prépare pendant que des joueurs jouent en a donc une, et ce qu'on donne aux appareils d'avance
 local EN_MARCHE = RunService:IsServer() and RunService:IsRunning()
-local EN_ESSAI = false -- ESSAI : comme en ligne ; à remettre avant de livrer
+local EN_ESSAI = EN_MARCHE and RunService:IsStudio()
 local garees = 0
 local habillees: { [MeshPart]: boolean } = {} -- celles qu'un mannequin porte
 local function reserve(): Folder
@@ -222,6 +222,13 @@ local function garer(part: MeshPart, parent: Instance)
 	copie.Position = Vector3.new((garees % SHAPES.row - SHAPES.row / 2) * SHAPES.step, -SHAPES.depth, (garees // SHAPES.row - SHAPES.row / 2) * SHAPES.step)
 	copie.Parent = parent
 	garees += 1
+end
+local gardees: { [MeshPart]: boolean } = {} -- celles qui ont leur copie
+local function conserver(part: MeshPart)
+	if not gardees[part] then
+		gardees[part] = true
+		garer(part, reserve())
+	end
 end
 
 -- Dans Studio : une construction que rien n'annonçait
@@ -539,6 +546,9 @@ function Formes.partager(demandees: Lot, livraison: string)
 		end
 		for i, name in demande.formes do
 			parties += 1
+			if EN_MARCHE then
+				conserver(cache[name])
+			end
 			local part = cache[name]:Clone()
 			part.Name = name
 			if demande.objet then
@@ -796,7 +806,7 @@ function Formes._fondre(trace: Trace, collision: Enum.CollisionFidelity, loin: b
 	part.Anchored = true
 	part.Material = Enum.Material.SmoothPlastic
 	if not prise and (EN_ESSAI or (EN_MARCHE and not loin and tranquille())) then
-		garer(part, reserve())
+		conserver(part)
 	end
 	return part
 end

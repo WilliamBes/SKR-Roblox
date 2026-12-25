@@ -337,6 +337,7 @@ Demandé par Florian le 24 décembre 2026 : pendant l'écran de chargement, seul
 - [x] Les versions allégées, vues de loin, se fabriquent dès que la carte est là, avant ce qui peut s'acheter : les téléphones soufflent plus tôt.
 - [x] Un joueur qui se tient là où arrive une maison ou un bâtiment est posé juste à côté, à pied comme en véhicule (`Services/Corps`), essayé au pied de 457 murs de la carte.
 - [x] Une étape par image et des livraisons par petits paquets : quinze maisons déjà prêtes ne se posent plus d'un coup.
+- [x] En ligne aussi, une forme se montre à l'appareil dès qu'elle est faite, par une copie posée sous le village, au lieu d'attendre que sa zone se pose avec vingt autres.
 - [x] Essais hors de Studio : joueur neuf, joueur qui revient avec une ferme complète, quatre joueurs à la fois, départ pendant l'écran de chargement, achats, véhicules et employés pendant que la carte arrive. Une fois tout arrivé, la carte est la même qu'avant, pièce par pièce.
 
 | Hors de Studio, au rythme du PC | Avant | Après |
@@ -356,6 +357,19 @@ Mesuré dans Studio sur l'ordinateur de Florian, ferme neuve, image à l'écran 
 | Images par seconde, de 15 à 30 s | 45 | 54 et 53 |
 | Images par seconde, de 30 à 60 s | 44 | 59 et 57 |
 | Place du village debout après le lever de l'écran | 21 s | 16 s |
+
+Dans Studio, cette copie sous la carte existait déjà pour une autre raison : ces mesures ne disaient donc pas ce qu'aurait vu un joueur en ligne. Mesuré ensuite « comme en ligne », une partie chacun :
+
+| Comme en ligne, ferme neuve | Sans la copie | Avec |
+| --- | --- | --- |
+| Images par seconde, 5 premières secondes de jeu | 42 | 56 |
+| Images par seconde, de 5 à 15 s | 37 | 55 |
+| Images par seconde, de 15 à 30 s | 34 | 54 |
+| Images par seconde, de 30 à 60 s | 53 | 59 |
+| Secondes sous 30 images, pendant la première minute | 14 | 0 |
+| Image la plus longue, pendant la première minute | 316 ms | 209 ms |
+
+La copie ne coûte rien à dessiner depuis une ferme, même caméra baissée ; au milieu du village, caméra droit vers le sol, environ 0,8 ms par image.
 
 Essayés sans gain, à ne pas refaire (écran levé après 21 à 22,6 s, une partie chacun) : laisser reposer une forme une demi-seconde avant de s'en servir, n'en remettre que quatre à la fois au moteur pendant l'entrée, les espacer moitié moins pendant le jeu. N'attendre que la moitié de la ferme et des montagnes levait l'écran à 14 s, mais le jeu tournait alors à 14 images par seconde pendant cinq secondes.
 
