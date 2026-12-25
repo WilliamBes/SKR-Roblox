@@ -15,8 +15,8 @@ local Tenues = require(script.Parent.Tenues)
 
 local FormesAppareil = {}
 
--- Une livraison par fonction, dans l'ordre où elles arrivent. Le joueur n'attend que la première pour entrer : la prairie et la
--- flèche qui le guide
+-- Une livraison par fonction, dans l'ordre où elles arrivent. Le joueur attend les deux premières pour entrer : la prairie et la
+-- flèche qui le guide, puis les cultures, puisqu'il arrive devant son champ
 function FormesAppareil.depart()
 	Formes.prechauffer()
 	Herbe.prechauffer()

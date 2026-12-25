@@ -108,7 +108,7 @@ function Paysage.devant(ferme: number): { string }
 	return { "relief" .. (ferme - 1) % 4, "relief" .. (ferme - 2) % 4, "relief" .. (ferme - 3) % 4 }
 end
 
--- Le pays par zones (voir services/Chantier)
+-- Le pays par zones (voir Services/Chantier)
 function Paysage.zones(): { Arrivage.Zone }
 	local zones: { Arrivage.Zone } = {}
 	local function zone(cle: string, rang: number, angle: number, loin: number, rayon: number, batir: (Instance, () -> ()) -> ())
