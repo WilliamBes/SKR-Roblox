@@ -1836,8 +1836,9 @@ Config.Registered = { patience = 10, refusals = 10, entry = 15, far = 60 }
 
 -- Formes fabriquées (voir shared/Formes) : secondes laissées au moteur pour en rendre une ; rest : secondes entre deux, quand des
 -- joueurs jouent ; parcel : celles qu'on donne alors aux appareils dans une même image. Une copie reste à depth studs sous le
--- village, par rangs de row, tous les step studs ; load : celles que porte un mannequin, dans Studio
-Config.Shapes = { patience = 60, rest = 0.06, parcel = 4, depth = 440, row = 36, step = 6, load = 40 }
+-- village, par rangs de row, tous les step studs ; load : celles que porte un mannequin, dans Studio. close : secondes, au plus,
+-- laissées au moteur pour finir quand la partie se ferme
+Config.Shapes = { patience = 60, rest = 0.06, parcel = 4, depth = 440, row = 36, step = 6, load = 40, close = 5 }
 
 -- Statistiques du jeu publié (voir server/Services/StatsService et Comptes). every : secondes entre deux envois des
 -- mouvements d'argent ; skus : ce qui rapporte ou coûte sans être un bouton, une amélioration ou un véhicule. Ces noms
