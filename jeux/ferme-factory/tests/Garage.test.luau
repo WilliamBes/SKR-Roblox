@@ -109,7 +109,7 @@ for rank = 0, #Config.VehicleOrder - 1 do
 	assert(Garage.count(Config, old) == rank + 1, "véhicules perdus au rang " .. rank)
 	assert(Garage.driven(Config, old, "player") == Config.VehicleOrder[rank + 1], "le joueur garde le meilleur")
 	assert(Garage.driven(Config, old, "courier") == Config.VehicleOrder[math.max(2, rank)], "le livreur garde le sien")
-	assert(old.upgrades.player.vehicle == nil and old.upgrades.player.walk == 1, "le reste ne bouge pas")
+	assert(old.upgrades.player.vehicle == nil and old.upgrades.player.walk == 3, "les autres branches suivent leur chemin")
 end
 
 -- Ferme complète, pour les essais

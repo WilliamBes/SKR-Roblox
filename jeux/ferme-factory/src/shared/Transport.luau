@@ -339,18 +339,22 @@ function Transport.unload(config: any, data: any, porter: string): number
 	return delivered
 end
 
--- À l'arrivée du joueur : ce que les porteurs avaient sur le dos retourne d'où ça venait, et les graines du livreur,
--- déjà payées, rejoignent la réserve
-function Transport.recover(data: any)
-	for _, load in data.hauling or {} do
+-- Ce que les porteurs ont sur le dos retourne d'où ça venait, et les graines du livreur, déjà payées, rejoignent la réserve :
+-- à l'arrivée du joueur, ou pour un seul porteur (only) qui quitte son service
+function Transport.recover(data: any, only: string?)
+	data.hauling = data.hauling or {}
+	for porter, load in data.hauling do
+		if only and porter ~= only then
+			continue
+		end
 		for _, crate in load.crates do
 			giveBack(data, load.from, crate)
 		end
 		for rarity, n in load.seeds or {} do
 			data.seeds[rarity] += n
 		end
+		data.hauling[porter] = nil
 	end
-	data.hauling = {}
 end
 
 ----------------------------------------------------------------------------------------------------

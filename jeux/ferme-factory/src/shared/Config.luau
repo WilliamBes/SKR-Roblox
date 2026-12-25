@@ -60,6 +60,7 @@ Config.Loading = {
 Config.HintDelay = 3
 -- Distance maximale pour se servir d'une invite (réservoir, caisses, marchand), en studs
 Config.PromptReach = 18
+Config.PickPause = 0.25 -- secondes entre deux choix d'un rang déjà acheté : chacun refait un bâtiment
 
 ----------------------------------------------------------------------------------------------------
 -- Raretés
@@ -1671,7 +1672,7 @@ Config.Missions = {
 	tracks = {
 		field = { 50, 300, 1500, 6000, 25000, 100000 },
 		earned = { 5, 50, 300, 1500, 6000, 25000 },
-		upgrades = { 3, 10, 25, 50, 80, 110 },
+		upgrades = { 3, 12, 35, 85, 160, 250 },
 	},
 	rewards = {
 		{ money = 2 },
@@ -1802,7 +1803,7 @@ Config.Titles = {
 	{ key = "legend", icon = "⭐", rarity = 3, style = { colors = { { 255, 255, 255 }, { 214, 198, 255 } }, edge = { 70, 44, 120 } } },
 	{ key = "loyal", icon = "🔥", streak = 7, style = { colors = { { 255, 214, 96 }, { 255, 108, 56 } }, edge = { 110, 28, 8 } } },
 	{ key = "tycoon", icon = "💰", counter = "earned", target = 25000, style = { colors = { { 178, 255, 220 }, { 48, 200, 156 } }, edge = { 6, 74, 62 } } },
-	{ key = "master", icon = "👑", counter = "upgrades", target = 150, style = { colors = { { 236, 208, 255 }, { 166, 104, 248 } }, edge = { 58, 20, 110 } } },
+	{ key = "master", icon = "👑", counter = "upgrades", target = 300, style = { colors = { { 236, 208, 255 }, { 166, 104, 248 } }, edge = { 58, 20, 110 } } },
 } :: { any }
 
 -- Classements du village : début du nom de leurs DataStores, joueurs affichés, secondes avant le premier affichage,

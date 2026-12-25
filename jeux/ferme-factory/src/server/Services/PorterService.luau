@@ -156,7 +156,14 @@ local function refresh(farm: PlotService.Farm, data: any)
 		wanted = Progression.value(Config, data, BUILDING, "porters")
 	end
 	while #list > wanted do
-		(table.remove(list) :: Porter).anchor:Destroy()
+		local porter = table.remove(list) :: Porter
+		porter.anchor:Destroy()
+		-- Un porteur de moins en service rend sa charge
+		local load = data and data.hauling[porter.key]
+		if load then
+			Transport.recover(data, porter.key)
+			refreshSource(farm.owner :: Player, load.from)
+		end
 	end
 	while #list < wanted do
 		table.insert(list, appear(farm, #list + 1))

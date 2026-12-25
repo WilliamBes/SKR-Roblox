@@ -217,16 +217,21 @@ for _, key in Config.VehicleOrder do
 	before = vehicle
 end
 
--- Une ancienne sauvegarde garde ses améliorations, passées au personnage
+-- Une ancienne sauvegarde garde ses améliorations, passées au personnage ; dans une branche allongée, son rang garde sa part
 local old = Donnees.new(Config)
 old.xp.field, old.xp.tank, old.owned.bike = 300, 100, true
 old.upgrades = { field = { tools = 1, input = 2, plots = 1 }, tank = { bucket = 2 } }
 for _ = 1, 2 do
 	Donnees.migrate(Config, old)
 	local ranks = old.upgrades.player
-	assert(ranks.tools == 1 and ranks.seeds == 2 and ranks.bucket == 2 and old.upgrades.field.plots == 1, "rangs déplacés")
+	assert(ranks.tools == 1 and ranks.seeds == 4 and ranks.bucket == 3 and old.upgrades.field.plots == 1, "rangs déplacés")
 	assert(old.upgrades.field.tools == nil and old.upgrades.tank.bucket == nil and old.xp.player == 400 and not old.owned.bike, "rien en double")
 end
+
+old = Donnees.restart(Config, old)
+old.upgrades = { player = { seeds = 2 } }
+Donnees.migrate(Config, old)
+assert(old.upgrades.player.seeds == 2, "qui recommence achète déjà les nouvelles étapes")
 
 -- Mode admin : plus aucun niveau d'XP exigé, les autres conditions tiennent toujours
 local admin: any = { admin = true, money = 1e9, sales = 0, xp = {}, upgrades = {}, owned = { field = true } }

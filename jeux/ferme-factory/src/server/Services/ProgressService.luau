@@ -30,6 +30,7 @@ type Site = {
 local sites: { [number]: Site } = {}
 local levels: { [Player]: { [string]: number } } = {} -- niveaux déjà annoncés
 local standing: { [Player]: string? } = {} -- bouton sur lequel se tient le joueur
+local picked: { [Player]: number } = {} -- quand il a changé de rang pour la dernière fois
 
 -- Pastille au sol à douze pans : un socle foncé, une bordure de lattes et un dessus lumineux.
 -- s : taille, 1 pour 8 studs de large. Renvoie le repère de la pastille (invisible) et son dessus.
@@ -203,17 +204,49 @@ local function announce(player: Player, data: any)
 	end
 end
 
-local function upgrade(player: Player, data: any, building: any, key: any)
+-- Sa ferme, si cette branche existe et qu'il est près du panneau de ce bâtiment
+local function reached(player: Player, building: any, key: any): PlotService.Farm?
 	if type(building) ~= "string" or type(key) ~= "string" then
-		return
+		return nil
 	end
 	local farm = PlotService.get(player)
 	local pad = farm and sites[farm.index].pads[building]
 	if not farm or not pad or not Progression.branch(Config, building, key) then
-		return
+		return nil
 	end
 	if not Session.near(player, pad.Position, Config.PromptReach) then
 		Session.hint(player, "hint_far")
+		return nil
+	end
+	return farm
+end
+
+-- Un autre rang vient d'entrer en service : la ferme suit
+local function applied(player: Player, data: any, farm: PlotService.Farm, key: string)
+	if key == "pipes" then
+		Travail.irrigate(Config, data, workspace:GetServerTimeNow())
+	end
+	PlotService.refresh(farm, data)
+end
+
+-- Remet en service un rang déjà acheté
+local function pick(player: Player, data: any, building: any, key: any, rank: any)
+	if os.clock() - (picked[player] or 0) < Config.PickPause then
+		return
+	end
+	local farm = reached(player, building, key)
+	if not farm or not Progression.pick(data, building, key, rank) then
+		return
+	end
+	picked[player] = os.clock()
+	Travail.spill(Config, data)
+	applied(player, data, farm, key)
+	Session.changed(player)
+end
+
+local function upgrade(player: Player, data: any, building: any, key: any)
+	local farm = reached(player, building, key)
+	if not farm then
 		return
 	end
 	if Progression.rankSoon(Config, building, key, Progression.rank(data, building, key) + 1) then
@@ -226,10 +259,7 @@ local function upgrade(player: Player, data: any, building: any, key: any)
 		return
 	end
 	StatsService.shop(player, data, before, Comptes.amelioration(building, key))
-	if key == "pipes" then
-		Travail.irrigate(Config, data, workspace:GetServerTimeNow())
-	end
-	PlotService.refresh(farm, data)
+	applied(player, data, farm, key)
 	Session.send(player, "upgraded", building, key)
 	Session.changed(player)
 end
@@ -245,9 +275,11 @@ function ProgressService.init()
 		end
 	end)
 	Session.onAction("upgrade", upgrade)
+	Session.onAction("pick", pick)
 	Session.onLeave(function(player)
 		levels[player] = nil
 		standing[player] = nil
+		picked[player] = nil
 	end)
 	Session.onReset(function(player)
 		levels[player] = nil

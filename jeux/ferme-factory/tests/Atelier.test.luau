@@ -46,10 +46,10 @@ data.upgrades.tank = { pipes = 1 }
 assert(not Atelier.piped(Config, data), "le premier rang n'arrose que le champ")
 data.upgrades.tank = nil
 
--- Broyeur : la moitié d'un œuf en plus par fournée au rang 4
+-- Broyeur : la moitié d'un œuf en plus par fournée au dernier rang
 data = Donnees.new(Config)
 data.owned.coop = true
-data.upgrades.coop = { grinder = 4 }
+data.upgrades.coop = { grinder = 10 }
 data.input.coop = { wheat = { 8, 0, 0 } }
 data.water.coop = 4
 assert(Atelier.step(Config, data, "coop", 40, low) == 6, "4 fournées, 6 œufs")

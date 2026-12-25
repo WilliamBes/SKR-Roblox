@@ -26,7 +26,7 @@ function CarryService.onShow(fn: (Player) -> ())
 	table.insert(showHandlers, fn)
 end
 
--- Met l'outil choisi dans la main, au rang acheté ; kind nil : les mains sont prises. Le rang d'avant reste en main tant que les
+-- Met l'outil choisi dans la main, au rang en service ; kind nil : les mains sont prises. Le rang d'avant reste en main tant que les
 -- formes du nouveau ne sont pas prêtes
 local function showTool(character: Model, data: any, kind: string?)
 	local rank = if kind then Outils.rang(kind, data) else nil
