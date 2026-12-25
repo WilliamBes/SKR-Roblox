@@ -119,7 +119,8 @@ function ArbreAmeliorations.start(ctx: any)
 	local rows: { [string]: { frame: Frame, place: any, drawn: string } } = {} -- drawn : résumé de ce qui y est dessiné
 	local bounds = Rect.new(0, 0, 0, 0) -- de tout l'arbre, noms compris
 
-	-- Plante l'arbre d'un bâtiment : son tronc, son dessin au milieu, et une rangée encore vide par branche
+	-- Plante l'arbre d'un bâtiment : son logo à gauche, à mi-hauteur de toutes les rangées, le tronc qui y mène, et une rangée
+	-- encore vide par branche
 	local function plant(key: string)
 		building = key
 		rows = {}
@@ -136,8 +137,9 @@ function ArbreAmeliorations.start(ctx: any)
 			rows[branch.key] = { frame = frame, place = at, drawn = "" }
 		end
 		bounds = Rect.new(TRUNK - CENTER / 2, -CENTER / 2, right + WIDTH / 2 + LABEL_GAP + LABEL.X, (count - 1) * LAYOUT.row + CENTER / 2)
-		line(tree, TRUNK, 0, TRUNK, foot, UI.Tones.card[3])
-		local center = Alveoles.case(tree, "Centre", TRUNK, foot / 2, CENTER, "card", "bought", false)
+		local middle = (count - 1) * LAYOUT.row / 2
+		line(tree, TRUNK, 0, TRUNK, math.max(foot, middle), UI.Tones.card[3])
+		local center = Alveoles.case(tree, "Centre", TRUNK, middle, CENTER, "card", "bought", false)
 		center.ZIndex = 3 + count
 		UI.emoji(center, Config.BuildingIcons[key], UDim2.fromScale(0.5, 0.5), 56, 4)
 	end
