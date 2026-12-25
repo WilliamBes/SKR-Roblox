@@ -96,7 +96,8 @@ end
 -- étiquette au bout de son vol attend la prochaine récolte de la même rareté
 type Pop = { anchor: Part, gui: BillboardGui, count: TextLabel }
 local pops: { [number]: { Pop } } = {}
-local function popHarvest(parent: Instance, position: Vector3, rarity: number, n: number)
+-- row : la ligne d'un total, comptée depuis le bas ; en lignes d'écran, deux totaux ne se couvrent jamais, même de loin
+local function popHarvest(parent: Instance, position: Vector3, rarity: number, n: number, row: number)
 	local resting = pops[rarity] or {}
 	pops[rarity] = resting
 	local pop = table.remove(resting)
@@ -116,6 +117,7 @@ local function popHarvest(parent: Instance, position: Vector3, rarity: number, n
 		pop = { anchor = anchor, gui = gui, count = count }
 	end
 	pop.gui.Size = if n > 1 then UDim2.fromOffset(120, 44) else UDim2.fromOffset(90, 34)
+	pop.gui.SizeOffset = Vector2.new(0, row)
 	pop.count.Text = "+" .. n
 	local start = position + Vector3.new(0, 2.5, 0)
 	pop.anchor.Position = start
@@ -203,11 +205,11 @@ function Cultures.start(ctx: any)
 		end
 	end)
 
-	ctx.onEvent("harvest", function(labels: { { at: Vector3, rarity: number, n: number } })
+	ctx.onEvent("harvest", function(labels: { { at: Vector3, rarity: number, n: number, row: number } })
 		for _, label in labels do
 			-- Les fermiers récoltent aussi quand le joueur est au village : là où les plants ne se voient plus, rien ne s'envole
 			if (label.at - camera.CFrame.Position).Magnitude < FIELD.drawDistance then
-				popHarvest(folder, label.at, label.rarity, label.n)
+				popHarvest(folder, label.at, label.rarity, label.n, label.row)
 			end
 		end
 	end)

@@ -145,7 +145,6 @@ Config.Field = {
 	workRadius = 10, -- jusqu'où le bouton « travailler » cherche une case autour du joueur
 	buttonRadius = 14, -- le bouton « travailler » apparaît à cette distance d'une de ses cases
 	labels = 9, -- cases récoltées d'un geste qui montrent chacune leur « +1 » ; au-delà, un total par rareté
-	labelGap = 5, -- studs entre deux totaux
 	stages = { 50, 20 }, -- secondes restantes sous lesquelles le plant grandit d'un cran
 	drawDistance = 220, -- au-delà, les plants ne sont pas dessinés (téléphones)
 	detailDistance = 50, -- en deçà, grains, feuilles et cailloux sont dessinés (téléphones)
@@ -182,7 +181,7 @@ Config.Flows = {
 Config.CanSteps = 12 -- crans de l'eau qu'on voit baisser dans le seau tenu
 -- L'eau que le joueur verse sur les cases : elle tombe de height, à speed puis de plus en plus vite. drops : gouttes par
 -- case ; most : pas plus par geste ; size : au départ et à l'arrivée
-Config.Pour = { height = 3.2, speed = 5, size = { 0.38, 0.22 }, drops = 6, most = 160, phone = { drops = 3, most = 70 } }
+Config.Pour = { height = 3.2, speed = 5, size = { 0.38, 0.22 }, drops = 6, most = 420, phone = { drops = 3, most = 200 } }
 
 -- XP nécessaire pour atteindre le niveau n : base × (n − 1) ^ power. 1 objet produit = 1 XP, et
 -- pour le réservoir 1 unité d'eau utilisée = 1 XP (case arrosée ou eau donnée à un bâtiment).
