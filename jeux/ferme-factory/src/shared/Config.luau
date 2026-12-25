@@ -48,7 +48,7 @@ Config.Loading = {
 	camera = { 75, 48, -215 },
 	target = { 0, 4, -70 },
 	back = 12.5,
-	tilt = 10,
+	tilt = 8,
 	near = 55,
 	farm = 3,
 	entry = 12,
@@ -1205,7 +1205,7 @@ Config.Farm = {
 	-- label : { x, z } du niveau écrit au-dessus du toit ; une hauteur en plus quand il n'y a pas de toit
 	buildings = {
 		tank = { at = { -36, -112 }, turn = 0, scale = 1.3, fill = { -36, -128 }, panel = { -18, -128 }, label = { -36, -112 } },
-		field = { at = { 57, -38 }, turn = 0, scale = 1, output = { 20, -85 }, outputTurn = 180, panel = { 18, -143 }, label = { 34, -112, 13 } },
+		field = { at = { 57, -38 }, turn = 0, scale = 1, output = { 20, -85 }, outputTurn = 180, panel = { 18, -143 }, label = { 34, -112, 8.5 } },
 		barn = { at = { -62, -34 }, turn = 0, scale = 2.3, input = { -80, -62 }, output = { -44, -62 }, panel = { -62, -62 }, label = { -62, -34 } },
 		coop = { at = { -36, 40 }, turn = 0, scale = 1.5, input = { -50, 14 }, output = { -21, 10 }, panel = { -36, 14 }, label = { -36, 40 } },
 		mill = { at = { -88, 40 }, turn = 0, scale = 1.5, input = { -102, 14 }, output = { -74, 14 }, panel = { -88, 14 }, label = { -88, 40 } },
