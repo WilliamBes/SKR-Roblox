@@ -2,6 +2,7 @@
 -- touche, une icône et le texte. Il se touche au doigt et se clique. Quand garder la touche fait autre chose (voir
 -- server/Services/Appui), une étiquette le dit dessous, et se remplit pendant l'appui.
 local ProximityPromptService = game:GetService("ProximityPromptService")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -168,7 +169,21 @@ function Invites.start(ctx: any)
 		scale.Scale = factor * 0.6
 		TweenService:Create(scale, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Scale = factor }):Play()
 
+		-- Sur un petit écran, la barre d'outils cacherait le bas de l'invite : elle monte alors juste au-dessus
+		local function clear()
+			local tools = ctx.gui:FindFirstChild("Inventaire")
+			local spot, seen = workspace.CurrentCamera:WorldToScreenPoint(part.Position)
+			local size = gui.AbsoluteSize
+			local over = 0
+			if tools and tools.Visible and seen and math.abs(spot.X - tools.AbsolutePosition.X - tools.AbsoluteSize.X / 2) < (size.X + tools.AbsoluteSize.X) / 2 then
+				over = math.max(0, spot.Y + size.Y / 2 - tools.AbsolutePosition.Y)
+			end
+			gui.SizeOffset = Vector2.new(0, over / math.max(1, size.Y))
+		end
+		clear()
+
 		local links = {
+			RunService.RenderStepped:Connect(clear),
 			prompt:GetPropertyChangedSignal("ActionText"):Connect(write),
 			prompt:GetAttributeChangedSignal("HoldKey"):Connect(arrange),
 			prompt:GetAttributeChangedSignal("HoldValue"):Connect(arrange),

@@ -27,6 +27,7 @@ local LAYOUT = { step = 92, row = 79 } -- d'une alvéole à la suivante, d'une r
 local CENTER = HEIGHT + 14 -- hauteur de l'alvéole du bâtiment, posée sur le tronc
 local TRUNK = -104 -- abscisse du tronc : les rangées commencent vers 0
 local LINE = 10 -- épaisseur d'un trait
+local PRICE = Vector2.new(70, 28) -- étiquette d'un prix : large, pour se lire sur un petit téléphone
 local LABEL = Vector2.new(190, 44) -- nom d'une branche, au bout
 local LABEL_GAP = 12
 local DRAG = 10 -- pixels à partir desquels un appui devient un glissement
@@ -182,15 +183,15 @@ function ArbreAmeliorations.start(ctx: any)
 		if branch.shop then
 			UI.emoji(holder, branch.icon, UDim2.fromScale(0.5, 0.5), 46, 4)
 		else
-			UI.emoji(holder, branch.icon, UDim2.fromScale(0.5, if plain then 0.36 else 0.25), (if plain then 36 else 27) * size, 4)
-			Alveoles.gain(holder, UDim2.fromScale(0.5, if plain then 0.6 else 0.4), (WIDTH - 12) * size, 21 * size, Arbre.effect(Config, building, branch, branch.values[n + 1]), { Max = math.floor(18 * size), Outline = outline })
+			UI.emoji(holder, branch.icon, UDim2.fromScale(0.5, if plain then 0.36 else 0.21), (if plain then 36 else 27) * size, 4)
+			Alveoles.gain(holder, UDim2.fromScale(0.5, if plain then 0.6 else 0.35), (WIDTH - 12) * size, 21 * size, Arbre.effect(Config, building, branch, branch.values[n + 1]), { Max = math.floor(18 * size), Outline = outline })
 		end
 		if price then
 			-- Sur une étiquette foncée, le vert et le rouge se lisent quelle que soit la couleur de la branche
-			local tag = UI.make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.77), Size = UDim2.fromOffset(62 * size, 21 * size), BackgroundColor3 = UI.Tones.dark[3], ZIndex = 4, Parent = holder }, { UI.corner(10.5 * size) })
-			UI.text({ Position = UDim2.fromOffset(4, 1), Size = UDim2.new(1, -8, 1, -2), Max = 17, Text = foot, TextColor3 = ArbreFiche.priceColor(state, branch.costs[n], look == "next"), Outline = UI.Tones.dark[3], Parent = tag })
+			local tag = UI.make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.75), Size = UDim2.fromOffset(PRICE.X * size, PRICE.Y * size), BackgroundColor3 = UI.Tones.dark[3], ZIndex = 4, Parent = holder }, { UI.corner(PRICE.Y / 2 * size) })
+			UI.text({ Position = UDim2.fromOffset(4, 1), Size = UDim2.new(1, -8, 1, -2), Max = 25, Text = foot, TextColor3 = ArbreFiche.priceColor(state, branch.costs[n], look == "next"), Outline = UI.Tones.dark[3], Parent = tag })
 		elseif not plain then
-			Alveoles.gain(holder, UDim2.fromScale(0.5, 0.67), (WIDTH - 22) * size, 18 * size, foot, { Max = 16, Outline = outline })
+			Alveoles.gain(holder, UDim2.fromScale(0.5, 0.67), (WIDTH - 16) * size, 21 * size, foot, { Max = 19, Outline = outline })
 		end
 		-- L'étape en service, si le joueur n'a pas gardé la plus haute
 		if n == active and active < Progression.rank(state, building, branch.key) then

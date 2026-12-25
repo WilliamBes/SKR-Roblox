@@ -60,9 +60,9 @@ Config.Loading = {
 Config.HintDelay = 3
 -- Distance maximale pour se servir d'une invite (réservoir, caisses, marchand), en studs
 Config.PromptReach = 18
--- Invite à deux actions (voir Services/Appui), en secondes. hold : garder la touche autant pour la seconde ; short : lâchée
--- avant, c'est la première ; settle : attente avant de conclure à un appui bref
-Config.Press = { hold = 0.6, short = 0.4, settle = 0.05 }
+-- Invite à deux actions (voir Services/Appui), en secondes. hold : garder la touche autant pour la seconde, lâchée avant,
+-- c'est la première ; settle : attente avant de conclure à un appui bref
+Config.Press = { hold = 0.6, settle = 0.05 }
 Config.PickPause = 0.25 -- secondes entre deux choix d'un rang déjà acheté : chacun refait un bâtiment
 
 ----------------------------------------------------------------------------------------------------
