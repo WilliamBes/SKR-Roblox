@@ -203,7 +203,7 @@ end
 --   déjà posées dans le monde, tout ce qui se construit ensuite manque. En ligne, un appareil n'ouvre qu'un jeu à la fois.
 -- En ligne, seul ce qui se prépare pendant que des joueurs jouent en a donc une
 local EN_MARCHE = RunService:IsServer() and RunService:IsRunning()
-local EN_ESSAI = EN_MARCHE and RunService:IsStudio()
+local EN_ESSAI = false -- ESSAI : comme en ligne ; à remettre avant de livrer
 local garees = 0
 local habillees: { [MeshPart]: boolean } = {} -- celles qu'un mannequin porte
 local function reserve(): Folder
