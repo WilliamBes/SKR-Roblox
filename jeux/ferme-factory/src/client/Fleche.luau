@@ -136,14 +136,19 @@ function Fleche.new(): Guide
 		local camera = workspace.CurrentCamera
 		-- La flèche grossit de loin, pour rester visible
 		local distance = (camera.CFrame.Position - target).Magnitude
-		-- Le joueur est tout près : elle monte au-dessus de sa tête, et rapetisse car proche de la caméra
+		local goal, scale, hop = 2.2, math.clamp(distance / 70, 1, 2.6), 1.6
+		-- Le joueur est tout près : elle monte au-dessus de sa tête, et rapetisse car proche de la caméra. Elle tient alors entre
+		-- lui et la carte de l'objectif, même sur un téléphone
 		local away = if from then Vector2.new(from.X - target.X, from.Z - target.Z).Magnitude else math.huge
-		local scale = if away < CLOSE then 0.65 else math.clamp(distance / 70, 1, 2.6)
+		if away < ON then
+			goal, scale, hop = 5.9, 0.5, 0.8
+		elseif away < CLOSE then
+			goal, scale, hop = 5.2, 0.65, 0.8
+		end
 		pointer:ScaleTo(scale)
 		local bounce = math.abs(math.sin(clock * 3.4))
-		local goal = if away < ON then 6.5 elseif away < CLOSE then 5.2 else 2.2
 		lift += (goal - lift) * 0.2
-		pointer:PivotTo(CFrame.new(target + Vector3.new(0, lift + bounce * 1.6 * scale, 0)) * CFrame.Angles(0, clock * 1.8, 0))
+		pointer:PivotTo(CFrame.new(target + Vector3.new(0, lift + bounce * hop * scale, 0)) * CFrame.Angles(0, clock * 1.8, 0))
 		local radius = 2.4 + math.sin(clock * 6.8) * 0.3
 		for i, segment in ring do
 			local angle = i / SEGMENTS * math.pi * 2 + clock
