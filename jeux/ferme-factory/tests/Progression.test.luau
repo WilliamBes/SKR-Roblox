@@ -47,20 +47,74 @@ data.money = 1000
 assert(Progression.upgrade(Config, data, "player", "tools"), "achat")
 assert(Progression.value(Config, data, "player", "tools") == 2 and data.money == 999, "rang 1, argent débité")
 assert(Progression.upgradeBlock(Config, data, "player", "tools") == "level", "le rang suivant attend un niveau")
-data.xp.player = 100000
-assert(Progression.upgrade(Config, data, "player", "tools"), "rang 2")
-assert(Progression.upgradeBlock(Config, data, "player", "tools") == "max", "au maximum")
+data.xp.player, data.money = 1e6, 1e6
+for _ = 2, 8 do
+	assert(Progression.upgrade(Config, data, "player", "tools"), "rang suivant")
+end
+assert(Progression.upgradeBlock(Config, data, "player", "tools") == "max" and Progression.value(Config, data, "player", "tools") == 9, "au maximum : 9 × 9")
+data.money = 1000
 -- Le seau, séparé de la houe : niveau 2 du personnage, 3 $, 32 → 81
-assert(Progression.value(Config, data, "player", "bucket") == 1 and Config.Buckets[1].can == 32, "seau de départ")
+assert(Progression.value(Config, data, "player", "bucket") == 32, "seau de départ")
 data.xp.player = 0
 assert(Progression.upgradeBlock(Config, data, "player", "bucket") == "level", "niveau du personnage d'abord")
 data.xp.player = 40
 assert(Progression.upgrade(Config, data, "player", "bucket"), "seau rang 1")
-assert(Config.Buckets[Progression.value(Config, data, "player", "bucket")].can == 81, "seau de 81")
+assert(Progression.value(Config, data, "player", "bucket") == 81 and Progression.value(Config, data, "player", "pour") == 1, "seau de 81, sans arroser plus large")
 assert(Progression.upgradeBlock(Config, data, "field", "worker") == "employee", "il faut le fermier")
 assert(Progression.upgradeBlock(Config, data, "coop", "speed") == "building", "il faut le poulailler")
 local bought, total = Progression.count(Config, data, "player")
-assert(bought == 3 and total > 12, "compteur d'améliorations")
+assert(bought == 9 and total > 50, "compteur d'améliorations")
+-- Revenir à un rang plus bas ne change ni ce qui est acheté, ni ce qui reste à acheter ; un nouvel achat repart du dernier
+data.xp.player, data.money = 1e6, 1000
+for _ = 1, 3 do
+	assert(Progression.upgrade(Config, data, "player", "seeds"), "graines")
+end
+assert(Progression.pick(data, "player", "seeds", 1) and Progression.value(Config, data, "player", "seeds") == 250, "la première étape")
+assert(Progression.count(Config, data, "player") == 12 and select(2, Progression.upgradeBlock(Config, data, "player", "seeds")) == nil, "trois rangs achetés")
+assert(Progression.upgrade(Config, data, "player", "seeds") and Progression.value(Config, data, "player", "seeds") == 1000, "le quatrième, en service")
+-- Dix étapes pour chacune des améliorations de la liste de Florian (25 décembre 2026), et de 2 × 2 à 9 × 9 pour les zones
+for building, keys in {
+	player = { "seeds", "walk", "bucket" },
+	tank = { "drill", "capacity" },
+	field = { "compactor", "speed", "worker" },
+	coop = { "hens", "input", "compactor", "speed", "grinder", "worker" },
+	mill = { "input", "compactor", "speed", "worker" },
+	bakery = { "input", "compactor", "speed", "worker" },
+	barn = { "capacity", "speed" },
+} do
+	for _, key in keys do
+		assert(#Progression.branch(Config, building, key).costs == 10, "dix étapes : " .. building .. "." .. key)
+	end
+end
+for building, keys in { player = { "tools", "seeder", "sickle", "pour" }, field = { "farmerHoe", "farmerSeed", "farmerSickle", "farmerCan" } } do
+	for _, key in keys do
+		local values = Progression.branch(Config, building, key).values
+		assert(#values == 9 and values[2] == 2 and values[9] == Config.Field.size, "de 2 × 2 à 9 × 9 : " .. building .. "." .. key)
+	end
+end
+-- Une étape vaut toujours mieux que la précédente, et coûte plus cher
+for building, tree in Config.Trees do
+	for _, branch in tree do
+		for i = 2, #branch.values do
+			assert(branch.values[i] > branch.values[i - 1], "étape sans progrès : " .. building .. "." .. branch.key .. " " .. i - 1)
+			assert(i == 2 or (branch.costs[i - 1] > branch.costs[i - 2] and branch.levels[i - 1] >= branch.levels[i - 2]), "prix : " .. building .. "." .. branch.key .. " " .. i - 1)
+		end
+	end
+end
+-- Le fermier gagne du temps à chaque case de largeur en plus, quel que soit le geste
+do
+	local farm = Donnees.new(Config)
+	farm.owned.farmer, farm.sales, farm.upgrades.field = true, 1, { worker = 1 }
+	local longest = math.huge
+	for rank = 0, 8 do
+		for _, key in Config.Workers.farmer.zones do
+			farm.upgrades.field[key] = rank
+		end
+		local work = select(2, Progression.farmCycle({ Field = { size = 9, growSeconds = 0 }, Trees = Config.Trees, Workers = Config.Workers, ServerBoosts = Config.ServerBoosts, Products = Config.Products, Boosts = Config.Boosts, Passes = Config.Passes } :: any, farm))
+		assert(work < longest, "étape sans gain de temps : " .. rank)
+		longest = work
+	end
+end
 data.xp.player = 100000
 assert(Progression.walkSpeed(Config, data) == Config.WalkSpeed, "marche de départ")
 assert(Progression.upgrade(Config, data, "player", "walk") and Progression.walkSpeed(Config, data) > Config.WalkSpeed, "marche plus vite")
@@ -70,7 +124,7 @@ for _, building in { "coop", "mill", "bakery" } do
 	local farm: any = { upgrades = { [building] = {} } }
 	assert(Progression.look(Config, farm, building) == 1, building .. " : modeste à l'achat")
 	local seen, last, steps = 1, 1, 0
-	for level = 1, 6 do
+	for level = 1, 10 do
 		for _, branch in Config.Trees[building] do
 			if level <= #branch.costs then
 				farm.upgrades[building][branch.key] = level

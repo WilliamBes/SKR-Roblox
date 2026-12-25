@@ -120,12 +120,7 @@ local function step(player: Player, data: any, farm: PlotService.Farm, farmer: F
 			end
 			if #result.harvests > 0 then
 				FieldService.refreshOutput(player)
-			end
-			for _, harvest in result.harvests do
-				local tile = FieldService.tile(farm, task.p, harvest.index)
-				if tile then
-					Session.send(player, "harvest", tile.Position, harvest.rarity)
-				end
+				FieldService.reaped(player, farm, task.p, result.harvests)
 			end
 			Session.changed(player)
 		end
@@ -142,7 +137,7 @@ local function step(player: Player, data: any, farm: PlotService.Farm, farmer: F
 		return
 	end
 	local goal = standAt(farm, first, last)
-	local seconds = Config.Workers.farmer.actionSeconds / Progression.staffSpeed(Config, data, "field", "worker")
+	local seconds = Config.Workers.farmer.actionSeconds * Travail.farmerShare(Config, data, nextTask, now) / Progression.staffSpeed(Config, data, "field", "worker")
 	-- D'une parcelle à l'autre, le trajet prend du temps
 	local travel, points = 0, {} :: { Trajets.Point }
 	if nextTask.p ~= farmer.parcel then

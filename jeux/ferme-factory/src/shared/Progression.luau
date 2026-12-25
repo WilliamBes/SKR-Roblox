@@ -57,9 +57,29 @@ function Progression.branch(config: any, building: string, key: string): any
 	return nil
 end
 
+-- Rang acheté : ce que comptent les prix, les branches qui en dépendent, les missions et l'allure des bâtiments
 function Progression.rank(data: any, building: string, key: string): number
 	local ranks = data.upgrades[building]
 	return ranks and ranks[key] or 0
+end
+
+-- Rang en service, dont le joueur a l'effet : celui qu'il a choisi parmi ses rangs achetés, le dernier sinon
+function Progression.active(data: any, building: string, key: string): number
+	local rank = Progression.rank(data, building, key)
+	local picked = data.picked and data.picked[building]
+	return math.min(picked and picked[key] or rank, rank)
+end
+
+-- Met en service un rang déjà acheté. Renvoie false s'il ne l'est pas, ou s'il est déjà en service.
+function Progression.pick(data: any, building: string, key: string, rank: any): boolean
+	local bought = Progression.rank(data, building, key)
+	if type(rank) ~= "number" or rank % 1 ~= 0 or rank < 1 or rank > bought or rank == Progression.active(data, building, key) then
+		return false
+	end
+	local picked = data.picked[building] or {}
+	data.picked[building] = picked
+	picked[key] = if rank < bought then rank else nil
+	return true
 end
 
 -- L'allée principale est goudronnée dès que les transporteurs et leur charrette sont en service
@@ -71,7 +91,7 @@ end
 -- Effet actuel d'une branche
 function Progression.value(config: any, data: any, building: string, key: string): number
 	local branch = Progression.branch(config, building, key)
-	local rank = math.min(Progression.rank(data, building, key), #branch.costs)
+	local rank = math.min(Progression.active(data, building, key), #branch.costs)
 	return branch.values[rank + 1]
 end
 
@@ -151,6 +171,7 @@ function Progression.upgradeBlock(config: any, data: any, building: string, key:
 	return nil, nil
 end
 
+-- Achète le rang suivant, et le met en service
 function Progression.upgrade(config: any, data: any, building: string, key: string): boolean
 	if Progression.upgradeBlock(config, data, building, key) then
 		return false
@@ -160,6 +181,9 @@ function Progression.upgrade(config: any, data: any, building: string, key: stri
 	data.money -= branch.costs[rank + 1]
 	data.upgrades[building] = data.upgrades[building] or {}
 	data.upgrades[building][key] = rank + 1
+	if data.picked and data.picked[building] then
+		data.picked[building][key] = nil
+	end
 	return true
 end
 
@@ -264,18 +288,35 @@ function Progression.farmerZone(config: any, data: any, action: string): number
 	return Progression.value(config, data, "field", config.Workers.farmer.zones[action])
 end
 
+-- Part d'un geste entier que dure celui du fermier quand il ne lui reste que cells cases à faire sur les zone × zone qu'il
+-- couvre : au bout d'une parcelle, il va plus vite. Chaque case de plus en largeur lui fait donc gagner du temps.
+function Progression.gestureShare(config: any, zone: number, cells: number): number
+	return math.clamp(cells / zone ^ 2, config.Workers.farmer.shortest, 1)
+end
+
+-- Gestes entiers qu'il lui faut pour une parcelle, avec cette largeur (voir Champ.block)
+local function gestures(config: any, zone: number): number
+	local size = config.Field.size
+	local whole, rest = size // zone, size % zone
+	local total = whole ^ 2
+	if rest > 0 then
+		total += 2 * whole * Progression.gestureShare(config, zone, zone * rest) + Progression.gestureShare(config, zone, rest ^ 2)
+	end
+	return total
+end
+
 -- Cases du champ et durée en secondes d'un tour complet du fermier : ses gestes, ou la pousse si elle est plus
 -- longue (le blé pousse pendant qu'il travaille ailleurs)
 function Progression.farmCycle(config: any, data: any): (number, number)
-	local plots, size = Progression.value(config, data, "field", "plots"), config.Field.size
+	local plots = Progression.value(config, data, "field", "plots")
 	local actions = 0
 	for action in config.Workers.farmer.zones do
 		-- Il n'arrose que les parcelles sans tuyaux
 		local count = if action == "water" then math.max(0, plots - Progression.value(config, data, "tank", "pipes")) else plots
-		actions += count * math.ceil(size / Progression.farmerZone(config, data, action)) ^ 2
+		actions += count * gestures(config, Progression.farmerZone(config, data, action))
 	end
 	local work = actions * config.Workers.farmer.actionSeconds / Progression.staffSpeed(config, data, "field", "worker")
-	return plots * size ^ 2, math.max(work, Progression.growSeconds(config, data))
+	return plots * config.Field.size ^ 2, math.max(work, Progression.growSeconds(config, data))
 end
 
 -- Allure d'un employé : son amélioration (branche key du bâtiment), le bonus permanent et le boost de serveur qui les

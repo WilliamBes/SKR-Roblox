@@ -154,6 +154,16 @@ function Champ.serpentine(k: number, size: number): number
 	return row * size + column + 1
 end
 
+-- Cette case attend-elle ce geste : "harvest", "water", "plant" ou "hoe" ?
+function Champ.wants(cell: any, action: string, now: number): boolean
+	if action == "harvest" then
+		return Champ.isRipe(cell, now)
+	elseif action == "water" then
+		return Champ.needsWater(cell, now)
+	end
+	return cell.s == (if action == "plant" then Champ.TILLED else Champ.DIRT)
+end
+
 -- Prochain travail du fermier : récolter, arroser, planter puis labourer.
 -- can : { harvest, water, plant }, ce que la ferme permet en ce moment, et piped : parcelles que les tuyaux
 -- arrosent, de la première à celle-ci (aucune par défaut). Il n'a rien à y arroser.
@@ -163,20 +173,15 @@ end
 -- Renvoie la parcelle, la case et le geste, ou nil s'il n'y a rien à faire.
 function Champ.nextTask(plots: { { any } }, now: number, can: any, current: number?, last: any, band: number?): (number?, number?, string?)
 	local piped = can.piped or 0
-	local tasks: { { name: string, allowed: boolean, test: (any, number) -> boolean } } = {
-		{ name = "harvest", allowed = can.harvest, test = function(cell)
-			return Champ.isRipe(cell, now)
-		end },
-		{ name = "water", allowed = can.water, test = function(cell, p)
-			return p > piped and Champ.needsWater(cell, now)
-		end },
-		{ name = "plant", allowed = can.plant, test = function(cell)
-			return cell.s == Champ.TILLED
-		end },
-		{ name = "hoe", allowed = can.plant, test = function(cell)
-			return cell.s == Champ.DIRT
-		end },
+	local tasks: { { name: string, allowed: boolean } } = {
+		{ name = "harvest", allowed = can.harvest },
+		{ name = "water", allowed = can.water },
+		{ name = "plant", allowed = can.plant },
+		{ name = "hoe", allowed = can.plant },
 	}
+	local function waits(cell: any, p: number, action: string): boolean
+		return (action ~= "water" or p > piped) and Champ.wants(cell, action, now)
+	end
 	if last and plots[last.p] then
 		for _, task in tasks do
 			if task.name ~= last.action or not task.allowed then
@@ -188,7 +193,7 @@ function Champ.nextTask(plots: { { any } }, now: number, can: any, current: numb
 			local first = (last.index - 1) // wide * wide
 			for k = first + 1, math.min(first + wide, #cells) do
 				local i = Champ.serpentine(k, size)
-				if task.test(cells[i], last.p) then
+				if waits(cells[i], last.p, task.name) then
 					return last.p, i, task.name
 				end
 			end
@@ -215,7 +220,7 @@ function Champ.nextTask(plots: { { any } }, now: number, can: any, current: numb
 				local size = math.floor(math.sqrt(#cells) + 0.5)
 				for k = 1, #cells do
 					local i = Champ.serpentine(k, size)
-					if task.test(cells[i], p) then
+					if waits(cells[i], p, task.name) then
 						return p, i, task.name
 					end
 				end

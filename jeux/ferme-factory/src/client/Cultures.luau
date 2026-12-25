@@ -92,11 +92,11 @@ local function draw(folder: Instance, case: Case, stage: number, detail: number)
 	return changed
 end
 
--- « +1 🌾 » qui s'envole d'une case récoltée. Dessiner l'icône coûte cher : une étiquette au bout de son vol attend la prochaine
--- récolte de la même rareté
-type Pop = { anchor: Part, gui: BillboardGui }
+-- « +1 🌾 » qui s'envole d'une case récoltée, ou le total d'une grande zone, un peu plus gros. Dessiner l'icône coûte cher : une
+-- étiquette au bout de son vol attend la prochaine récolte de la même rareté
+type Pop = { anchor: Part, gui: BillboardGui, count: TextLabel }
 local pops: { [number]: { Pop } } = {}
-local function popHarvest(parent: Instance, position: Vector3, rarity: number)
+local function popHarvest(parent: Instance, position: Vector3, rarity: number, n: number)
 	local resting = pops[rarity] or {}
 	pops[rarity] = resting
 	local pop = table.remove(resting)
@@ -109,12 +109,14 @@ local function popHarvest(parent: Instance, position: Vector3, rarity: number)
 		anchor.Transparency = 1
 		anchor.Size = Vector3.one
 		anchor.Parent = parent
-		local gui = UI.make("BillboardGui", { Size = UDim2.fromOffset(90, 34), AlwaysOnTop = true, Parent = anchor })
+		local gui = UI.make("BillboardGui", { AlwaysOnTop = true, Parent = anchor })
 		local color = if rarity > 1 then UI.rgb(Config.Rarities[rarity].color) else Palette.couleurs.creme
-		UI.text({ Size = UDim2.fromScale(0.6, 1), Text = "+1", TextColor3 = color, Parent = gui })
+		local count = UI.text({ Size = UDim2.fromScale(0.6, 1), Text = "", TextColor3 = color, Parent = gui })
 		UI.emoji(gui, Config.Items.wheat.icon, UDim2.fromScale(0.78, 0.5), 32)
-		pop = { anchor = anchor, gui = gui }
+		pop = { anchor = anchor, gui = gui, count = count }
 	end
+	pop.gui.Size = if n > 1 then UDim2.fromOffset(120, 44) else UDim2.fromOffset(90, 34)
+	pop.count.Text = "+" .. n
 	local start = position + Vector3.new(0, 2.5, 0)
 	pop.anchor.Position = start
 	pop.gui.Enabled = true
@@ -201,10 +203,12 @@ function Cultures.start(ctx: any)
 		end
 	end)
 
-	ctx.onEvent("harvest", function(position: Vector3, rarity: number)
-		-- Les fermiers récoltent aussi quand le joueur est au village : là où les plants ne se voient plus, rien ne s'envole
-		if (position - camera.CFrame.Position).Magnitude < FIELD.drawDistance then
-			popHarvest(folder, position, rarity)
+	ctx.onEvent("harvest", function(labels: { { at: Vector3, rarity: number, n: number } })
+		for _, label in labels do
+			-- Les fermiers récoltent aussi quand le joueur est au village : là où les plants ne se voient plus, rien ne s'envole
+			if (label.at - camera.CFrame.Position).Magnitude < FIELD.drawDistance then
+				popHarvest(folder, label.at, label.rarity, label.n)
+			end
 		end
 	end)
 end

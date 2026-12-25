@@ -300,23 +300,56 @@ assert(#sunned == 1 and ripening[1].t == 35 and ripening[2].t == 35 and ripening
 assert(not table.find(sunned[1].cells, 3), "rien à redessiner pour une case mûre")
 Champ.sun = nil
 
--- Le plus grand seau arrose large, mais une parcelle lui demande encore plusieurs gestes : les tuyaux, eux, l'arrosent seuls
+-- Chaque outil a sa propre largeur : une houe plus large ou un seau plus grand n'élargissent pas l'arrosage
 local strong = Donnees.new(Config)
 Travail.ensurePlots(Config, strong)
-strong.upgrades.player = { bucket = #Config.Buckets - 1 }
-local last = Config.Buckets[#Config.Buckets]
-strong.can = last.can
-local gestures = 0
-for _, cell in strong.plots[1] do
-	cell.s, cell.r, cell.t, cell.w = Champ.PLANTED, 1, 100, false
-end
-for index, cell in strong.plots[1] do
-	if not cell.w then
-		local cells = Travail.work(Config, strong, "can", 1, index, 0, low).cells
-		assert(#cells > 0 and #cells <= last.pour ^ 2, "la zone du dernier seau")
-		gestures += 1
+local function dry()
+	for _, cell in strong.plots[1] do
+		cell.s, cell.r, cell.t, cell.w = Champ.PLANTED, 1, 100, false
 	end
 end
-assert(gestures >= 4 and strong.can == last.can - #strong.plots[1], "une parcelle : au moins quatre gestes, une unité d'eau par case")
+local function widest(key: string): number
+	return #Progression.branch(Config, "player", key).costs
+end
+strong.upgrades.player = { tools = widest("tools"), bucket = widest("bucket"), seeder = widest("seeder"), sickle = widest("sickle") }
+strong.can = Travail.tools(Config, strong).can
+dry()
+assert(#Travail.work(Config, strong, "can", 1, 41, 0, low).cells == 1, "sans arrosage plus large, une case à la fois")
+-- De 2 × 2 à 9 × 9, une case de plus à chaque étape
+for rank = 1, widest("pour") do
+	strong.upgrades.player.pour = rank
+	dry()
+	assert(#Travail.work(Config, strong, "can", 1, 41, 0, low).cells == (rank + 1) ^ 2, "arrosage, étape " .. rank)
+end
+assert(widest("pour") == 8 and Travail.tools(Config, strong).pour == Config.Field.size, "la dernière étape : une parcelle entière")
+
+-- Le joueur revient à un arrosage déjà acheté, puis au dernier ; il ne peut pas choisir ce qu'il n'a pas
+assert(Progression.pick(strong, "player", "pour", 3) and Travail.tools(Config, strong).pour == 4, "la troisième étape")
+assert(Progression.rank(strong, "player", "pour") == 8 and Progression.active(strong, "player", "pour") == 3, "la dernière reste achetée")
+for _, wrong in { 3, 0, -1, 9, 2.5, 0 / 0, "4" } :: { any } do
+	assert(not Progression.pick(strong, "player", "pour", wrong), "refusé : " .. tostring(wrong))
+end
+assert(Progression.pick(strong, "player", "pour", 8) and Travail.tools(Config, strong).pour == 9 and next(strong.picked.player) == nil, "retour au dernier")
+-- Un seau plus petit : le trop-plein retourne au réservoir, qui garde ce qui dépasse s'il devient plus petit à son tour
+strong.upgrades.tank = { drill = 1, capacity = 5 }
+strong.can, strong.tankWater = 3200, 1500
+Progression.pick(strong, "player", "bucket", 1)
+Travail.spill(Config, strong)
+assert(strong.can == 81 and strong.tankWater == 2000, "le réservoir se remplit, le reste est perdu")
+Progression.pick(strong, "tank", "capacity", 1)
+Travail.pump(Config, strong, 10)
+assert(strong.tankWater == 2000, "l'eau d'avant reste")
+-- Un champ plus petit : ses autres parcelles attendent, le fermier et les tuyaux n'y vont plus
+strong.upgrades.field = { plots = 2 }
+Travail.ensurePlots(Config, strong)
+Progression.pick(strong, "field", "plots", 1)
+strong.seeds = { 500, 0, 0 }
+for _, plot in { strong.plots[1], strong.plots[2] } do
+	for _, cell in plot do
+		cell.s, cell.r, cell.t, cell.w = Champ.PLANTED, 1, 100, true
+	end
+end
+assert(#strong.plots == 3 and #Travail.plots(Config, strong) == 2, "deux parcelles en service sur trois")
+assert(Travail.farmerTask(Config, strong, 0) == nil, "rien à faire sur la troisième, encore en terre")
 
 print("Travail OK")

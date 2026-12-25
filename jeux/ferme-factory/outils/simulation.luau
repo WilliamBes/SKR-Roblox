@@ -15,6 +15,7 @@ local Livraison = require("../src/shared/Livraison")
 local Progression = require("../src/shared/Progression")
 local Recompenses = require("../src/shared/Recompenses")
 local Trajets = require("../src/shared/Trajets")
+local Travail = require("../src/shared/Travail")
 
 -- Le joueur moyen
 local TAP = 0.55 -- secondes par geste sur une case (le doigt reste appuyé et le joueur marche)
@@ -441,19 +442,18 @@ local function choose()
 	end
 	if share >= 10 and seedCount() > 0 and out.field < capacity("field") then
 		-- Un tour de champ à la main. La toute première fois : une petite rangée, pour vendre vite.
-		local hoeTool = Config.Tools[value("player", "tools")]
-		local bucket = Config.Buckets[value("player", "bucket")]
+		local tools = Travail.tools(Config, data)
 		local tiles = math.min(share, seedCount(), capacity("field") - out.field)
 		if firstSale then
 			tiles = math.min(tiles, 12)
 		end
 		-- Les parcelles reliées aux tuyaux s'arrosent seules
 		local dry = if RAIN then 0 else tiles * math.max(0, plots - value("tank", "pipes")) / plots
-		local hoe = tiles / hoeTool.hoe ^ 2
-		local seed = tiles / value("player", "seeder") ^ 2
-		local pour = dry / bucket.pour ^ 2
-		local reap = tiles / value("player", "sickle") ^ 2
-		local refills = math.max(0, math.ceil(dry / bucket.can) - 1)
+		local hoe = tiles / tools.hoe ^ 2
+		local seed = tiles / tools.seed ^ 2
+		local pour = dry / tools.pour ^ 2
+		local reap = tiles / tools.sickle ^ 2
+		local refills = math.max(0, math.ceil(dry / tools.can) - 1)
 		local work = (hoe + seed + pour + reap) * TAP + refills * 8
 		local wait = math.max(0, grow - pour * TAP)
 		start(work + wait, function()

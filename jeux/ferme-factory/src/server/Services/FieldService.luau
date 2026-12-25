@@ -222,6 +222,36 @@ local function pour(player: Player, tiles: { Part }, cells: { number })
 	Session.send(player, "pour", (low + high) / 2, high - low, #cells)
 end
 
+-- Montre au joueur ce qu'un geste a récolté sur la parcelle p : un « +1 » par case, ou un seul total par rareté, au milieu,
+-- pour une grande zone. Chaque appareil le dessine (voir client/Cultures).
+function FieldService.reaped(player: Player, farm: PlotService.Farm, p: number, harvests: { any })
+	local tiles = fields[farm.index].tiles[p]
+	if not tiles then
+		return
+	end
+	local labels = {}
+	if #harvests <= Config.Field.labels then
+		for _, harvest in harvests do
+			table.insert(labels, { at = tiles[harvest.index].Position, rarity = harvest.rarity, n = 1 })
+		end
+	else
+		local low, high = tiles[harvests[1].index].Position, tiles[harvests[1].index].Position
+		local counts: { number } = {}
+		for _, harvest in harvests do
+			local at = tiles[harvest.index].Position
+			low, high = low:Min(at), high:Max(at)
+			counts[harvest.rarity] = (counts[harvest.rarity] or 0) + 1
+		end
+		for rarity = 1, #Config.Rarities do
+			if counts[rarity] then
+				local aside = farm.cf.RightVector * (rarity - 1) * Config.Field.labelGap
+				table.insert(labels, { at = (low + high) / 2 + aside, rarity = rarity, n = counts[rarity] })
+			end
+		end
+	end
+	Session.send(player, "harvest", labels)
+end
+
 local function work(player: Player, data: any, tool: any, p: any, index: any)
 	local farm = PlotService.get(player)
 	if not farm or type(tool) ~= "string" or type(p) ~= "number" or type(index) ~= "number" then
@@ -261,9 +291,7 @@ local function work(player: Player, data: any, tool: any, p: any, index: any)
 		end
 	else
 		showOutput(farm, data)
-		for _, harvest in result.harvests do
-			Session.send(player, "harvest", tiles[harvest.index].Position, harvest.rarity)
-		end
+		FieldService.reaped(player, farm, p, result.harvests)
 	end
 	Session.changed(player)
 end

@@ -18,7 +18,7 @@ end
 
 -- Les tuyaux abreuvent-ils les bâtiments en ce moment ? Il faut leur rang, et de l'eau dans le réservoir.
 function Atelier.piped(config: any, data: any): boolean
-	return data.tankWater >= 1 and Progression.rank(data, "tank", "pipes") >= config.Pipes.buildings
+	return data.tankWater >= 1 and Progression.active(data, "tank", "pipes") >= config.Pipes.buildings
 end
 
 -- Remplit la réserve d'eau d'un bâtiment avec celle du réservoir. Renvoie les unités versées.

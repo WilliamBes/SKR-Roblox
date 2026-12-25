@@ -143,6 +143,8 @@ Config.Field = {
 	workInterval = 0.2, -- secondes entre deux gestes quand le joueur garde le bouton appuyé
 	workRadius = 10, -- jusqu'où le bouton « travailler » cherche une case autour du joueur
 	buttonRadius = 14, -- le bouton « travailler » apparaît à cette distance d'une de ses cases
+	labels = 9, -- cases récoltées d'un geste qui montrent chacune leur « +1 » ; au-delà, un total par rareté
+	labelGap = 5, -- studs entre deux totaux
 	stages = { 50, 20 }, -- secondes restantes sous lesquelles le plant grandit d'un cran
 	drawDistance = 220, -- au-delà, les plants ne sont pas dessinés (téléphones)
 	detailDistance = 50, -- en deçà, grains, feuilles et cailloux sont dessinés (téléphones)
@@ -176,28 +178,10 @@ Config.Flows = {
 	bakery = { item = "brioche", to = { "barn" }, default = { barn = 100 } },
 }
 
--- Houe selon le rang « tools » du personnage : côté de la zone labourée
-Config.Tools = {
-	{ hoe = 1 },
-	{ hoe = 2 },
-	{ hoe = 3 },
-}
--- Seau selon le rang « bucket » du personnage : côté de la zone arrosée, contenance (81 = une parcelle
--- entière, 9 × 9 cases, arrosée avec un seul seau)
-Config.Buckets = {
-	{ pour = 1, can = 32 },
-	{ pour = 2, can = 81 },
-	{ pour = 3, can = 150 },
-	{ pour = 4, can = 300 },
-	{ pour = 4, can = 600 },
-	{ pour = 5, can = 1000 },
-	{ pour = 5, can = 1800 },
-	{ pour = 6, can = 3200 },
-}
 Config.CanSteps = 12 -- crans de l'eau qu'on voit baisser dans le seau tenu
 -- L'eau que le joueur verse sur les cases : elle tombe de height, à speed puis de plus en plus vite. drops : gouttes par
 -- case ; most : pas plus par geste ; size : au départ et à l'arrivée
-Config.Pour = { height = 3.2, speed = 5, size = { 0.38, 0.22 }, drops = 6, most = 90, phone = { drops = 3, most = 40 } }
+Config.Pour = { height = 3.2, speed = 5, size = { 0.38, 0.22 }, drops = 6, most = 160, phone = { drops = 3, most = 70 } }
 
 -- XP nécessaire pour atteindre le niveau n : base × (n − 1) ^ power. 1 objet produit = 1 XP, et
 -- pour le réservoir 1 unité d'eau utilisée = 1 XP (case arrosée ou eau donnée à un bâtiment).
@@ -216,8 +200,11 @@ Config.Levels = {
 -- Arbres d'améliorations
 -- Chaque branche : values[rang + 1] = effet à ce rang ; costs[rang] et levels[rang] = prix et niveau
 -- du bâtiment exigés pour atteindre ce rang. employee : branche ouverte une fois cet employé engagé.
+-- Le joueur peut revenir à un rang déjà acheté (voir Progression.pick) : son effet seul change, le rang acheté reste.
 -- needs : branche débloquée par une autre, à son rang needsRank (le premier par défaut). Elle n'apparaît qu'à ce
 -- moment-là, et pousse dans l'arbre depuis la case qui la débloque.
+-- Largeurs (outils du joueur et du fermier) : côté de la zone travaillée d'un geste, une case de plus à chaque étape, jusqu'à
+-- 9 × 9 : une parcelle entière.
 -- output : nombre de caisses que la zone de stockage peut contenir. Les étagères suivent (voir Config.Storage).
 -- icon : dessin des cases ; tone : teinte des cases (voir client/Composants) ; name : textes de la branche dans
 -- Lang (branch_, up_, upinfo_, unit_) quand sa clé ne suffit pas.
@@ -233,84 +220,88 @@ local PACK = "purple"
 local SPECIAL = "orange"
 local WORKER = "pink"
 
+local WIDTHS = { 1, 2, 3, 4, 5, 6, 7, 8, 9 }
+local CRATES = { 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150 } -- objets par caisse
+local PACE = { 1, 1.15, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.95, 2 } -- allure d'un employé
+local CARE = { 1.5, 1.65, 1.8, 1.9, 2, 2.1, 2.2, 2.3, 2.4, 2.45, 2.5 }
+
 Config.Trees = {
 	-- Ce qui concerne le joueur lui-même. Le fermier a ses propres outils (branches farmer… du champ)
 	player = {
-		-- L'ordre des branches et le virage du seau (bend : après cette case, la branche tourne à droite) tiennent l'arbre
-		-- dans l'écran d'un téléphone : voir tests/Arbre
 		-- Véhicule : une seule case, celui qui est offert. shop : les autres s'achètent au magasin du village (voir
 		-- Config.Vehicles et Garage) ; la fiche l'explique et montre le chemin.
 		{ key = "vehicle", icon = "gyropode", tone = "info", shop = true, values = { 1 }, costs = {}, levels = {} },
 		-- Réserve de graines : nombre de graines que la ferme peut garder
-		{ key = "seeds", icon = "🌱", tone = INPUT, values = { 128, 400, 1000, 2000, 4000, 8000, 15000 }, costs = { 4, 12, 36, 120, 450, 1700 }, levels = { 3, 5, 7, 10, 13, 17 } },
+		{ key = "seeds", icon = "🌱", tone = INPUT, values = { 128, 250, 400, 650, 1000, 1600, 2500, 4000, 6500, 10000, 15000 }, costs = { 4, 8, 14, 25, 45, 90, 170, 350, 700, 1300 }, levels = { 3, 5, 7, 10, 12, 15, 17, 20, 23, 26 } },
 		-- Vitesse de marche, en multiple de Config.WalkSpeed
-		{ key = "walk", icon = "botte", tone = PACK, values = { 1, 1.15, 1.3, 1.5, 1.75 }, costs = { 5, 15, 45, 135 }, levels = { 2, 5, 8, 12 } },
-		-- Seau : contenance et zone arrosée (voir Config.Buckets)
-		{ key = "bucket", icon = "seau", tone = SPEED, bend = 3, values = { 1, 2, 3, 4, 5, 6, 7, 8 }, costs = { 3, 12, 40, 130, 420, 1200, 3200 }, levels = { 2, 5, 8, 11, 14, 17, 20 } },
+		{ key = "walk", icon = "botte", tone = PACK, values = { 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2 }, costs = { 5, 9, 15, 25, 45, 90, 170, 350, 700, 1300 }, levels = { 2, 4, 6, 9, 11, 14, 17, 20, 23, 26 } },
+		-- Contenance du seau (81 : de quoi arroser une parcelle entière)
+		{ key = "bucket", icon = "seau", tone = SPEED, values = { 32, 81, 120, 180, 270, 400, 600, 900, 1400, 2100, 3200 }, costs = { 3, 6, 12, 22, 45, 100, 220, 480, 1000, 2200 }, levels = { 2, 4, 7, 9, 12, 15, 18, 21, 25, 28 } },
+		-- Largeur arrosée d'un geste. Elle ne dépend que d'elle : ni du seau, ni de la houe
+		{ key = "pour", icon = "💧", tone = SPEED, needs = "bucket", values = WIDTHS, costs = { 6, 20, 60, 180, 550, 1400, 3200, 7000 }, levels = { 3, 6, 10, 14, 19, 24, 29, 35 } },
 		-- Houe : le tout premier achat, dès la première vente
-		{ key = "tools", icon = "houe", tone = SPECIAL, values = { 1, 2, 3 }, costs = { 1, 15 }, levels = { 1, 5 } },
-		-- Faucille : côté de la zone récoltée d'un geste. Elle pousse de la houe, comme le semoir.
-		{ key = "sickle", icon = "faucille", tone = "sel", needs = "tools", values = { 1, 2, 3 }, costs = { 40, 400 }, levels = { 7, 15 } },
-		-- Semoir : côté de la zone semée d'un geste
-		{ key = "seeder", icon = "semoir", tone = "mint", needs = "tools", values = { 1, 2, 3 }, costs = { 60, 600 }, levels = { 8, 16 } },
+		{ key = "tools", icon = "houe", tone = SPECIAL, values = WIDTHS, costs = { 1, 15, 60, 180, 500, 1300, 3000, 6500 }, levels = { 1, 5, 9, 13, 18, 23, 28, 34 } },
+		-- Faucille et semoir poussent de la houe
+		{ key = "sickle", icon = "faucille", tone = "sel", needs = "tools", values = WIDTHS, costs = { 20, 60, 160, 420, 1000, 2200, 4500, 8500 }, levels = { 6, 9, 12, 16, 20, 25, 30, 36 } },
+		{ key = "seeder", icon = "semoir", tone = "mint", needs = "tools", values = WIDTHS, costs = { 25, 70, 180, 480, 1100, 2400, 4800, 9000 }, levels = { 7, 10, 13, 17, 21, 26, 31, 37 } },
 	},
 	tank = {
 		-- Forage : eau gratuite, en unités par seconde
-		{ key = "drill", icon = "🛢️", tone = SPECIAL, values = { 0, 2, 4, 7, 12, 20 }, costs = { 15, 45, 140, 500, 2000 }, levels = { 2, 4, 6, 8, 11 } },
+		{ key = "drill", icon = "🛢️", tone = SPECIAL, values = { 0, 2, 3, 4, 6, 8, 11, 14, 18, 23, 30 }, costs = { 12, 20, 34, 60, 110, 180, 300, 500, 850, 1500 }, levels = { 2, 3, 5, 7, 9, 11, 13, 15, 18, 20 } },
 		-- La capacité garde l'eau pompée : elle ne sert qu'avec le forage
-		{ key = "capacity", icon = "💧", name = "tank", needs = "drill", tone = OUTPUT, values = { 100, 300, 900, 2500, 8000, 25000 }, costs = { 5, 15, 45, 140, 500 }, levels = { 1, 3, 5, 7, 10 } },
+		{ key = "capacity", icon = "💧", name = "tank", needs = "drill", tone = OUTPUT, values = { 100, 200, 400, 700, 1200, 2000, 3500, 6000, 10000, 16000, 25000 }, costs = { 4, 7, 12, 20, 32, 55, 100, 180, 280, 450 }, levels = { 1, 2, 4, 6, 8, 10, 12, 14, 16, 18 } },
 		-- Tuyaux : nombre de parcelles arrosées avec l'eau du réservoir, et bâtiments abreuvés (voir Config.Pipes)
 		{ key = "pipes", icon = "🚿", needs = "drill", tone = INPUT, values = { 0, 2, 4, 6 }, costs = { 40, 180, 900 }, levels = { 4, 7, 10 } },
 	},
 	field = {
 		{ key = "plots", icon = "🗺️", tone = SPECIAL, values = { 1, 2, 3, 4, 5, 6 }, costs = { 10, 35, 120, 450, 1800 }, levels = { 3, 5, 8, 11, 15 } },
 		{ key = "output", icon = "📦", tone = OUTPUT, values = { 3, 6, 12, 24 }, costs = { 3, 10, 30 }, levels = { 2, 4, 7 } },
-		{ key = "compactor", icon = "🗜️", tone = PACK, values = { 50, 75, 100 }, costs = { 20, 100 }, levels = { 5, 9 } },
+		{ key = "compactor", icon = "🗜️", tone = PACK, values = CRATES, costs = { 6, 10, 18, 30, 50, 90, 150, 250, 450, 750 }, levels = { 4, 6, 8, 10, 12, 14, 17, 19, 21, 24 } },
 		-- Vitesse de pousse
-		{ key = "speed", icon = "⚡", name = "growth", tone = "sel", values = { 1, 1.15, 1.3, 1.5, 1.7, 1.95, 2.2 }, costs = { 6, 18, 54, 180, 650, 2600 }, levels = { 3, 6, 9, 12, 15, 18 } },
-		{ key = "worker", icon = "👷", tone = WORKER, employee = "farmer", values = { 1, 1.15, 1.3, 1.5, 1.75, 2 }, costs = { 20, 60, 200, 700, 2800 }, levels = { 7, 10, 13, 15, 18 } },
-		-- Largeur de chaque geste du fermier, une fois sa vitesse améliorée. L'arrosage n'attend pas : sans tuyaux,
+		{ key = "speed", icon = "⚡", name = "growth", tone = "sel", values = { 1, 1.15, 1.3, 1.45, 1.6, 1.75, 1.9, 2, 2.1, 2.2, 2.3 }, costs = { 5, 10, 20, 40, 80, 150, 300, 600, 1200, 2500 }, levels = { 3, 5, 7, 10, 13, 16, 19, 22, 25, 28 } },
+		{ key = "worker", icon = "👷", tone = WORKER, employee = "farmer", values = PACE, costs = { 15, 25, 45, 80, 150, 250, 450, 800, 1500, 2500 }, levels = { 7, 9, 11, 14, 17, 20, 23, 26, 29, 32 } },
+		-- Largeur de chaque geste du fermier, une fois sa vitesse améliorée. L'arrosage est le moins cher : sans tuyaux,
 		-- c'est ce qui lui prend le plus de temps
-		{ key = "farmerHoe", icon = "houe", tone = WORKER, employee = "farmer", needs = "worker", values = { 1, 2, 3 }, costs = { 40, 550 }, levels = { 8, 15 } },
-		{ key = "farmerSeed", icon = "🌱", tone = WORKER, employee = "farmer", needs = "worker", values = { 1, 2, 3 }, costs = { 40, 550 }, levels = { 8, 15 } },
-		{ key = "farmerSickle", icon = "🌾", tone = WORKER, employee = "farmer", needs = "worker", values = { 1, 2, 3 }, costs = { 40, 550 }, levels = { 8, 15 } },
-		{ key = "farmerCan", icon = "seau", tone = WORKER, employee = "farmer", values = { 1, 2, 3 }, costs = { 8, 30 }, levels = { 6, 8 } },
+		{ key = "farmerCan", icon = "seau", tone = WORKER, employee = "farmer", needs = "worker", values = WIDTHS, costs = { 7, 25, 70, 180, 420, 1000, 2200, 4500 }, levels = { 7, 9, 12, 15, 19, 23, 28, 33 } },
+		{ key = "farmerHoe", icon = "houe", tone = WORKER, employee = "farmer", needs = "worker", values = WIDTHS, costs = { 30, 90, 230, 560, 1300, 2800, 5500, 9500 }, levels = { 8, 11, 14, 18, 22, 27, 32, 38 } },
+		{ key = "farmerSeed", icon = "🌱", tone = WORKER, employee = "farmer", needs = "worker", values = WIDTHS, costs = { 30, 90, 230, 560, 1300, 2800, 5500, 9500 }, levels = { 8, 11, 14, 18, 22, 27, 32, 38 } },
+		{ key = "farmerSickle", icon = "🌾", tone = WORKER, employee = "farmer", needs = "worker", values = WIDTHS, costs = { 30, 90, 230, 560, 1300, 2800, 5500, 9500 }, levels = { 8, 11, 14, 18, 22, 27, 32, 38 } },
 	},
 	coop = {
 		-- Poules : fournées menées en même temps
-		{ key = "hens", icon = "🐔", tone = "sel", values = { 1, 2, 3, 4, 5, 6, 7 }, costs = { 15, 45, 140, 500, 1900, 7000 }, levels = { 2, 4, 6, 9, 12, 15 } },
-		{ key = "input", icon = "🌾", tone = INPUT, values = { 100, 250, 600, 1500, 3500, 8000 }, costs = { 8, 24, 72, 250, 900 }, levels = { 2, 4, 6, 8, 11 } },
+		{ key = "hens", icon = "🐔", tone = "sel", values = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 }, costs = { 12, 25, 45, 90, 180, 350, 700, 1500, 3000, 6000 }, levels = { 2, 4, 7, 10, 13, 16, 20, 23, 26, 30 } },
+		{ key = "input", icon = "🌾", tone = INPUT, values = { 100, 160, 250, 400, 650, 1000, 1600, 2500, 3800, 5500, 8000 }, costs = { 5, 8, 14, 25, 42, 75, 140, 240, 400, 700 }, levels = { 2, 4, 6, 8, 10, 12, 15, 17, 19, 22 } },
 		{ key = "output", icon = "📦", tone = OUTPUT, values = { 3, 6, 12, 24 }, costs = { 8, 24, 72 }, levels = { 2, 4, 6 } },
-		{ key = "compactor", icon = "🗜️", tone = PACK, values = { 50, 75, 100, 150 }, costs = { 30, 200, 1400 }, levels = { 4, 8, 12 } },
+		{ key = "compactor", icon = "🗜️", tone = PACK, values = CRATES, costs = { 15, 22, 36, 60, 100, 160, 280, 450, 700, 1200 }, levels = { 4, 6, 8, 10, 13, 15, 18, 20, 23, 26 } },
 		-- Vitesse : divise la durée d'une fournée
-		{ key = "speed", icon = "⚡", tone = SPEED, values = { 1, 1.2, 1.4, 1.7, 2, 2.5, 3 }, costs = { 12, 36, 120, 400, 1500, 6000 }, levels = { 3, 5, 7, 10, 13, 16 } },
+		{ key = "speed", icon = "⚡", tone = SPEED, values = { 1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.4, 2.6, 2.8, 3 }, costs = { 10, 20, 40, 80, 150, 300, 600, 1200, 2400, 5000 }, levels = { 3, 5, 8, 11, 14, 18, 21, 25, 28, 32 } },
 		-- Broyeur : œufs en plus par fournée (0,25 = un œuf de plus toutes les 4 fournées)
-		{ key = "grinder", icon = "⚙️", tone = SPECIAL, values = { 0, 0.1, 0.2, 0.35, 0.5 }, costs = { 50, 160, 550, 2000 }, levels = { 4, 7, 10, 13 } },
+		{ key = "grinder", icon = "⚙️", tone = SPECIAL, values = { 0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5 }, costs = { 20, 32, 55, 95, 160, 280, 450, 700, 1100, 1800 }, levels = { 4, 6, 8, 11, 13, 16, 19, 22, 25, 28 } },
 		-- L'éleveur soigne les poules : elles pondent plus vite (care), et ses courses aussi vont plus vite
-		{ key = "worker", icon = "👷", name = "care", tone = WORKER, employee = "keeper", values = { 1.5, 1.65, 1.8, 2, 2.2 }, costs = { 60, 200, 700, 2800 }, levels = { 6, 9, 12, 15 } },
+		{ key = "worker", icon = "👷", name = "care", tone = WORKER, employee = "keeper", values = CARE, costs = { 40, 60, 100, 150, 250, 400, 600, 1000, 1500, 2500 }, levels = { 6, 8, 11, 13, 16, 19, 22, 25, 29, 32 } },
 	},
 	mill = {
-		{ key = "input", icon = "🌾", tone = INPUT, values = { 150, 400, 1000, 2500, 6000 }, costs = { 30, 90, 270, 800 }, levels = { 2, 4, 6, 8 } },
+		{ key = "input", icon = "🌾", tone = INPUT, values = { 150, 230, 350, 500, 750, 1100, 1600, 2400, 3500, 4700, 6000 }, costs = { 20, 30, 45, 70, 100, 150, 220, 320, 480, 700 }, levels = { 2, 3, 5, 7, 9, 11, 13, 15, 18, 20 } },
 		{ key = "output", icon = "📦", tone = OUTPUT, values = { 3, 6, 12, 24 }, costs = { 30, 90, 270 }, levels = { 2, 4, 6 } },
-		{ key = "compactor", icon = "🗜️", tone = PACK, values = { 50, 75, 100, 150 }, costs = { 80, 350, 1800 }, levels = { 4, 7, 10 } },
-		{ key = "speed", icon = "⚡", tone = SPEED, values = { 1, 1.3, 1.7, 2.2, 3, 4 }, costs = { 50, 150, 450, 1400, 4500 }, levels = { 2, 3, 5, 7, 9 } },
-		{ key = "worker", icon = "👷", name = "care", tone = WORKER, employee = "artisan", values = { 1.5, 1.7, 2, 2.4 }, costs = { 200, 650, 2200 }, levels = { 5, 7, 9 } },
+		{ key = "compactor", icon = "🗜️", tone = PACK, values = CRATES, costs = { 50, 70, 100, 150, 220, 320, 480, 700, 1000, 1500 }, levels = { 4, 5, 7, 9, 11, 13, 15, 17, 20, 22 } },
+		{ key = "speed", icon = "⚡", tone = SPEED, values = { 1, 1.3, 1.6, 1.9, 2.2, 2.5, 2.8, 3.1, 3.4, 3.7, 4 }, costs = { 35, 60, 100, 180, 300, 500, 800, 1300, 2300, 4000 }, levels = { 2, 4, 6, 8, 10, 12, 15, 17, 19, 22 } },
+		{ key = "worker", icon = "👷", name = "care", tone = WORKER, employee = "artisan", values = CARE, costs = { 120, 160, 220, 300, 400, 550, 800, 1100, 1500, 2000 }, levels = { 5, 7, 8, 10, 12, 15, 17, 19, 22, 24 } },
 	},
 	bakery = {
-		{ key = "input", icon = "🌾", tone = INPUT, values = { 100, 250, 600, 1500, 4000 }, costs = { 60, 180, 550, 1700 }, levels = { 2, 4, 6, 8 } },
+		{ key = "input", icon = "🌾", tone = INPUT, values = { 100, 150, 230, 350, 500, 750, 1100, 1600, 2400, 3200, 4000 }, costs = { 40, 60, 90, 130, 180, 280, 400, 600, 900, 1300 }, levels = { 2, 3, 5, 7, 8, 10, 12, 14, 16, 18 } },
 		{ key = "output", icon = "📦", tone = OUTPUT, values = { 3, 6, 12, 24 }, costs = { 60, 180, 550 }, levels = { 2, 4, 6 } },
-		{ key = "compactor", icon = "🗜️", tone = PACK, values = { 50, 75, 100, 150 }, costs = { 150, 600, 2500 }, levels = { 4, 7, 10 } },
-		{ key = "speed", icon = "⚡", tone = SPEED, values = { 1, 1.3, 1.7, 2.2, 3, 4 }, costs = { 90, 270, 800, 2500, 8000 }, levels = { 2, 3, 5, 7, 9 } },
+		{ key = "compactor", icon = "🗜️", tone = PACK, values = CRATES, costs = { 100, 150, 200, 280, 400, 550, 750, 1000, 1500, 2000 }, levels = { 4, 5, 7, 9, 10, 12, 14, 16, 18, 20 } },
+		{ key = "speed", icon = "⚡", tone = SPEED, values = { 1, 1.3, 1.6, 1.9, 2.2, 2.5, 2.8, 3.1, 3.4, 3.7, 4 }, costs = { 60, 100, 180, 300, 500, 850, 1500, 2500, 4200, 7000 }, levels = { 2, 3, 5, 7, 9, 11, 13, 15, 18, 20 } },
 		-- Fours : fournées menées en même temps
 		{ key = "ovens", icon = "🔥", tone = SPECIAL, values = { 1, 2, 3, 4 }, costs = { 200, 1000, 5000 }, levels = { 3, 6, 9 } },
-		{ key = "worker", icon = "👷", name = "care", tone = WORKER, employee = "baker", values = { 1.5, 1.7, 2, 2.4 }, costs = { 300, 1000, 3300 }, levels = { 5, 7, 9 } },
+		{ key = "worker", icon = "👷", name = "care", tone = WORKER, employee = "baker", values = CARE, costs = { 200, 260, 350, 480, 650, 900, 1200, 1600, 2200, 3000 }, levels = { 5, 6, 8, 10, 12, 14, 16, 18, 20, 22 } },
 	},
 	barn = {
 		-- Capacité en nombre de caisses
-		{ key = "capacity", icon = "📦", tone = OUTPUT, values = { 12, 24, 40, 70, 120, 200 }, costs = { 25, 75, 250, 900, 3500 }, levels = { 1, 2, 3, 5, 7 } },
+		{ key = "capacity", icon = "📦", tone = OUTPUT, values = { 12, 18, 26, 36, 50, 70, 95, 120, 145, 170, 200 }, costs = { 15, 25, 50, 90, 150, 300, 500, 900, 1600, 3000 }, levels = { 1, 2, 3, 5, 6, 8, 9, 11, 12, 14 } },
 		{ key = "porters", icon = "👷", tone = WORKER, employee = "porter", values = { 1, 2, 3 }, costs = { 120, 900 }, levels = { 3, 6 } },
 		-- Allure des porteurs, et du livreur
-		{ key = "speed", icon = "⚡", name = "pace", tone = SPEED, employee = "porter", values = { 1, 1.25, 1.5 }, costs = { 50, 250 }, levels = { 2, 5 } },
+		{ key = "speed", icon = "⚡", name = "pace", tone = SPEED, employee = "porter", values = PACE, costs = { 40, 60, 90, 130, 200, 300, 450, 700, 1000, 1500 }, levels = { 2, 3, 4, 5, 7, 8, 10, 11, 12, 14 } },
 		-- Charrette : caisses portées à chaque voyage
 		{ key = "cart", icon = "🛒", tone = SPECIAL, employee = "porter", values = { 1, 2 }, costs = { 100 }, levels = { 4 } },
 	},
@@ -381,11 +372,13 @@ Config.Paths = {
 }
 
 Config.Workers = {
-	-- actionSeconds : durée d’un geste (il ne profite pas de la houe du joueur) ; runSpeed : studs par seconde
+	-- actionSeconds : durée d’un geste (il ne profite pas de la houe du joueur) ; shortest : sa part la plus courte, quand il ne
+	-- reste que quelques cases à faire (voir Progression.gestureShare) ; runSpeed : studs par seconde
 	-- quand il change de parcelle ; retry : secondes avant de regarder de nouveau s'il n'a rien à faire ;
 	-- drawDistance : au-delà, le personnage n'est pas animé (téléphones)
 	farmer = {
 		actionSeconds = 1.5,
+		shortest = 0.2,
 		runSpeed = 30,
 		retry = 0.5,
 		walkSpeed = 16,
@@ -746,7 +739,7 @@ Config.Vehicles = {
 }
 
 ----------------------------------------------------------------------------------------------------
--- Tutoriel, jusqu'au premier œuf
+-- Tutoriel, jusqu'au vendeur de véhicules
 
 Config.Tutorial = {
 	cells = 6, -- cases à labourer, planter, arroser puis récolter
