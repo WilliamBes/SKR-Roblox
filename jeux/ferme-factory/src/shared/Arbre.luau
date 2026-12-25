@@ -1,6 +1,9 @@
 -- Disposition d'un arbre d'améliorations : quelles cases montrer, où, et ce qu'elles disent. Module pur.
 local Arbre = {}
 
+-- Branches du joueur dont l'effet est le côté du carré travaillé d'un geste ; celles du fermier (farmer…) aussi
+local AREAS = { tools = true, pour = true, sickle = true, seeder = true }
+
 -- Cases d'une branche de max rangs dont rank sont achetés : les achetées ("bought"), la suivante ("next"),
 -- celle d'après ("later", plus sombre), puis toutes celles à venir ("future", grises et sans dessin).
 -- shown : faux pour une branche pas encore débloquée, toute à venir
@@ -12,82 +15,40 @@ function Arbre.cells(rank: number, max: number, shown: boolean): { string }
 	return cells
 end
 
--- Distance du centre à la première case : assez loin pour que les cases de deux branches voisines
--- ne se chevauchent pas. width : largeur d'une case.
-function Arbre.firstRadius(branches: number, width: number, minimum: number): number
-	if branches < 2 then
-		return minimum
-	end
-	return math.max(minimum, width / (2 * math.sin(math.pi / branches)))
-end
-
--- Où pousse chaque branche d'un arbre : { [clé] = { x, y, angle, start } }. Sa première case est à start du point
--- x, y, dans la direction angle (y vers le bas, comme à l'écran) ; les suivantes : voir spot. Les branches libres partent du
--- centre, la première vers le haut ; une branche débloquée par une autre (needs) part de la case qui la
--- débloque, en éventail de part et d'autre. size : { width, minimum, step, fork, spread } (largeur d'une case,
--- distance du centre à la première case, d'une case à la suivante, d'une case à celle qu'elle débloque, et
--- angle entre deux branches d'un éventail).
-function Arbre.layout(branches: { any }, size: any): { [string]: any }
-	local children: { [string]: { any } } = {}
-	for _, branch in branches do
-		if branch.needs then
-			children[branch.needs] = children[branch.needs] or {}
-			table.insert(children[branch.needs], branch)
-		end
-	end
-	-- Un éventail fourni prend la place de deux branches, qu'il soit déjà ouvert ou non : rien ne bouge ensuite
-	local function weight(branch: any): number
-		return if children[branch.key] and #children[branch.key] > 1 then 2 else 1
-	end
-	local total = 0
-	for _, branch in branches do
-		total += if branch.needs then 0 else weight(branch)
-	end
-	local start = Arbre.firstRadius(total, size.width, size.minimum)
+-- Où pousse chaque branche d'un arbre, de gauche à droite : une rangée par branche, de haut en bas dans l'ordre de l'arbre, et
+-- celles qu'une autre débloque (needs) juste sous elle. Une rangée sur deux est décalée d'une demi-case : les cases
+-- s'emboîtent comme dans une ruche. size : { step, row } (d'une case à la suivante, d'une rangée à la suivante).
+-- Renvoie { [clé] = { x, y, from } }, le centre de sa première case (y vers le bas, comme à l'écran) et l'abscisse de la case
+-- qui la débloque (sans from, elle part du tronc) ; puis le nombre de rangées.
+function Arbre.layout(branches: { any }, size: any): ({ [string]: any }, number)
 	local places: { [string]: any } = {}
-
-	local function grow(branch: any, place: any)
-		places[branch.key] = place
-		local fan: { any } = children[branch.key] or {}
-		for i, child in fan do
-			local x, y = Arbre.spot(place, branch.bend, size.step, child.needsRank or 1)
-			-- Alternés : un d'un côté, un de l'autre, de plus en plus écartés
-			local side = (i + 1) // 2 * (if i % 2 == 1 then 1 else -1)
-			grow(child, {
-				x = x,
-				y = y,
-				angle = place.angle + side * size.spread,
-				start = size.fork,
-			})
+	local rows = 0
+	local function grow(branch: any, from: number?)
+		local x = rows % 2 * size.step / 2
+		if from then
+			-- Au moins une case plus loin que celle qui la débloque : le trait qui les relie se voit
+			x += math.ceil((from + size.step - x) / size.step) * size.step
+		end
+		places[branch.key] = { x = x, y = rows * size.row, from = from }
+		rows += 1
+		for _, child in branches do
+			if child.needs == branch.key then
+				local opener = Arbre.spot(places[branch.key], size.step, child.needsRank or 1)
+				grow(child, opener)
+			end
 		end
 	end
-
-	local turn, before = 0, 0
 	for _, branch in branches do
 		if not branch.needs then
-			local own = weight(branch)
-			turn += if before > 0 then (before + own) / 2 else 0
-			before = own
-			grow(branch, { x = 0, y = 0, angle = turn / total * 2 * math.pi - math.pi / 2, start = start })
+			grow(branch)
 		end
 	end
-	return places
+	return places, rows
 end
 
--- Centre de la case n d'une branche, et le sens dans lequel elle y pousse : x, y, dx, dy. n = 0 : d'où elle part.
--- Une longue branche tourne à droite après sa case bend, pour que l'arbre tienne à l'écran sans rapetisser.
-function Arbre.spot(place: any, bend: number?, step: number, n: number): (number, number, number, number)
-	if n == 0 then
-		return place.x, place.y, math.cos(place.angle), math.sin(place.angle)
-	end
-	local straight = if bend then math.min(n, bend) else n
-	local dx, dy = math.cos(place.angle), math.sin(place.angle)
-	local far, side = place.start + (straight - 1) * step, (n - straight) * step
-	local x, y = place.x + dx * far - dy * side, place.y + dy * far + dx * side
-	if side > 0 then
-		return x, y, -dy, dx
-	end
-	return x, y, dx, dy
+-- Centre de la case n d'une branche
+function Arbre.spot(place: any, step: number, n: number): (number, number)
+	return place.x + (n - 1) * step, place.y
 end
 
 -- Branches dont l'effet est un nombre de caisses
@@ -104,13 +65,8 @@ end
 -- Effet d'un rang, tel qu'écrit sur une case. branch : sa ligne de Config.Trees.
 function Arbre.effect(config: any, building: string, branch: any, value: number): string
 	local key = branch.key
-	if key == "tools" then
-		local side = config.Tools[value].hoe
-		return side .. "×" .. side
-	elseif key == "seeder" or key == "sickle" or string.sub(key, 1, 6) == "farmer" then
+	if AREAS[key] or string.sub(key, 1, 6) == "farmer" then
 		return value .. "×" .. value
-	elseif key == "bucket" then
-		return tostring(config.Buckets[value].can)
 	elseif key == "speed" and building == "field" then
 		return seconds(config.Field.growSeconds / value)
 	elseif key == "speed" and config.Recipes[building] then
@@ -123,15 +79,6 @@ function Arbre.effect(config: any, building: string, branch: any, value: number)
 		return "+" .. math.floor(value * 100 + 0.5) .. "%"
 	end
 	return tostring(value)
-end
-
--- Zone arrosée d'un coup, pour le seau : l'autre chose qu'un rang change
-function Arbre.zone(config: any, branch: any, value: number): string?
-	if branch.key ~= "bucket" then
-		return nil
-	end
-	local side = config.Buckets[value].pour
-	return side .. "×" .. side
 end
 
 return Arbre
