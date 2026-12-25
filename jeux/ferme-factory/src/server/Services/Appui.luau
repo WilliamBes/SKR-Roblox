@@ -34,15 +34,11 @@ function Appui.ecouter(prompt: ProximityPrompt, short: (Player) -> (), long: (Pl
 		if not began then
 			return
 		end
-		local held = os.clock() - began
 		-- Roblox annonce la fin d'un appui complet juste avant son déclenchement : on lui laisse un instant
 		task.delay(Config.Press.settle, function()
 			if since[player] == began then
 				since[player] = nil
-				-- Lâchée en chemin : c'était un appui bref, même un peu lent
-				if held < Config.Press.hold then
-					short(player)
-				end
+				short(player) -- lâchée en chemin : c'était un appui bref, même un peu lent
 			end
 		end)
 	end)

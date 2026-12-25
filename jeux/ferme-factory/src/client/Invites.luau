@@ -169,16 +169,22 @@ function Invites.start(ctx: any)
 		scale.Scale = factor * 0.6
 		TweenService:Create(scale, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Scale = factor }):Play()
 
-		-- Sur un petit écran, la barre d'outils cacherait le bas de l'invite : elle monte alors juste au-dessus
+		-- Sur un petit écran, les outils et le choix des graines cacheraient le bas de l'invite : elle reste juste au-dessus
 		local function clear()
-			local tools = ctx.gui:FindFirstChild("Inventaire")
 			local spot, seen = workspace.CurrentCamera:WorldToScreenPoint(part.Position)
-			local size = gui.AbsoluteSize
+			local tools = ctx.gui:FindFirstChild("Inventaire")
+			local tall = gui.Size.Y.Offset -- AbsoluteSize a une image de retard quand l'invite change de hauteur
 			local over = 0
-			if tools and tools.Visible and seen and math.abs(spot.X - tools.AbsolutePosition.X - tools.AbsoluteSize.X / 2) < (size.X + tools.AbsoluteSize.X) / 2 then
-				over = math.max(0, spot.Y + size.Y / 2 - tools.AbsolutePosition.Y)
+			if seen and tools and tools.Visible then
+				local top = tools.AbsolutePosition.Y
+				for _, button in tools:GetChildren() do
+					if button:IsA("GuiButton") and button.Visible then
+						top = math.min(top, button.AbsolutePosition.Y)
+					end
+				end
+				over = math.max(0, spot.Y + tall / 2 - top)
 			end
-			gui.SizeOffset = Vector2.new(0, over / math.max(1, size.Y))
+			gui.SizeOffset = Vector2.new(0, over / tall)
 		end
 		clear()
 

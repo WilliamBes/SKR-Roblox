@@ -33,8 +33,10 @@ local LABEL_GAP = 12
 local DRAG = 10 -- pixels à partir desquels un appui devient un glissement
 local ZOOM_MIN, ZOOM_MAX, ZOOM_STEP = 0.36, 1.5, 1.2
 local FIT_MAX = 1.3 -- à l'ouverture
+local READABLE = 0.46 -- à l'ouverture aussi, taille à l'écran sous laquelle un prix ne se lit plus
 local MARGIN = 16
 local TOP, BOTTOM = 68, 62 -- place du titre en haut, du compteur et de l'argent en bas
+local SPILL = 80 -- débord du voile hors de l'écran utile, sous l'encoche des téléphones
 
 local WHITE = Color3.new(1, 1, 1)
 
@@ -85,6 +87,22 @@ function ArbreAmeliorations.start(ctx: any)
 	----------------------------------------------------------------------------------------------------
 	-- Habillage fixe : titre, niveau et compteur à gauche, argent, fiche à droite
 
+	-- L'arbre qu'on glisse s'efface en haut et en bas : sinon ses cases passeraient sous les textes
+	local function veil(edge: number, height: number)
+		UI.make("Frame", {
+			Name = "Voile",
+			AnchorPoint = Vector2.new(0.5, edge),
+			Position = UDim2.new(0.5, 0, edge, (edge * 2 - 1) * SPILL),
+			Size = UDim2.new(3, 0, 0, height + SPILL),
+			BackgroundColor3 = UI.Tones.dark[3],
+			ZIndex = 4,
+			Parent = screen,
+		}, {
+			UI.make("UIGradient", { Rotation = 90 - edge * 180, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.8, 0), NumberSequenceKeypoint.new(1, 1) }) }),
+		})
+	end
+	veil(0, TOP)
+	veil(1, BOTTOM - 14)
 	local title = UI.text({ Position = UDim2.fromOffset(MARGIN + 2, 8), Size = UDim2.fromOffset(450, 30), Max = 25, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5, Parent = screen })
 	local bar = UI.bar(screen, UDim2.fromOffset(MARGIN + 2, 45), UDim2.fromOffset(220, 14), "go", true)
 	bar.frame.ZIndex = 5
@@ -144,12 +162,18 @@ function ArbreAmeliorations.start(ctx: any)
 		UI.emoji(center, Config.BuildingIcons[key], UDim2.fromScale(0.5, 0.5), 56, 4)
 	end
 
-	-- Tout l'arbre visible, entre le titre et l'argent, à gauche de la fiche
+	-- Tout l'arbre visible, entre le titre et l'argent, à gauche de la fiche. Sur un petit téléphone, un arbre de dix rangées
+	-- serait illisible : il garde toute sa largeur, s'ouvre sur la branche choisie, et se glisse pour voir les autres
 	local function fit()
 		local size = screen.AbsoluteSize / ctx.scale.Scale
 		local width, height = size.X - ArbreFiche.WIDTH - MARGIN * 3, size.Y - TOP - BOTTOM
-		zoom.Scale = math.clamp(math.min(width / bounds.Width, height / bounds.Height), ZOOM_MIN, FIT_MAX)
-		pan = -(bounds.Min + bounds.Max) / 2 * zoom.Scale
+		local wide = width / bounds.Width
+		zoom.Scale = math.clamp(math.max(math.min(wide, height / bounds.Height), math.min(wide, READABLE / ctx.scale.Scale)), ZOOM_MIN, FIT_MAX)
+		local middle = (bounds.Min + bounds.Max) / 2
+		local hidden = math.max(0, bounds.Height - height / zoom.Scale) / 2 -- ce qui dépasse, en haut comme en bas
+		local row = rows[chosen]
+		local y = if row then math.clamp(row.place.y, middle.Y - hidden, middle.Y + hidden) else middle.Y
+		pan = -Vector2.new(middle.X, y) * zoom.Scale
 		place()
 	end
 
