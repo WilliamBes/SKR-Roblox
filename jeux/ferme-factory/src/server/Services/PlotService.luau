@@ -1,4 +1,7 @@
 -- Les fermes : une par joueur. Attribue, construit selon la sauvegarde, libère au départ.
+-- Une ferme se construit par morceaux, chacun dès que ses formes sont prêtes (voir shared/Formes) : d'abord ce qui entoure le
+-- joueur à son arrivée, qu'il attend devant son écran de chargement ; puis le reste, de plus en plus loin, pendant qu'il joue.
+-- Un morceau qui change garde son ancienne allure en attendant les formes de la nouvelle.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -18,6 +21,7 @@ local Terre = require(Modeles.Terre)
 local Verger = require(Modeles.Verger)
 local Voirie = require(Modeles.Voirie)
 local BancService = require(script.Parent.BancService)
+local Corps = require(script.Parent.Corps)
 local Session = require(script.Parent.Session)
 local WorldService = require(script.Parent.WorldService)
 
@@ -25,16 +29,36 @@ local PlotService = {}
 
 local C = Palette.couleurs
 local STAND = 0.15 -- secondes pour se relever d'un banc
-local BREATH = 0.25 -- secondes entre deux fermes refaites d'affilée
+local TICK = 0.05 -- secondes entre deux morceaux d'une ferme
+local PASSAGE = 0.003 -- secondes de recherche par passage, au plus : chaque nouveau morceau se construit une fois à blanc
+local LIBRE = "🌿 🌿 🌿" -- sur le portail d'une ferme sans propriétaire
 
+-- data : la sauvegarde qu'elle montre, nil pour une ferme libre ; board : la planche de son portail ; ouverte : elle se construit ;
+-- reste : il y a peut-être un morceau à faire
 export type Farm = {
 	index: number,
 	cf: CFrame,
 	folder: Folder,
 	owner: Player?,
-	sign: TextLabel,
+	data: any,
+	board: Instance?,
 	spawn: SpawnLocation,
-	builds: { [string]: { signature: string, model: Instance } },
+	builds: { [string]: { signature: string, model: Instance? } },
+	ouverte: boolean,
+	reste: boolean,
+}
+
+-- Un morceau de ferme. dossier : où il va ; aspect : ce qui distingue ce qu'il montre pour cette sauvegarde, nil s'il n'y a rien à
+-- voir ; batir : le construit d'un bloc, et le renvoie ; varie : ses formes changent d'une ferme à l'autre ; fixe : il ne se refait
+-- jamais ; proche : le joueur l'attend pour entrer
+type Morceau = {
+	cle: string,
+	dossier: string,
+	aspect: (any) -> string?,
+	batir: (Instance, CFrame, number, any) -> Instance?,
+	varie: boolean?,
+	fixe: boolean?,
+	proche: boolean,
 }
 
 local farms: { Farm } = {}
@@ -61,14 +85,9 @@ function PlotService.outputCFrame(farm: Farm, key: string): CFrame
 	return PlotService.at(farm, building.output) * CFrame.Angles(0, math.rad(building.outputTurn or 0), 0)
 end
 
-function PlotService.buildingCFrame(farm: Farm, key: string): CFrame
-	local building = Config.Farm.buildings[key]
-	return PlotService.at(farm, building.at) * CFrame.Angles(0, math.rad(building.turn), 0)
-end
-
--- Arrivée sur la ferme, face au champ
-function PlotService.spawnCFrame(farm: Farm): CFrame
-	return PlotService.at(farm, Config.Farm.spawn, 3.5) * CFrame.Angles(0, math.pi, 0)
+-- Arrivée sur la ferme : place vaut { x, z, degrés }, voir Config.Farm
+local function arrivee(cf: CFrame, place: { number }, height: number): CFrame
+	return cf * CFrame.new(place[1], height, place[2]) * CFrame.Angles(0, math.rad(place[3]), 0)
 end
 
 -- fn(ferme, sauvegarde) après chaque reconstruction ; la sauvegarde est nil pour une ferme libre
@@ -80,87 +99,198 @@ function PlotService.onRelease(fn: (Farm) -> ())
 	table.insert(releaseHandlers, fn)
 end
 
-local function setBuild(farm: Farm, key: string, wanted: string, make: () -> Instance?)
-	local current = farm.builds[key]
-	if current and current.signature == wanted then
-		return
+-- Du plus proche de l'arrivée au plus loin. Garage : sans ses deux stations (voir GarageService)
+local MORCEAUX: { Morceau } = {}
+do
+	local places: { [Morceau]: number } = {}
+	-- at : { x, z } depuis le centre de la ferme ; nil : il commence dès l'entrée
+	local function morceau(cle: string, dossier: string, at: { number }?, aspect: (any) -> string?, batir: (Instance, CFrame, number, any) -> Instance?, options: { varie: boolean?, fixe: boolean? }?)
+		local spawn = Config.Farm.spawn
+		local loin = if at then math.sqrt((at[1] - spawn[1]) ^ 2 + (at[2] - spawn[2]) ^ 2) else 0
+		local o = options or {}
+		local un: Morceau = { cle = cle, dossier = dossier, aspect = aspect, batir = batir, varie = o.varie, fixe = o.fixe, proche = loin <= Config.Loading.near }
+		places[un] = loin + #MORCEAUX / 1000 -- à égalité, dans l'ordre d'ici
+		table.insert(MORCEAUX, un)
 	end
-	if current then
-		current.model:Destroy()
-		farm.builds[key] = nil
+	local function pareil(): string
+		return ""
 	end
-	local before = Formes.provisoires()
-	local model = make()
-	if model then
-		-- Des formes encore en route : à refaire quand elles seront là (voir PlotService.finir)
-		farm.builds[key] = { signature = if Formes.provisoires() > before then "provisoire" else wanted, model = model }
+	local function vers(cf: CFrame, spot: { number }): CFrame
+		return cf * CFrame.new(spot[1], 0, spot[2])
 	end
-end
 
--- Reconstruit ce qui a changé sur la ferme
-function PlotService.refresh(farm: Farm, data: any)
-	local buildings = farm.folder:FindFirstChild("Batiments") :: Folder
+	-- Pelouse, clôture, haies, fleurs, objets de l'entrée et portail
+	morceau("jardin", "Decor", nil, pareil, function(parent, cf, index)
+		local jardin = Jardin.build(parent, cf, index, Config.Farm.gate)
+		local board = jardin:FindFirstChild("Planche") :: Part
+		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+			Bloc.paint(board, LIBRE, face, C.encre)
+		end
+		return jardin
+	end, { varie = true, fixe = true })
+	-- Allées de terre entre les rangées et petits chemins
+	morceau("chemins", "Decor", nil, pareil, function(parent, cf)
+		local chemins = Bloc.folder(parent, "Chemins")
+		Terre.poser(chemins, cf, Plan.chemins(Config), false)
+		for _, slab in Config.Farm.slabs do
+			Voirie.dalles(chemins, vers(cf, slab.from).Position, vers(cf, slab.to).Position, slab.width)
+		end
+		return chemins
+	end, { fixe = true })
+	-- L'allée principale et la route du garage
+	morceau("allee", "Decor", nil, function(data)
+		return if Progression.lanePaved(Config, data) then "goudron" else "terre"
+	end, function(parent, cf, _, data)
+		return Allee.build(parent, cf, -Config.Map.farmDepth / 2, Config.Farm.laneEnd, Progression.lanePaved(Config, data))
+	end)
+	morceau("garage", "Decor", Config.Farm.garage.at, pareil, function(parent, cf)
+		return Garage.build(parent, vers(cf, Config.Farm.garage.at))
+	end)
+	morceau("verger", "Decor", Config.Farm.rest.trees[1], pareil, function(parent, cf, index)
+		return Verger.build(parent, cf, index)
+	end, { varie = true, fixe = true })
 	for _, key in Config.BuildingOrder do
-		setBuild(farm, key, Batiments.signature(key, data), function()
-			return Batiments.build(buildings, key, PlotService.buildingCFrame(farm, key), data)
+		local building = Config.Farm.buildings[key]
+		morceau(key, "Batiments", building.at, function(data)
+			return Batiments.signature(key, data)
+		end, function(parent, cf, _, data)
+			return Batiments.build(parent, key, vers(cf, building.at) * CFrame.Angles(0, math.rad(building.turn), 0), data)
 		end)
 	end
-	local decor = farm.folder:FindFirstChild("Decor") :: Folder
-	local paved = Progression.lanePaved(Config, data)
-	setBuild(farm, "allee", if paved then "goudron" else "terre", function()
-		return Allee.build(decor, farm.cf, -Config.Map.farmDepth / 2, Config.Farm.laneEnd, paved)
-	end)
 	-- La terre est battue devant les bâtiments qui servent
 	for key, yard in Config.Farm.yards do
-		local used = data ~= nil and data.owned[key] == true
-		setBuild(farm, "cour" .. key, if used then "cour" else "herbe", function()
-			if not used then
-				return nil
-			end
-			local model = Bloc.model(decor, "Cour")
-			Terre.cour(model, PlotService.at(farm, yard), yard[3], yard[4])
-			return model
+		morceau("cour" .. key, "Decor", yard, function(data)
+			return if data and data.owned[key] == true then "cour" else nil
+		end, function(parent, cf)
+			local cour = Bloc.model(parent, "Cour")
+			Terre.cour(cour, vers(cf, yard), yard[3], yard[4])
+			return cour
 		end)
 	end
-	local plots = if data then Progression.value(Config, data, "field", "plots") else 0
+	-- Les parcelles à acheter, en friche
 	for i, spot in Config.Farm.parcels do
-		setBuild(farm, "friche" .. i, if i > plots then "friche" else "defrichee", function()
-			if i > plots then
-				return Batiments.fallow(buildings, PlotService.at(farm, spot), farm.index * 5 + i)
-			end
-			return nil
-		end)
+		morceau("friche" .. i, "Batiments", spot, function(data)
+			return if i > (if data then Progression.value(Config, data, "field", "plots") else 0) then "friche" else nil
+		end, function(parent, cf, index)
+			return Batiments.fallow(parent, vers(cf, spot), index * 5 + i)
+		end, { varie = true })
 	end
-	for _, handler in refreshHandlers do
-		handler(farm, data)
-	end
+	table.sort(MORCEAUX, function(a, b)
+		return places[a] < places[b]
+	end)
 end
 
--- Toutes les formes sont prêtes : refait ce qui a été acheté pendant leur fabrication (voir Chantier), une ferme après l'autre
-function PlotService.finir()
-	for _, farm in farms do
-		local data = farm.owner and Session.data(farm.owner)
-		if data or not farm.owner then
-			PlotService.refresh(farm, data)
+-- Construit à blanc ce que montre une ferme pour cette sauvegarde : seulement l'entrée, ou tout
+function PlotService.essai(parent: Instance, index: number, data: any, entree: boolean)
+	for _, morceau in MORCEAUX do
+		if (morceau.proche or not entree) and morceau.aspect(data) then
+			morceau.batir(parent, CFrame.identity, index, data)
 		end
-		task.wait(BREATH)
 	end
 end
 
--- Ce qui ne change jamais sur une ferme : garage (ses deux stations : voir GarageService), chemins, verger, pelouse, clôture,
--- objets et portail. Renvoie la planche du portail. cf : centre de la ferme au sol
-function PlotService.terrain(decor: Instance, cf: CFrame, index: number): Part
-	local function at(spot: { number }): Vector3
-		return (cf * CFrame.new(spot[1], 0, spot[2])).Position
+-- Le nom du propriétaire, des deux côtés de la planche du portail
+local function nommer(farm: Farm)
+	local parts: { Instance } = if farm.board then farm.board:GetDescendants() else {}
+	for _, label in parts do
+		if label:IsA("TextLabel") then
+			label.Text = if farm.owner then "🌻 " .. farm.owner.DisplayName else LIBRE
+		end
 	end
-	-- Garage, allées de terre entre les rangées, petits chemins (l'allée principale et la route du garage : voir refresh)
-	Garage.build(decor, cf * CFrame.new(Config.Farm.garage.at[1], 0, Config.Farm.garage.at[2]))
-	Terre.poser(decor, cf, Plan.chemins(Config), false)
-	for _, slab in Config.Farm.slabs do
-		Voirie.dalles(decor, at(slab.from), at(slab.to), slab.width)
+end
+
+local function poser(farm: Farm, morceau: Morceau, signature: string)
+	local bin = Instance.new("Folder")
+	local model = morceau.batir(bin, farm.cf, farm.index, farm.data)
+	farm.builds[morceau.cle] = { signature = signature, model = model }
+	if morceau.cle == "jardin" then
+		farm.board = bin:FindFirstChild("Planche", true)
+		nommer(farm)
 	end
-	Verger.build(decor, cf, index)
-	return Jardin.build(decor, cf, index, Config.Farm.gate)
+	local dossier = farm.folder:FindFirstChild(morceau.dossier) :: Folder
+	if morceau.fixe then
+		task.spawn(WorldService.verser, bin, dossier) -- de gros morceaux, que rien ne fera disparaître en route
+	elseif model then
+		model.Parent = dossier
+		Corps.degager({ model })
+	end
+end
+
+-- Fait un morceau de la ferme parmi ceux qui ont changé et dont les formes sont prêtes, le plus proche de l'arrivée. entree : son
+-- joueur attend devant son écran de chargement, ceux qui l'entourent viennent d'un coup. Renvoie s'il a changé quelque chose
+local function construire(farm: Farm, entree: boolean?): boolean
+	local data = farm.data
+	local change = false
+	local debut = os.clock()
+	farm.reste = false
+	for _, morceau in MORCEAUX do
+		local wanted = morceau.aspect(data)
+		local current = farm.builds[morceau.cle]
+		if (if current then current.signature else nil) == wanted then
+			continue
+		elseif not (entree and morceau.proche) and (change or os.clock() - debut > PASSAGE) then
+			farm.reste = true -- la suite au prochain passage
+			break
+		end
+		if wanted then
+			local aspect = `ferme.{morceau.cle}.{wanted}{if morceau.varie then "." .. farm.index else ""}`
+			local prete = Formes.prete(aspect, function(bin)
+				morceau.batir(bin, CFrame.identity, farm.index, data)
+			end, farm.owner ~= nil)
+			if not prete then
+				continue
+			end
+		end
+		if current then
+			if current.model then
+				current.model:Destroy()
+			end
+			farm.builds[morceau.cle] = nil
+		end
+		if wanted then
+			poser(farm, morceau, wanted)
+		end
+		change = true
+	end
+	return change
+end
+
+local function prevenir(farm: Farm)
+	for _, handler in refreshHandlers do
+		handler(farm, farm.data)
+	end
+end
+
+-- Reconstruit ce qui a changé sur la ferme : un morceau tout de suite, les autres aux passages suivants (voir PlotService.init)
+function PlotService.refresh(farm: Farm, data: any)
+	farm.data = data
+	if farm.ouverte then
+		construire(farm)
+	end
+	prevenir(farm)
+end
+
+-- Commence à construire cette ferme (voir Chantier)
+function PlotService.ouvrir(farm: Farm)
+	farm.ouverte, farm.reste = true, true
+end
+
+-- Construit la ferme de ce joueur pendant son écran de chargement, morceau par morceau. Renvoie si ce qui l'entoure est debout,
+-- puis si toute la ferme l'est
+function PlotService.entree(player: Player): (boolean, boolean)
+	local farm = owners[player]
+	if not farm then
+		return true, true
+	end
+	construire(farm, true)
+	local proche, entiere = true, true
+	for _, morceau in MORCEAUX do
+		local current = farm.builds[morceau.cle]
+		if (if current then current.signature else nil) ~= morceau.aspect(farm.data) then
+			proche, entiere = proche and not morceau.proche, false
+		end
+	end
+	return proche, entiere
 end
 
 local function buildFarm(index: number): Farm
@@ -172,13 +302,6 @@ local function buildFarm(index: number): Farm
 	local ground = Bloc.mur(decor, Vector3.new(Config.Map.farmWidth, 0.1, Config.Map.farmDepth), cf * CFrame.new(0, Config.Ground.lawn - 0.05, 0))
 	ground.Name = "Pelouse"
 	ground:AddTag("Herbe")
-	-- Le nom du propriétaire, sur la planche du portail
-	local board = PlotService.terrain(decor, cf, index)
-	local front = Bloc.paint(board, "🌿 🌿 🌿", Enum.NormalId.Front, C.encre)
-	local back = Bloc.paint(board, "🌿 🌿 🌿", Enum.NormalId.Back, C.encre)
-	front:GetPropertyChangedSignal("Text"):Connect(function()
-		back.Text = front.Text
-	end)
 	-- Point d'apparition du propriétaire : il naît sur sa ferme, sans passer par le village
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "Arrivee"
@@ -186,22 +309,22 @@ local function buildFarm(index: number): Farm
 	spawn.Neutral = true
 	spawn.Duration = 0
 	spawn.Size = Vector3.new(4, 1, 4)
-	spawn.CFrame = CFrame.new((cf * CFrame.new(Config.Farm.spawn[1], 0.5, Config.Farm.spawn[2])).Position) * CFrame.Angles(0, math.pi, 0)
+	spawn.CFrame = arrivee(cf, Config.Farm.spawn, 0.5)
 	spawn.Transparency = 1
 	spawn.CanCollide = false
 	spawn.CanQuery = false
 	spawn.CanTouch = false
 	spawn.Parent = folder
-	return { index = index, cf = cf, folder = folder, owner = nil, sign = front, spawn = spawn, builds = {} }
+	return { index = index, cf = cf, folder = folder, owner = nil, data = nil, board = nil, spawn = spawn, builds = {}, ouverte = false, reste = false }
 end
 
-local function assign(player: Player): Farm?
+local function assign(player: Player, data: any): Farm?
 	for _, farm in farms do
 		if not farm.owner then
-			farm.owner = player
+			farm.owner, farm.data = player, data
 			owners[player] = farm
 			farm.folder:SetAttribute("Owner", player.UserId)
-			farm.sign.Text = "🌻 " .. player.DisplayName
+			nommer(farm)
 			return farm
 		end
 	end
@@ -214,7 +337,7 @@ local function release(farm: Farm)
 	end
 	farm.owner = nil
 	farm.folder:SetAttribute("Owner", nil)
-	farm.sign.Text = "🌿 🌿 🌿"
+	nommer(farm)
 	PlotService.refresh(farm, nil)
 end
 
@@ -230,29 +353,39 @@ function PlotService.home(player: Player)
 				return
 			end
 		end
-		character:PivotTo(PlotService.spawnCFrame(farm))
+		local data = Session.data(player)
+		local driving = data ~= nil and data.vehicle ~= ""
+		character:PivotTo(arrivee(farm.cf, if driving then Config.Farm.park else Config.Farm.spawn, 3.5))
+	end
+end
+
+local function leave(player: Player)
+	local farm = owners[player]
+	if farm then
+		owners[player] = nil
+		release(farm)
 	end
 end
 
 function PlotService.init()
 	for i = 1, Config.MaxPlayers do
 		farms[i] = buildFarm(i)
-		PlotService.refresh(farms[i], nil)
 	end
-	Session.onJoin(function(player, data)
-		local farm = assign(player)
+	-- Dès que sa sauvegarde est lue, le joueur a sa ferme, et son personnage naît dessus : elle se construit autour de lui derrière
+	-- l'écran de chargement (voir Chantier)
+	Session.onPrepare(function(player, data)
+		local farm = assign(player, data)
 		if not farm then
 			player:Kick(T:get(player.LocaleId, "kick_full"))
 			return
 		end
-		PlotService.refresh(farm, data)
-		-- Le joueur naît directement sur sa ferme (RespawnLocation) : pas de saut depuis le village
+		-- Il naît directement sur sa ferme (RespawnLocation) : pas de saut depuis le village
 		player.RespawnLocation = farm.spawn
 		local function place(character: Model)
 			local root = character:WaitForChild("HumanoidRootPart", 10)
 			if root and farm.owner == player and (root :: BasePart).Position.Y > -50 then
-				local wanted = PlotService.spawnCFrame(farm)
-				if ((root :: BasePart).Position - wanted.Position).Magnitude > 20 then
+				local wanted, here = arrivee(farm.cf, Config.Farm.spawn, 3.5), (root :: BasePart).CFrame
+				if (here.Position - wanted.Position).Magnitude > 20 or here.LookVector:Dot(wanted.LookVector) < 0.9 then
 					task.wait() -- laisse Roblox finir de placer le personnage
 					character:PivotTo(wanted)
 				end
@@ -268,20 +401,45 @@ function PlotService.init()
 			end
 		end
 		player.CharacterAdded:Connect(place)
+		task.spawn(player.LoadCharacter, player)
+		PlotService.ouvrir(farm)
 	end)
-	Session.onLeave(function(player)
+	Session.onJoin(function(player, data)
 		local farm = owners[player]
 		if farm then
-			owners[player] = nil
-			release(farm)
+			PlotService.refresh(farm, data)
 		end
 	end)
-	-- Progression remise à zéro : la ferme est rasée puis refaite d'après la sauvegarde neuve
+	Session.onLeave(leave)
+	-- Reparti pendant son écran de chargement : pour les autres services, il n'était pas encore arrivé
+	Players.PlayerRemoving:Connect(function(player)
+		if not Session.data(player) then
+			leave(player)
+		end
+	end)
+	-- Progression remise à zéro : tout ce que la ferme montrait s'oublie, puis elle se refait d'après la sauvegarde neuve
 	Session.onReset(function(player, data)
 		local farm = owners[player]
 		if farm then
-			PlotService.refresh(farm, nil)
+			farm.data = nil
+			prevenir(farm)
 			PlotService.refresh(farm, data)
+		end
+	end)
+	-- Morceau après morceau, dès que leurs formes sont prêtes. Une ferme qui attend son joueur suit PlotService.entree
+	Session.onTick(TICK, function()
+		local nouvelles = Formes.arrivees()
+		for _, farm in farms do
+			local owner = farm.owner
+			if not farm.ouverte or not (nouvelles or farm.reste) or (owner and not Session.data(owner)) then
+				continue
+			end
+			if construire(farm) or nouvelles then
+				prevenir(farm)
+			end
+			if owner and nouvelles then
+				Session.changed(owner)
+			end
 		end
 	end)
 	-- Le repère de sa ferme, pour guider le joueur (voir client/GuideTutoriel)

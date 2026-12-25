@@ -277,7 +277,7 @@ end
 ----------------------------------------------------------------------------------------------------
 
 -- cf : centre de la ferme, au sol
-function Verger.build(parent: Instance, cf: CFrame, seed: number)
+function Verger.build(parent: Instance, cf: CFrame, seed: number): Folder
 	local rest = Config.Farm.rest
 	local ground = Config.Ground.lawn
 	local random = Random.new(seed * 57 + 3)
@@ -335,6 +335,7 @@ function Verger.build(parent: Instance, cf: CFrame, seed: number)
 	-- Le verger au travail
 	Bloc.moule(folder, "verger:cueillette", spot("picking"), cueillette, { fondre = { "bois" } })
 	Decor.wheelbarrow(folder, spot("barrow"))
+	return folder
 end
 
 return Verger

@@ -3,6 +3,7 @@
 -- les trois premiers du classement montent sur le podium (voir Services/RankingService).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Batir = require(script.Parent.Batir)
 local Bloc = require(script.Parent.Bloc)
@@ -299,6 +300,7 @@ function Panneaux.classements(parent: Instance, base: CFrame)
 		screen:SetAttribute("Stat", stat)
 		screen:AddTag("Classement")
 		Bloc.sign(screen, `sign_top_{stat}`, 12)
+		screen:SetAttribute("SignReach", Config.Rankings.reach)
 		for _, t in { -1, 1 } do
 			Jardins.pots(model, cf * CF(t * 4.4, 0, -1.7) * tourne(0, t * 10, 0))
 		end

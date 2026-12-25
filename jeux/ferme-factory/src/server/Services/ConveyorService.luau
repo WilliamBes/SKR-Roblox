@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Convoyeurs = require(ReplicatedStorage.Shared.Convoyeurs)
+local Formes = require(ReplicatedStorage.Shared.Formes)
 local Convoyeur = require(script.Parent.Parent.Modeles.Convoyeur)
 local FieldService = require(script.Parent.FieldService)
 local PlotService = require(script.Parent.PlotService)
@@ -14,8 +15,9 @@ local ConveyorService = {}
 local TICK = 0.5
 
 type Belt = { model: Model, idle: number }
--- known : la sauvegarde pour laquelle la ferme a déjà été dressée ; plugs : la pelouse sur les tunnels pas encore creusés
-type Works = { belts: { [string]: Belt }, known: any, plugs: Model? }
+-- known : la sauvegarde pour laquelle la ferme a déjà été dressée ; old : les tapis que le joueur avait déjà en arrivant ; plugs :
+-- la pelouse sur les tunnels pas encore creusés
+type Works = { belts: { [string]: Belt }, known: any, old: { [string]: boolean }, plugs: Model? }
 
 local works: { [number]: Works } = {}
 
@@ -44,19 +46,23 @@ end
 local function refresh(farm: PlotService.Farm, data: any)
 	local work = works[farm.index]
 	-- À l'arrivée du joueur, le tapis est déjà chargé d'un bout à l'autre ; après un achat, il se remplit sous ses yeux
-	local arriving = work.known ~= data
-	work.known = data
+	if work.known ~= data then
+		work.known = data
+		work.old = if data then table.clone(data.owned) else {}
+	end
 	local digging = false
 	for _, key in Config.BeltOrder do
 		local belt = work.belts[key]
 		local owned = data ~= nil and data.owned[key] == true
-		if owned and not belt then
-			work.belts[key] = build(farm, key, arriving)
+		if owned and not belt and Formes.prete("tapis." .. key, function(bin)
+			Convoyeur.build(bin, CFrame.identity, key)
+		end, true) then
+			work.belts[key] = build(farm, key, work.old[key] == true)
 		elseif not owned and belt then
 			belt.model:Destroy()
 			work.belts[key] = nil
 		end
-		digging = digging or (owned and #Convoyeurs.tranchees(Config, key) > 0)
+		digging = digging or (work.belts[key] ~= nil and #Convoyeurs.tranchees(Config, key) > 0)
 	end
 	if digging and work.plugs then
 		work.plugs:Destroy()
@@ -68,7 +74,7 @@ end
 
 function ConveyorService.init()
 	for _, farm in PlotService.farms() do
-		works[farm.index] = { belts = {} }
+		works[farm.index] = { belts = {}, known = nil, old = {}, plugs = nil }
 		refresh(farm, nil)
 	end
 	PlotService.onRefresh(refresh)

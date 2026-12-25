@@ -19,7 +19,7 @@ local Session = {}
 local store
 local remotes: Folder
 local actions: { [string]: (Player, any, ...any) -> () } = {}
-local prepareHandlers: { (any) -> () } = {}
+local prepareHandlers: { (Player, any) -> () } = {}
 local joinHandlers: { (Player, any) -> () } = {}
 local leaveHandlers: { (Player, any) -> () } = {}
 local resetHandlers: { (Player, any) -> () } = {}
@@ -108,8 +108,9 @@ function Session.onAction(name: string, handler: (Player, any, ...any) -> ())
 	actions[name] = handler
 end
 
--- fn(sauvegarde) avant l'arrivée d'un joueur, et peut faire attendre : ce que sa ferme va montrer se prépare
-function Session.onPrepare(handler: (any) -> ())
+-- fn(joueur, sauvegarde) avant l'arrivée d'un joueur, et peut faire attendre : sa ferme se construit derrière son écran de
+-- chargement. Session.data ne rend sa sauvegarde qu'après
+function Session.onPrepare(handler: (Player, any) -> ())
 	table.insert(prepareHandlers, handler)
 end
 
@@ -232,7 +233,7 @@ local function join(player: Player, data: any)
 		applyTest(data)
 	end
 	for _, handler in prepareHandlers do
-		local ok, err = pcall(handler, data)
+		local ok, err = pcall(handler, player, data)
 		if not ok then
 			warn("[Session] préparation de " .. player.Name .. " : " .. tostring(err))
 		end
@@ -250,10 +251,8 @@ local function join(player: Player, data: any)
 	end
 	data.lastSeen = os.time()
 	Session.changed(player)
-	-- Tous les services ont écouté l'arrivée du personnage : il peut naître (sur sa ferme, voir PlotService)
-	if player.Parent and not player.Character then
-		task.spawn(player.LoadCharacter, player)
-	end
+	-- Tout ce qui l'entoure est là : son écran de chargement peut se lever (voir ReplicatedFirst)
+	player:SetAttribute("Pret", true)
 end
 
 -- Remet la progression du joueur à zéro, sur place : sa table de sauvegarde reste la même (c'est celle qui sera

@@ -15,17 +15,25 @@ local Tenues = require(script.Parent.Tenues)
 
 local FormesAppareil = {}
 
--- Ce que le joueur attend pour entrer : employés, cultures, prairie, flèche
+-- Une livraison par fonction, dans l'ordre où elles arrivent. Le joueur attend les deux premières pour entrer : la prairie et la
+-- flèche qui le guide, puis les cultures, puisqu'il arrive devant son champ
 function FormesAppareil.depart()
-	for name in Tenues.employes do
-		ModeleFermier.build(nil, name):Destroy()
-	end
-	Plants.prechauffer()
+	Formes.prechauffer()
 	Herbe.prechauffer()
 	Fleche.prechauffer()
 end
 
--- Ce qui arrive pendant qu'il joue déjà : petites bêtes, villageois et leurs affaires, arc-en-ciel
+function FormesAppareil.champs()
+	Plants.prechauffer()
+end
+
+function FormesAppareil.employes()
+	for name in Tenues.employes do
+		ModeleFermier.build(nil, name):Destroy()
+	end
+end
+
+-- Petites bêtes, villageois et leurs affaires, arc-en-ciel
 function FormesAppareil.suite()
 	Bestiaire.prechauffer()
 	for name, tenue in Tenues.villageois do

@@ -79,9 +79,10 @@ end
 local function placeLevel(farm: PlotService.Farm, key: string, anchor: BasePart)
 	local spot = Config.Farm.buildings[key].label
 	local built = farm.builds[key]
+	local model = if built then built.model else nil
 	local height = spot[3]
-	if not height and built and built.model:IsA("Model") then
-		local cf, size = built.model:GetBoundingBox()
+	if not height and model and model:IsA("Model") then
+		local cf, size = model:GetBoundingBox()
 		height = math.min(cf.Y + size.Y / 2 - farm.cf.Y + Config.Pads.levelAbove, Config.Pads.levelTop)
 	end
 	anchor.CFrame = PlotService.at(farm, spot, height)

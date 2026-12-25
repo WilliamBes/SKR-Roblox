@@ -29,11 +29,33 @@ Config.ActionLimit = 30
 Config.Reset = { window = 60 }
 -- Événements gardés dans la fenêtre des notifications
 Config.Notifications = 10
--- Écran de chargement (client/ReplicatedFirst) : temps minimal affiché, durée du fondu, abandon de l'attente,
--- settle, view : délai avant de montrer la ferme, puis temps où on la voit, en secondes.
--- camera, target : vue de la ferme en fond, dans le repère de la ferme (z négatif vers la route), en studs ; tips : nombre d'astuces (tip_1…)
--- batch : objets du village envoyés aux appareils par image, une fois les joueurs là
-Config.Loading = { minimum = 1.2, fade = 0.6, timeout = 40, settle = 0.4, view = 1.2, tips = 3, camera = { 75, 48, -215 }, target = { 0, 4, -70 }, batch = 60 }
+-- Écran de chargement (voir src/chargement) : temps minimal affiché, durée du fondu, abandon de l'attente ; calm : temps laissé,
+-- au plus, à l'appareil pour digérer ce qu'il vient de recevoir ; view : temps où l'on voit la ferme d'en haut. En secondes.
+-- camera, target : vue de la ferme en fond, dans le repère de la ferme (z négatif vers la route), en studs ; back, tilt : recul et
+-- inclinaison de la vue derrière le joueur, quand il prend la main, en studs et en degrés ; tips : nombre d'astuces (tip_1…)
+-- Le reste du monde arrive pendant qu'on joue, du plus proche au plus loin (voir server/Services/Chantier). near : studs autour
+-- du point d'arrivée où tout est prêt avant d'entrer ; farm : secondes où l'on attend, en plus, le reste de sa ferme ; entry :
+-- secondes laissées à l'appareil pour lever son écran ; late : secondes où un appareil attend les formes qui arrivent ensuite ;
+-- batch : objets envoyés aux appareils par image, une fois des joueurs là ; zones : celles que l'on voit derrière sa ferme en
+-- arrivant (voir server/Modeles/Paysage)
+Config.Loading = {
+	minimum = 1.2,
+	fade = 0.5,
+	timeout = 40,
+	calm = 4,
+	view = 0.4,
+	tips = 3,
+	camera = { 75, 48, -215 },
+	target = { 0, 4, -70 },
+	back = 12.5,
+	tilt = 8,
+	near = 55,
+	farm = 3,
+	entry = 12,
+	late = 300,
+	batch = 60,
+	zones = { "routes", "relief0", "relief1", "relief2", "relief3" },
+}
 -- Secondes avant de répéter le même conseil à un joueur (« Seau vide »…)
 Config.HintDelay = 3
 -- Distance maximale pour se servir d'une invite (réservoir, caisses, marchand), en studs
@@ -331,7 +353,7 @@ Config.Pads = {
 	buttonSize = 0.75, -- taille des boutons d'achat, en part de celle des panneaux d'amélioration
 	-- Nom et prix au-dessus d'un bouton, ou nom d'un panneau : hauteur, et distance à laquelle ils apparaissent
 	labelAbove = 4.5,
-	labelReach = 30,
+	labelReach = 26,
 	-- Nom et niveau d'un bâtiment : visibles d'aussi loin, écrits un peu au-dessus du toit, sans dépasser
 	-- levelTop (plus haut, ils sortiraient de l'écran de qui est au pied du bâtiment)
 	levelReach = 48,
@@ -1134,7 +1156,10 @@ Config.Fireflies = { rate = 8, phone = 4, width = 80, height = 9, life = { 4, 8 
 -- Positions d'une ferme, { x, z } depuis son centre : z négatif vers la route, z positif vers le fond.
 -- x négatif : les bâtiments ; x positif : les champs. On commence près de la route.
 Config.Farm = {
-	spawn = { 0, -142 },
+	-- Où l'on arrive, et vers où l'on regarde, en degrés (0 : la route ; -90 : les champs). Demandé par Florian : juste devant la
+	-- première case à labourer. Loin des deux pastilles, qu'un pas en arrière ouvrirait
+	spawn = { 10.2, -130, -90 },
+	park = { 0, -142, 180 }, -- pareil au volant, avec « Ma ferme » : au milieu de l'allée, un camion mordrait sur le champ
 	tile = 4.5, -- côté d'une case du champ
 	laneWidth = 16, -- allée goudronnée centrale
 	laneEnd = 108, -- fin de l'allée, vers le fond
@@ -1180,7 +1205,7 @@ Config.Farm = {
 	-- label : { x, z } du niveau écrit au-dessus du toit ; une hauteur en plus quand il n'y a pas de toit
 	buildings = {
 		tank = { at = { -36, -112 }, turn = 0, scale = 1.3, fill = { -36, -128 }, panel = { -18, -128 }, label = { -36, -112 } },
-		field = { at = { 57, -38 }, turn = 0, scale = 1, output = { 20, -85 }, outputTurn = 180, panel = { 18, -143 }, label = { 34, -112, 13 } },
+		field = { at = { 57, -38 }, turn = 0, scale = 1, output = { 20, -85 }, outputTurn = 180, panel = { 18, -143 }, label = { 34, -112, 8.5 } },
 		barn = { at = { -62, -34 }, turn = 0, scale = 2.3, input = { -80, -62 }, output = { -44, -62 }, panel = { -62, -62 }, label = { -62, -34 } },
 		coop = { at = { -36, 40 }, turn = 0, scale = 1.5, input = { -50, 14 }, output = { -21, 10 }, panel = { -36, 14 }, label = { -36, 40 } },
 		mill = { at = { -88, 40 }, turn = 0, scale = 1.5, input = { -102, 14 }, output = { -74, 14 }, panel = { -88, 14 }, label = { -88, 40 } },
@@ -1776,8 +1801,9 @@ Config.Titles = {
 } :: { any }
 
 -- Classements du village : début du nom de leurs DataStores, joueurs affichés, secondes avant le premier affichage,
--- puis entre deux mises à jour. podium : classement dont les trois premiers montent sur le podium, et leur pose
-Config.Rankings = { store = "FermeTop_", size = 8, first = 12, refresh = 120, podium = { stat = "money", pose = 507766388 } }
+-- puis entre deux mises à jour. reach : distance où leurs titres apparaissent, en studs (de plus loin, ils se chevauchent) ; podium :
+-- classement dont les trois premiers montent sur le podium, et leur pose
+Config.Rankings = { store = "FermeTop_", size = 8, first = 12, refresh = 120, reach = 55, podium = { stat = "money", pose = 507766388 } }
 -- Un écran du village n'écrit plus ses textes quand ils font moins de computer pixels de haut (phone : au doigt) : de loin, on
 -- n'en voit que les lignes
 Config.Readable = { computer = 5, phone = 3.5 }
@@ -1808,9 +1834,10 @@ Config.Far = {
 -- arrivant ; far : celles qu'un appareil laisse à une version de loin
 Config.Registered = { patience = 10, refusals = 10, entry = 15, far = 60 }
 
--- Formes fabriquées (voir shared/Formes) : secondes laissées au moteur pour en rendre une. Dans Studio, une copie de chacune reste à
+-- Formes fabriquées (voir shared/Formes) : secondes laissées au moteur pour en rendre une ; rest : secondes entre deux, quand des
+-- joueurs jouent ; parcel : celles qu'on donne alors aux appareils dans une même image. Dans Studio, une copie de chacune reste à
 -- depth studs sous la première ferme, par rangs de row, tous les step studs ; load : celles que porte un mannequin
-Config.Shapes = { patience = 60, depth = 400, row = 36, step = 6, load = 40 }
+Config.Shapes = { patience = 60, rest = 0.06, parcel = 4, depth = 400, row = 36, step = 6, load = 40 }
 
 -- Statistiques du jeu publié (voir server/Services/StatsService et Comptes). every : secondes entre deux envois des
 -- mouvements d'argent ; skus : ce qui rapporte ou coûte sans être un bouton, une amélioration ou un véhicule. Ces noms

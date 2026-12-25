@@ -264,6 +264,12 @@ function Inventaire.start(ctx: any)
 		end
 	end)
 
+	-- Un appui bref compte aussi, même s'il commence et finit entre deux gestes
+	local pressed = false
+	hold.Pressed:Connect(function()
+		pressed = not ctx.fenetres.any()
+	end)
+
 	local sinceWork, sinceButton = 0, 0
 	RunService.Heartbeat:Connect(function(dt)
 		sinceWork += dt
@@ -276,9 +282,10 @@ function Inventaire.start(ctx: any)
 			local tile = nil
 			if painting then
 				tile = tileAt(mouse.X, mouse.Y)
-			elseif holding and root and root:IsA("BasePart") then
+			elseif (holding or pressed) and root and root:IsA("BasePart") then
 				tile = nearest(root.Position, Config.Field.workRadius, true)
 			end
+			pressed = false
 			if tile then
 				send(tile)
 			end

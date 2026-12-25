@@ -1,5 +1,6 @@
--- Écran de chargement : couvre l'écran tant que le monde se construit et que le personnage n'est pas sur sa ferme,
--- puis s'efface en fondu. La ferme du joueur se voit derrière le nom du jeu dès qu'elle est construite.
+-- Écran de chargement : couvre l'écran tant que ce qui entoure le joueur se construit (voir server/Services/Chantier), que son
+-- personnage n'est pas sur sa ferme et que son interface n'est pas prête, puis s'efface en fondu : il joue tout de suite. Le reste
+-- du monde arrive ensuite, du plus proche au plus loin.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
@@ -15,6 +16,8 @@ local Config = require(shared:WaitForChild("Config"))
 local T = require(shared:WaitForChild("T"))
 local Telechargement = require(shared:WaitForChild("Telechargement"))
 local settings = Config.Loading
+local SMOOTH, STEADY = 0.06, 0.25 -- secondes : au plus pour une image fluide, et sans aucune plus longue pour être au calme
+local LANDING = 2 -- secondes laissées au personnage pour toucher le sol
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "Chargement"
@@ -68,16 +71,26 @@ local bar = make("Frame", { Size = UDim2.fromScale(0.05, 1), BackgroundColor3 = 
 make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = bar })
 make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("ffe78a"), Color3.fromHex("ffc52b")), Parent = bar })
 
--- L'interface du jeu reste cachée jusqu'à la fin
-local interface: ScreenGui? = nil
-task.spawn(function()
-	local found = player:WaitForChild("PlayerGui"):WaitForChild("Interface", settings.timeout)
-	if found and gui.Parent then
-		interface = found
-		found.Enabled = false
-	end
-end)
+-- L'interface du jeu reste cachée jusqu'à la fin (voir client/Contexte), et le personnage ne bouge pas sans qu'on le voie
 GuiService.TouchControlsEnabled = false
+local screens = player:WaitForChild("PlayerGui")
+local held: BasePart?, lifted = nil, false
+local function hold(character: Model)
+	local root = character:WaitForChild("HumanoidRootPart", settings.timeout)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local limit = os.clock() + LANDING
+	while humanoid and humanoid.FloorMaterial == Enum.Material.Air and os.clock() < limit do
+		task.wait()
+	end
+	if root and root:IsA("BasePart") and not lifted then
+		held = root
+		root.Anchored = true -- sur cet appareil seulement
+	end
+end
+local arrival = player.CharacterAdded:Connect(hold)
+if player.Character then
+	task.spawn(hold, player.Character)
+end
 
 -- La ferme du joueur, et son repère. Même calcul que WorldService.farmCFrame.
 local function ownFarm(): (Instance?, CFrame?)
@@ -94,7 +107,7 @@ end
 -- La barre avance de moins en moins vite, sans jamais finir avant l'heure
 local camera = workspace.CurrentCamera :: Camera
 local progress, floor = 0.05, 0 -- floor : ce qui est déjà arrivé, quand on le sait
-local scene: CFrame? = nil -- la vue de la ferme, une fois construite
+local scene: CFrame? = nil -- la vue, une fois la ferme construite
 local drift = 0
 local sweep = RunService.RenderStepped:Connect(function(dt)
 	progress = math.max(floor, progress + (0.93 - progress) * math.min(1, dt * 0.5))
@@ -106,66 +119,102 @@ local sweep = RunService.RenderStepped:Connect(function(dt)
 	end
 end)
 
--- Prêt : jeu chargé, monde construit et personnage posé (il naît sur sa ferme)
+-- Prêt : le serveur a construit ce qui l'entoure (voir Session), son personnage est là et son interface sait tout de sa partie
+local function ready(): boolean
+	local character, interface = player.Character, screens:FindFirstChild("Interface")
+	return player:GetAttribute("Pret") == true
+		and character ~= nil
+		and character:IsDescendantOf(workspace)
+		and character:FindFirstChild("HumanoidRootPart") ~= nil
+		and interface ~= nil
+		and interface:GetAttribute("Prete") == true
+end
 local started = os.clock()
 if not game:IsLoaded() then
 	game.Loaded:Wait()
 end
-local world = workspace:WaitForChild("Monde", settings.timeout)
-local deadline = started + settings.timeout
-local model: Instance?, farm: CFrame? = nil, nil
-while os.clock() < deadline do
-	local character = player.Character
-	model, farm = ownFarm()
-	if farm and character and character:FindFirstChild("HumanoidRootPart") and character:IsDescendantOf(workspace) then
-		break
-	end
-	task.wait(0.1)
+while not ready() and os.clock() < started + settings.timeout do
+	task.wait()
 end
--- Les formes de ce qu'on voit en arrivant, la ferme et le paysage, tant qu'il en vient. Le village suivra
-if model and world then
-	local seen: { [string]: boolean } = {}
-	local limit = os.clock() + Config.Registered.entry
-	repeat
-		local seenFirst = { model }
-		for _, child in world:GetChildren() do
-			if child.Name ~= "Village" then
-				table.insert(seenFirst, child)
-			end
+local model, farm = ownFarm()
+if model then
+	-- Les formes que Roblox garde (voir shared/Telechargement) : celles de la ferme et de ce qu'on voit derrière
+	local seen: { Instance } = { model }
+	local world = workspace:FindFirstChild("Monde")
+	for _, name in settings.zones do
+		table.insert(seen, world and world:FindFirstChild(name))
+	end
+	Telechargement.attendre(Telechargement.formes(seen, {}), Config.Registered.entry, function(done)
+		floor = math.max(floor, 0.93 * done)
+	end)
+end
+-- La vue derrière le joueur, tournée comme lui : il arrive face à son champ
+local function behind(): CFrame?
+	local body = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if body and body:IsA("BasePart") then
+		return body.CFrame * CFrame.new(0, 1.5, 0) * CFrame.Angles(math.rad(-settings.tilt), 0, 0) * CFrame.new(0, 0, settings.back)
+	end
+	return nil
+end
+-- Un objet fige l'image un instant la première fois qu'on le voit. Derrière l'écran, la vue prend donc la place du joueur, vers
+-- l'arrière puis vers l'avant, et enfin celle d'où l'on découvre la ferme ; à chaque fois, on attend que l'appareil soit au calme.
+-- D'ici là, le serveur n'envoie rien
+local since = os.clock()
+local function show(view: CFrame?)
+	scene = view or scene
+	local calm = os.clock()
+	while os.clock() - calm < STEADY and os.clock() - since < settings.calm do
+		if task.wait() > SMOOTH then
+			calm = os.clock()
 		end
-		local parts = Telechargement.formes(seenFirst, seen)
-		Telechargement.attendre(parts, limit - os.clock(), function(done)
-			floor = math.max(floor, 0.93 * done)
-		end)
-	until #parts == 0 or os.clock() > limit
+	end
+end
+local eyes = behind()
+show(eyes and eyes * CFrame.Angles(0, math.pi, 0))
+show(eyes)
+if farm then
+	show(CFrame.lookAt(farm * Vector3.new(table.unpack(settings.camera)), farm * Vector3.new(table.unpack(settings.target))))
+end
+local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+local action = remotes and remotes:FindFirstChild("Action")
+if action and action:IsA("RemoteEvent") then
+	action:FireServer("entered")
 end
 local left = settings.minimum - (os.clock() - started)
 if left > 0 then
 	task.wait(left)
 end
--- La ferme apparaît derrière le nom du jeu, quelques instants
+-- La ferme apparaît derrière le nom du jeu, un instant
 if farm then
-	scene = CFrame.lookAt(farm * Vector3.new(table.unpack(settings.camera)), farm * Vector3.new(table.unpack(settings.target)))
-	local reveal = TweenInfo.new(settings.fade, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, settings.settle)
+	local reveal = TweenInfo.new(settings.fade)
 	TweenService:Create(background, reveal, { BackgroundTransparency = 1 }):Play()
 	TweenService:Create(veil, reveal, { BackgroundTransparency = 0.72 }):Play()
-	task.wait(settings.settle + settings.fade + settings.view)
+	task.wait(settings.fade + settings.view)
 end
 
+-- Le joueur a la main pendant que le nom du jeu s'efface ; ses boutons et les textes du monde prennent ensuite la place
+lifted = true
+gui.Name = "ChargementLeve" -- une interface qui arriverait seulement maintenant se montre d'elle-même
 sweep:Disconnect()
+arrival:Disconnect()
 bar.Size = UDim2.fromScale(1, 1)
+camera.CFrame = behind() or camera.CFrame
 camera.CameraType = Enum.CameraType.Custom
 local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 if humanoid then
 	camera.CameraSubject = humanoid
 end
+if held then
+	held.Anchored = false
+end
+GuiService.TouchControlsEnabled = true
 local info = TweenInfo.new(settings.fade)
 background.Visible = false
 TweenService:Create(front, info, { GroupTransparency = 1 }):Play()
 TweenService:Create(veil, info, { BackgroundTransparency = 1 }):Play()
 task.wait(settings.fade)
-gui:Destroy()
-GuiService.TouchControlsEnabled = true
-if interface then
+local interface = screens:FindFirstChild("Interface")
+if interface and interface:IsA("ScreenGui") then
 	interface.Enabled = true
 end
+gui:Destroy()

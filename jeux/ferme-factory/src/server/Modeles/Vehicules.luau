@@ -1,4 +1,7 @@
 -- Les véhicules du joueur (Config.Vehicles) : leur modèle et leurs porte-caisses.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Formes = require(ReplicatedStorage.Shared.Formes)
 local Bloc = require(script.Parent.Bloc)
 local Camion = require(script.Parent.Camion)
 local Dirigeable = require(script.Parent.Dirigeable)
@@ -36,6 +39,13 @@ function Vehicules.build(kind: string, parent: Instance?, base: CFrame): Model
 	Bloc.mobile(model)
 	model.Parent = parent
 	return model
+end
+
+-- A-t-il toutes ses formes ? Sinon, elles se fabriquent avant les autres (voir Formes.prete)
+function Vehicules.prete(kind: string): boolean
+	return Formes.prete("vehicule." .. kind, function(bin)
+		Vehicules.build(kind, bin, CFrame.identity)
+	end, true)
 end
 
 local function weld(main: BasePart, part: BasePart): Weld

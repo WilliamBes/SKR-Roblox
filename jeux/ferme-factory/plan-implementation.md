@@ -173,7 +173,7 @@ Fluidité, mesurée à chaque lot avec 4 fermes complètes (serveur seul) :
 
 Repères à tenir : moins de 20 000 pièces, environ 1 000 000 de triangles, 450 formes différentes une fois les anciens modèles refaits (au-delà, la sortie d'un joueur fait ramer le serveur). La moitié des formes d'aujourd'hui sont des boîtes d'anciens modèles : elles disparaissent quand les lots 3, 4 et 6 les fondent en moules.
 
-Démarrage : fabriquer une forme prend une vingtaine de millisecondes, quel que soit son nombre de triangles. C'est donc le **nombre de formes** qui fait attendre le premier joueur d'un serveur. Elles sont fabriquées par étapes (`Services/Chantier`) : le joueur entre dès que le paysage et sa ferme sont prêts, le village et ce qui s'achète suivent pendant qu'il joue, par petites tranches de calcul. Une forme oubliée est fabriquée seule, une demi-seconde chacune : Studio l'écrit dans la console (« Forme fabriquée seule… »). Mesuré dans Studio le 24/12/2026, du bouton Play au personnage : 8,0 s pour une ferme neuve (18,4 s avant), 11,8 s pour une ferme complète (18,3 s avant).
+Démarrage : fabriquer une forme prend une vingtaine de millisecondes, quel que soit son nombre de triangles. C'est donc le **nombre de formes** qui fait attendre le premier joueur d'un serveur. Elles sont fabriquées zone par zone (`Services/Chantier`, voir « Chargement par zone » plus bas) : le joueur entre dès que ce qui l'entoure est prêt, le reste suit pendant qu'il joue, par petites tranches de calcul. Une forme oubliée est fabriquée seule, une demi-seconde chacune : Studio l'écrit dans la console (« Forme fabriquée seule… »). Mesuré dans Studio le 24/12/2026, du bouton Play au personnage, avant le chargement par zone : 8,0 s pour une ferme neuve (18,4 s au départ), 11,8 s pour une ferme complète (18,3 s au départ).
 
 ### Lot 1. Carte et circulation
 
@@ -309,7 +309,7 @@ Demandée par Florian le 24 décembre 2026 : fluide sur ordinateur et téléphon
 - [x] Alléger dans l'ordre de ce qui coûte le plus : objets remplacés de loin par une version allégée, rien ne bouge hors de l'écran, formes envoyées triées et fabriquées deux par deux.
 - [x] Mesurer de nouveau, aux mêmes endroits (tableau ci-dessous).
 - [x] Images par seconde sur ordinateur et téléphone, avec une image à l'écran. Le téléphone est simulé par Studio, avec la puissance du PC : reste à essayer sur un vrai.
-- [ ] Raccourcir l'entrée dans le jeu, encore lente et saccadée : enregistrer les objets 3D sur un compte Roblox. Tout est prêt, mais en attente à la demande de Florian : question à reposer à l'équipe avant de publier (voir `CLAUDE.md`).
+- [ ] Raccourcir encore l'entrée dans le jeu, une vingtaine de secondes depuis le chargement par zone (voir plus bas) : enregistrer les objets 3D sur un compte Roblox. Tout est prêt, mais en attente à la demande de Florian : question à reposer à l'équipe avant de publier (voir `CLAUDE.md`).
 
 | Ferme complète | Avant | Après |
 | --- | --- | --- |
@@ -322,7 +322,42 @@ Demandée par Florian le 24 décembre 2026 : fluide sur ordinateur et téléphon
 | Images par seconde, ordinateur : ferme et village, jour et nuit | | 57 à 60 |
 | Images par seconde, ordinateur : trajet en véhicule, réglage moyen puis maximal | | 59 puis 53 |
 | Images par seconde, vue téléphone : ferme, vue de dessus, village, trajet | 56, 44, 47, 51 | 58, 60, 55, 56 |
-| Entrée dans le jeu, ferme complète (Studio) | | jeu visible à 19 s, puis dix secondes de saccades |
+
+### Chargement par zone
+
+Demandé par Florian le 24 décembre 2026 : pendant l'écran de chargement, seul ce qui entoure le joueur se charge, puis il joue pendant que le reste arrive, de plus en plus loin.
+
+- [x] Ordre d'arrivée calculé à part et testé (`shared/Arrivage`) : l'entrée, le décor du plus proche des joueurs au plus loin, ce qui vit, ce qui s'achète.
+- [x] Carte en zones : routes, quatre quarts de montagnes, forêt, bois, rues, place, marché, classements, magasin de véhicules, une zone par maison. Ferme en une vingtaine de morceaux, triés par leur distance à l'arrivée.
+- [x] Derrière l'écran : la ferme entière et ses cultures, les routes, les montagnes, ce qu'on a dans les mains. L'écran s'en va d'un coup, personnage libre ; les menus et les textes du monde se montrent une demi-seconde après, quand ceux de l'écran sont effacés.
+- [x] Une fois tout debout, le serveur n'envoie plus rien et l'appareil découvre, derrière l'écran, ce que le joueur aura sous les yeux : les premières images de jeu ne s'arrêtent plus.
+- [x] Arrivée juste devant la première case à labourer, tourné vers elle, la vue derrière soi, dans les quatre fermes (demandé par Florian le 25 décembre 2026). Au volant, « Ma ferme » pose le joueur sur l'allée. De là, ni étiquette sous la carte d'objectif, ni flèche cachée derrière la tête du joueur.
+- [x] Juste après : la forêt, puis le village. Caisses et employés passent devant le décor pour qui s'en sert déjà ; un joueur neuf voit le village plus tôt.
+- [x] Ce qui dépend d'un achat (caisses, véhicules, outils, tapis) n'est posé qu'une fois ses formes prêtes : jamais de bloc simple à la place.
+- [x] Les versions allégées, vues de loin, se fabriquent dès que la carte est là, avant ce qui peut s'acheter : les téléphones soufflent plus tôt.
+- [x] Un joueur qui se tient là où arrive une maison ou un bâtiment est posé juste à côté, à pied comme en véhicule (`Services/Corps`), essayé au pied de 457 murs de la carte.
+- [x] Une étape par image et des livraisons par petits paquets : quinze maisons déjà prêtes ne se posent plus d'un coup.
+- [x] Essais hors de Studio : joueur neuf, joueur qui revient avec une ferme complète, quatre joueurs à la fois, départ pendant l'écran de chargement, achats, véhicules et employés pendant que la carte arrive. Une fois tout arrivé, la carte est la même qu'avant, pièce par pièce.
+
+| Hors de Studio, au rythme du PC | Avant | Après |
+| --- | --- | --- |
+| Formes attendues avant de jouer, ferme neuve | 277 | 227 |
+| Formes attendues avant de jouer, ferme complète | | 292 |
+| Place du village debout après le lever de l'écran, ferme neuve | | 9 s |
+
+Mesuré dans Studio sur l'ordinateur de Florian, ferme neuve, image à l'écran : une partie avant, deux après.
+
+| | Avant | Après |
+| --- | --- | --- |
+| De Play au lever de l'écran | 29,3 s | 19,1 et 19,5 s |
+| Images par seconde, 5 premières secondes de jeu | 11 | 58 et 53 |
+| Image la plus longue, 5 premières secondes de jeu | 337 ms | 108 et 232 ms |
+| Images par seconde, de 5 à 15 s | 38 | 55 et 56 |
+| Images par seconde, de 15 à 30 s | 45 | 54 et 53 |
+| Images par seconde, de 30 à 60 s | 44 | 59 et 57 |
+| Place du village debout après le lever de l'écran | 21 s | 16 s |
+
+Essayés sans gain, à ne pas refaire (écran levé après 21 à 22,6 s, une partie chacun) : laisser reposer une forme une demi-seconde avant de s'en servir, n'en remettre que quatre à la fois au moteur pendant l'entrée, les espacer moitié moins pendant le jeu. N'attendre que la moitié de la ferme et des montagnes levait l'écran à 14 s, mais le jeu tournait alors à 14 images par seconde pendant cinq secondes.
 
 ## Contrôles à chaque étape
 

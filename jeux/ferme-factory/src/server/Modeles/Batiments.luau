@@ -44,6 +44,8 @@ function Batiments.signature(key: string, data: any): string
 		table.insert(parts, tostring(data.owned.farmer == true))
 	elseif key == "tank" then
 		table.insert(parts, arrosees(data))
+	elseif key == "barn" then
+		table.insert(parts, tostring(data.owned.porter == true)) -- leurs diables
 	elseif raccorde(key, data) then
 		table.insert(parts, "eau")
 	end

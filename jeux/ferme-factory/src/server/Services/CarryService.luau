@@ -26,15 +26,19 @@ function CarryService.onShow(fn: (Player) -> ())
 	table.insert(showHandlers, fn)
 end
 
--- Met l'outil choisi dans la main, au rang acheté ; kind nil : les mains sont prises
+-- Met l'outil choisi dans la main, au rang acheté ; kind nil : les mains sont prises. Le rang d'avant reste en main tant que les
+-- formes du nouveau ne sont pas prêtes
 local function showTool(character: Model, data: any, kind: string?)
 	local rank = if kind then Outils.rang(kind, data) else nil
 	local current = character:FindFirstChild("Outil")
-	if current and (current:GetAttribute("Kind") ~= kind or current:GetAttribute("Rank") ~= rank) then
+	if current then
+		local same = current:GetAttribute("Kind") == kind
+		if same and (current:GetAttribute("Rank") == rank or not Outils.prete(kind :: string, rank :: number)) then
+			return
+		end
 		current:Destroy()
-		current = nil
 	end
-	if kind and rank and not current then
+	if kind and rank then
 		Outils.build(kind, rank).Parent = character
 	end
 end

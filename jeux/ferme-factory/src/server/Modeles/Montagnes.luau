@@ -382,8 +382,8 @@ local function lisiere(m: any, pente: number)
 	end
 end
 
--- Tout ce qui pousse sur les falaises et la montagne
-function Montagnes.forets(parent: Instance)
+-- Tout ce qui pousse sur les falaises et la montagne. souffler : voir shared/Arrivage
+function Montagnes.forets(parent: Instance, souffler: () -> ())
 	local dessin = Relief.dessiner(Config)
 	local tirage = Relief.hasard(101)
 	local function poser(key: string, make: (any) -> (), cf: CFrame, scale: number, haze: number, snow: number)
@@ -414,6 +414,7 @@ function Montagnes.forets(parent: Instance)
 
 	-- Boise une facette, selon Config.Relief.bois
 	local function boiser(p: Vector3, q: Vector3, r: Vector3, reglage: any, scale: number)
+		souffler()
 		local cross = (q - p):Cross(r - p)
 		if cross.Magnitude < 1 then
 			return
@@ -519,6 +520,7 @@ function Montagnes.forets(parent: Instance)
 			end
 		end
 		local rows = dessin.roches[i]
+		souffler()
 		since += 13
 		if p.glace or p.bonds then
 			continue

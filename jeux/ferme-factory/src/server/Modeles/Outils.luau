@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Formes = require(ReplicatedStorage.Shared.Formes)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Progression = require(ReplicatedStorage.Shared.Progression)
 local Bloc = require(script.Parent.Bloc)
@@ -218,6 +219,13 @@ function Outils.essai(parent: Instance, data: any?)
 			Outils.modele(parent, kind, rank)
 		end
 	end
+end
+
+-- Cet outil a-t-il toutes ses formes ? Sinon, elles se fabriquent avant les autres (voir Formes.prete)
+function Outils.prete(kind: string, rank: number): boolean
+	return Formes.prete(`outil.{kind}.{rank}`, function(bin)
+		Outils.modele(bin, kind, rank)
+	end, true)
 end
 
 -- L'outil prêt à mettre dans la main du joueur. Le seau se porte bras le long du corps (client/Portage) : Grip met sa poignée

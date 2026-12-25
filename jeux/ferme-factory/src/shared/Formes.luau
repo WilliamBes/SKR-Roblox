@@ -2,9 +2,11 @@
 -- arête cassée, prismes, troncs de cône et cailloux.
 --
 -- Chaque forme est fabriquée une fois, puis copiée. Le moteur n'en fait qu'une quarantaine par seconde : on les lui
--- demande d'avance, toutes ensemble, par des constructions à blanc (voir Formes.demander). Après Formes.fermer(), des
--- joueurs sont là : une forme pas encore prête est remplacée par une pièce simple de même taille, le temps de la
--- fabriquer, les calculs s'étalent sur plusieurs images et le moteur ne reçoit que deux formes à la fois.
+-- demande d'avance, toutes ensemble, par des constructions à blanc (voir Formes.demander), et rien ne se construit pour de
+-- bon avant d'avoir les siennes (voir Formes.prete). Tant qu'un joueur attend devant son écran de chargement (voir
+-- Formes.hater), on fabrique à plein régime. Sinon, des joueurs jouent : les calculs s'étalent sur plusieurs images, et le
+-- moteur reçoit les formes une à une, avec une pause entre deux.
+-- Après Formes.fermer(), une forme qu'il faudrait quand même attendre est remplacée par une pièce simple de même taille.
 -- Même repli si l'appareil ou le réglage du jeu (« Mesh / Image APIs ») refuse la fabrication.
 -- Le serveur fabrique aussi celles que dessinent les appareils : ils les reçoivent toutes faites (voir Formes.partager). En
 -- dernier et sans se presser, il donne aux objets détaillés une version allégée, que les appareils montrent de loin (voir
@@ -85,7 +87,8 @@ local compte = 0 -- de numéros donnés
 local calculees: { { demande: Demande, forme: Geometrie } } = {} -- à fabriquer, avant de calculer la suite
 local lot: Lot? = nil -- construction à blanc en cours : les formes qu'elle emploie
 local presse = false -- ce que demande cette construction est pressé
-local provisoires = 0 -- pièces simples posées à la place d'une forme en route
+local prets: { [string]: { lot: Lot, presse: boolean } | true } = {} -- par aspect (voir Formes.prete) ; true : tout est là
+local manquent: { [string]: Lot } = {} -- les aspects demandés dont les formes sont en route
 local ouvriers: { [thread]: boolean } = {} -- autant de maillages modifiables en mémoire
 local nombre = 0 -- d'ouvriers
 -- La mémoire des maillages modifiables est comptée et petite sur l'appareil d'un joueur : on n'en
@@ -98,12 +101,15 @@ local TRANCHE = 0.006 -- secondes de calcul par image, au plus, pour tous les ou
 -- Les ouvriers se partagent une tranche de calcul par image. Appelée souvent, aussi pendant la fonte (voir Moule) : elle
 -- fait attendre l'image suivante quand la tranche est finie, et ne fait rien ailleurs que chez un ouvrier.
 local image, servie, reprise = 0, -1, 0
-local attentes = 0 -- joueurs qui attendent leurs formes pour entrer : on fabrique alors sans compter
+local attentes = 0 -- joueurs devant leur écran de chargement : on fabrique alors sans compter
 RunService.Heartbeat:Connect(function()
 	image += 1
 end)
+local function tranquille(): boolean
+	return not open and attentes == 0
+end
 local function souffler()
-	while not open and attentes == 0 and ouvriers[coroutine.running()] do
+	while tranquille() and ouvriers[coroutine.running()] do
 		if servie ~= image then
 			servie, reprise = image, os.clock()
 		end
@@ -147,8 +153,28 @@ end
 local ENSEMBLE = 2
 local chezLui = 0 -- maillages remis au moteur
 local suivants: { thread } = {} -- ceux qui attendent leur tour, dans l'ordre
+local retenues = 0 -- joueurs dont l'appareil finit de montrer ce qu'il a reçu : on ne lui envoie rien de plus
 local function permis(): boolean
-	return open or attentes > 0 or chezLui < ENSEMBLE
+	if retenues > 0 and attentes == 0 then
+		return false
+	end
+	return not tranquille() or chezLui < ENSEMBLE
+end
+local function relancer()
+	while suivants[1] and permis() do
+		task.spawn(table.remove(suivants, 1) :: thread)
+	end
+end
+-- Une forme nouvelle fige un instant l'image de chaque appareil qui la découvre : pendant que des joueurs jouent, on les espace
+local prochaine = 0 -- pas de remise au moteur avant cet instant
+local function espacer()
+	if tranquille() then
+		local moment = math.max(prochaine, os.clock())
+		prochaine = moment + Config.Shapes.rest
+		while tranquille() and os.clock() < moment do
+			task.wait()
+		end
+	end
 end
 local function figer(mesh: EditableMesh): Content
 	if not permis() then
@@ -156,14 +182,13 @@ local function figer(mesh: EditableMesh): Content
 		coroutine.yield()
 	end
 	chezLui += 1
+	espacer()
 	local ok, content = interroger(function()
 		local _, content = AssetService:CreateDataModelContentAsync(Content.fromObject(mesh))
 		return content
 	end)
 	chezLui -= 1
-	while suivants[1] and permis() do
-		task.spawn(table.remove(suivants, 1) :: thread)
-	end
+	relancer()
 	if not ok then
 		error(content, 0)
 	end
@@ -194,10 +219,10 @@ local function garer(part: MeshPart, parent: Instance)
 	garees += 1
 end
 
--- Dans Studio : une forme à ajouter à celles que les constructions à blanc demandent d'avance
-local function signaler(quand: string, key: string)
+-- Dans Studio : une construction que rien n'annonçait
+local function signaler(quoi: string, key: string)
 	if RunService:IsStudio() then
-		warn(`Forme fabriquée {quand} : {key}`)
+		warn(`Forme {quoi} : {key}`)
 	end
 end
 
@@ -397,15 +422,43 @@ local function ouvrier()
 	ouvriers[thread] = nil
 end
 
--- joueur : c'est un joueur qui les attend pour entrer
-function Formes.attendre(demandees: Lot, joueur: boolean?)
-	attentes += if joueur then 1 else 0
-	for _, demande in demandees do
-		while not demande.finie do
-			task.wait()
+-- Un joueur attend devant son écran de chargement (true), ou n'attend plus (false)
+function Formes.hater(attend: boolean)
+	attentes += if attend then 1 else -1
+	relancer()
+end
+
+-- Son appareil finit de montrer ce qu'il a reçu (true), ou c'est fait (false)
+function Formes.retenir(retient: boolean)
+	retenues += if retient then 1 else -1
+	relancer()
+end
+
+-- Un travail long se fait en plusieurs fois quand des joueurs jouent. Renvoie de quoi le couper : à appeler souvent, attendre
+-- l'image suivante est fait par pause
+function Formes.souffleur(pause: () -> ()): () -> ()
+	local debut = os.clock()
+	return function()
+		if tranquille() and os.clock() - debut > TRANCHE then
+			pause()
+			debut = os.clock()
 		end
 	end
-	attentes -= if joueur then 1 else 0
+end
+
+function Formes.finies(demandees: Lot): boolean
+	for _, demande in demandees do
+		if not demande.finie then
+			return false
+		end
+	end
+	return true
+end
+
+function Formes.attendre(demandees: Lot)
+	while not Formes.finies(demandees) do
+		task.wait()
+	end
 end
 
 -- Le moteur affiche à part ce qui est rangé dans un personnage : pour ces formes-là, la copie posée sous la carte ne suffit pas (voir
@@ -450,24 +503,37 @@ local function rien(): { Geometrie }
 end
 
 -- Sur le serveur : donne ces formes à tous les appareils, une fois prêtes. Celles d'un objet moulé disent d'où elles
--- viennent : l'appareil n'a rien à recalculer. livraison : son nom, le même que pour Formes.recevoir ; joueur : voir
--- Formes.attendre
-function Formes.partager(demandees: Lot, livraison: string, joueur: boolean?)
-	Formes.attendre(demandees, joueur)
+-- viennent : l'appareil n'a rien à recalculer. livraison : son nom, le même que pour Formes.recevoir
+function Formes.partager(demandees: Lot, livraison: string)
+	Formes.attendre(demandees)
 	local folder = Instance.new("Folder")
 	folder.Name = PARTAGE .. livraison
 	local count, complete = 0, true
+	local entieres: { Demande } = {}
 	for _, demande in demandees do
 		local entiere = true
 		for _, name in demande.formes do
 			entiere = entiere and cache[name] ~= nil
 		end
-		if not entiere then
+		if entiere then
+			table.insert(entieres, demande)
+			count += #demande.formes
+		else
 			complete = false
-			continue
+		end
+	end
+	folder:SetAttribute("Nombre", count)
+	folder:SetAttribute("Complete", complete)
+	folder.Parent = ReplicatedStorage
+	-- Pendant que des joueurs jouent, elles partent quelques-unes par image : l'appareil attend d'en avoir le compte
+	local parties = 0
+	for _, demande in entieres do
+		if parties >= Config.Shapes.parcel and tranquille() then
+			parties = 0
+			task.wait()
 		end
 		for i, name in demande.formes do
-			count += 1
+			parties += 1
 			local part = cache[name]:Clone()
 			part.Name = name
 			if demande.objet then
@@ -479,9 +545,6 @@ function Formes.partager(demandees: Lot, livraison: string, joueur: boolean?)
 			part.Parent = folder
 		end
 	end
-	folder:SetAttribute("Nombre", count)
-	folder:SetAttribute("Complete", complete)
-	folder.Parent = ReplicatedStorage
 end
 
 -- Sur un appareil : les prend, dès qu'elles arrivent. limit : secondes d'attente, au plus. Renvoie false s'il en manque : à
@@ -518,7 +581,7 @@ function Formes.recevoir(livraison: string, limit: number): boolean
 end
 
 -- La demande de ce nom, mise dans la file si elle est nouvelle. Hors d'une construction à blanc, on l'attend tant que le
--- jeu démarre ; ensuite, une pièce simple la remplacera
+-- jeu démarre ; ensuite, une pièce simple la remplace
 local function demander(key: string, calculer: () -> { Geometrie }, objet: string?)
 	local devant = presse or not lot -- ce qui se construit pour de bon n'attend pas ce qu'on prépare d'avance
 	local demande = demandes[key]
@@ -527,7 +590,7 @@ local function demander(key: string, calculer: () -> { Geometrie }, objet: strin
 		demandes[key] = demande
 		table.insert(if devant then pressees else file, demande)
 		if not lot then
-			signaler(if open then "seule au démarrage" else "en cours de partie", key)
+			signaler(if open then "fabriquée seule au démarrage" else "fabriquée en cours de partie", key)
 		end
 		if nombre < LIMIT then
 			task.spawn(ouvrier)
@@ -541,7 +604,7 @@ local function demander(key: string, calculer: () -> { Geometrie }, objet: strin
 		if open then
 			Formes.attendre({ [key] = demande })
 		else
-			provisoires += 1
+			signaler("pas encore prête, une pièce simple la remplace", key)
 		end
 	end
 end
@@ -882,7 +945,7 @@ function Formes.leger(key: string, make: (Moule.Moule) -> (), fondre: { string }
 	return nouveau.numeros
 end
 
--- Le jeu est en place : les versions allégées peuvent se fabriquer
+-- Le décor est en place : les versions allégées peuvent se fabriquer
 function Formes.alleger()
 	local dossier = Instance.new("Folder")
 	dossier.Name = LOIN
@@ -891,8 +954,8 @@ function Formes.alleger()
 	allegerEnsemble()
 end
 
--- Pour outils/enregistrer.luau : reste-t-il des versions allégées à faire ?
-function Formes._allege(): boolean
+-- Toutes les versions allégées sont-elles faites ?
+function Formes.allege(): boolean
 	return allegeurs == 0 and #alleges == 0
 end
 
@@ -981,29 +1044,68 @@ end
 
 ----------------------------------------------------------------------------------------------------
 
--- Fabrique en même temps toutes les formes que demande essai, bien plus vite qu'une par une. essai est exécuté à blanc,
--- sans jamais attendre : les formes pas encore prêtes y manquent, et ce qu'il construit est à jeter. passeDevant : avant les
--- formes déjà demandées. Renvoie toutes celles qu'il emploie, à donner à Formes.attendre avant de construire pour de bon.
-function Formes.demander(essai: () -> (), passeDevant: boolean?): Lot
+-- Fabrique en même temps toutes les formes que demande essai, bien plus vite qu'une par une. essai construit à blanc dans le
+-- dossier qu'il reçoit, et qu'on jette : les formes pas encore prêtes y manquent. passeDevant : avant les formes déjà demandées.
+-- Renvoie toutes celles qu'il emploie, à donner à Formes.attendre avant de construire pour de bon.
+-- Tout se fait d'un coup, sauf si enPlusieursFois : essai doit alors appeler souvent la fonction qu'il reçoit (voir
+-- Formes.souffleur), et l'appelant peut attendre
+export type Essai = (dossier: Folder, souffler: () -> ()) -> ()
+function Formes.demander(essai: Essai, passeDevant: boolean?, enPlusieursFois: boolean?): Lot
 	local demandees: Lot = {}
-	lot, presse = demandees, passeDevant == true
-	local ok, problem = pcall(essai)
-	lot, presse = nil, false
-	if not ok then
-		error(problem, 0)
+	local dossier = Instance.new("Folder")
+	local travail = coroutine.create(essai)
+	local souffler = if enPlusieursFois then Formes.souffleur(coroutine.yield) else function() end
+	while true do
+		lot, presse = demandees, passeDevant == true
+		local ok, problem = coroutine.resume(travail, dossier, souffler)
+		lot, presse = nil, false
+		if not ok then
+			error(problem, 0)
+		elseif coroutine.status(travail) == "dead" then
+			break
+		end
+		task.wait()
 	end
+	dossier:Destroy()
 	return demandees
 end
 
 -- Pareil, et attend qu'elles soient prêtes
-function Formes.preparer(essai: () -> (), passeDevant: boolean?)
+function Formes.preparer(essai: Essai, passeDevant: boolean?)
 	Formes.attendre(Formes.demander(essai, passeDevant))
 end
 
--- Combien de fois une pièce simple a pris, depuis le début, la place d'une forme en route : ce qui a été construit
--- pendant que ce nombre montait est à refaire une fois les formes prêtes
-function Formes.provisoires(): number
-	return provisoires
+-- Ce qu'on veut construire a-t-il toutes ses formes ? Sinon, les demande : on s'en passe pour l'instant, et on recommence quand
+-- Formes.arrivees le dit. aspect : ce qui distingue ce qu'on veut construire ; essai, passeDevant : voir Formes.demander
+function Formes.prete(aspect: string, essai: Essai, passeDevant: boolean?): boolean
+	local connu = prets[aspect]
+	if connu == true or lot then
+		return true -- à blanc, on construit tout
+	end
+	local demande = connu :: any
+	if not demande or (passeDevant and not demande.presse) then
+		demande = { lot = Formes.demander(essai, passeDevant), presse = passeDevant == true }
+		prets[aspect] = demande
+	end
+	if Formes.finies(demande.lot) then
+		prets[aspect] = true
+		return true
+	end
+	manquent[aspect] = demande.lot
+	return false
+end
+
+-- Depuis la dernière fois, un aspect refusé par Formes.prete a-t-il reçu toutes ses formes ?
+function Formes.arrivees(): boolean
+	local une = false
+	for aspect, demandees in manquent do
+		if Formes.finies(demandees) then
+			manquent[aspect] = nil
+			prets[aspect] = true
+			une = true
+		end
+	end
+	return une
 end
 
 -- Fabrique d'avance toutes les formes étirables. À appeler au tout début du démarrage.

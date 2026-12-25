@@ -34,12 +34,12 @@ local function check(player: Player, data: any)
 end
 
 function TutorialService.init()
-	-- Les lieux que la traînée doit rejoindre ; ceux du village, une fois qu'il est debout
+	-- Les lieux que la traînée doit rejoindre ; les étals, une fois qu'ils sont debout
 	local sell: Vector3? = nil
 	local seeds: Vector3? = nil
-	WorldService.quandVillage(function(village)
+	WorldService.quand("place", function(place)
 		local function zoneOf(stall: string): Vector3
-			return ((village:FindFirstChild(stall) :: Instance):FindFirstChild("Zone", true) :: BasePart).Position
+			return ((place:FindFirstChild(stall) :: Instance):FindFirstChild("Zone", true) :: BasePart).Position
 		end
 		sell, seeds = zoneOf("Marchand"), zoneOf("Grainetier")
 		for player in Session.all() do

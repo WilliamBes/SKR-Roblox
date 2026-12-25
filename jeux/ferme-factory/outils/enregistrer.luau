@@ -66,14 +66,14 @@ local function calculer(): { any }
 	Formes.attendre(Chantier.tout())
 	Formes.leger = leger
 	for key, objet in objets do
-		for _ = 1, objet.poses * Config.MaxPlayers do -- une ferme par joueur
+		for _ = 1, math.max(objet.poses, Config.MaxPlayers) do -- chaque joueur peut avoir le sien
 			Formes.leger(key, objet.make, objet.fondre)
 		end
 	end
 	Formes.alleger()
 	repeat
 		task.wait()
-	until Formes._allege()
+	until Formes.allege()
 	ReplicatedStorage.FormesLoin:Destroy()
 	Formes._toutes = formes
 	return formes
