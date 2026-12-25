@@ -338,6 +338,7 @@ Demandé par Florian le 24 décembre 2026 : pendant l'écran de chargement, seul
 - [x] Un joueur qui se tient là où arrive une maison ou un bâtiment est posé juste à côté, à pied comme en véhicule (`Services/Corps`), essayé au pied de 457 murs de la carte.
 - [x] Une étape par image et des livraisons par petits paquets : quinze maisons déjà prêtes ne se posent plus d'un coup.
 - [x] En ligne aussi, une forme se montre à l'appareil dès qu'elle est faite, par une copie posée sous le village, au lieu d'attendre que sa zone se pose avec vingt autres.
+- [x] Quand la partie se ferme, le moteur finit d'abord les formes qu'il a en main (0,2 s en moyenne). Studio se bloquait parfois à l'arrêt d'une partie : 4 fois sur 39 avant, 0 sur 26 depuis, sur l'ordinateur de Florian.
 - [x] Essais hors de Studio : joueur neuf, joueur qui revient avec une ferme complète, quatre joueurs à la fois, départ pendant l'écran de chargement, achats, véhicules et employés pendant que la carte arrive. Une fois tout arrivé, la carte est la même qu'avant, pièce par pièce.
 
 | Hors de Studio, au rythme du PC | Avant | Après |

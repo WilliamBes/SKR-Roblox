@@ -122,8 +122,14 @@ end
 Moule.souffler = souffler
 
 -- Ce que rend le moteur, ou la raison de son refus. Il peut aussi ne jamais répondre (voir garer) : on ne l'attend pas toujours
+local enCours = 0 -- demandes auxquelles il n'a pas encore répondu
+local fermeture = false
 local function interroger(demande: () -> any): (boolean, any)
 	local thread = coroutine.running()
+	if fermeture then
+		coroutine.yield() -- pour toujours : la partie se ferme, plus rien ne servira
+	end
+	enCours += 1
 	local ok, rendu, finie, attend = false, "sans réponse" :: any, false, false
 	local function conclure()
 		finie = true
@@ -134,6 +140,7 @@ local function interroger(demande: () -> any): (boolean, any)
 	local limite = task.delay(Config.Shapes.patience, conclure)
 	task.spawn(function()
 		local reussie, result = pcall(demande)
+		enCours -= 1
 		if not finie then
 			ok, rendu = reussie, result
 			task.cancel(limite)
@@ -204,6 +211,17 @@ end
 -- En ligne, seul ce qui se prépare pendant que des joueurs jouent en a donc une, et ce qu'on donne aux appareils d'avance
 local EN_MARCHE = RunService:IsServer() and RunService:IsRunning()
 local EN_ESSAI = EN_MARCHE and RunService:IsStudio()
+-- Arrêter une partie pendant que le moteur fige une forme peut bloquer Studio : à la fermeture, on ne lui en remet plus, et on
+-- attend celles qu'il a en main
+if EN_MARCHE then
+	game:BindToClose(function()
+		fermeture = true
+		local limite = os.clock() + Config.Shapes.close
+		while enCours > 0 and os.clock() < limite do
+			task.wait()
+		end
+	end)
+end
 local garees = 0
 local habillees: { [MeshPart]: boolean } = {} -- celles qu'un mannequin porte
 local function reserve(): Folder
