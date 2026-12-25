@@ -16,7 +16,7 @@ local Config = require(shared:WaitForChild("Config"))
 local T = require(shared:WaitForChild("T"))
 local Telechargement = require(shared:WaitForChild("Telechargement"))
 local settings = Config.Loading
-local SMOOTH, STEADY = 0.06, 0.4 -- secondes : au plus pour une image fluide, et sans aucune plus longue pour être au calme
+local SMOOTH, STEADY = 0.06, 0.25 -- secondes : au plus pour une image fluide, et sans aucune plus longue pour être au calme
 local LANDING = 2 -- secondes laissées au personnage pour toucher le sol
 
 local gui = Instance.new("ScreenGui")
@@ -107,7 +107,7 @@ end
 -- La barre avance de moins en moins vite, sans jamais finir avant l'heure
 local camera = workspace.CurrentCamera :: Camera
 local progress, floor = 0.05, 0 -- floor : ce qui est déjà arrivé, quand on le sait
-local scene: CFrame? = nil -- la vue de la ferme, une fois construite
+local scene: CFrame? = nil -- la vue, une fois la ferme construite
 local drift = 0
 local sweep = RunService.RenderStepped:Connect(function(dt)
 	progress = math.max(floor, progress + (0.93 - progress) * math.min(1, dt * 0.5))
@@ -148,18 +148,31 @@ if model then
 		floor = math.max(floor, 0.93 * done)
 	end)
 end
--- Chaque objet nouveau fige l'image un instant : on ne se lève qu'une fois l'appareil au calme. D'ici là, le serveur n'envoie rien
-if farm then
-	scene = CFrame.lookAt(farm * Vector3.new(table.unpack(settings.camera)), farm * Vector3.new(table.unpack(settings.target)))
-end
-local since = os.clock()
-local calm = since
-while os.clock() - calm < STEADY and os.clock() - since < settings.calm do
-	if task.wait() > SMOOTH then
-		calm = os.clock()
+-- La vue derrière le joueur, tournée comme lui : il arrive face à son champ
+local function behind(): CFrame?
+	local body = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if body and body:IsA("BasePart") then
+		return body.CFrame * CFrame.new(0, 1.5, 0) * CFrame.Angles(math.rad(-settings.tilt), 0, 0) * CFrame.new(0, 0, settings.back)
 	end
+	return nil
 end
-print(string.format("[mesure] au calme apres %.2f s (%s)", os.clock() - since, if os.clock() - calm >= STEADY then "vraiment" else "fin de l'attente")) -- ESSAI
+-- Un objet fige l'image un instant la première fois qu'on le voit. Derrière l'écran, la vue prend donc la place du joueur, puis celle
+-- d'où l'on découvre la ferme ; à chaque fois, on attend que l'appareil soit au calme. D'ici là, le serveur n'envoie rien
+local since = os.clock()
+local function show(view: CFrame?)
+	scene = view or scene
+	local calm = os.clock()
+	while os.clock() - calm < STEADY and os.clock() - since < settings.calm do
+		if task.wait() > SMOOTH then
+			calm = os.clock()
+		end
+	end
+	print(string.format("[mesure] au calme apres %.2f s (%s)", os.clock() - since, if os.clock() - calm >= STEADY then "vraiment" else "fin de l'attente")) -- ESSAI
+end
+show(behind())
+if farm then
+	show(CFrame.lookAt(farm * Vector3.new(table.unpack(settings.camera)), farm * Vector3.new(table.unpack(settings.target))))
+end
 local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 local action = remotes and remotes:FindFirstChild("Action")
 if action and action:IsA("RemoteEvent") then
@@ -183,11 +196,7 @@ gui.Name = "ChargementLeve" -- une interface qui arriverait seulement maintenant
 sweep:Disconnect()
 arrival:Disconnect()
 bar.Size = UDim2.fromScale(1, 1)
--- La vue passe derrière lui, tournée comme lui : il arrive face à son champ
-local body = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-if body and body:IsA("BasePart") then
-	camera.CFrame = body.CFrame * CFrame.new(0, 1.5, 0) * CFrame.Angles(math.rad(-settings.tilt), 0, 0) * CFrame.new(0, 0, settings.back)
-end
+camera.CFrame = behind() or camera.CFrame
 camera.CameraType = Enum.CameraType.Custom
 local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 if humanoid then
