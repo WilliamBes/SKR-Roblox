@@ -1,7 +1,8 @@
 -- Le réservoir et son forage. La capacité change la réserve : une cuve, deux, trois, un château d'eau de bois, un d'acier,
--- puis le grand château d'eau de pierre. Le forage change la machine qui puise : puits à treuil, éolienne de bois, éolienne
--- d'acier, pompe à balancier, derrick. Toutes les réserves reçoivent l'eau au même endroit (ARRIVEE) et la rendent au
--- même endroit (SORTIE), pour que n'importe quelle machine et n'importe quel tuyau s'y raccordent.
+-- puis le grand château d'eau de pierre ; un rang sur deux, un tonneau d'eau s'y ajoute. Le forage change la machine qui
+-- puise : puits à treuil, éolienne de bois, éolienne d'acier, pompe à balancier, derrick ; un rang sur deux, elle tourne plus
+-- vite. Toutes les réserves reçoivent l'eau au même endroit (ARRIVEE) et la rendent au même endroit (SORTIE), pour que
+-- n'importe quelle machine et n'importe quel tuyau s'y raccordent.
 -- base : au sol, au centre du réservoir, la façade vers -Z. +X regarde l'allée.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -774,8 +775,18 @@ local MASSES = {
 	{ 0, Z, 12, 16, 12 },
 }
 
+-- Où se posent les tonneaux d'eau, autour de la réserve et de ses tuyaux
+local TONNEAUX = { { -9.4, -1.8, 20 }, { 9.2, -2.4, -30 }, { -9.4, 7.4, 70 }, { 9.4, 7.6, 130 }, { 12.6, -2.6, 0 } }
+
 function Reservoir.build(model: Instance, base: CFrame, ranks: { [string]: number })
-	local capacity, drill = ranks.capacity or 0, ranks.drill or 0
+	local capacity, drill = math.ceil((ranks.capacity or 0) / 2), math.ceil((ranks.drill or 0) / 2)
+	local vite = if (ranks.drill or 0) % 2 == 0 then 1.45 else 1
+	for i = 1, (ranks.capacity or 0) // 2 do
+		local spot = TONNEAUX[i]
+		local at = base * CF(spot[1], 0, spot[2]) * tourne(0, spot[3], 0)
+		poser(model, "cuve", at, { echelle = 0.5 })
+		Bloc.mur(model, V(2.8, 3.8, 2.8), at * CF(0, 1.9, 0), Enum.Material.Wood)
+	end
 	local axis = base * CF(0, 0, Z)
 	if capacity == 0 then
 		poser(model, "socle1", base)
@@ -800,24 +811,24 @@ function Reservoir.build(model: Instance, base: CFrame, ranks: { [string]: numbe
 	local spot = base * FORAGE
 	if drill == 1 then
 		poser(model, "puits", spot, { fondre = DEMI })
-		mobile(model, "treuil", spot * CF(0, 4.3, 0) * tourne(0, 90, 0), 1.6)
+		mobile(model, "treuil", spot * CF(0, 4.3, 0) * tourne(0, 90, 0), 1.6 * vite)
 		Bloc.mur(model, V(4.6, 6, 4.4), spot * CF(0, 3, 0), Enum.Material.Slate)
 	elseif drill == 2 then
 		poser(model, "moulinBois", spot, { fondre = DEMI })
-		mobile(model, "rotorBois", spot * CF(0, BOIS.height + 1.3, -2.4), 1.7)
+		mobile(model, "rotorBois", spot * CF(0, BOIS.height + 1.3, -2.4), 1.7 * vite)
 		Bloc.mur(model, V(5.6, 10, 5.6), spot * CF(0, 5, 0), Enum.Material.Wood)
 	elseif drill == 3 then
 		poser(model, "moulinAcier", spot)
-		mobile(model, "rotorAcier", spot * CF(0, ACIER.height + 1, -2.2), 2.4)
+		mobile(model, "rotorAcier", spot * CF(0, ACIER.height + 1, -2.2), 2.4 * vite)
 		Bloc.mur(model, V(6.4, 14, 6.4), spot * CF(0, 7, 0), Enum.Material.Metal)
 	elseif drill == 4 then
 		poser(model, "pompe", spot)
-		mobile(model, "balancier", spot * CF(CHEVALET), 1.5, 0.2)
-		mobile(model, "manivelle", spot * CF(MANIVELLE) * tourne(0, 90, 0), 1.5)
+		mobile(model, "balancier", spot * CF(CHEVALET), 1.5 * vite, 0.2)
+		mobile(model, "manivelle", spot * CF(MANIVELLE) * tourne(0, 90, 0), 1.5 * vite)
 		Bloc.mur(model, V(5.8, 8, 11.4), spot * CF(0, 4, 0.6), Enum.Material.Metal)
 	elseif drill >= 5 then
 		poser(model, "derrick", spot)
-		mobile(model, "tige", spot * CF(0, 9.6, 0) * tourne(90, 0, 0), 3)
+		mobile(model, "tige", spot * CF(0, 9.6, 0) * tourne(90, 0, 0), 3 * vite)
 		Bloc.mur(model, V(8, 12, 9.6), spot * CF(0, 6, -0.4), Enum.Material.Metal)
 	end
 end

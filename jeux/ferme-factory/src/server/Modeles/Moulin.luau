@@ -471,14 +471,14 @@ function Moulin.build(model: Instance, base: CFrame, ranks: { [string]: number }
 
 	-- Ailes, que le client fait tourner
 	local speed = ranks.speed or 0
-	local reach = ({ 9.2, 10.6, 12, 13.2 })[look] + speed * 0.4
+	local reach = ({ 9.2, 10.6, 12, 13.2 })[look] + speed * 0.2
 	local sails = Bloc.model(model, "Ailes")
 	local hub = base * AXE * CF(0, t.haut + 2, -t.rayon(t.haut) - (if look == 4 then 4.6 else 4.1))
 	local spin = Bloc.moule(sails, "moulin:ailes", hub, ailes, { fondre = TOUT, echelle = reach / 10, teinte = { toit = TOILES[look] }, mobile = true })
 	if spin.lisse then
 		sails.PrimaryPart = spin.lisse
 	end
-	sails:SetAttribute("Speed", 0.5 + speed * 0.25)
+	sails:SetAttribute("Speed", 0.5 + speed * 0.125)
 	sails:AddTag("Helice")
 
 	-- Atelier des meules, contre le côté de la tour ; la meule tourne à plat
@@ -492,7 +492,7 @@ function Moulin.build(model: Instance, base: CFrame, ranks: { [string]: number }
 	if runner.lisse then
 		stone.PrimaryPart = runner.lisse
 	end
-	stone:SetAttribute("Speed", 0.9 + speed * 0.35)
+	stone:SetAttribute("Speed", 0.9 + speed * 0.175)
 	stone:AddTag("Helice")
 	stone:AddTag("Meule") -- elle grince (voir client/Sons)
 

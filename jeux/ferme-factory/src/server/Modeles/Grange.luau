@@ -541,7 +541,7 @@ end
 
 -- owned : achats du joueur ; les diables ne sont là qu'une fois les transporteurs engagés
 function Grange.build(model: Instance, base: CFrame, ranks: { [string]: number }, owned: { [string]: any })
-	local capacity = ranks.capacity or 0
+	local capacity = math.ceil((ranks.capacity or 0) / 2) -- elle change un rang sur deux ; ses étagères, à chaque rang
 	local look = capacity // 2 + 1
 	eclairer(Bloc.moule(model, "grange:" .. look, base, corps[look], { fondre = FONDRE }))
 	local mass = MASSES[look]

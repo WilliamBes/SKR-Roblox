@@ -1,4 +1,5 @@
--- Ce que le joueur tient dans la main, selon le rang de sa branche : houe, sac de graines ou semoir, seau (voir Seaux).
+-- Ce que le joueur tient dans la main, selon le rang en service de sa branche : houe, sac de graines ou semoir, seau (voir
+-- Seaux). Un modèle par rang : il grandit, change de matière, puis gagne des pièces.
 -- Positions depuis la main, bras tendu : -Z vers l'avant, +Y vers le haut.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -18,9 +19,12 @@ local V, CF = Vector3.new, CFrame.new
 local clair, sombre = Palette.clair, Palette.sombre
 local tourne, COUCHE, DEVANT = Roues.tourne, Roues.COUCHE, Roues.DEVANT
 local ID = CFrame.identity
+local P = Vector2.new
 
 local LAME = clair(C.acier, 0.12)
 local TRANCHANT = clair(C.acier, 0.55)
+local CUIVRE = C.orange:Lerp(C.bois, 0.55)
+local OR = C.jaune
 local TOILE = C.paille
 local TOILE_CLAIRE = clair(C.paille, 0.3)
 
@@ -29,11 +33,19 @@ local BRANCHES = { hoe = "tools", seed = "seeder", can = "bucket" }
 -- Le modèle que tient un employé, quel que soit le rang du joueur
 local EMPLOYES = { hoe = 2, seed = 1, can = 2, sickle = 1 }
 
--- Vraie houe : manche à poignée, virole rivetée, col coudé et lame affûtée, plus large à chaque rang
-local HOUES = {
+-- Vraie houe : manche à poignée, virole rivetée, col coudé et lame affûtée, plus large à chaque rang. fer : le métal de la
+-- lame, l'acier sans lui ; dents : celles du croc qu'elle gagne derrière ; ailes : deux socs de plus au bord de la lame
+type Houe = { lame: number, fer: Color3?, virole: Color3, renfort: Color3, clous: Color3, gaine: Color3, dents: number?, ailes: Color3? }
+local HOUES: { Houe } = {
 	{ lame = 1.2, virole = C.fer, renfort = C.paille, clous = C.fer, gaine = C.cuir },
-	{ lame = 1.7, virole = C.fer, renfort = C.rouge, clous = C.jaune, gaine = C.cuir },
-	{ lame = 2.4, virole = C.jaune, renfort = C.bleu, clous = C.jaune, gaine = C.rouge },
+	{ lame = 1.45, virole = C.fer, renfort = C.rouge, clous = C.jaune, gaine = C.cuir },
+	{ lame = 1.7, virole = C.fer, renfort = C.sapin, clous = C.creme, gaine = C.rouge },
+	{ lame = 1.9, virole = C.jaune, renfort = C.bleu, clous = C.jaune, gaine = C.rouge },
+	{ lame = 2.05, fer = CUIVRE, virole = C.jaune, renfort = C.boisSombre, clous = C.jaune, gaine = C.sapin, dents = 2 },
+	{ lame = 2.2, fer = C.turquoise, virole = C.fer, renfort = C.creme, clous = C.jaune, gaine = C.orange, dents = 3 },
+	{ lame = 2.35, fer = C.rouge, virole = C.jaune, renfort = C.creme, clous = C.jaune, gaine = C.bleu, dents = 3, ailes = C.creme },
+	{ lame = 2.5, fer = C.violet, virole = clair(C.acier, 0.3), renfort = clair(C.acier, 0.3), clous = C.jaune, gaine = C.violet, dents = 4, ailes = clair(C.acier, 0.3) },
+	{ lame = 2.65, fer = OR, virole = C.bleu, renfort = C.bleu, clous = clair(OR, 0.4), gaine = C.bleu, dents = 4, ailes = C.bleu },
 }
 
 local builders: { [string]: (any, number) -> () } = {}
@@ -62,12 +74,25 @@ function builders.hoe(m, rank)
 	m.lisse:tube({ (at(0, 3.3, 0)).Position, (at(0, 3.56, -0.2)).Position, (at(0, 3.52, -0.72)).Position }, 0.22, C.fer, { pans = 6, uni = true })
 	local head = at(0, 3.45, -1.05) * tourne(-20, 0, 0)
 	local half = o.lame / 2
-	m.lisse:pave(V(o.lame, 0.14, 0.86), head, LAME, { arete = 0.04, uni = true })
+	m.lisse:pave(V(o.lame, 0.14, 0.86), head, o.fer or LAME, { arete = 0.04, uni = true })
 	m.lisse:pave(V(o.lame * 0.76, 0.14, 0.3), head * CF(0, 0.1, 0.24), o.renfort, { arete = 0.04, uni = true })
-	m.lisse:contour({ Vector2.new(-half - 0.03, -0.04), Vector2.new(half + 0.03, -0.04), Vector2.new(half + 0.03, 0.04), Vector2.new(-half - 0.03, 0.04) }, 0.26, head * CF(0, -0.01, -0.53), TRANCHANT, { uni = true })
+	m.lisse:contour({ Vector2.new(-half - 0.03, -0.04), Vector2.new(half + 0.03, -0.04), Vector2.new(half + 0.03, 0.04), Vector2.new(-half - 0.03, 0.04) }, 0.26, head * CF(0, -0.01, -0.53), if o.fer then clair(o.fer, 0.6) else TRANCHANT, { uni = true })
 	for _, side in { -1, 1 } do
 		m.lisse:pave(V(0.15, 0.24, 0.9), head * CF(side * half, 0.03, 0), C.fer, { arete = 0.04, uni = true })
 		m.lisse:losange(V(0.14, 0.12, 0.14), head * CF(side * o.lame * 0.26, 0.18, 0.24), o.clous, { uni = true })
+		if o.ailes then
+			-- À plat au bord de la lame, pointe vers le tranchant
+			m.lisse:contour({ P(0, 0.5), P(side * 0.34, 0.74), P(side * 0.24, -0.1), P(0, -0.42) }, 0.12, head * CF(side * (half + 0.05), 0, 0) * tourne(-90, 0, 0), o.ailes, { arete = 0.03, uni = true })
+		end
+	end
+	-- Croc : ses dents repartent derrière le col, vers le bas
+	local dents = o.dents or 0
+	for i = 1, dents do
+		local x = (i - (dents + 1) / 2) * 0.42
+		m.lisse:tube({ (at(x * 0.4, 3.5, 0.05)).Position, (at(x, 3.62, 0.5)).Position, (at(x * 1.15, 3.2, 0.95)).Position }, 0.13, if o.fer then sombre(o.fer, 0.12) else C.fer, { rayon = 0.16, segments = 2, pans = 5, bout = 0.05, uni = true })
+	end
+	if dents > 0 then
+		m.lisse:pave(V(0.42 * dents, 0.2, 0.2), at(0, 3.56, 0.2), o.renfort, { arete = 0.05, uni = true })
 	end
 end
 
@@ -112,48 +137,89 @@ local function sac(m: any, grow: number, ruban: Color3)
 	Logos.imprime(m, "wheat", tag * CF(0, 0, -0.04), 0.54)
 end
 
+-- Bandoulière du sac, avec une poche pleine de chaque côté
+local function besace(m: any, grow: number, poche: Color3)
+	local x, y = 0.56 * grow, -0.76 * grow
+	m.lisse:tube({ V(-x, y, 0.1), V(-x + 0.04, -0.2, 0.1), V(0, 0.12, 0.1), V(x - 0.04, -0.2, 0.1), V(x, y, 0.1) }, 0.14, C.cuir, { rayon = 0.25, segments = 2, pans = 6, uni = true })
+	for _, side in { -1, 1 } do
+		local at = CF(side * 0.745 * grow, -0.5 - 0.78 * grow, 0.06)
+		m.lisse:pave(V(0.24, 0.62, 0.72), at, poche, { haut = { 1.2, 1.08 }, arete = 0.06, force = 0.3 })
+		m.lisse:pave(V(0.3, 0.12, 0.8), at * CF(side * 0.01, 0.32, 0), clair(poche, 0.3), { arete = 0.03, uni = true })
+		m.lisse:losange(V(0.12, 0.14, 0.14), at * CF(side * 0.15, 0.12, 0), C.jaune, { uni = true })
+	end
+end
+
+-- Semoir à manivelle : trémie pleine, carter à engrenage et éventail qui lance les graines, par sorties buses. ailes : une
+-- petite trémie de plus de chaque côté
+type Semoir = { tremie: Color3, carter: Color3, accent: Color3, sorties: number, ailes: boolean? }
+local function semoir(m: any, o: Semoir)
+	m.lisse:peau({
+		{ V(-0.4, -1.2, -0.36), V(0.4, -1.2, -0.36), V(0.4, -1.2, 0.36), V(-0.4, -1.2, 0.36) },
+		{ V(-0.78, -0.58, -0.66), V(0.78, -0.58, -0.66), V(0.78, -0.58, 0.66), V(-0.78, -0.58, 0.66) },
+	}, o.tremie, { boucle = true, force = 0.4 })
+	for _, side in { -1, 1 } do
+		m.lisse:pave(V(1.72, 0.13, 0.13), CF(0, -0.55, side * 0.68), clair(o.tremie, 0.35), { arete = 0.03, uni = true })
+		m.lisse:pave(V(0.13, 0.13, 1.24), CF(side * 0.8, -0.55, 0), clair(o.tremie, 0.35), { arete = 0.03, uni = true })
+		m.lisse:tube({ V(side * 0.8, -0.55, 0), V(side * 0.62, 0, 0) }, 0.12, C.fer, { pans = 6, uni = true })
+		if o.ailes then
+			local at = CF(side * 1.06, -0.92, 0)
+			m.lisse:pave(V(0.44, 0.6, 0.8), at, o.accent, { haut = { 1.25, 1.2 }, arete = 0.05, force = 0.3 })
+			graines(m, at * CF(0, 0.3, 0), 0.46, 0.8)
+			m.lisse:tube({ at * V(0, -0.28, 0), at * V(-side * 0.3, -0.62, 0) }, 0.16, C.fer, { pans = 6, uni = true })
+		end
+	end
+	m.lisse:pave(V(1.5, 0.06, 1.26), CF(0, -0.64, 0), sombre(o.tremie, 0.3), { uni = true }) -- la trémie est pleine
+	graines(m, CF(0, -0.6, 0), 1.42, 1.18)
+	m.bois:cylindre(1.24, 0.27, COUCHE, C.boisClair, 8, { uni = true }) -- la poignée, dans le poing
+	-- Carter, manivelle à droite
+	m.lisse:pave(V(1.06, 0.62, 0.92), CF(0, -1.5, 0), o.carter, { arete = 0.08, force = 0.4 })
+	m.lisse:cylindre(0.12, 0.56, CF(0.56, -1.5, 0) * COUCHE, C.fer, 10, { uni = true })
+	m.lisse:tube({ V(0.6, -1.5, 0), V(0.76, -1.5, 0), V(0.76, -1.12, -0.3) }, 0.11, C.acier, { pans = 6, uni = true })
+	m.lisse:cylindre(0.34, 0.2, CF(0.93, -1.12, -0.3) * COUCHE, o.accent, 8, { uni = true })
+	Logos.imprime(m, "wheat", CF(0, -1.5, -0.475), 0.48)
+	-- Éventail devant, et ses buses
+	local wide = 0.38 + 0.2 * o.sorties
+	m.lisse:contour({ P(-0.36, 0), P(0.36, 0), P(wide, 0.62), P(-wide, 0.62) }, 0.09, CF(0, -1.86, -0.4) * tourne(-90, 0, 0), C.fer, { arete = 0.02, uni = true })
+	for i = 1, o.sorties do
+		local x = i - (o.sorties + 1) / 2
+		local out = CF(x * 0.44, -1.76, -0.74) * tourne(0, x * -64 / (o.sorties - 1), 0)
+		m.lisse:tour({ { 0.13, 0 }, { 0.19, 0.3 }, { 0.19, 0.36 } }, out * DEVANT, clair(o.tremie, 0.1), { pans = 8, uni = true })
+		m.lisse:cylindre(0.02, 0.27, out * CF(0, 0, -0.365) * DEVANT, C.encre, 8, { uni = true })
+	end
+end
+
+-- Trois sacs, puis trois à bandoulière, puis trois semoirs
 local semoirs: { (any) -> () } = {
 	function(m)
 		sac(m, 1, C.rouge)
 		m.lisse:pave(V(0.05, 0.44, 0.48), CF(0.71, -1.26, 0.08), C.bleu, { arete = 0.015, uni = true }) -- pièce cousue
 	end,
-	-- Grand sac à bandoulière, une poche pleine de chaque côté
+	function(m)
+		sac(m, 1.08, C.bleu)
+	end,
+	function(m)
+		sac(m, 1.15, C.orange)
+	end,
 	function(m)
 		sac(m, 1.18, C.sapin)
-		m.lisse:tube({ V(-0.66, -0.9, 0.1), V(-0.62, -0.2, 0.1), V(0, 0.12, 0.1), V(0.62, -0.2, 0.1), V(0.66, -0.9, 0.1) }, 0.14, C.cuir, { rayon = 0.25, segments = 2, pans = 6, uni = true })
-		for _, side in { -1, 1 } do
-			m.lisse:pave(V(0.24, 0.62, 0.72), CF(side * 0.88, -1.42, 0.06), C.sapin, { haut = { 1.2, 1.08 }, arete = 0.06, force = 0.3 })
-			m.lisse:pave(V(0.3, 0.12, 0.8), CF(side * 0.89, -1.1, 0.06), clair(C.sapin, 0.3), { arete = 0.03, uni = true })
-			m.lisse:losange(V(0.12, 0.14, 0.14), CF(side * 1.03, -1.3, 0.06), C.jaune, { uni = true })
-		end
+		besace(m, 1.18, C.sapin)
 	end,
-	-- Semoir à manivelle : trémie pleine, carter à engrenage et éventail qui lance les graines
 	function(m)
-		m.lisse:peau({
-			{ V(-0.4, -1.2, -0.36), V(0.4, -1.2, -0.36), V(0.4, -1.2, 0.36), V(-0.4, -1.2, 0.36) },
-			{ V(-0.78, -0.58, -0.66), V(0.78, -0.58, -0.66), V(0.78, -0.58, 0.66), V(-0.78, -0.58, 0.66) },
-		}, C.jaune, { boucle = true, force = 0.4 })
-		for _, side in { -1, 1 } do
-			m.lisse:pave(V(1.72, 0.13, 0.13), CF(0, -0.55, side * 0.68), clair(C.jaune, 0.35), { arete = 0.03, uni = true })
-			m.lisse:pave(V(0.13, 0.13, 1.24), CF(side * 0.8, -0.55, 0), clair(C.jaune, 0.35), { arete = 0.03, uni = true })
-			m.lisse:tube({ V(side * 0.8, -0.55, 0), V(side * 0.62, 0, 0) }, 0.12, C.fer, { pans = 6, uni = true })
-		end
-		m.lisse:pave(V(1.5, 0.06, 1.26), CF(0, -0.64, 0), sombre(C.jaune, 0.3), { uni = true }) -- la trémie est pleine
-		graines(m, CF(0, -0.6, 0), 1.42, 1.18)
-		m.bois:cylindre(1.24, 0.27, COUCHE, C.boisClair, 8, { uni = true }) -- la poignée, dans le poing
-		-- Carter, manivelle à droite
-		m.lisse:pave(V(1.06, 0.62, 0.92), CF(0, -1.5, 0), C.turquoise, { arete = 0.08, force = 0.4 })
-		m.lisse:cylindre(0.12, 0.56, CF(0.56, -1.5, 0) * COUCHE, C.fer, 10, { uni = true })
-		m.lisse:tube({ V(0.6, -1.5, 0), V(0.76, -1.5, 0), V(0.76, -1.12, -0.3) }, 0.11, C.acier, { pans = 6, uni = true })
-		m.lisse:cylindre(0.34, 0.2, CF(0.93, -1.12, -0.3) * COUCHE, C.rouge, 8, { uni = true })
-		Logos.imprime(m, "wheat", CF(0, -1.5, -0.475), 0.48)
-		-- Éventail devant, trois sorties
-		m.lisse:contour({ Vector2.new(-0.36, 0), Vector2.new(0.36, 0), Vector2.new(0.98, 0.62), Vector2.new(-0.98, 0.62) }, 0.09, CF(0, -1.86, -0.4) * tourne(-90, 0, 0), C.fer, { arete = 0.02, uni = true })
-		for i = -1, 1 do
-			local out = CF(i * 0.44, -1.76, -0.74) * tourne(0, i * -32, 0)
-			m.lisse:tour({ { 0.13, 0 }, { 0.19, 0.3 }, { 0.19, 0.36 } }, out * DEVANT, C.jaune, { pans = 8, uni = true })
-			m.lisse:cylindre(0.02, 0.27, out * CF(0, 0, -0.365) * DEVANT, C.encre, 8, { uni = true })
-		end
+		sac(m, 1.24, C.rouge)
+		besace(m, 1.24, C.bleu)
+	end,
+	function(m)
+		sac(m, 1.3, C.turquoise)
+		besace(m, 1.3, C.violet)
+	end,
+	function(m)
+		semoir(m, { tremie = C.jaune, carter = C.turquoise, accent = C.rouge, sorties = 3 })
+	end,
+	function(m)
+		semoir(m, { tremie = C.rouge, carter = clair(C.acier, 0.3), accent = C.jaune, sorties = 4, ailes = true })
+	end,
+	function(m)
+		semoir(m, { tremie = OR, carter = C.bleu, accent = C.bleu, sorties = 5, ailes = true })
 	end,
 }
 
@@ -201,9 +267,9 @@ local function rangs(kind: string): number
 	return #(Progression.branch(Config, "player", BRANCHES[kind]) :: any).values
 end
 
--- Le rang de l'outil du joueur
+-- Le rang de l'outil du joueur, celui qu'il a mis en service
 function Outils.rang(kind: string, data: any): number
-	return math.min(Progression.rank(data, "player", BRANCHES[kind]) + 1, rangs(kind))
+	return math.min(Progression.active(data, "player", BRANCHES[kind]) + 1, rangs(kind))
 end
 
 -- L'outil qu'un employé a dans la main

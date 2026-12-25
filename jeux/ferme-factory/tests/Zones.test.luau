@@ -3,6 +3,7 @@
 local Config = require("../src/shared/Config")
 local Convoyeurs = require("../src/shared/Convoyeurs")
 local Plan = require("../src/shared/Plan")
+local Progression = require("../src/shared/Progression")
 
 local farm = Config.Farm
 for name, building in farm.buildings do
@@ -66,7 +67,7 @@ end
 local edge = farm.edge
 for name, spot in edge do
 	if name == "fertilizer" then
-		assert(#spot.z == #Config.Trees.field[4].costs and Config.Trees.field[4].key == "speed", "un doseur d'engrais par rang")
+		assert(#spot.z == #Progression.branch(Config, "field", "speed").costs - 1, "un doseur d'engrais par rang, sauf le dernier")
 		for _, z in spot.z do
 			clearOfWays("doseur d'engrais", spot.x, z, 1, 1)
 			assert(spot.x - 1 >= fieldSide - 0.2, "doseur d'engrais dans la parcelle")

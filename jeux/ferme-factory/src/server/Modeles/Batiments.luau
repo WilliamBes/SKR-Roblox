@@ -1,5 +1,5 @@
--- Les bâtiments d'une ferme, dessinés d'après les améliorations achetées : chaque achat y change quelque chose, et chaque
--- bâtiment a son module. Pas encore acheté, il est en ruine (voir Ruines).
+-- Les bâtiments d'une ferme, dessinés d'après les améliorations en service (voir Progression.active) : chaque rang y change
+-- quelque chose, et chaque bâtiment a son module. Pas encore acheté, il est en ruine (voir Ruines).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -26,7 +26,7 @@ end
 
 -- Les tuyaux mènent l'eau à ce bâtiment
 local function raccorde(key: string, data: any): boolean
-	return ATELIERS[key] ~= nil and ATELIERS[key].eau ~= nil and Progression.rank(data, "tank", "pipes") >= Config.Pipes.buildings
+	return ATELIERS[key] ~= nil and ATELIERS[key].eau ~= nil and Progression.active(data, "tank", "pipes") >= Config.Pipes.buildings
 end
 
 -- Ce dont dépend le dessin d'un bâtiment : s'il n'a pas changé, inutile de le refaire. data est nil pour une ferme libre
@@ -36,11 +36,14 @@ function Batiments.signature(key: string, data: any): string
 	end
 	local parts: { any } = {}
 	for _, branch in Config.Trees[key] do
-		table.insert(parts, Progression.rank(data, key, branch.key))
+		table.insert(parts, Progression.active(data, key, branch.key))
+	end
+	if ATELIERS[key] then
+		table.insert(parts, Progression.look(Config, data, key))
 	end
 	-- La grainerie et la maison du fermier font partie des abords du champ
 	if key == "field" then
-		table.insert(parts, Progression.rank(data, "player", "seeds"))
+		table.insert(parts, Progression.active(data, "player", "seeds"))
 		table.insert(parts, tostring(data.owned.farmer == true))
 	elseif key == "tank" then
 		table.insert(parts, arrosees(data))
@@ -57,17 +60,20 @@ function Batiments.build(parent: Instance, key: string, base: CFrame, data: any)
 	if not data or not data.owned[key] then
 		return if key == "field" then nil else Ruines.build(parent, key, base)
 	end
-	local ranks = data.upgrades[key] or {}
+	local ranks: { [string]: number } = {}
+	for _, branch in Config.Trees[key] do
+		ranks[branch.key] = Progression.active(data, key, branch.key)
+	end
 	local model = Bloc.model(parent, key)
 	if key == "tank" then
 		Reservoir.build(model, base, ranks)
-		if (ranks.pipes or 0) > 0 then
+		if ranks.pipes > 0 then
 			Irrigation.build(model, base, ranks.pipes, arrosees(data))
 		end
 	elseif key == "field" then
 		-- Les abords se placent depuis le centre de la ferme
 		local at = Config.Farm.buildings.field.at
-		Abords.build(model, base * CFrame.new(-at[1], 0, -at[2]), ranks, data.owned, Progression.rank(data, "player", "seeds"))
+		Abords.build(model, base * CFrame.new(-at[1], 0, -at[2]), ranks, data.owned, Progression.active(data, "player", "seeds"))
 	elseif key == "barn" then
 		Grange.build(model, base, ranks, data.owned)
 	else
@@ -94,7 +100,13 @@ function Batiments.essais(): { (Instance) -> () }
 			Batiments.build(bin, key, CFrame.identity, { owned = owned, upgrades = upgrades })
 		end)
 	end
-	for level = 0, 6 do
+	local most = 0
+	for _, tree in Config.Trees do
+		for _, branch in tree do
+			most = math.max(most, #branch.costs)
+		end
+	end
+	for level = 0, most do
 		local ranks: { [string]: { [string]: number } } = {}
 		for key, tree in Config.Trees do
 			ranks[key] = {}

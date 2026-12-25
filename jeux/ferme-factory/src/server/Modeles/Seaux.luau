@@ -29,10 +29,13 @@ local TAILLES: { Taille } = {
 	{ haut = -0.64, bas = -1.54, large = 0.58, etroit = 0.45, flancs = 0, pans = 8 },
 	{ haut = -0.58, bas = -1.76, large = 0.73, etroit = 0.55, flancs = 0, pans = 8 },
 	{ haut = -0.56, bas = -1.77, large = 0.76, etroit = 0.58, flancs = 0.12, pans = 12 },
-	{ haut = -0.56, bas = -1.77, large = 0.78, etroit = 0.62, flancs = 0.34, pans = 12 },
-	{ haut = -0.56, bas = -1.78, large = 0.8, etroit = 0.64, flancs = 0.54, pans = 12 },
-	{ haut = -0.56, bas = -1.78, large = 0.82, etroit = 0.66, flancs = 0.74, pans = 12 },
-	{ haut = -0.56, bas = -1.79, large = 0.82, etroit = 0.74, flancs = 0.92, pans = 12 },
+	{ haut = -0.56, bas = -1.77, large = 0.77, etroit = 0.6, flancs = 0.24, pans = 12 },
+	{ haut = -0.56, bas = -1.77, large = 0.78, etroit = 0.62, flancs = 0.36, pans = 12 },
+	{ haut = -0.56, bas = -1.78, large = 0.8, etroit = 0.64, flancs = 0.48, pans = 12 },
+	{ haut = -0.56, bas = -1.78, large = 0.81, etroit = 0.65, flancs = 0.62, pans = 12 },
+	{ haut = -0.56, bas = -1.78, large = 0.82, etroit = 0.66, flancs = 0.76, pans = 12 },
+	{ haut = -0.56, bas = -1.79, large = 0.82, etroit = 0.74, flancs = 0.88, pans = 12 },
+	{ haut = -0.56, bas = -1.79, large = 0.84, etroit = 0.7, flancs = 0.98, pans = 12 },
 	{ haut = -0.56, bas = -1.8, large = 0.86, etroit = 0.64, flancs = 1.08, pans = 12 },
 }
 Seaux.RANGS = #TAILLES
@@ -191,7 +194,13 @@ local modeles: { (any, Taille) -> () } = {
 		anse(m, t, C.fer, 0.1, C.fer, C.boisClair, C.rouge)
 		Plomberie.goutte(m, ecusson(m, t, 0.52, 0.56, clair(C.creme, 0.3), C.creme), 0.42, C.bleu, 0.05)
 	end,
-	-- Seau verseur : le zinc s'allonge, avec un bec à pomme de laiton et une poignée derrière
+	-- Le zinc s'allonge : fond peint, bande verte et liseré clair
+	function(m, t)
+		cuve(m, t, { { 0.07, C.fer, 0.03 }, { 0.26, sombre(C.sapin, 0.12) }, { 0.3, clair(ZINC, 0.3), 0.045 }, { 0.44, ZINC }, { 0.7, C.sapin, 0.02 }, { 0.84, ZINC }, { 0.88, ZINC, 0.045 }, { 1, ZINC } }, clair(ZINC, 0.3), sombre(ZINC, 0.22))
+		anse(m, t, C.fer, 0.1, C.fer, C.boisClair, C.sapin)
+		Plomberie.goutte(m, ecusson(m, t, 0.55, 0.58, clair(C.creme, 0.3), C.jaune), 0.43, C.bleu, 0.05)
+	end,
+	-- Seau verseur : un bec à pomme de laiton et une poignée derrière
 	function(m, t)
 		cuve(m, t, { { 0.07, C.fer, 0.03 }, { 0.3, sombre(ZINC, 0.1) }, { 0.34, ZINC, 0.045 }, { 0.62, ZINC }, { 0.8, C.bleu, 0.02 }, { 1, ZINC } }, clair(ZINC, 0.3), sombre(ZINC, 0.22))
 		anse(m, t, C.fer, 0.1, C.fer, C.boisClair, C.bleu)
@@ -206,6 +215,14 @@ local modeles: { (any, Taille) -> () } = {
 		pomme(m, bec(m, t, 0, 0.62, 0.27, C.turquoise), 0.48, C.jaune)
 		poignee(m, t, C.jaune)
 		Plomberie.goutte(m, ecusson(m, t, 0.4, 0.62, C.creme, C.jaune), 0.46, C.bleu, 0.05)
+	end,
+	-- Émail orange, au fond crème : la pomme s'élargit
+	function(m, t)
+		cuve(m, t, { { 0.08, C.fer, 0.04 }, { 0.3, sombre(C.creme, 0.08) }, { 0.38, C.jaune, 0.025 }, { 0.86, C.orange }, { 0.92, C.jaune, 0.025 }, { 1, C.orange } }, C.creme, sombre(C.creme, 0.1))
+		anse(m, t, C.fer, 0.11, C.jaune, C.boisSombre, C.creme)
+		pomme(m, bec(m, t, 0, 0.6, 0.3, C.creme), 0.58, C.jaune)
+		poignee(m, t, C.fer)
+		Plomberie.goutte(m, ecusson(m, t, 0.6, 0.62, C.creme, C.jaune), 0.46, C.bleu, 0.05)
 	end,
 	-- Grand seau rouge à deux becs
 	function(m, t)
@@ -238,6 +255,19 @@ local modeles: { (any, Taille) -> () } = {
 			m.lisse:cylindre(0.13, 0.23, CF(-0.36, y, z), C.jaune, 7, { uni = true })
 		end
 		Plomberie.manometre(m, CF(0.3, t.bas + 0.52, rayon(t, t.bas + 0.5) - 0.02) * tourne(0, 180, 0), 0.34)
+	end,
+	-- Réservoir violet cerclé d'acier : manomètre et trois becs
+	function(m, t)
+		local steel = clair(C.acier, 0.35)
+		cuve(m, t, { { 0.1, C.fer, 0.06 }, { 0.18, steel, 0.03 }, { 0.46, C.violet }, { 0.54, steel, 0.035 }, { 0.84, C.violet }, { 0.92, steel, 0.035 }, { 1, C.violet } }, steel, sombre(C.violet, 0.3))
+		clous(m, t, t.bas + (t.haut - t.bas) * 0.5, 7, V(0.1, 0.1, 0.08), 0.035, C.jaune)
+		anse(m, t, steel, 0.13, C.jaune, C.fer, C.violet)
+		for _, z in { -0.36, 0, 0.36 } do
+			pomme(m, bec(m, t, z, if z == 0 then 0.62 else 0.46, 0.2, steel), 0.38, C.jaune)
+		end
+		poignee(m, t, steel)
+		Plomberie.goutte(m, ecusson(m, t, 0.6, 0.6, C.creme, C.jaune), 0.44, C.bleu, 0.05)
+		Plomberie.manometre(m, CF(-0.52, t.bas + 0.38, rayon(t, t.bas + 0.38) - 0.02) * tourne(0, 180, 0), 0.3)
 	end,
 	-- Grand seau doré : cerclages bleus, couronne, gouttes de cristal et épi
 	function(m, t)

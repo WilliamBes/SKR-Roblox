@@ -1227,7 +1227,8 @@ Config.Farm = {
 		{ 54, 60, 37.5, 39.5 },
 	},
 	-- Abords du champ, entre les parcelles et la clôture, tournés vers les parcelles : { x, z, étendue le long de la clôture,
-	-- profondeur }. fertilizer : les doseurs d'engrais au bord des parcelles, un par rang
+	-- profondeur }. fertilizer : les doseurs d'engrais au bord des parcelles, un par rang de la pousse sauf le dernier (le
+	-- chapeau doré de l'épouvantail)
 	edge = {
 		seeds = { 110.6, -112, 34, 9.4 }, -- la grainerie, son étal, ses silos et sa serre
 		press = { 110.8, -86, 6, 5 },
@@ -1235,7 +1236,7 @@ Config.Farm = {
 		scarecrow = { 109.5, -37, 5, 2 },
 		tools = { 111.4, -11.5, 9, 5 },
 		farmer = { 110.6, 28, 31, 9.4 }, -- la maison, le potager et le tableau d'honneur
-		fertilizer = { x = 103.4, z = { -121, -103, -47, -29, 27, 45 } },
+		fertilizer = { x = 103.4, z = { -121, -103, -47, -29, 27, 45, -112, -38, 36 } },
 	},
 	-- Panneau d'améliorations du personnage : face au réservoir, entre la route du garage et la clôture
 	character = { -36, -151.2 },
