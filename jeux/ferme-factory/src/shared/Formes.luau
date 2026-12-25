@@ -195,17 +195,22 @@ local function figer(mesh: EditableMesh): Content
 	return content
 end
 
--- Une forme fabriquée n'est gardée que sur le disque, dans le dossier de la partie. Dans Studio, l'application Roblox l'efface si
--- elle s'ouvre à ce moment-là : seules restent visibles les formes déjà posées dans le monde, tout ce qui se construit ensuite
--- manque. Une copie de chacune attend donc sous la carte, hors de vue. En ligne, un appareil n'ouvre qu'un jeu à la fois
-local EN_ESSAI = RunService:IsStudio() and RunService:IsServer() and RunService:IsRunning()
+-- Une forme fabriquée n'est gardée que sur le disque, dans le dossier de la partie. Une copie attend donc sous le village, hors de
+-- vue, pour deux raisons :
+-- - un appareil montre sans peine une forme qui vient d'être faite. S'il ne la découvre qu'après, quand sa zone se pose, son image
+--   s'arrête 40 ms pour chacune, et une zone en amène vingt d'un coup (mesuré dans Studio). La copie la lui montre aussitôt ;
+-- - dans Studio, l'application Roblox efface toutes les formes si elle s'ouvre pendant un essai : seules restent visibles celles
+--   déjà posées dans le monde, tout ce qui se construit ensuite manque. En ligne, un appareil n'ouvre qu'un jeu à la fois.
+-- En ligne, seul ce qui se prépare pendant que des joueurs jouent en a donc une, et ce qu'on donne aux appareils d'avance
+local EN_MARCHE = RunService:IsServer() and RunService:IsRunning()
+local EN_ESSAI = EN_MARCHE and RunService:IsStudio()
 local garees = 0
 local habillees: { [MeshPart]: boolean } = {} -- celles qu'un mannequin porte
 local function reserve(): Folder
-	local folder = workspace:FindFirstChild("ReserveStudio")
+	local folder = workspace:FindFirstChild("Reserve")
 	if not folder then
 		folder = Instance.new("Folder")
-		folder.Name = "ReserveStudio"
+		folder.Name = "Reserve"
 		folder.Parent = workspace
 	end
 	return folder
@@ -214,9 +219,16 @@ local function garer(part: MeshPart, parent: Instance)
 	local SHAPES = Config.Shapes
 	local copie = part:Clone()
 	copie.CanCollide, copie.CanQuery, copie.CanTouch, copie.CastShadow = false, false, false, false
-	copie.Position = Vector3.new(Config.Map.farmDistance + (garees % SHAPES.row - SHAPES.row / 2) * SHAPES.step, -SHAPES.depth, (garees // SHAPES.row - SHAPES.row / 2) * SHAPES.step)
+	copie.Position = Vector3.new((garees % SHAPES.row - SHAPES.row / 2) * SHAPES.step, -SHAPES.depth, (garees // SHAPES.row - SHAPES.row / 2) * SHAPES.step)
 	copie.Parent = parent
 	garees += 1
+end
+local gardees: { [MeshPart]: boolean } = {} -- celles qui ont leur copie
+local function conserver(part: MeshPart)
+	if not gardees[part] then
+		gardees[part] = true
+		garer(part, reserve())
+	end
 end
 
 -- Dans Studio : une construction que rien n'annonçait
@@ -334,7 +346,7 @@ local function alleger(objet: Objet, dossier: Folder)
 			if not connue(trace) then
 				patienter()
 			end
-			local part = Formes._fondre(trace, Enum.CollisionFidelity.Box)
+			local part = Formes._fondre(trace, Enum.CollisionFidelity.Box, true)
 			part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
 			part:SetAttribute("Taille", entiere.Size)
 			part:SetAttribute("Centre", leger.centre - couche.centre)
@@ -534,6 +546,9 @@ function Formes.partager(demandees: Lot, livraison: string)
 		end
 		for i, name in demande.formes do
 			parties += 1
+			if EN_MARCHE then
+				conserver(cache[name])
+			end
 			local part = cache[name]:Clone()
 			part.Name = name
 			if demande.objet then
@@ -765,8 +780,9 @@ function Formes._mailler(trace: Trace): EditableMesh
 	return mesh
 end
 
--- Une fois figée, une forme projette des ombres et se copie du serveur aux joueurs
-function Formes._fondre(trace: Trace, collision: Enum.CollisionFidelity): MeshPart
+-- Une fois figée, une forme projette des ombres et se copie du serveur aux joueurs. loin : version allégée, montrée dès qu'elle
+-- est faite
+function Formes._fondre(trace: Trace, collision: Enum.CollisionFidelity, loin: boolean?): MeshPart
 	local numero = connue(trace)
 	local prise = if numero then reprendre(numero, collision) else nil
 	local part: MeshPart
@@ -789,8 +805,8 @@ function Formes._fondre(trace: Trace, collision: Enum.CollisionFidelity): MeshPa
 	end
 	part.Anchored = true
 	part.Material = Enum.Material.SmoothPlastic
-	if EN_ESSAI and not prise then
-		garer(part, reserve())
+	if not prise and (EN_ESSAI or (EN_MARCHE and not loin and tranquille())) then
+		conserver(part)
 	end
 	return part
 end
