@@ -84,9 +84,7 @@ local function showOutput(farm: PlotService.Farm, data: any)
 		local stock = Travail.stock(data, "field")
 		local wheat = { icon = Config.Items.wheat.icon, n = 1, text = tostring(math.floor(Caisses.count(stock))), rarities = Caisses.rarities(stock, "wheat") }
 		Rayonnage.count(field.store, { wheat }, Caisses.crates(stock, Progression.crateSize(Config, data, "field")), Progression.value(Config, data, "field", "output"))
-		local top = data.carried[#data.carried]
-		local putBack = #data.carried >= Progression.carrySlots(Config, data) and top.item == "wheat"
-		field.store.prompt:SetAttribute("TextKey", if putBack then "prompt_putback" else "prompt_take")
+		field.store.prompt:SetAttribute("TextKey", "prompt_" .. Travail.offer(Config, data, "field", "wheat"))
 	else
 		Bloc.signItems(field.store.pad, {})
 	end
@@ -167,8 +165,8 @@ local function build(farm: PlotService.Farm)
 	local folder = Bloc.folder(farm.folder, "Parcelles")
 	local zones = Bloc.folder(farm.folder, "Zones")
 	local buildings = Config.Farm.buildings
-	local water, fill = Marquage.zone(zones, PlotService.at(farm, buildings.tank.fill), Config.Farm.zone, "sign_water", "💧", "prompt_fill")
-	local store = Rayonnage.zone(zones, PlotService.outputCFrame(farm, "field"), "field", "sign_harvest", "🌾")
+	local water, fill = Marquage.zone(zones, PlotService.at(farm, buildings.tank.fill), Config.Farm.zone, "sign_water", "prompt_fill")
+	local store = Rayonnage.zone(zones, PlotService.outputCFrame(farm, "field"), "field", "sign_harvest")
 	local take = store.prompt
 	fields[farm.index] = { folder = folder, tiles = {}, fill = water, store = store }
 
@@ -201,17 +199,12 @@ local function build(farm: PlotService.Farm)
 		if not data then
 			return
 		end
-		if #data.carried >= Progression.carrySlots(Config, data) then
-			if not Travail.putBack(Config, data, "field", "wheat") then
-				Session.hint(player, "hint_full")
-				return
-			end
-		else
-			local wanted, slot = Rayonnage.nearest(store, player)
-			if Travail.takeCrates(Config, data, "field", wanted) == 0 then
-				Session.hint(player, "hint_empty")
-				return
-			end
+		local wanted, slot = Rayonnage.nearest(store, player)
+		local done, why = Travail.answer(Config, data, "field", "wheat", wanted)
+		if not done then
+			Session.hint(player, if why == "hands" then "hint_full" else "hint_empty")
+			return
+		elseif done == "take" then
 			Rayonnage.free(store, slot)
 		end
 		showOutput(farm, data)

@@ -111,6 +111,30 @@ function Caisses.take(stock: any, order: { string }, capacity: number): any
 	return { item = bestItem, rarity = bestRarity, n = n, cap = capacity }
 end
 
+-- Reste-t-il dans cette liste une caisse entamée que l'on peut compléter ? count(item, rarity) : ce qui attend de pareil
+function Caisses.fillable(crates: { any }, count: (string, number) -> number): boolean
+	for _, crate in crates do
+		if crate.n < (crate.cap or 0) and count(crate.item, crate.rarity) >= 1 then
+			return true
+		end
+	end
+	return false
+end
+
+-- Complète les caisses entamées d'une liste. pull(item, rarity, n) : sort au plus n objets pareils d'ailleurs, et dit combien.
+-- Renvoie le nombre d'objets ajoutés.
+function Caisses.fill(crates: { any }, pull: (string, number, number) -> number): number
+	local moved = 0
+	for _, crate in crates do
+		if crate.n < (crate.cap or 0) then
+			local n = pull(crate.item, crate.rarity, crate.cap - crate.n)
+			crate.n += n
+			moved += n
+		end
+	end
+	return moved
+end
+
 -- Verse les caisses d'une liste dans un stock, pour les items acceptés, sans dépasser limit objets
 -- par item accepté. Les caisses vidées quittent la liste. Renvoie le nombre d'objets versés.
 function Caisses.pour(crates: { any }, stock: any, limits: { [string]: number }): number

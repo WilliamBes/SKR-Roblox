@@ -227,13 +227,17 @@ function Sons.start(ctx: any)
 	ctx.onEvent("gesture", function(tool: string)
 		ctx.sound(tool)
 	end)
-	-- Caisse prise ou posée
-	local crates: number? = nil
+	-- Caisse prise, posée ou complétée
+	local crates: number?, objects = nil, 0
 	ctx.onState(function(state)
-		if crates and crates ~= #state.carried then
+		local held = 0
+		for _, crate in state.carried do
+			held += crate.n
+		end
+		if crates and (crates ~= #state.carried or held > objects) then
 			ctx.sound("crate")
 		end
-		crates = #state.carried
+		crates, objects = #state.carried, held
 	end)
 	ctx.onEvent("harvest", function()
 		ctx.sound("harvest")

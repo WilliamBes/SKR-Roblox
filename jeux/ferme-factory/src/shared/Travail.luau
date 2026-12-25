@@ -405,9 +405,20 @@ function Travail.takeCrate(config: any, data: any, building: string, wanted: any
 	return crate, nil
 end
 
--- Comme takeCrate mais, sur un véhicule, charge d'un coup tout ce qui tient dessus. Renvoie le nombre de caisses.
+-- Complète les caisses entamées que porte le joueur avec ce qui attend à la sortie d'un bâtiment. Renvoie le nombre d'objets
+-- ajoutés.
+function Travail.topUp(data: any, building: string): number
+	local stock = Travail.stock(data, building)
+	return Caisses.fill(data.carried, function(item, rarity, n)
+		return Caisses.remove(stock, item, rarity, n)
+	end)
+end
+
+-- Comme takeCrate mais, sur un véhicule, charge d'un coup tout ce qui tient dessus, en complétant d'abord les caisses
+-- entamées qui y sont. Renvoie le nombre de caisses prises.
 function Travail.takeCrates(config: any, data: any, building: string, wanted: any?): number
 	local taken = 0
+	Travail.topUp(data, building)
 	while Travail.takeCrate(config, data, building, if taken == 0 then wanted else nil) do
 		taken += 1
 		if data.vehicle == "" then
@@ -460,6 +471,37 @@ function Travail.putBack(config: any, data: any, building: string, item: string)
 		table.remove(data.carried)
 	end
 	return true
+end
+
+-- Ce que propose l'invite devant les caisses d'un bâtiment qui produit item : "take", en prendre ; plus de place, "topup",
+-- compléter celles que l'on porte ; sinon "putback", reposer la dernière
+function Travail.offer(config: any, data: any, building: string, item: string): string
+	if #data.carried < Progression.carrySlots(config, data) then
+		return "take"
+	end
+	local stock = Travail.stock(data, building)
+	if Caisses.fillable(data.carried, function(kind, rarity)
+		return if stock[kind] then stock[kind][rarity] else 0
+	end) then
+		return "topup"
+	end
+	return if data.carried[#data.carried].item == item then "putback" else "take"
+end
+
+-- Le joueur répond à cette invite. wanted : la caisse la plus proche de lui. Renvoie ce qu'il a fait, ou nil et pourquoi :
+-- "hands" (plus de place) ou "empty" (rien à prendre).
+function Travail.answer(config: any, data: any, building: string, item: string, wanted: any?): (string?, string?)
+	local offer = Travail.offer(config, data, building, item)
+	if offer == "topup" then
+		Travail.topUp(data, building)
+	elseif #data.carried >= Progression.carrySlots(config, data) then
+		if not Travail.putBack(config, data, building, item) then
+			return nil, "hands"
+		end
+	elseif Travail.takeCrates(config, data, building, wanted) == 0 then
+		return nil, "empty"
+	end
+	return offer, nil
 end
 
 return Travail

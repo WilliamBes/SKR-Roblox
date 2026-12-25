@@ -178,6 +178,22 @@ do
 	rider.vehicle = "quad"
 	assert(Travail.takeCrates(Config, rider, "field") == 5 and #rider.carried == 6, "le quad se remplit d'un coup")
 	assert(Caisses.count(rider.output.field) == size * 2, "le reste attend au champ")
+
+	-- Une caisse entamée se complète, même les mains pleines, avec du blé de la même rareté
+	local farm = { carried = { { item = "wheat", rarity = 1, n = 30, cap = 50 } }, output = { field = { wheat = { 0, 40, 0 } } }, vehicle = "", upgrades = {} }
+	assert(Travail.offer(Config, farm, "field", "wheat") == "putback", "rien de pareil : on repose")
+	farm.output.field.wheat[1] = 45
+	assert(Travail.offer(Config, farm, "field", "wheat") == "topup", "de quoi la compléter")
+	assert(Travail.answer(Config, farm, "field", "wheat") == "topup" and farm.carried[1].n == 50 and farm.output.field.wheat[1] == 25, "pleine, le reste attend")
+	assert(Travail.offer(Config, farm, "field", "wheat") == "putback", "pleine : on repose")
+	assert(Travail.answer(Config, farm, "field", "wheat") == "putback" and #farm.carried == 0 and farm.output.field.wheat[1] == 75, "reposée")
+	assert(Travail.answer(Config, farm, "field", "wheat") == "take" and #farm.carried == 1, "les mains vides : on prend")
+	farm.carried = { { item = "egg", rarity = 1, n = 50, cap = 50 } }
+	assert(select(2, Travail.answer(Config, farm, "field", "wheat")) == "hands", "mains pleines d'autre chose")
+	-- Au volant, charger complète d'abord ce qui est entamé
+	farm.vehicle, farm.carried, farm.output.field = "quad", { { item = "wheat", rarity = 1, n = 10, cap = 50 } }, { wheat = { 60, 0, 0 } }
+	assert(Travail.answer(Config, farm, "field", "wheat") == "take" and #farm.carried == 2, "chargé")
+	assert(farm.carried[1].n == 50 and farm.carried[2].n == 20 and Caisses.count(farm.output.field) == 0, "l'entamée est pleine, le reste dans une autre")
 end
 
 -- Le fermier : labourer, planter, arroser, attendre, récolter

@@ -41,14 +41,14 @@ local function show(site: Site, data: any)
 		end
 	end
 	Rayonnage.count(site.store, held, #data.barn, capacity)
+	site.store.prompt:SetAttribute("TextKey", if Transport.canTopUp(Config, data) then "prompt_topup" else "prompt_take")
 end
 
 local function build(farm: PlotService.Farm): Site
 	local folder = Bloc.folder(farm.folder, "Stockage")
 	local spots = Config.Farm.buildings[BUILDING]
-	local icon = Config.BuildingIcons[BUILDING]
-	local input, putDown = Marquage.zone(folder, PlotService.at(farm, spots.input), Config.Farm.zone, "sign_barn_in", icon, "prompt_store")
-	local store = Rayonnage.zone(folder, PlotService.outputCFrame(farm, BUILDING), BUILDING, "sign_barn_out", icon)
+	local input, putDown = Marquage.zone(folder, PlotService.at(farm, spots.input), Config.Farm.zone, "sign_barn_in", "prompt_store")
+	local store = Rayonnage.zone(folder, PlotService.outputCFrame(farm, BUILDING), BUILDING, "sign_barn_out")
 	local site: Site = { folder = folder, input = input, store = store }
 
 	-- La sauvegarde du joueur s'il est chez lui, devant l'invite
@@ -85,11 +85,12 @@ local function build(farm: PlotService.Farm): Site
 		end
 		local wanted, slot = Rayonnage.nearest(store, player)
 		local taken, why = Transport.takeAll(Config, data, wanted)
-		if taken == 0 then
+		if why then
 			Session.hint(player, if why == "hands" then "hint_handsFull" else "hint_barnEmpty")
 			return
+		elseif taken > 0 then
+			Rayonnage.free(store, slot)
 		end
-		Rayonnage.free(store, slot)
 		done(player, data)
 	end)
 	return site

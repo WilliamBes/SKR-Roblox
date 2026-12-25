@@ -104,6 +104,13 @@ data.carried = {}
 table.insert(data.barn, { item = "egg", rarity = 1, n = 5, cap = 100 })
 local poor = data.barn[#data.barn]
 assert(Transport.take(Config, data, poor) == poor and not table.find(data.barn, poor), "la caisse choisie d'abord")
+-- Une caisse entamée se complète avec celles du stockage de la même rareté, les moins remplies d'abord
+data.carried = { { item = "wheat", rarity = 1, n = 20, cap = 50 } }
+data.barn = { { item = "wheat", rarity = 1, n = 50, cap = 50 }, { item = "wheat", rarity = 2, n = 9, cap = 50 }, { item = "wheat", rarity = 1, n = 12, cap = 50 } }
+assert(Transport.canTopUp(Config, data), "de quoi la compléter")
+assert(select(2, Transport.takeAll(Config, data)) == nil and data.carried[1].n == 50, "complétée, même les mains pleines")
+assert(#data.barn == 2 and data.barn[1].n == 32 and data.barn[2].n == 9, "la moins remplie s'est vidée")
+assert(not Transport.canTopUp(Config, data) and select(2, Transport.takeAll(Config, data)) == "hands", "pleine : les mains sont pleines")
 data.carried = {}
 data.barn = {}
 assert(select(2, Transport.take(Config, data)) == "empty", "stockage vide")
