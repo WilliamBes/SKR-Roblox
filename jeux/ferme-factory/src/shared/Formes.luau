@@ -155,11 +155,10 @@ local chezLui = 0 -- maillages remis au moteur
 local suivants: { thread } = {} -- ceux qui attendent leur tour, dans l'ordre
 local retenues = 0 -- joueurs dont l'appareil finit de montrer ce qu'il a reçu : on ne lui envoie rien de plus
 local function permis(): boolean
-	local S = Config.Shapes :: any
 	if retenues > 0 and attentes == 0 then
 		return false
 	end
-	return chezLui < (if tranquille() then S.together or ENSEMBLE else S.rush or 40)
+	return not tranquille() or chezLui < ENSEMBLE
 end
 local function relancer()
 	while suivants[1] and permis() do
@@ -183,7 +182,6 @@ local function figer(mesh: EditableMesh): Content
 		coroutine.yield()
 	end
 	chezLui += 1
-	_G.chez, _G.calme = math.max(_G.chez or 0, chezLui), tranquille() -- ESSAI
 	espacer()
 	local ok, content = interroger(function()
 		local _, content = AssetService:CreateDataModelContentAsync(Content.fromObject(mesh))
@@ -779,11 +777,8 @@ function Formes._fondre(trace: Trace, collision: Enum.CollisionFidelity): MeshPa
 		local ok, result = pcall(figer, mesh)
 		if ok then
 			local content = result
-			if ((Config.Shapes :: any).cure or 0) > 0 then
-				task.wait((Config.Shapes :: any).cure) -- ESSAI : la première utilisation arrête moins le jeu quand elle attend un peu
-			end
 			ok, result = interroger(function()
-				return AssetService:CreateMeshPartAsync(content, { CollisionFidelity = collision, RenderFidelity = if (Config.Shapes :: any).precise then Enum.RenderFidelity.Precise else Enum.RenderFidelity.Automatic }) -- ESSAI
+				return AssetService:CreateMeshPartAsync(content, { CollisionFidelity = collision })
 			end)
 		end
 		mesh:Destroy()
@@ -794,8 +789,7 @@ function Formes._fondre(trace: Trace, collision: Enum.CollisionFidelity): MeshPa
 	end
 	part.Anchored = true
 	part.Material = Enum.Material.SmoothPlastic
-	_G.faites = (_G.faites or 0) + 1 -- ESSAI
-	if EN_ESSAI and not prise and (Config.Shapes :: any).reserve ~= 0 then
+	if EN_ESSAI and not prise then
 		garer(part, reserve())
 	end
 	return part

@@ -167,7 +167,6 @@ local function show(view: CFrame?)
 			calm = os.clock()
 		end
 	end
-	print(string.format("[mesure] au calme apres %.2f s (%s)", os.clock() - since, if os.clock() - calm >= STEADY then "vraiment" else "fin de l'attente")) -- ESSAI
 end
 show(behind())
 if farm then
