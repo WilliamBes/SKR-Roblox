@@ -72,6 +72,11 @@ local function levelAnchor(farm: PlotService.Farm, key: string): BasePart
 	anchor.Name = "Niveau_" .. key
 	anchor.Transparency = 1
 	anchor:SetAttribute("Building", key)
+	-- D'où se mesure si le joueur est assez près pour lire son niveau : ses zones sont autour de son panneau. Le champ, lui, n'a
+	-- pas de façade : c'est la parcelle où l'on travaille
+	if key ~= "field" then
+		anchor:SetAttribute("Approach", PlotService.at(farm, Config.Farm.buildings[key].panel).Position)
+	end
 	return anchor
 end
 

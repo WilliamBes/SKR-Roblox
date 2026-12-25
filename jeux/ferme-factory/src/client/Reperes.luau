@@ -1,4 +1,4 @@
--- Repères posés sur la ferme : le texte des boutons d'achat au sol et le niveau au-dessus de chaque
+-- Repères posés sur la ferme : le texte des boutons d'achat au sol, le logo et le niveau au-dessus de chaque
 -- bâtiment. Le serveur marque les pièces (tags « BoutonAchat » et « Niveau »).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,6 +13,8 @@ local UI = require(script.Parent.Composants)
 local Reperes = {}
 
 local WIDTH = 250
+local LOGO = 64 -- côté du logo d'un bâtiment
+local LINES = 56 -- hauteur de ce qui s'écrit dessous : nom, niveau, barre d'expérience
 local WHITE = Color3.new(1, 1, 1)
 -- Dessin d'un achat qui n'est pas un bâtiment, par achat puis par catégorie
 local ICONS = { keeper = "🐔", porter = "📦", courier = "triporteur", employee = "👷", conveyor = "⚙️" }
@@ -64,9 +66,14 @@ local function purchase(ctx: any, pad: any): (number) -> ()
 	end
 end
 
--- Nom du bâtiment, niveau et barre d'expérience
+-- Logo du bâtiment, dès une distance moyenne ; son nom, son niveau et sa barre d'expérience, seulement pour qui s'approche
 local function level(ctx: any, anchor: any)
-	local root = Flottant.new(anchor, "Repere", 290, 56, 0, Config.Pads.levelReach).root
+	local label = Flottant.new(anchor, "Repere", 290, LOGO + LINES, 0, Config.Pads.logoReach, false, Config.Pads.logoFull)
+	local logo = UI.emoji(label.root, Config.BuildingLogos[anchor:GetAttribute("Building")], UDim2.new(0.5, 0, 1, -LOGO / 2), LOGO)
+	local root = UI.make("CanvasGroup", { Position = UDim2.fromOffset(0, LOGO), Size = UDim2.fromOffset(290, LINES), BackgroundTransparency = 1, Parent = label.root })
+	Flottant.approach(label, root, logo, UDim2.new(0.5, 0, 0, LOGO / 2 - 4), UDim2.new(0.5, 0, 1, -LOGO / 2), Config.Pads.levelReach, function()
+		return anchor:GetAttribute("Approach") or anchor.Position
+	end)
 	local title = UI.text({ Size = UDim2.fromOffset(206, 31), Max = 25, TextXAlignment = Enum.TextXAlignment.Right, Parent = root })
 	local tag = UI.pill({ Position = UDim2.fromOffset(216, 2), Size = UDim2.fromOffset(70, 27), Max = 16, Parent = root }, "", "go")
 	local bar = UI.bar(root, UDim2.fromOffset(35, 38), UDim2.fromOffset(220, 14), "go", true)

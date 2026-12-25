@@ -46,13 +46,12 @@ function Marquage.build(parent: Instance, cf: CFrame, width: number, depth: numb
 	return pad
 end
 
--- Zone marquée avec son panneau et son invite, réservée au propriétaire de la ferme. De loin, le panneau
--- n'est qu'un dessin (voir client/Panneaux). size : { largeur, profondeur }
-function Marquage.zone(parent: Instance, cf: CFrame, size: { number }, sign: string, icon: string, prompt: string): (Part, ProximityPrompt)
+-- Zone marquée avec son panneau et son invite, réservée au propriétaire de la ferme. Le panneau ne se lit que de près, et sans
+-- dessin : les logos sont au-dessus des bâtiments (voir client/Reperes). size : { largeur, profondeur }
+function Marquage.zone(parent: Instance, cf: CFrame, size: { number }, sign: string, prompt: string): (Part, ProximityPrompt)
 	local pad = Marquage.build(parent, cf, size[1], size[2])
-	pad:SetAttribute("SignReach", Config.Storage.hint)
-	pad:SetAttribute("SignNear", Config.Storage.detail)
-	Bloc.sign(pad, sign, 5.5, icon)
+	pad:SetAttribute("SignReach", Config.Storage.detail)
+	Bloc.sign(pad, sign, 5.5)
 	local press = Bloc.prompt(pad, prompt, "Action")
 	press.MaxActivationDistance = 10
 	press:SetAttribute("FarmOnly", true)

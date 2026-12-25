@@ -13,13 +13,15 @@ local SMALLEST = 0.7 -- de loin, un texte qui rétrécit garde au moins cette pa
 local STEP = 0.03 -- il ne change de taille que par pas de cette part
 local POP = TweenInfo.new(0.2, Enum.EasingStyle.Back)
 local GONE = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+local FADE = TweenInfo.new(0.25, Enum.EasingStyle.Quad)
+local MARGIN = 2 -- studs de plus pour s'effacer que pour apparaître : rien ne clignote à la limite
 
 export type Label = {
 	root: Frame, -- où placer le contenu
 	resize: (number, number) -> (),
 	lift: (number, boolean?) -> (), -- change sa hauteur au-dessus de la pièce ; true : visible même derrière un objet
 	hide: (boolean) -> (), -- le retire, même tout près
-	onNear: ((number) -> ())?, -- appelée à chaque mesure, avec la distance
+	onNear: ((Vector3) -> ())?, -- appelée à chaque mesure, avec la place du joueur
 }
 type Entry = {
 	part: BasePart,
@@ -109,6 +111,31 @@ function Flottant.new(part: BasePart, name: string, width: number, height: numbe
 	return label
 end
 
+-- De loin, un texte flottant n'est qu'un dessin ; ce qui s'écrit dessous arrive en fondu quand on s'approche. picture : le
+-- dessin, posé à high avec ses textes, à low sans eux ; from : le point d'où se mesure near, en studs et à plat
+function Flottant.approach(label: Label, texts: CanvasGroup, picture: Frame, high: UDim2, low: UDim2, near: number, from: () -> Vector3)
+	local close = false
+	texts.Visible, texts.GroupTransparency = false, 1
+	picture.Position = low
+	function label.onNear(spot: Vector3)
+		local offset = from() - spot
+		local now = Vector2.new(offset.X, offset.Z).Magnitude <= near + (if close then MARGIN else 0)
+		if now == close then
+			return
+		end
+		close = now
+		TweenService:Create(picture, FADE, { Position = if now then high else low }):Play()
+		texts.Visible = true
+		local fade = TweenService:Create(texts, FADE, { GroupTransparency = if now then 0 else 1 })
+		fade.Completed:Once(function(state)
+			if state == Enum.PlaybackState.Completed then
+				texts.Visible = close
+			end
+		end)
+		fade:Play()
+	end
+end
+
 function Flottant.start(ctx: any)
 	local since = 0
 	RunService.Heartbeat:Connect(function(dt)
@@ -145,7 +172,7 @@ function Flottant.start(ctx: any)
 				show(entry, near)
 			end
 			if near and entry.label.onNear then
-				entry.label.onNear(distance)
+				entry.label.onNear((body :: BasePart).Position)
 			end
 		end
 	end)
