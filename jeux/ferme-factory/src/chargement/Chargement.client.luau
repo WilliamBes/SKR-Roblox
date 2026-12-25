@@ -156,8 +156,9 @@ local function behind(): CFrame?
 	end
 	return nil
 end
--- Un objet fige l'image un instant la première fois qu'on le voit. Derrière l'écran, la vue prend donc la place du joueur, puis celle
--- d'où l'on découvre la ferme ; à chaque fois, on attend que l'appareil soit au calme. D'ici là, le serveur n'envoie rien
+-- Un objet fige l'image un instant la première fois qu'on le voit. Derrière l'écran, la vue prend donc la place du joueur, vers
+-- l'arrière puis vers l'avant, et enfin celle d'où l'on découvre la ferme ; à chaque fois, on attend que l'appareil soit au calme.
+-- D'ici là, le serveur n'envoie rien
 local since = os.clock()
 local function show(view: CFrame?)
 	scene = view or scene
@@ -168,7 +169,9 @@ local function show(view: CFrame?)
 		end
 	end
 end
-show(behind())
+local eyes = behind()
+show(eyes and eyes * CFrame.Angles(0, math.pi, 0))
+show(eyes)
 if farm then
 	show(CFrame.lookAt(farm * Vector3.new(table.unpack(settings.camera)), farm * Vector3.new(table.unpack(settings.target))))
 end
@@ -189,7 +192,7 @@ if farm then
 	task.wait(settings.fade + settings.view)
 end
 
--- Le joueur a la main pendant que le nom du jeu s'efface
+-- Le joueur a la main pendant que le nom du jeu s'efface ; ses boutons et les textes du monde prennent ensuite la place
 lifted = true
 gui.Name = "ChargementLeve" -- une interface qui arriverait seulement maintenant se montre d'elle-même
 sweep:Disconnect()
@@ -205,13 +208,13 @@ if held then
 	held.Anchored = false
 end
 GuiService.TouchControlsEnabled = true
-local interface = screens:FindFirstChild("Interface")
-if interface and interface:IsA("ScreenGui") then
-	interface.Enabled = true
-end
 local info = TweenInfo.new(settings.fade)
 background.Visible = false
 TweenService:Create(front, info, { GroupTransparency = 1 }):Play()
 TweenService:Create(veil, info, { BackgroundTransparency = 1 }):Play()
 task.wait(settings.fade)
+local interface = screens:FindFirstChild("Interface")
+if interface and interface:IsA("ScreenGui") then
+	interface.Enabled = true
+end
 gui:Destroy()

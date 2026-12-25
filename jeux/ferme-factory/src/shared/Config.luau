@@ -48,7 +48,7 @@ Config.Loading = {
 	camera = { 75, 48, -215 },
 	target = { 0, 4, -70 },
 	back = 12.5,
-	tilt = 15,
+	tilt = 10,
 	near = 55,
 	farm = 3,
 	entry = 12,
@@ -353,7 +353,7 @@ Config.Pads = {
 	buttonSize = 0.75, -- taille des boutons d'achat, en part de celle des panneaux d'amélioration
 	-- Nom et prix au-dessus d'un bouton, ou nom d'un panneau : hauteur, et distance à laquelle ils apparaissent
 	labelAbove = 4.5,
-	labelReach = 30,
+	labelReach = 26,
 	-- Nom et niveau d'un bâtiment : visibles d'aussi loin, écrits un peu au-dessus du toit, sans dépasser
 	-- levelTop (plus haut, ils sortiraient de l'écran de qui est au pied du bâtiment)
 	levelReach = 48,

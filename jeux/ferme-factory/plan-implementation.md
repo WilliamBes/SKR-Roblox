@@ -327,12 +327,12 @@ Demandée par Florian le 24 décembre 2026 : fluide sur ordinateur et téléphon
 
 Demandé par Florian le 24 décembre 2026 : pendant l'écran de chargement, seul ce qui entoure le joueur se charge, puis il joue pendant que le reste arrive, de plus en plus loin.
 
-- [x] Ordre d'arrivée calculé à part et testé (`shared/Arrivage`) : l'entrée, l'utile, le décor du plus proche des joueurs au plus loin, ce qui vit, ce qui s'achète.
+- [x] Ordre d'arrivée calculé à part et testé (`shared/Arrivage`) : l'entrée, le décor du plus proche des joueurs au plus loin, ce qui vit, ce qui s'achète.
 - [x] Carte en zones : routes, quatre quarts de montagnes, forêt, bois, rues, place, marché, classements, magasin de véhicules, une zone par maison. Ferme en une vingtaine de morceaux, triés par leur distance à l'arrivée.
-- [x] Derrière l'écran : la ferme entière et ses cultures, les routes, les montagnes devant soi, ce qu'on a dans les mains, les menus. L'écran s'en va d'un coup, menus en place et personnage libre.
+- [x] Derrière l'écran : la ferme entière et ses cultures, les routes, les montagnes, ce qu'on a dans les mains. L'écran s'en va d'un coup, personnage libre ; les menus et les textes du monde se montrent une demi-seconde après, quand ceux de l'écran sont effacés.
 - [x] Une fois tout debout, le serveur n'envoie plus rien et l'appareil découvre, derrière l'écran, ce que le joueur aura sous les yeux : les premières images de jeu ne s'arrêtent plus.
-- [x] Arrivée juste devant la première case à labourer, tourné vers elle, la vue derrière soi, dans les quatre fermes (demandé par Florian le 25 décembre 2026). Au volant, « Ma ferme » pose le joueur sur l'allée.
-- [x] Juste après : le reste de l'horizon, la forêt, le village. Caisses et employés passent devant le décor pour qui s'en sert déjà ; un joueur neuf voit le village plus tôt.
+- [x] Arrivée juste devant la première case à labourer, tourné vers elle, la vue derrière soi, dans les quatre fermes (demandé par Florian le 25 décembre 2026). Au volant, « Ma ferme » pose le joueur sur l'allée. De là, ni étiquette sous la carte d'objectif, ni flèche cachée derrière la tête du joueur.
+- [x] Juste après : la forêt, puis le village. Caisses et employés passent devant le décor pour qui s'en sert déjà ; un joueur neuf voit le village plus tôt.
 - [x] Ce qui dépend d'un achat (caisses, véhicules, outils, tapis) n'est posé qu'une fois ses formes prêtes : jamais de bloc simple à la place.
 - [x] Les versions allégées, vues de loin, se fabriquent dès que la carte est là, avant ce qui peut s'acheter : les téléphones soufflent plus tôt.
 - [x] Un joueur qui se tient là où arrive une maison ou un bâtiment est posé juste à côté, à pied comme en véhicule (`Services/Corps`), essayé au pied de 457 murs de la carte.
@@ -341,8 +341,8 @@ Demandé par Florian le 24 décembre 2026 : pendant l'écran de chargement, seul
 
 | Hors de Studio, au rythme du PC | Avant | Après |
 | --- | --- | --- |
-| Formes attendues avant de jouer, ferme neuve | 277 | 224 |
-| Formes attendues avant de jouer, ferme complète | | 290 |
+| Formes attendues avant de jouer, ferme neuve | 277 | 227 |
+| Formes attendues avant de jouer, ferme complète | | 292 |
 | Place du village debout après le lever de l'écran, ferme neuve | | 9 s |
 
 Mesuré dans Studio sur l'ordinateur de Florian, ferme neuve, image à l'écran. Avant : un essai. Après : un essai aux réglages gardés et, entre parenthèses, l'étendue de quatre essais aux réglages voisins.

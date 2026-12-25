@@ -17,6 +17,7 @@ local ORANGE = C.orange
 local CREAM = C.creme
 local OUTLINE = C.encre
 local SEGMENTS = 18 -- de l'anneau au sol
+local CLOSE = 8 -- studs : à cette distance du but, le joueur le cache à qui regarde par-dessus son épaule
 
 -- Pièce taillée, à arête cassée et sans ombre peinte. Tailles fixes (voir Fleche.prechauffer).
 -- top : largeurs du haut par rapport au bas.
@@ -135,8 +136,8 @@ function Fleche.new(): Guide
 		local camera = workspace.CurrentCamera
 		-- La flèche grossit de loin, pour rester visible
 		local distance = (camera.CFrame.Position - target).Magnitude
-		-- Le joueur est dessus : elle monte au-dessus de sa tête, et rapetisse car proche de la caméra
-		local under = from ~= nil and Vector2.new(from.X - target.X, from.Z - target.Z).Magnitude < 5
+		-- Le joueur est tout près : elle monte au-dessus de sa tête, et rapetisse car proche de la caméra
+		local under = from ~= nil and Vector2.new(from.X - target.X, from.Z - target.Z).Magnitude < CLOSE
 		local scale = if under then 0.65 else math.clamp(distance / 70, 1, 2.6)
 		pointer:ScaleTo(scale)
 		local bounce = math.abs(math.sin(clock * 3.4))

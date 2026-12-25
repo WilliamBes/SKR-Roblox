@@ -2,13 +2,12 @@
 -- server/Services/Chantier. Sans API Roblox : testé hors de Studio.
 local Arrivage = {}
 
--- Les rangs, du plus pressé au moins pressé : ce que le joueur attend devant son écran de chargement ; ce qu'il voit s'il se retourne
--- (le reste de l'horizon) ; le décor, du plus proche au plus loin ; ce qui l'anime ; ce qui peut s'acheter
+-- Les rangs, du plus pressé au moins pressé : ce que le joueur attend devant son écran de chargement ; le décor, du plus proche au
+-- plus loin ; ce qui l'anime ; ce qui peut s'acheter
 Arrivage.ENTREE = 0
-Arrivage.UTILE = 1
-Arrivage.DECOR = 2
-Arrivage.VIE = 3
-Arrivage.ACHATS = 4
+Arrivage.DECOR = 1
+Arrivage.VIE = 2
+Arrivage.ACHATS = 3
 
 -- Un morceau du décor. x, z, rayon : le cercle qu'il occupe, depuis le centre du village ; sans fin s'il est partout
 export type Place = { rang: number, x: number, z: number, rayon: number }

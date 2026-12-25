@@ -1,8 +1,8 @@
 -- L'ordre des travaux. Le moteur ne fabrique qu'une quarantaine de formes par seconde (voir shared/Formes) : le jeu arrive donc par
 -- étapes, de la plus pressée à la plus lointaine (voir shared/Arrivage). Devant son écran de chargement, un joueur n'attend que ce
--- qui l'entoure : sa ferme (voir PlotService) et ses cultures, les routes, les montagnes devant lui, ce qu'il a dans les mains. Le
--- reste se construit pendant qu'il joue, du plus proche au plus loin, puis ce qui peut s'acheter. Un modèle du jeu se construit donc
--- ici une fois à blanc.
+-- qui l'entoure : sa ferme (voir PlotService) et ses cultures, les routes, les montagnes, ce qu'il a dans les mains. Le reste se
+-- construit pendant qu'il joue, du plus proche au plus loin, puis ce qui peut s'acheter. Un modèle du jeu se construit donc ici une
+-- fois à blanc.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 
@@ -20,7 +20,6 @@ local Convoyeur = require(Modeles.Convoyeur)
 local Decor = require(Modeles.Decor)
 local Marquage = require(Modeles.Marquage)
 local Outils = require(Modeles.Outils)
-local Paysage = require(Modeles.Paysage)
 local Portage = require(Modeles.Portage)
 local Rayonnage = require(Modeles.Rayonnage)
 local Stations = require(Modeles.Stations)
@@ -230,8 +229,7 @@ end
 -- Prépare l'arrivée d'un joueur, et attend que tout ce qui l'entoure soit debout, puis le reste de sa ferme, un instant. Une ferme
 -- déjà grande se finit ensuite pendant qu'il joue (voir PlotService)
 local function accueillir(player: Player, data: any)
-	local farm = PlotService.get(player)
-	if not farm then
+	if not PlotService.get(player) then
 		return
 	end
 	Formes.hater(true)
@@ -244,11 +242,7 @@ local function accueillir(player: Player, data: any)
 	end, true)
 	avancer(data)
 	local proches: { Etape } = {}
-	local devant = Paysage.devant(farm.index)
 	for _, une in etapes do
-		if table.find(devant, une.cle) then
-			une.rang = Arrivage.ENTREE
-		end
 		if une.rang == Arrivage.ENTREE and une.finir and not une.finie then
 			table.insert(proches, une)
 			task.spawn(lancer, une, true)
@@ -284,12 +278,6 @@ local function accueillir(player: Player, data: any)
 		end
 		Formes.retenir(false)
 		attendus -= 1
-		-- L'horizon derrière lui passe devant le décor
-		for _, une in etapes do
-			if une.rang == Arrivage.UTILE and not une.finie then
-				task.spawn(lancer, une, true)
-			end
-		end
 	end)
 end
 

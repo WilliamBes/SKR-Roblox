@@ -102,12 +102,6 @@ local function belvedere(parent: Instance, angle: number)
 	Voirie.lampadaire(parent, (cf * CFrame.new(9.5, 0, 0.6)).Position, -cf.RightVector)
 end
 
--- Les quarts des montagnes que l'on voit en arrivant sur cette ferme : elle est à cheval sur les deux premiers, et le troisième ferme
--- l'horizon au-dessus de ses champs, vers lesquels on est tourné
-function Paysage.devant(ferme: number): { string }
-	return { "relief" .. (ferme - 1) % 4, "relief" .. (ferme - 2) % 4, "relief" .. (ferme - 3) % 4 }
-end
-
 -- Le pays par zones (voir Services/Chantier)
 function Paysage.zones(): { Arrivage.Zone }
 	local zones: { Arrivage.Zone } = {}
@@ -115,8 +109,9 @@ function Paysage.zones(): { Arrivage.Zone }
 		local a = math.rad(angle)
 		table.insert(zones, { cle = cle, rang = rang, x = math.cos(a) * loin, z = math.sin(a) * loin, rayon = rayon, batir = batir })
 	end
+	-- Un trou dans l'horizon se verrait dès qu'on se retourne, et un quart de tour ne demande que trois formes
 	for quart = 0, 3 do
-		zone("relief" .. quart, Arrivage.UTILE, quart * 90 + 45, 600, 300, function(parent)
+		zone("relief" .. quart, Arrivage.ENTREE, quart * 90 + 45, 600, 300, function(parent)
 			relief(parent, quart)
 		end)
 	end
