@@ -1157,6 +1157,7 @@ Config.Farm = {
 	-- Où l'on arrive, et vers où l'on regarde, en degrés (0 : la route ; -90 : les champs). Demandé par Florian : juste devant la
 	-- première case à labourer. Loin des deux pastilles, qu'un pas en arrière ouvrirait
 	spawn = { 10.2, -130, -90 },
+	park = { 0, -142, 180 }, -- pareil au volant, avec « Ma ferme » : au milieu de l'allée, un camion mordrait sur le champ
 	tile = 4.5, -- côté d'une case du champ
 	laneWidth = 16, -- allée goudronnée centrale
 	laneEnd = 108, -- fin de l'allée, vers le fond

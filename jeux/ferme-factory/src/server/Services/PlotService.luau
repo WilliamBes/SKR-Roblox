@@ -85,14 +85,9 @@ function PlotService.outputCFrame(farm: Farm, key: string): CFrame
 	return PlotService.at(farm, building.output) * CFrame.Angles(0, math.rad(building.outputTurn or 0), 0)
 end
 
--- Arrivée sur la ferme, face au champ
-local function arrivee(cf: CFrame, height: number): CFrame
-	local spawn = Config.Farm.spawn
-	return cf * CFrame.new(spawn[1], height, spawn[2]) * CFrame.Angles(0, math.rad(spawn[3]), 0)
-end
-
-function PlotService.spawnCFrame(farm: Farm): CFrame
-	return arrivee(farm.cf, 3.5)
+-- Arrivée sur la ferme : place vaut { x, z, degrés }, voir Config.Farm
+local function arrivee(cf: CFrame, place: { number }, height: number): CFrame
+	return cf * CFrame.new(place[1], height, place[2]) * CFrame.Angles(0, math.rad(place[3]), 0)
 end
 
 -- fn(ferme, sauvegarde) après chaque reconstruction ; la sauvegarde est nil pour une ferme libre
@@ -312,7 +307,7 @@ local function buildFarm(index: number): Farm
 	spawn.Neutral = true
 	spawn.Duration = 0
 	spawn.Size = Vector3.new(4, 1, 4)
-	spawn.CFrame = arrivee(cf, 0.5)
+	spawn.CFrame = arrivee(cf, Config.Farm.spawn, 0.5)
 	spawn.Transparency = 1
 	spawn.CanCollide = false
 	spawn.CanQuery = false
@@ -356,7 +351,9 @@ function PlotService.home(player: Player)
 				return
 			end
 		end
-		character:PivotTo(PlotService.spawnCFrame(farm))
+		local data = Session.data(player)
+		local driving = data ~= nil and data.vehicle ~= ""
+		character:PivotTo(arrivee(farm.cf, if driving then Config.Farm.park else Config.Farm.spawn, 3.5))
 	end
 end
 
@@ -385,7 +382,7 @@ function PlotService.init()
 		local function place(character: Model)
 			local root = character:WaitForChild("HumanoidRootPart", 10)
 			if root and farm.owner == player and (root :: BasePart).Position.Y > -50 then
-				local wanted, here = PlotService.spawnCFrame(farm), (root :: BasePart).CFrame
+				local wanted, here = arrivee(farm.cf, Config.Farm.spawn, 3.5), (root :: BasePart).CFrame
 				if (here.Position - wanted.Position).Magnitude > 20 or here.LookVector:Dot(wanted.LookVector) < 0.9 then
 					task.wait() -- laisse Roblox finir de placer le personnage
 					character:PivotTo(wanted)
