@@ -345,19 +345,19 @@ Demandé par Florian le 24 décembre 2026 : pendant l'écran de chargement, seul
 | Formes attendues avant de jouer, ferme complète | | 292 |
 | Place du village debout après le lever de l'écran, ferme neuve | | 9 s |
 
-Mesuré dans Studio sur l'ordinateur de Florian, ferme neuve, image à l'écran. Avant : un essai. Après : un essai aux réglages gardés et, entre parenthèses, l'étendue de quatre essais aux réglages voisins.
+Mesuré dans Studio sur l'ordinateur de Florian, ferme neuve, image à l'écran : une partie avant, deux après.
 
 | | Avant | Après |
 | --- | --- | --- |
-| De Play au lever de l'écran | 29,3 s | 19,1 s (19,1 à 22,6) |
-| Images par seconde, 5 premières secondes de jeu | 11 | 58 (50 à 58) |
-| Image la plus longue, 5 premières secondes de jeu | 337 ms | 108 ms (104 à 186) |
-| Images par seconde, de 5 à 15 s | 38 | 55 (46 à 58) |
-| Images par seconde, de 15 à 30 s | 45 | 54 (48 à 54) |
-| Images par seconde, de 30 à 60 s | 44 | 59 (57 à 59) |
-| Place du village debout après le lever de l'écran | 21 s | 16 s (16 à 19) |
+| De Play au lever de l'écran | 29,3 s | 19,1 et 19,5 s |
+| Images par seconde, 5 premières secondes de jeu | 11 | 58 et 53 |
+| Image la plus longue, 5 premières secondes de jeu | 337 ms | 108 et 232 ms |
+| Images par seconde, de 5 à 15 s | 38 | 55 et 56 |
+| Images par seconde, de 15 à 30 s | 45 | 54 et 53 |
+| Images par seconde, de 30 à 60 s | 44 | 59 et 57 |
+| Place du village debout après le lever de l'écran | 21 s | 16 s |
 
-Essayés sans gain, à ne pas refaire : laisser reposer une forme une demi-seconde avant de s'en servir, n'en remettre que quatre à la fois au moteur pendant l'entrée, les espacer moitié moins pendant le jeu. N'attendre que la moitié de la ferme et des montagnes levait l'écran à 14 s, mais le jeu tournait alors à 14 images par seconde pendant cinq secondes.
+Essayés sans gain, à ne pas refaire (écran levé après 21 à 22,6 s, une partie chacun) : laisser reposer une forme une demi-seconde avant de s'en servir, n'en remettre que quatre à la fois au moteur pendant l'entrée, les espacer moitié moins pendant le jeu. N'attendre que la moitié de la ferme et des montagnes levait l'écran à 14 s, mais le jeu tournait alors à 14 images par seconde pendant cinq secondes.
 
 ## Contrôles à chaque étape
 
