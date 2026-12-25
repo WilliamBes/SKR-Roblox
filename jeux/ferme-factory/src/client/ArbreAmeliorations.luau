@@ -36,7 +36,7 @@ local FIT_MAX = 1.3 -- à l'ouverture
 local READABLE = 0.46 -- à l'ouverture aussi, taille à l'écran sous laquelle un prix ne se lit plus
 local MARGIN = 16
 local TOP, BOTTOM = 68, 62 -- place du titre en haut, du compteur et de l'argent en bas
-local SPILL = 80 -- débord du voile hors de l'écran utile, sous l'encoche des téléphones
+local SPILL, FADE = 240, 28 -- voile : débord sous l'encoche et les boutons de Roblox, puis longueur du fondu
 
 local WHITE = Color3.new(1, 1, 1)
 
@@ -89,6 +89,7 @@ function ArbreAmeliorations.start(ctx: any)
 
 	-- L'arbre qu'on glisse s'efface en haut et en bas : sinon ses cases passeraient sous les textes
 	local function veil(edge: number, height: number)
+		local solid = 1 - FADE / (height + SPILL)
 		UI.make("Frame", {
 			Name = "Voile",
 			AnchorPoint = Vector2.new(0.5, edge),
@@ -98,7 +99,7 @@ function ArbreAmeliorations.start(ctx: any)
 			ZIndex = 4,
 			Parent = screen,
 		}, {
-			UI.make("UIGradient", { Rotation = 90 - edge * 180, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.8, 0), NumberSequenceKeypoint.new(1, 1) }) }),
+			UI.make("UIGradient", { Rotation = 90 - edge * 180, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(solid, 0), NumberSequenceKeypoint.new(1, 1) }) }),
 		})
 	end
 	veil(0, TOP)
