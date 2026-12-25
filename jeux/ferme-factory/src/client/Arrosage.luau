@@ -68,11 +68,15 @@ local function verser(ctx: any, phone: boolean)
 	-- Le temps d'arriver au sol
 	local flight = (math.sqrt(pour.speed ^ 2 + 2 * OPTIONS.gravity * pour.height) - pour.speed) / OPTIONS.gravity
 	local shower = Arrosage.gouttes(cloud, Enum.NormalId.Bottom, pour.speed * 0.6, pour.speed, flight, pour.size)
+	shower.Transparency = NumberSequence.new(pour.transparency[1], pour.transparency[2])
+	shower.Color = ColorSequence.new(Color3.fromRGB(pour.color[1], pour.color[2], pour.color[3]))
 	cloud.Parent = workspace
 	ctx.onEvent("pour", function(center: Vector3, spread: Vector3, count: number)
-		local tile = Config.Farm.tile * 0.8
-		cloud.Size = Vector3.new(spread.X + tile, 0.4, spread.Z + tile)
+		local tile = Config.Farm.tile
+		cloud.Size = Vector3.new(spread.X + tile * 0.8, 0.4, spread.Z + tile * 0.8)
 		cloud.CFrame = CFrame.new(center + Vector3.new(0, pour.height, 0))
+		local zoom = 1 + pour.grow * math.max(spread.X, spread.Z) / tile
+		shower.Size = NumberSequence.new(pour.size[1] * zoom, pour.size[2] * zoom)
 		shower:Emit(math.min(limits.most, count * limits.drops))
 	end)
 end

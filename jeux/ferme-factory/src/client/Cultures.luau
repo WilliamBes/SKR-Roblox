@@ -96,7 +96,8 @@ end
 -- étiquette au bout de son vol attend la prochaine récolte de la même rareté
 type Pop = { anchor: Part, gui: BillboardGui, count: TextLabel }
 local pops: { [number]: { Pop } } = {}
--- row : la ligne d'un total, comptée depuis le bas ; en lignes d'écran, deux totaux ne se couvrent jamais, même de loin
+-- row : la ligne d'un total, en partant du haut. En lignes d'écran, deux totaux ne se couvrent jamais, même de loin ; vers le
+-- bas, ils ne passent pas derrière le nom et le niveau du champ
 local function popHarvest(parent: Instance, position: Vector3, rarity: number, n: number, row: number)
 	local resting = pops[rarity] or {}
 	pops[rarity] = resting
@@ -113,11 +114,13 @@ local function popHarvest(parent: Instance, position: Vector3, rarity: number, n
 		local gui = UI.make("BillboardGui", { AlwaysOnTop = true, Parent = anchor })
 		local color = if rarity > 1 then UI.rgb(Config.Rarities[rarity].color) else Palette.couleurs.creme
 		local count = UI.text({ Size = UDim2.fromScale(0.6, 1), Text = "", TextColor3 = color, Parent = gui })
+		local stroke = count:FindFirstChildOfClass("UIStroke") :: UIStroke
+		stroke.Enabled = true -- posé sur le monde, il garde son contour, même dans une couleur foncée
 		UI.emoji(gui, Config.Items.wheat.icon, UDim2.fromScale(0.78, 0.5), 32)
 		pop = { anchor = anchor, gui = gui, count = count }
 	end
 	pop.gui.Size = if n > 1 then UDim2.fromOffset(120, 44) else UDim2.fromOffset(90, 34)
-	pop.gui.SizeOffset = Vector2.new(0, row)
+	pop.gui.SizeOffset = Vector2.new(0, -row)
 	pop.count.Text = "+" .. n
 	local start = position + Vector3.new(0, 2.5, 0)
 	pop.anchor.Position = start

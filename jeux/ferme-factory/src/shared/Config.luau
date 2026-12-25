@@ -180,8 +180,19 @@ Config.Flows = {
 
 Config.CanSteps = 12 -- crans de l'eau qu'on voit baisser dans le seau tenu
 -- L'eau que le joueur verse sur les cases : elle tombe de height, à speed puis de plus en plus vite. drops : gouttes par
--- case ; most : pas plus par geste ; size : au départ et à l'arrivée
-Config.Pour = { height = 3.2, speed = 5, size = { 0.38, 0.22 }, drops = 6, most = 420, phone = { drops = 3, most = 200 } }
+-- case ; most : pas plus par geste ; size : au départ et à l'arrivée, plus grosses de grow par case de large, une grande zone se
+-- regardant de plus loin
+Config.Pour = {
+	height = 3.2,
+	speed = 5,
+	size = { 0.42, 0.26 },
+	grow = 0.14,
+	transparency = { 0, 0.3 },
+	color = { 150, 210, 248 },
+	drops = 6,
+	most = 420,
+	phone = { drops = 3, most = 200 },
+}
 
 -- XP nécessaire pour atteindre le niveau n : base × (n − 1) ^ power. 1 objet produit = 1 XP, et
 -- pour le réservoir 1 unité d'eau utilisée = 1 XP (case arrosée ou eau donnée à un bâtiment).

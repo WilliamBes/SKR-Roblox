@@ -223,7 +223,8 @@ local function pour(player: Player, tiles: { Part }, cells: { number })
 end
 
 -- Montre au joueur ce qu'un geste a récolté sur la parcelle p : un « +1 » par case, ou un seul total par rareté, au milieu,
--- pour une grande zone. row : sa ligne, les totaux se lisant en colonne. Chaque appareil le dessine (voir client/Cultures).
+-- pour une grande zone. row : sa ligne, les totaux se lisant en colonne, le plus rare en haut. Chaque appareil le dessine
+-- (voir client/Cultures).
 function FieldService.reaped(player: Player, farm: PlotService.Farm, p: number, harvests: { any })
 	local tiles = fields[farm.index].tiles[p]
 	if not tiles then
@@ -242,7 +243,7 @@ function FieldService.reaped(player: Player, farm: PlotService.Farm, p: number, 
 			low, high = low:Min(at), high:Max(at)
 			counts[harvest.rarity] = (counts[harvest.rarity] or 0) + 1
 		end
-		for rarity = 1, #Config.Rarities do
+		for rarity = #Config.Rarities, 1, -1 do
 			if counts[rarity] then
 				table.insert(labels, { at = (low + high) / 2, rarity = rarity, n = counts[rarity], row = #labels })
 			end
