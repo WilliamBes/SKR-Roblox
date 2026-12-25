@@ -118,6 +118,8 @@ Config.BuildingOrder = { "tank", "field", "coop", "mill", "bakery", "barn" }
 -- Ce qui a un niveau et un arbre d'améliorations : le personnage (« player »), puis les bâtiments
 Config.TreeOrder = { "player", "tank", "field", "coop", "mill", "bakery", "barn" }
 Config.BuildingIcons = { player = "personnage", tank = "💧", field = "🌾", coop = "🐔", mill = "🥣", bakery = "🍞", barn = "📦" }
+-- Logo au-dessus de chaque bâtiment : ce qui en sort
+Config.BuildingLogos = { tank = "💧", field = "🌾", coop = "🥚", mill = "🥣", bakery = "🍞", barn = "📦" }
 Config.StartOwned = { "player", "tank", "field" }
 
 -- Recettes des bâtiments qui transforment. water : unités d'eau ; seconds : durée d'une fournée.
@@ -160,8 +162,7 @@ Config.Storage = {
 	shelf = { count = 5, width = 5.8, depth = 2.3, first = 0.6, gap = 2.6, levels = 3, perLevel = 2, gapX = 2.85 },
 	shelves = { field = "output", coop = "output", mill = "output", bakery = "output", barn = "capacity" },
 	reach = 12,
-	hint = 60, -- d'aussi loin, le panneau d'une zone de la ferme ne montre que son dessin
-	detail = 20, -- d'aussi près, il écrit aussi son nom et ce qu'elle contient
+	detail = 20, -- d'aussi près, le panneau d'une zone de la ferme écrit son nom et ce qu'elle contient
 }
 
 -- Transporteurs : ce que chaque bâtiment source produit, où cela peut aller (seules les destinations
@@ -354,9 +355,13 @@ Config.Pads = {
 	-- Nom et prix au-dessus d'un bouton, ou nom d'un panneau : hauteur, et distance à laquelle ils apparaissent
 	labelAbove = 4.5,
 	labelReach = 26,
-	-- Nom et niveau d'un bâtiment : visibles d'aussi loin, écrits un peu au-dessus du toit, sans dépasser
-	-- levelTop (plus haut, ils sortiraient de l'écran de qui est au pied du bâtiment)
-	levelReach = 48,
+	-- Au-dessus d'un bâtiment : son logo, visible à distance moyenne (logoReach) et plus petit au-delà de logoFull ; de près
+	-- seulement, son nom, son niveau et sa barre d'expérience : levelReach se mesure depuis son panneau d'amélioration, au
+	-- milieu de ses zones (au champ, depuis la première parcelle). Le tout un peu au-dessus du toit, sans dépasser levelTop
+	-- (plus haut, il sortirait de l'écran de qui est au pied du bâtiment)
+	logoReach = 95,
+	logoFull = 55,
+	levelReach = 22,
 	levelAbove = 1.5,
 	levelTop = 26,
 	again = 5, -- l'invite qui rouvre l'arbre d'un panneau apparaît à cette distance
@@ -507,8 +512,11 @@ Config.Bike = { pedal = 0.055 }
 -- Conduite au choix du joueur (menu Réglages) : "vehicle", les touches de
 -- déplacement tournent le guidon, avancent et freinent ; "camera", on va là où l'on pousse. La première est celle de départ
 Config.Steerings = { "vehicle", "camera" }
--- Vitesse que rien ne dépasse, bonus et boosts compris : au volant, et pour le livreur
-Config.TopSpeed = { player = 75, courier = 90 }
+-- Vitesse que rien ne dépasse hors de l'asphalte, bonus et boosts compris : au volant, et pour le livreur
+Config.TopSpeed = 75
+-- Sur l'asphalte (la boucle, les rues, l'allée d'une ferme une fois goudronnée), tout véhicule roule plus vite : ce qui
+-- multiplie sa vitesse, et la limite ci-dessus. Demandé par Florian
+Config.Asphalt = 1.25
 -- Vivacité de la caméra qui suit le véhicule au guidon : plus bas, elle tourne plus doucement et plus tard
 Config.VehicleCamera = 4
 
@@ -1706,17 +1714,20 @@ Config.Gifts = {
 	{ minutes = 45, reward = { boost = { "production", 300 } } },
 	{ minutes = 60, reward = { money = 4, seeds = { 0, 0, 2 } } },
 }
--- Série quotidienne : une récompense par jour, puis elle recommence. grace : jours manqués pardonnés
+-- Série quotidienne : une récompense par jour, puis elle recommence. grace : jours manqués pardonnés ; big : les deux jours
+-- qui valent beaucoup plus que les autres, demandés par Florian (le deuxième, pour donner envie de revenir dès le lendemain,
+-- et le dernier). L'écran les montre en or
 Config.Streak = {
 	grace = 1,
+	big = { [2] = true, [7] = true },
 	rewards = {
 		{ seeds = { 20, 0, 0 } },
-		{ money = 3 },
+		{ money = 30, seeds = { 0, 15, 3 }, boost = { "production", 1200 } },
 		{ boost = { "xp", 600 } },
 		{ seeds = { 0, 12, 0 } },
 		{ money = 5 },
 		{ boost = { "production", 600 } },
-		{ money = 10, seeds = { 0, 10, 5 }, boost = { "xp", 1200 } },
+		{ money = 120, seeds = { 0, 50, 25 }, boost = { "production", 3600 } },
 	},
 }
 Config.CodeLength = 20 -- longueur maximale d'un code saisi (les codes sont dans server/Codes)

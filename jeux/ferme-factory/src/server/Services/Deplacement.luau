@@ -35,7 +35,7 @@ function Deplacement.suivre(farm: PlotService.Farm, anchor: Part, points: { Traj
 	if not finish then
 		local a, b = world[math.max(#world - 1, 1)], world[#world]
 		local from, to = Vector3.new(a[1], b[2], a[3]), Vector3.new(b[1], b[2], b[3])
-		local ahead = if b[4] then from - to else to - from
+		local ahead = if b[4] == "r" then from - to else to - from
 		finish = if ahead.Magnitude > 1e-3 then CFrame.lookAt(to, to + ahead) else CFrame.new(to) * farm.cf.Rotation
 	end
 	anchor:SetAttribute("Goal", finish)

@@ -115,10 +115,10 @@ for index = 1, 4 do
 				end
 			end
 			-- Relu comme le font les appareils : le cap tourne doucement, sauf au changement de marche
-			local read = assert(Trajets.lire(Trajets.ecrire(100, 20, 1.2, points), Config.Paths.reverse), "relu")
+			local read = assert(Trajets.lire(Config, Trajets.ecrire(100, 20, 1.2, points)), "relu")
 			local before
 			for tick = 0, 400 do
-				local _, _, _, cap, _, back, moving = Trajets.place(read, 100 + tick / 20, Config.Paths.reverse)
+				local _, _, _, cap, _, back, moving = Trajets.place(Config, read, 100 + tick / 20)
 				if before and before[2] == back then
 					local turn = (cap - before[1] + math.pi) % (2 * math.pi) - math.pi
 					assert(math.abs(turn) < 0.45, `{name} : virage brusque`)
@@ -131,7 +131,7 @@ for index = 1, 4 do
 end
 -- Il se gare en marche arrière, le nez vers la sortie
 local parked = Trajets.livreur(Config, true, "sell", "home", Trajets.arret(Config, 1), "bike")
-assert(parked[#parked][4] == true and parked[1][4] ~= true, "rentre en marche arrière")
+assert(parked[#parked][4] == "r" and parked[1][4] ~= "r", "rentre en marche arrière")
 assert(Trajets.longueur(Config, parked) > 0, "une longueur")
 
 -- Le fermier passe d'une parcelle à l'autre à la hauteur des champs
@@ -139,21 +139,40 @@ local across = Trajets.libre(Config, true, { { 40, -100 }, { 40, -75 }, { 80, -7
 assert(across[1][2] == 0.3 and across[#across][2] == 0.3 and across[#across][1] == 80, "d'un champ à l'autre")
 
 -- Le temps : départ et arrivée en douceur, à l'heure dite
-local line = assert(Trajets.lire(Trajets.ecrire(10, 4, 1, { { 0, 0, 0 }, { 0, 0, -30 } }), 2.2), "relu")
+local line = assert(Trajets.lire(Config, Trajets.ecrire(10, 4, 1, { { 0, 0, 0 }, { 0, 0, -30 } })), "relu")
 local function at(t: number): number
-	return -select(3, Trajets.place(line, 10 + t, 2.2))
+	return -select(3, Trajets.place(Config, line, 10 + t))
 end
 assert(at(-1) == 0 and at(0) == 0 and near(at(4), 30) and near(at(9), 30), "à l'heure")
 assert(near(at(2), 15) and at(0.5) < 30 / 8 and 30 - at(3.5) < 30 / 8, "élan et freinage")
 for i = 1, 40 do
 	assert(at(i / 10) >= at((i - 1) / 10), "toujours vers l'avant")
 end
-local _, _, _, cap = Trajets.place(line, 12, 2.2)
+local _, _, _, cap = Trajets.place(Config, line, 12)
 assert(math.abs(cap) < 1e-6, "nez vers -Z")
-local reverse = assert(Trajets.lire(Trajets.ecrire(0, 4, 0, { { 0, 0, 0 }, { 0, 0, 30, true } }), 2), "relu")
-local _, _, z, nose, _, back = Trajets.place(reverse, 2, 2)
+local reverse = assert(Trajets.lire(Config, Trajets.ecrire(0, 4, 0, { { 0, 0, 0 }, { 0, 0, 30, "r" } })), "relu")
+local _, _, z, nose, _, back = Trajets.place(Config, reverse, 2)
 assert(near(z, 15) and math.abs(nose) < 1e-6 and back, "à reculons, le nez du même côté")
-assert(Trajets.longueur(Config, { { 0, 0, 0 }, { 0, 0, 10, true } }) == 10 * Config.Paths.reverse, "une marche arrière prend plus de temps")
-assert(Trajets.lire("", 2.2) == nil, "pas de trajet")
+assert(Trajets.longueur(Config, { { 0, 0, 0 }, { 0, 0, 10, "r" } }) == 10 * Config.Paths.reverse, "une marche arrière prend plus de temps")
+assert(Trajets.lire(Config, "") == nil, "pas de trajet")
+-- Sur l'asphalte, un véhicule va plus vite ; à pied, rien ne change
+local mixed = { { 0, 0, 0 }, { 0, 0, -10, "a" }, { 0, 0, -20 } }
+assert(near(Trajets.longueur(Config, mixed), 10 / Config.Asphalt + 10), "l'asphalte se parcourt plus vite")
+local ride = assert(Trajets.lire(Config, Trajets.ecrire(0, 1, 0, mixed)), "relu")
+local _, _, half = Trajets.place(Config, ride, 1 / (1 + Config.Asphalt))
+assert(near(half, -10), "le livreur aussi le voit")
+local function paces(points: { Trajets.Point }): { [string]: number }
+	local seen: { [string]: number } = {}
+	for i = 2, #points do
+		local a, b = points[i - 1], points[i]
+		local pace = b[4] or "sol"
+		seen[pace] = (seen[pace] or 0) + math.sqrt((b[1] - a[1]) ^ 2 + (b[3] - a[3]) ^ 2)
+	end
+	return seen
+end
+local trip = paces(Trajets.livreur(Config, true, "load", "sell", Trajets.arret(Config, 1), "truck"))
+assert(trip.a > 100 and trip.sol > 5, "de l'asphalte, puis les pavés de la place")
+assert(paces(Trajets.livreur(Config, false, "load", "sell", Trajets.arret(Config, 1), "truck")).a < trip.a, "moins d'asphalte quand l'allée est en terre")
+assert(paces(Trajets.marche(Config, true, farm.porter.take.field, farm.porter.drop.barn)).a == nil, "à pied, pas de bonus")
 
 print("Trajets OK")
