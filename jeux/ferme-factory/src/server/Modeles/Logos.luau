@@ -1,4 +1,4 @@
--- Les logos des articles, en relief : épi, œuf, sac de farine, pain. Les mêmes sur les caisses, les convoyeurs et les
+-- Les logos des articles, en relief : épi, maïs, œuf, sac de farine, pain. Les mêmes sur les caisses, les convoyeurs et les
 -- boîtes. m : les couches de Bloc.moule ; cf : au milieu, face vers -Z ; size : hauteur.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,10 +13,10 @@ local clair, sombre = Palette.clair, Palette.sombre
 local tourne, DEVANT = Roues.tourne, Roues.DEVANT
 
 -- Couleur du fond de chaque article : on le reconnaît de loin
-Logos.FONDS = { wheat = C.sapin, egg = C.orange, flour = C.bleu, bread = C.rouge }
+Logos.FONDS = { wheat = C.sapin, corn = C.violet, egg = C.orange, flour = C.bleu, bread = C.rouge }
 
 -- La hauteur de chaque dessin dans son rond
-local TAILLES = { wheat = 0.74, egg = 0.5, flour = 0.64, bread = 0.64 }
+local TAILLES = { wheat = 0.74, corn = 0.74, egg = 0.5, flour = 0.64, bread = 0.64 }
 
 -- Contour d'un œuf, le gros bout en bas ; size : sa hauteur
 function Logos.contourOeuf(size: number, count: number?): { Vector2 }
@@ -41,6 +41,30 @@ local dessins: { [string]: (any, CFrame, number) -> () } = {}
 
 function dessins.wheat(m: any, cf: CFrame, size: number)
 	Roues.epi(m.lisse, cf * CF(0, 0, -size * 0.05), size)
+end
+
+-- Contours du maïs : l'épi, puis ses deux spathes
+local MAIS = { { -0.06, 0.5 }, { 0.06, 0.5 }, { 0.15, 0.32 }, { 0.17, 0 }, { 0.12, -0.36 }, { -0.12, -0.36 }, { -0.17, 0 }, { -0.15, 0.32 } }
+local SPATHE = { { 0, -0.5 }, { 0.12, -0.44 }, { 0.3, -0.12 }, { 0.36, 0.18 }, { 0.14, -0.06 }, { 0, -0.28 } }
+local GRAIN = Color3.fromRGB(250, 190, 40)
+
+-- La même forme de l'autre côté, ses points dans le même sens
+local function miroir(points: { { number } }): { { number } }
+	local list = {}
+	for i, p in points do
+		list[#points + 1 - i] = { -p[1], p[2] }
+	end
+	return list
+end
+
+function dessins.corn(m: any, cf: CFrame, size: number)
+	m.lisse:contour(echelle(miroir(MAIS), size), size * 0.16, cf * CF(0, 0, -size * 0.05), GRAIN, { arete = size * 0.05, uni = true })
+	for i = 0, 3 do
+		m.lisse:pave(V(size * 0.2, size * 0.035, size * 0.03), cf * CF(0, size * (0.32 - i * 0.13), -size * 0.135), sombre(GRAIN, 0.22), { uni = true })
+	end
+	for _, side in { SPATHE, miroir(SPATHE) } do
+		m.lisse:contour(echelle(side, size), size * 0.12, cf * CF(0, 0, -size * 0.12), C.feuille, { arete = size * 0.03, uni = true })
+	end
 end
 
 function dessins.egg(m: any, cf: CFrame, size: number)
@@ -111,6 +135,18 @@ local imprimes: { [string]: (any, CFrame, number) -> () } = {}
 
 function imprimes.wheat(m: any, cf: CFrame, size: number)
 	epi(m, cf, size, C.jaune)
+end
+
+function imprimes.corn(m: any, cf: CFrame, size: number)
+	plat(m, cf, MAIS, size, GRAIN)
+	for i = 0, 3 do
+		plat(m, cf * CF(0, size * (0.32 - i * 0.13), -0.003), { { -0.1, -0.018 }, { 0.1, -0.018 }, { 0.1, 0.018 }, { -0.1, 0.018 } }, size, sombre(GRAIN, 0.22))
+	end
+	-- À plat, sans creux
+	local side = { { 0, -0.5 }, { 0.16, -0.42 }, { 0.3, -0.12 }, { 0.36, 0.18 }, { 0.1, -0.1 } }
+	for _, points in { side, miroir(side) } do
+		plat(m, cf * CF(0, 0, -0.006), points, size, clair(C.feuille, 0.1))
+	end
 end
 
 function imprimes.egg(m: any, cf: CFrame, size: number)

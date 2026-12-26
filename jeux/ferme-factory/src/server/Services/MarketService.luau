@@ -92,8 +92,8 @@ function MarketService.init()
 
 	WorldService.quand("place", open)
 
-	Session.onAction("buyBag", function(player, data, count)
-		if type(count) ~= "number" then
+	Session.onAction("buyBag", function(player, data, count, crop)
+		if type(count) ~= "number" or type(crop) ~= "string" then
 			return
 		end
 		if not seedCounter or not Session.near(player, seedCounter.Position, Config.PromptReach) then
@@ -101,9 +101,9 @@ function MarketService.init()
 			return
 		end
 		local before = data.money
-		local seeds, reason = Boutique.buyBag(Config, data, count, chance)
+		local seeds, reason = Boutique.buyBag(Config, data, count, crop, chance)
 		if not seeds then
-			if reason ~= "bag" then
+			if reason == "room" or reason == "money" then
 				Session.hint(player, if reason == "room" then "hint_noRoom" else "hint_noMoney")
 			end
 			return
@@ -114,7 +114,7 @@ function MarketService.init()
 		for _, rarity in seeds do
 			totals[rarity] += 1
 		end
-		Session.send(player, "bag", totals, if count <= Config.SeedPurchase.reveal then seeds else nil)
+		Session.send(player, "bag", crop, totals, if count <= Config.SeedPurchase.reveal then seeds else nil)
 		Session.changed(player)
 	end)
 

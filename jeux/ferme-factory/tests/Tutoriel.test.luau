@@ -67,7 +67,7 @@ assert(advance(30) == "" and goal(30) == "take", "caisse reposée : la reprendre
 data.sales = 1
 assert(advance(30) == "sell" and goal(30) == "seeds", "première vente, puis acheter des graines")
 data.money = 1
-assert(Boutique.buyBag(Config, data, 1, low))
+assert(Boutique.buyBag(Config, data, 1, "wheat", low))
 assert(advance(30) == "seeds", "premier sac")
 
 -- La première amélioration : la houe, dès qu'il a de quoi la payer

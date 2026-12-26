@@ -107,7 +107,7 @@ La version 1 contient la chaîne complète : eau, blé, œufs, farine, pain.
 | Bâtiment | Entrée | Sortie | Automatisation |
 | --- | --- | --- | --- |
 | Réservoir d'eau | Argent au début, gratuit avec le forage | Eau | Forage, puis tuyaux |
-| Champ (1 parcelle, jusqu'à 6) | Graines de blé, eau | Blé | Fermier |
+| Champ (1 parcelle, jusqu'à 6) | Graines de blé ou de maïs, eau | Blé ou maïs, au choix par parcelle | Fermier |
 | Poulailler | Blé, eau | Œufs | Éleveur |
 | Moulin | Blé | Farine | Artisan |
 | Boulangerie | Farine, eau | Pain | Boulanger |
@@ -118,11 +118,12 @@ Recettes de départ :
 | Bâtiment | Recette | Durée |
 | --- | --- | --- |
 | Champ | 1 graine + arrosage → 1 blé | 75 s arrosé (25 s pour la toute première récolte), 10 fois plus sans eau |
+| Champ, dès son niveau 12 | 1 graine de maïs + arrosage → 1 maïs | 120 s arrosé |
 | Poulailler | 2 blé + 1 eau → 1 œuf | 10 s, une fournée par poule |
 | Moulin | 3 blé → 1 farine | 4 s |
 | Boulangerie | 2 farine + 1 eau → 1 pain | 20 s, une fournée par four |
 
-Prix de marché de départ (Commun) : blé 0,10 $, œuf 0,40 $, farine 0,42 $, pain 2,30 $. Graine de blé : 0,03 $. Rendement visé pour un blé : × 2 en œufs, × 1,5 en farine, × 4 en pain.
+Prix de marché de départ (Commun) : blé 0,10 $, maïs 0,22 $, œuf 0,40 $, farine 0,42 $, pain 2,30 $. Graine de blé : 0,03 $, de maïs : 0,06 $. Rendement visé pour un blé : × 2 en œufs, × 1,5 en farine, × 4 en pain.
 
 ## Réservoir d'eau
 
@@ -139,7 +140,8 @@ Prix de marché de départ (Commun) : blé 0,10 $, œuf 0,40 $, farine 0,42 $, p
 - **Une récolte ne rend jamais de graine.** Il faut racheter des graines au marchand.
 - Houe, semoir, faucille et arrosage : 1 case au départ, puis de 2 × 2 à 9 × 9, une étape d'amélioration à chaque fois. Chaque geste a sa propre amélioration (demandé par Florian le 25 décembre 2026).
 - Seau : arrose un nombre limité de cases, puis se remplit au réservoir. Il contient de plus en plus d'eau et devient un arrosoir.
-- Le blé récolté va dans le buffer de sortie du champ, en caisses.
+- Le joueur choisit la culture de chaque parcelle. Chaque culture a sa réserve de graines.
+- La récolte va dans le buffer de sortie du champ, en caisses.
 - Amélioration « rendement » : une chance de récolter deux blés sur une case, de 5 à 50 % en dix étapes (demandé par Florian le 25 décembre 2026).
 
 ## Poulailler

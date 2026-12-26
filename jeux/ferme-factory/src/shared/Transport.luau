@@ -8,6 +8,7 @@
 local Caisses = require("./Caisses")
 local Flux = require("./Flux")
 local Progression = require("./Progression")
+local Semences = require("./Semences")
 
 local Transport = {}
 
@@ -24,6 +25,17 @@ end
 
 ----------------------------------------------------------------------------------------------------
 -- Parts réglées par le joueur
+
+-- Le bâtiment qui sort ce que porte un flux
+local function origin(config: any, source: string): string
+	return config.Flows[source].from or source
+end
+
+-- La ferme produit-elle ce que porte ce flux ? Il faut son bâtiment et, pour une culture, le niveau qui l'ouvre
+function Transport.active(config: any, data: any, source: string): boolean
+	local item = config.Flows[source].item
+	return data.owned[origin(config, source)] == true and (not config.Crops[item] or Semences.open(config, data, item))
+end
 
 -- Destinations déjà achetées d'un bâtiment source, dans leur ordre
 function Transport.destinations(config: any, data: any, source: string): { string }
@@ -119,7 +131,7 @@ end
 function Transport.crateSize(config: any, data: any, item: string): number
 	for source, flow in config.Flows do
 		if flow.item == item then
-			return Progression.crateSize(config, data, source)
+			return Progression.crateSize(config, data, origin(config, source))
 		end
 	end
 	return config.CrateSize
@@ -210,13 +222,13 @@ local function pick(config: any, data: any, source: string, sent: any): string?
 end
 
 -- Le prochain voyage à faire, ou nil. full : des produits attendent mais tout est plein.
--- sent[source][destination] est tenu à jour par l'appelant (voir Transport.load).
+-- job.flow : le flux dont il fait partie. sent[flux][destination] est tenu à jour par l'appelant (voir Transport.load).
 function Transport.choose(config: any, data: any, sent: any): (any, boolean)
 	local best, bestFill = nil, 0
 	local blocked = false
 	for _, source in config.FlowOrder do
-		local flow = config.Flows[source]
-		if not data.owned[source] or Transport.count(data, source, flow.item) < config.Workers.porter.minLoad then
+		local flow, from = config.Flows[source], origin(config, source)
+		if not data.owned[from] or Transport.count(data, from, flow.item) < config.Workers.porter.minLoad then
 			continue
 		end
 		local dest = pick(config, data, source, sub(sent, source))
@@ -224,10 +236,10 @@ function Transport.choose(config: any, data: any, sent: any): (any, boolean)
 			blocked = true
 		else
 			-- D'abord la sortie la plus près d'être pleine
-			local full = Progression.value(config, data, source, "output") * Progression.crateSize(config, data, source)
-			local fill = Transport.count(data, source, flow.item) / full
+			local full = Progression.value(config, data, from, "output") * Progression.crateSize(config, data, from)
+			local fill = Transport.count(data, from, flow.item) / full
 			if fill > bestFill then
-				best, bestFill = { from = source, to = dest, item = flow.item }, fill
+				best, bestFill = { from = from, to = dest, item = flow.item, flow = source }, fill
 			end
 		end
 	end
@@ -298,7 +310,7 @@ function Transport.load(config: any, data: any, porter: string, job: any, trips:
 	end
 	if #crates > 0 then
 		sub(data, "hauling")[porter] = { from = job.from, to = job.to, item = job.item, crates = crates }
-		local counts = sent[job.from]
+		local counts = sent[job.flow or job.from]
 		if counts then
 			for _, crate in crates do
 				counts[job.to] = (counts[job.to] or 0) + crate.n
@@ -339,6 +351,25 @@ function Transport.unload(config: any, data: any, porter: string): number
 	return delivered
 end
 
+-- Range les graines que rapporte le livreur : seeds[culture] = combien de chaque rareté. Renvoie leur nombre.
+function Transport.sow(data: any, load: any): number
+	local total = 0
+	for crop, seeds in load.seeds or {} do
+		-- Un voyage commencé avant le maïs : la liste des graines de blé, sans culture
+		if type(seeds) == "number" then
+			data.seeds[crop] += seeds
+			total += seeds
+			continue
+		end
+		local stock = Semences.stock(data, crop)
+		for rarity, n in seeds do
+			stock[rarity] += n
+			total += n
+		end
+	end
+	return total
+end
+
 -- Ce que les porteurs ont sur le dos retourne d'où ça venait, et les graines du livreur, déjà payées, rejoignent la réserve :
 -- à l'arrivée du joueur, ou pour un seul porteur (only) qui quitte son service
 function Transport.recover(data: any, only: string?)
@@ -350,9 +381,7 @@ function Transport.recover(data: any, only: string?)
 		for _, crate in load.crates do
 			giveBack(data, load.from, crate)
 		end
-		for rarity, n in load.seeds or {} do
-			data.seeds[rarity] += n
-		end
+		Transport.sow(data, load)
 		data.hauling[porter] = nil
 	end
 end
@@ -381,7 +410,7 @@ end
 -- La ferme a-t-elle le bâtiment qui fait cet article ?
 function Transport.produced(config: any, data: any, item: string): boolean
 	for source, flow in config.Flows do
-		if flow.item == item and data.owned[source] then
+		if flow.item == item and Transport.active(config, data, source) then
 			return true
 		end
 	end

@@ -132,10 +132,10 @@ end
 
 -- Objets qu'un bâtiment peut encore produire avant que sa zone de stockage soit pleine (branche « output »,
 -- en nombre de caisses). On compte la place des communs : la rareté n'est tirée qu'ensuite, et une caisse
--- rare entamée peut dépasser d'une place plutôt que d'être perdue.
-function Progression.outputFree(config: any, data: any, building: string): number
+-- rare entamée peut dépasser d'une place plutôt que d'être perdue. other : un autre produit que son premier.
+function Progression.outputFree(config: any, data: any, building: string, other: string?): number
 	local source = config.Flows[building]
-	local item = if source then source.item else config.Recipes[building].output
+	local item = if other then other elseif source then source.item else config.Recipes[building].output
 	return Caisses.room(data.output[building] or {}, item, 1, Progression.crateSize(config, data, building), Progression.value(config, data, building, "output"))
 end
 
@@ -306,8 +306,9 @@ local function gestures(config: any, zone: number): number
 end
 
 -- Cases du champ et durée en secondes d'un tour complet du fermier : ses gestes, ou la pousse si elle est plus
--- longue (le blé pousse pendant qu'il travaille ailleurs)
-function Progression.farmCycle(config: any, data: any): (number, number)
+-- longue (les plants poussent pendant qu'il travaille ailleurs). slowness : la pousse de ses cultures, en multiple de celle
+-- du blé (1 sans précision)
+function Progression.farmCycle(config: any, data: any, slowness: number?): (number, number)
 	local plots = Progression.value(config, data, "field", "plots")
 	local actions = 0
 	for action in config.Workers.farmer.zones do
@@ -316,7 +317,7 @@ function Progression.farmCycle(config: any, data: any): (number, number)
 		actions += count * gestures(config, Progression.farmerZone(config, data, action))
 	end
 	local work = actions * config.Workers.farmer.actionSeconds / Progression.staffSpeed(config, data, "field", "worker")
-	return plots * config.Field.size ^ 2, math.max(work, Progression.growSeconds(config, data))
+	return plots * config.Field.size ^ 2, math.max(work, Progression.growSeconds(config, data) * (slowness or 1))
 end
 
 -- Allure d'un employé : son amélioration (branche key du bâtiment), le bonus permanent et le boost de serveur qui les

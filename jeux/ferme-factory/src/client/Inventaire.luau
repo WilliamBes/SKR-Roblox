@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Champ = require(ReplicatedStorage.Shared.Champ)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Semences = require(ReplicatedStorage.Shared.Semences)
 local Travail = require(ReplicatedStorage.Shared.Travail)
 local Tutoriel = require(ReplicatedStorage.Shared.Tutoriel)
 local Cases = require(script.Parent.Cases)
@@ -45,6 +46,7 @@ function Inventaire.start(ctx: any)
 	local slots: { [string]: TextButton } = {}
 	local details: { [string]: TextLabel } = {}
 	local pills: { { pill: UI.Pill, stroke: UIStroke } } = {}
+	local plot = 1 -- la parcelle où il travaille : les compteurs montrent les graines de sa culture
 
 	local function highlight()
 		for tool, button in slots do
@@ -93,20 +95,45 @@ function Inventaire.start(ctx: any)
 		pills[rarity] = { pill = pill, stroke = pill.frame:FindFirstChildOfClass("UIStroke") :: UIStroke }
 		touch.Activated:Connect(function()
 			choose("seed")
-			ctx.send("seed", rarity)
+			if ctx.state then
+				ctx.send("seed", rarity, Semences.crop(Config, ctx.state, plot))
+			end
 		end)
 	end
 
-	ctx.onState(function(state)
-		details.seed.Text = tostring(Travail.seedCount(state))
+	-- Encore au-dessus, dès qu'il a le choix : ce qu'on plante sur cette parcelle. Le toucher passe à la culture suivante
+	local cropButton, cropFace = UI.bubbleButton({
+		Name = "Culture",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromOffset(middle, -REACH - 10),
+		Size = UDim2.fromOffset(188, 52),
+		Visible = false,
+		Parent = bar,
+	}, "card", 16, function()
+		if ctx.state then
+			ctx.send("crop", plot, Semences.after(Config, ctx.state, plot))
+		end
+	end)
+	local cropIcon = UI.emoji(cropFace, Config.Items[Semences.FIRST].icon, UDim2.new(0, 30, 0.5, 0), 38)
+	UI.note({ Position = UDim2.fromOffset(54, 5), Size = UDim2.new(1, -84, 0, 16), Max = 14, TextXAlignment = Enum.TextXAlignment.Left, Text = ctx.tr("crop_plant"), Parent = cropFace })
+	local cropName = UI.text({ Position = UDim2.fromOffset(54, 22), Size = UDim2.new(1, -84, 0, 22), Max = 20, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = UI.Colors.ink, Text = "", Parent = cropFace })
+	UI.glyph(cropFace, "right", UDim2.new(1, -18, 0.5, 0), 20, UI.Tones.orange[2])
+
+	local function count(state: any)
+		local crop = Semences.crop(Config, state, plot)
+		local seeds = Semences.stock(state, crop)
+		details.seed.Text = tostring(Travail.seedCount(state, crop))
+		UI.setEmoji(cropIcon, Config.Items[crop].icon)
+		cropName.Text = ctx.tr("item_" .. crop)
 		details.can.Text = math.floor(state.can) .. " / " .. Travail.tools(Config, state).can
-		local planted = Travail.seedRarity(state)
+		local planted = Travail.seedRarity(state, crop)
 		for rarity, entry in pills do
-			entry.pill.set(tostring(state.seeds[rarity]))
+			entry.pill.set(tostring(seeds[rarity]))
 			entry.stroke.Color = if rarity == planted then Color3.new(1, 1, 1) else UI.Tones[Config.Rarities[rarity].tone][3]
 			entry.stroke.Thickness = if rarity == planted then 3.5 else 2
 		end
-	end)
+	end
+	ctx.onState(count)
 
 	----------------------------------------------------------------------------------------------------
 	-- Gestes sur les cases
@@ -201,7 +228,7 @@ function Inventaire.start(ctx: any)
 		if not state then
 			return
 		end
-		local ready = { hoe = true, seed = Travail.seedCount(state) > 0, can = state.can >= 1 }
+		local ready = { hoe = true, seed = Travail.seedCount(state, Semences.crop(Config, state, plot)) > 0, can = state.can >= 1 }
 		local goal = if state.guide then Tutoriel.TOOL[state.guide.goal] else nil
 		local first = if goal and ready[goal] and (work[goal] or 0) > 0 then goal else selected
 		local tool = Travail.bestTool(first, work, ready)
@@ -317,8 +344,18 @@ function Inventaire.start(ctx: any)
 		end
 		if sinceButton >= 0.3 then
 			sinceButton = 0
-			local close = root ~= nil and root:IsA("BasePart") and nearest(root.Position, Config.Field.buttonRadius, false) ~= nil
-			workButton.Visible = holding or (close and not ctx.fenetres.any())
+			local tile = if root and root:IsA("BasePart") then nearest(root.Position, Config.Field.buttonRadius, false) else nil
+			local here = if tile then tile:GetAttribute("Parcel") else nil
+			local state = ctx.state
+			if here and here ~= plot then
+				plot = here
+				if state then
+					count(state)
+				end
+			end
+			local free = tile ~= nil and not ctx.fenetres.any()
+			workButton.Visible = holding or free
+			cropButton.Visible = free and state ~= nil and #Semences.list(Config, state) > 1
 		end
 	end)
 end

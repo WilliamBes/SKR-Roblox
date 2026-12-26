@@ -43,6 +43,7 @@ return {
 
 	tool_hoe = "Hoe",
 	tool_seed = "Seeds",
+	crop_plant = "Plant here:",
 	tool_can = "Bucket",
 	ui_work = "Work",
 	sign_water = "Water",
@@ -71,6 +72,7 @@ return {
 	hint_noProduct = "Nothing ready yet",
 
 	item_wheat = "Wheat",
+	item_corn = "Corn",
 	item_egg = "Eggs",
 	item_flour = "Flour",
 	item_bread = "Bread",
@@ -231,6 +233,7 @@ return {
 	time_hour = "{1} h ago",
 	level_next = "Level {1} in {2} XP",
 	level_unlocked = "Upgrades unlocked: {1}",
+	crop_new = "New crop: {1}! Buy its seeds at the seed shop.",
 	tree_rank = "{1} of {2}",
 	tree_before = "Now",
 	tree_after = "After",
@@ -484,7 +487,7 @@ return {
 	goal_airship = "Buy the airship",
 	goal_hoe9 = "Get the 9×9 hoe",
 	goal_sickle9 = "Give your farmer the 9×9 sickle",
-	mission_field = "Harvest {1} wheat",
+	mission_field = "Harvest {1} crops",
 	mission_tank = "Use {1} units of water",
 	mission_coop = "Produce {1} eggs",
 	mission_mill = "Produce {1} flour",

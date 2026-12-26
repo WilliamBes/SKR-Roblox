@@ -23,6 +23,8 @@ function Donnees.new(config: any): any
 		picked = {}, -- picked[bâtiment][branche] = rang plus bas que le joueur a remis en service (voir Progression.pick)
 		trees = 0, -- 1 : ses rangs comptent les étapes d'aujourd'hui (voir Donnees.migrate, qui le met à jour)
 		seeds = { 0, 0, 0 }, -- graines de blé par rareté
+		cropSeeds = { corn = { 0, 0, 0 } }, -- graines des autres cultures (voir Semences)
+		crops = {}, -- crops[parcelle] = ce qu'on y plante
 		seedChoice = 0, -- rareté que le joueur veut planter (0 : les plus rares d'abord)
 		can = 0, -- eau dans le seau
 		tankWater = 0, -- eau pompée par le forage, dans le réservoir

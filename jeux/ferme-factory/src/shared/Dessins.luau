@@ -180,6 +180,14 @@ icons["🌾"] = {
 	{ { 50, 77, 22, 9, "red", 0.4 } },
 }
 
+-- Un épi de maïs dans ses feuilles
+icons["🌽"] = stack(
+	poly("gold", { 50, 5, 60, 12, 67, 28, 69, 50, 65, 78, 35, 78, 31, 50, 33, 28, 40, 12 }),
+	{ "flat", { 50, 20, 20, 3.5, "amber", 0.5 }, { 50, 31, 28, 3.5, "amber", 0.5 }, { 50, 42, 31, 3.5, "amber", 0.5 }, { 50, 53, 32, 3.5, "amber", 0.5 }, { 43, 35, 3, 46, "amber", 0.5 }, { 57, 35, 3, 46, "amber", 0.5 } },
+	poly("green", { 14, 42, 28, 50, 40, 64, 50, 82, 50, 95, 36, 92, 24, 80, 16, 62 }),
+	poly("leaf", { 86, 42, 84, 62, 76, 80, 64, 92, 50, 95, 50, 82, 60, 64, 72, 50 })
+)
+
 -- Un petit épi au pied en x, penché de lean degrés
 local function ear(x: number, lean: number): { any }
 	local layers = {}
@@ -207,8 +215,7 @@ icons["🥚"] = stack(
 
 -- Une miche de pain et ses trois entailles
 icons["🍞"] = stack(
-	{ { 50, 55, 90, 56, "crust", 0.5 } },
-	{ { 50, 74, 80, 22, "crust", 0.4 } },
+	{ { 50, 55, 90, 56, "crust", 0.5 }, { 50, 74, 80, 22, "crust", 0.4 } },
 	{ "flat", { 28, 50, 8, 32, "tan", 0.5, 28 }, { 50, 47, 8, 34, "tan", 0.5, 28 }, { 72, 50, 8, 32, "tan", 0.5, 28 } }
 )
 

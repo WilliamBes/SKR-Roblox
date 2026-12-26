@@ -87,10 +87,11 @@ Config.Transmission = {
 ----------------------------------------------------------------------------------------------------
 -- Items et marché
 
-Config.ItemOrder = { "wheat", "egg", "flour", "bread" }
+Config.ItemOrder = { "wheat", "corn", "egg", "flour", "bread" }
 -- price : prix de marché d'un objet commun, en $
 Config.Items = {
 	wheat = { price = 0.10, icon = "🌾", color = { 235, 195, 70 } },
+	corn = { price = 0.22, icon = "🌽", color = { 250, 190, 40 } },
 	egg = { price = 0.40, icon = "🥚", color = { 250, 240, 220 } },
 	flour = { price = 0.42, icon = "🥣", color = { 245, 235, 205 } },
 	bread = { price = 2.30, icon = "🍞", color = { 205, 140, 75 } },
@@ -109,6 +110,13 @@ Config.Market = {
 
 Config.StartMoney = 1
 Config.SeedPrice = 0.03
+-- Les cultures du champ, une par parcelle au choix du joueur. seedPrice : prix d'une graine ; level : niveau du champ qui
+-- l'ouvre ; grow : sa pousse, en multiple de celle du blé
+Config.CropOrder = { "wheat", "corn" }
+Config.Crops = {
+	wheat = { seedPrice = Config.SeedPrice, level = 1, grow = 1 },
+	corn = { seedPrice = 0.06, level = 12, grow = 1.6 },
+}
 -- Achat de graines : jusqu'à reveal graines d'un coup, chacune se retourne ; au-delà, on ne montre que le total par rareté
 -- amounts : nombres proposés d'un appui, avant « Max »
 Config.SeedPurchase = { reveal = 50, amounts = { 10, 50, 100 } }
@@ -177,11 +185,13 @@ Config.Storage = {
 }
 
 -- Transporteurs : ce que chaque bâtiment source produit, où cela peut aller (seules les destinations
--- achetées comptent) et les parts de départ. FlowOrder : ordre des sources dans le menu.
-Config.FlowOrder = { "field", "coop", "mill", "bakery" }
+-- achetées comptent) et les parts de départ. from : le bâtiment qui le sort, quand le flux ne porte pas son nom (une autre
+-- culture du champ). FlowOrder : ordre des sources dans le menu.
+Config.FlowOrder = { "field", "corn", "coop", "mill", "bakery" }
 Config.FlowStep = 10 -- points de pourcentage ajoutés ou retirés à chaque appui dans le menu des livraisons
 Config.Flows = {
 	field = { item = "wheat", to = { "coop", "mill", "barn" }, default = { coop = 40, mill = 20, barn = 40 } },
+	corn = { from = "field", item = "corn", to = { "barn" }, default = { barn = 100 } },
 	coop = { item = "egg", to = { "barn" }, default = { barn = 100 } },
 	mill = { item = "flour", to = { "bakery", "barn" }, default = { bakery = 70, barn = 30 } },
 	bakery = { item = "bread", to = { "barn" }, default = { barn = 100 } },
