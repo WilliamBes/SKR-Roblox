@@ -17,7 +17,7 @@ local BLOCK = 345
 local COLUMNS = 3 -- de la liste des langues
 local ICONS = { master = "🔊", music = "🎵", effects = "🔔", ambience = "🌳" }
 local STEERING_ICONS = { camera = "👷", vehicle = "🚲" }
-local NOTE_SIZE = 18
+local NOTE_SIZE = 21
 
 -- Les versions mises en ligne, la plus récente en haut, avec leurs notes rangées par rubrique (en anglais, voir Changelog)
 local function writeNews(scroll: ScrollingFrame, width: number)
