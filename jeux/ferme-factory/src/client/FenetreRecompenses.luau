@@ -8,7 +8,6 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Commun.Format)
 local Marche = require(ReplicatedStorage.Shared.Marche)
 local Missions = require(ReplicatedStorage.Shared.Missions)
-local Recompenses = require(ReplicatedStorage.Shared.Recompenses)
 local Fenetres = require(script.Parent.Fenetres)
 local LigneMission = require(script.Parent.LigneMission)
 local UI = require(script.Parent.Composants)
@@ -46,20 +45,20 @@ function FenetreRecompenses.start(ctx: any)
 		local function heading(key: string, y: number, width: number)
 			UI.text({ Position = UDim2.fromOffset(12, y), Size = UDim2.fromOffset(width, 24), Max = 18, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Text = ctx.tr(key), Parent = list })
 		end
-		heading("rewards_daily", 0, 270) -- à gauche des trois récompenses
+		heading("rewards_daily", 6, 270) -- à gauche des trois récompenses
 		local bonus = LigneMission.pills(list, 124, function(i)
-			return UDim2.new(1, -16 - i * 130, 0, 0)
+			return UDim2.new(1, -16 - i * 130, 0, 5) -- leur contour aussi doit tenir dans la liste
 		end)
 		local daily = {}
 		local dailyKinds: { string } = {}
 		for i = 1, Config.Quests.count do
-			daily[i] = LigneMission.row(ctx, list, 30 + (i - 1) * LigneMission.HEIGHT, "Jour" .. i, function()
+			daily[i] = LigneMission.row(ctx, list, 38 + (i - 1) * LigneMission.HEIGHT, "Jour" .. i, function()
 				if dailyKinds[i] then
 					ctx.send("quest", dailyKinds[i])
 				end
 			end)
 		end
-		list.CanvasSize = UDim2.fromOffset(0, 30 + Config.Quests.count * LigneMission.HEIGHT)
+		list.CanvasSize = UDim2.fromOffset(0, 38 + Config.Quests.count * LigneMission.HEIGHT)
 		return {
 			write = function(state)
 				bonus(state, Config.Quests.allDone)
@@ -266,6 +265,16 @@ function FenetreRecompenses.start(ctx: any)
 	end)
 	local button = ctx.addMain("Recompenses", "🎁", "rewards_title", "pink", function()
 		fenetres.toggle(window)
+		-- La pastille rouge l'a appelé : il tombe sur ce qu'il peut prendre
+		if tabs and fenetres.isOpen(window) and ctx.state then
+			local waiting = ready(ctx.state)
+			for _, tab in TABS do
+				if waiting[tab.key] then
+					tabs.show(tab.key)
+					break
+				end
+			end
+		end
 	end)
 
 	-- Quelque chose attend le joueur : le bouton porte une pastille rouge et scintille un peu

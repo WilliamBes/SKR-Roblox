@@ -15,6 +15,8 @@ Tutoriel.STEPS = { "join", "hoe", "plant", "water", "harvest", "take", "ride", "
 Tutoriel.WHEAT_DONE = table.find(Tutoriel.STEPS, "upgrade") :: number
 -- L'amélioration proposée au débutant : la houe, la moins chère
 Tutoriel.FIRST_UPGRADE = { building = "player", key = "tools" }
+-- L'outil que demande un objectif au champ : il vient tout seul en main
+Tutoriel.TOOL = { hoe = "hoe", plant = "seed", water = "can" } :: { [string]: string }
 
 -- Ce qu'il y a dans le champ et dans les bras
 local function survey(data: any, now: number): any

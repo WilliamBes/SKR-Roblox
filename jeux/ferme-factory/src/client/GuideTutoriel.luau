@@ -1,5 +1,5 @@
--- Le tutoriel à l'écran : une carte qui dit quoi faire, la flèche et la traînée vers le bon endroit,
--- et un doigt qui montre l'outil à prendre. Le serveur donne l'objectif (state.guide).
+-- Le tutoriel à l'écran : une carte qui dit quoi faire, la flèche et la traînée vers le bon endroit.
+-- L'outil vient tout seul en main (voir Inventaire). Le serveur donne l'objectif (state.guide).
 -- La même flèche mène aussi le joueur à un lieu qu'il a demandé (ctx.showWay), jusqu'à ce qu'il y soit ou qu'il ferme la carte.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -19,7 +19,6 @@ local ICONS = { hoe = "houe", plant = "🌱", water = "seau", fill = "💧", ref
 -- Où mène la flèche pour chaque objectif hors du champ : la clé de l'état qui donne le lieu
 local PLACES = { seeds = "seedMerchant", upgrade = "upgradePad", fill = "fill", refill = "fill", take = "output", ride = "vehicle", buycoop = "coopButton", feed = "coopInput", hatch = "coopOutput", egg = "coopOutput" }
 local FREE = { earn = true, topup = true } -- le joueur s'organise : ni flèche ni traînée
-local TOOL = { hoe = "hoe", plant = "seed", water = "can" } -- outil à tenir pour l'objectif
 local FIELD = { hoe = true, plant = true, water = true, harvest = true, wait = true }
 local OBJECTIVES = Tutoriel.WHEAT_DONE - 1 -- points de la carte, au plus
 local NARROW = 960 -- sous cette largeur, la carte passe sous le compteur d'argent
@@ -76,17 +75,6 @@ function GuideTutoriel.start(ctx: any)
 	local cross = Fenetres.cross(face, UDim2.new(1, -8, 0, 8), function()
 		way = nil
 	end)
-
-	-- Doigt au-dessus de l'outil à prendre
-	local finger = UI.text({
-		Name = "Doigt",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Size = UDim2.fromOffset(64, 64),
-		Text = "👇",
-		ZIndex = 20,
-		Visible = false,
-		Parent = ctx.gui,
-	})
 
 	local guide: any = nil
 	local shownGoal = ""
@@ -178,7 +166,6 @@ function GuideTutoriel.start(ctx: any)
 		local drop = if workspace.CurrentCamera.ViewportSize.X / ctx.scale.Scale < NARROW then 62 else 0
 		if not (guide or way) or not root or not root:IsA("BasePart") then
 			card.Visible = false
-			finger.Visible = false
 			-- La place revient à la mission suivie (voir SuiviMission)
 			ctx.messagesBelowGoal(ctx.showMission(not (guide or way) and not open, drop), drop)
 			arrow.show(nil, nil, nil, clock)
@@ -194,7 +181,6 @@ function GuideTutoriel.start(ctx: any)
 		if going then
 			present(going.text, going.icon, true)
 			title.Text = ctx.tr(going.text)
-			finger.Visible = false
 			lead(going.target, root.Position, going.via)
 			return
 		end
@@ -205,26 +191,15 @@ function GuideTutoriel.start(ctx: any)
 		end
 		local goal = guide.goal
 		present(goal, ICONS[goal], false)
-		local tool = TOOL[goal]
-		local pick = tool ~= nil and ctx.toolSelected() ~= tool
-		local text = if pick then ctx.tr("tut_pick", { ctx.tr("tool_" .. tool) }) else ctx.tr("tut_" .. goal, if goal == "earn" then { Marche.money(guide.save.price) } else nil)
-		if not pick and guide.done then
+		local text = ctx.tr("tut_" .. goal, if goal == "earn" then { Marche.money(guide.save.price) } else nil)
+		if guide.done then
 			text ..= "  " .. guide.done .. "/" .. guide.total
-		elseif not pick and guide.save then
+		elseif guide.save then
 			-- Ce qui est vendu, ou l'argent réuni pour le poulailler
 			text ..= "  " .. Marche.money(guide.save.money) .. " / " .. Marche.money(guide.save.price)
 		end
 		title.Text = text
 
-		finger.Visible = pick and not open
-		if pick then
-			local button = ctx.toolButton(tool)
-			local scale = ctx.scale.Scale
-			local top = button.AbsolutePosition + Vector2.new(button.AbsoluteSize.X / 2, 0)
-			-- Les graines ont leurs compteurs de rareté au-dessus : le doigt se pose plus haut
-			local above = if tool == "seed" then 40 else 4
-			finger.Position = UDim2.fromOffset(top.X / scale, top.Y / scale - above - math.abs(math.sin(clock * 5)) * 14)
-		end
 		lead(target, root.Position, through)
 	end)
 end

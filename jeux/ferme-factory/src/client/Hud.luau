@@ -122,6 +122,10 @@ function Hud.start(ctx: any)
 		panel.Visible = open
 		UI.recolor(menu, if open then "orange" else "sel")
 	end
+	-- Une fenêtre qui s'ouvre toute seule replie aussi le menu (voir Fenetres)
+	function ctx.foldMenu()
+		fold(false)
+	end
 	-- Les boutons cachés ne laissent pas de trou
 	local function arrange()
 		local shown = 0

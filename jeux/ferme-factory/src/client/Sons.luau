@@ -277,8 +277,17 @@ function Sons.start(ctx: any)
 		end
 		crates, objects = #state.carried, held
 	end)
-	ctx.onEvent("harvest", function()
-		ctx.sound("harvest")
+	local chain, reapedAt = 0, 0
+	ctx.onEvent("harvest", function(labels: { { at: Vector3 } }, byHand: boolean?)
+		local info = Config.Sounds.harvest
+		if byHand then
+			local now = os.clock()
+			chain = if now - reapedAt > info.rest then 0 else math.min(chain + 1, info.chain)
+			reapedAt = now
+			ctx.sound("harvest", chain / info.chain)
+		elseif labels[1] and (labels[1].at - workspace.CurrentCamera.CFrame.Position).Magnitude < info.near then
+			ctx.sound("harvest")
+		end
 	end)
 	ctx.onEvent("notify", function(key: string, _, tone)
 		if key == "msg_sold" then

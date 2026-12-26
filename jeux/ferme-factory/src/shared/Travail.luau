@@ -11,6 +11,28 @@ local Travail = {}
 -- Les cases de la barre d'inventaire, dans l'ordre
 Travail.TOOLS = { "hoe", "seed", "can" }
 
+-- L'outil qui convient : celui en main tant qu'il sert autour du joueur, sinon celui qui a le plus à y faire, sinon celui qui
+-- servirait s'il n'était pas vide (le serveur dit alors ce qui manque). nil : rien à faire ici.
+-- work : combien de cases attendent chaque outil ; ready : ceux qui ont de quoi servir (des graines, de l'eau)
+function Travail.bestTool(held: string, work: { [string]: number }, ready: { [string]: boolean }): string?
+	if (work[held] or 0) > 0 and ready[held] then
+		return held
+	end
+	local best, most = nil, 0
+	for _, usable in { true, false } do
+		for _, tool in Travail.TOOLS do
+			local n = work[tool] or 0
+			if n > most and (ready[tool] == true) == usable then
+				best, most = tool, n
+			end
+		end
+		if best then
+			return best
+		end
+	end
+	return nil
+end
+
 -- Outils du personnage : côté de la zone labourée (hoe), semée (seed), arrosée (pour) et récoltée (sickle) d'un
 -- geste, et contenance du seau (can)
 function Travail.tools(config: any, data: any): any

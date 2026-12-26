@@ -164,7 +164,6 @@ function Sommets.chaine(reglage: any, graine: number, depart: Depart, retouche: 
 		local inside = r - start
 		local relief = bruit(x * 0.017, z * 0.017, graine) * 0.7 + bruit(x * 0.041, z * 0.041, graine + 3) * 0.3
 		local y = low + math.max(inside - 12, 0) * reglage.montee + relief * reglage.bosses * doux((inside - 10) / 70)
-		local ampleur = 1
 		for _, m in pres do
 			local top = hauteur(m, x, z)
 			if top and top > y - 12 then
@@ -172,7 +171,7 @@ function Sommets.chaine(reglage: any, graine: number, depart: Depart, retouche: 
 				local bout = math.min(1, math.sqrt((x - m.x) ^ 2 + (z - m.z) ^ 2) / (m.rayon * 0.25))
 				top += relief * reglage.bosses * 0.8 * bout
 				if top > y then
-					y, ampleur = top, bout
+					y = top
 				end
 			end
 		end

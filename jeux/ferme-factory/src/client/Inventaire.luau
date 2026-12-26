@@ -1,5 +1,6 @@
 -- La barre d'inventaire (houe, graines, seau) et les gestes sur le champ : toucher ou cliquer une
--- case, glisser la souris, ou garder le bouton « travailler » appuyé en marchant.
+-- case, glisser la souris, ou garder le bouton « travailler » appuyé en marchant. Le bon outil vient tout seul en main : celui
+-- que demande la case touchée ou, bouton appuyé, celui qui sert encore autour du joueur (voir Travail.bestTool).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
@@ -8,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local Champ = require(ReplicatedStorage.Shared.Champ)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Travail = require(ReplicatedStorage.Shared.Travail)
+local Tutoriel = require(ReplicatedStorage.Shared.Tutoriel)
 local Cases = require(script.Parent.Cases)
 local UI = require(script.Parent.Composants)
 
@@ -71,13 +73,6 @@ function Inventaire.start(ctx: any)
 		details[tool] = label
 	end
 	highlight()
-	-- Le tutoriel montre la case à toucher
-	ctx.toolSelected = function(): string
-		return selected
-	end
-	ctx.toolButton = function(tool: string): TextButton
-		return slots[tool]
-	end
 
 	-- Au-dessus des graines, un compteur par rareté : le toucher choisit la graine à planter
 	local seedSlot = table.find(Travail.TOOLS, "seed") :: number
@@ -125,9 +120,10 @@ function Inventaire.start(ctx: any)
 		return farm ~= nil and farm:GetAttribute("Owner") == player.UserId
 	end
 
-	local function actionOn(tile: Instance): string?
+	-- Le geste que cet outil (celui en main, sans précision) ferait sur cette case
+	local function actionOn(tile: Instance, tool: string?): string?
 		local cell = { s = tile:GetAttribute("S"), t = tile:GetAttribute("T"), w = tile:GetAttribute("W") }
-		local action = Champ.action(cell, selected, workspace:GetServerTimeNow())
+		local action = Champ.action(cell, tool or selected, workspace:GetServerTimeNow())
 		local last = sent[tile]
 		if last and last.action == action and os.clock() - last.at < RESEND then
 			return nil
@@ -164,12 +160,14 @@ function Inventaire.start(ctx: any)
 
 	local function tap(x: number, y: number)
 		local tile = tileAt(x, y)
-		if tile and not send(tile) then
-			local state = tile:GetAttribute("S")
-			if selected == "seed" and state == Champ.DIRT then
-				ctx.message(ctx.tr("hint_hoeFirst"))
-			elseif selected ~= "seed" and state == Champ.TILLED then
-				ctx.message(ctx.tr("hint_plantFirst"))
+		if not tile or send(tile) then
+			return
+		end
+		for _, tool in Travail.TOOLS do
+			if actionOn(tile, tool) then
+				choose(tool)
+				send(tile)
+				return
 			end
 		end
 	end
@@ -184,6 +182,32 @@ function Inventaire.start(ctx: any)
 			end
 		end
 		return best
+	end
+
+	-- Prend l'outil qui sert à cet endroit du champ, si celui en main n'y a plus rien à faire. Pendant le tutoriel, celui de
+	-- l'objectif passe avant celui en main
+	local function adapt(position: Vector3)
+		local work: { [string]: number } = {}
+		for tile, place in Cases.miennes() do
+			if Vector2.new(place.X - position.X, place.Z - position.Z).Magnitude <= Config.Field.workRadius then
+				for _, tool in Travail.TOOLS do
+					if actionOn(tile, tool) then
+						work[tool] = (work[tool] or 0) + 1
+					end
+				end
+			end
+		end
+		local state = ctx.state
+		if not state then
+			return
+		end
+		local ready = { hoe = true, seed = Travail.seedCount(state) > 0, can = state.can >= 1 }
+		local goal = if state.guide then Tutoriel.TOOL[state.guide.goal] else nil
+		local first = if goal and ready[goal] and (work[goal] or 0) > 0 then goal else selected
+		local tool = Travail.bestTool(first, work, ready)
+		if tool then
+			choose(tool)
+		end
 	end
 
 	----------------------------------------------------------------------------------------------------
@@ -283,6 +307,7 @@ function Inventaire.start(ctx: any)
 			if painting then
 				tile = tileAt(mouse.X, mouse.Y)
 			elseif (holding or pressed) and root and root:IsA("BasePart") then
+				adapt(root.Position)
 				tile = nearest(root.Position, Config.Field.workRadius, true)
 			end
 			pressed = false

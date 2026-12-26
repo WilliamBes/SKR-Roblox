@@ -526,7 +526,7 @@ function Terre.cour(parent: Instance, cf: CFrame, width: number, depth: number):
 	Bloc.moule(parent, "cour", cf, function(m)
 		local random = Random.new(77)
 		local columns, rows = 14, 8
-		local border = C.chemin:Lerp(sombre(C.herbe, 0.2), 0.42)
+		local rebord = C.chemin:Lerp(sombre(C.herbe, 0.2), 0.42)
 		local grid = {}
 		for r = 0, rows do
 			local line = {}
@@ -543,7 +543,7 @@ function Terre.cour(parent: Instance, cf: CFrame, width: number, depth: number):
 					z += random:NextNumber(-0.6, 0.6)
 				end
 				local shade = random:NextNumber(-0.09, 0.07)
-				local color = if rim then border elseif shade > 0 then clair(C.chemin, shade) else sombre(C.chemin, -shade)
+				local color = if rim then rebord elseif shade > 0 then clair(C.chemin, shade) else sombre(C.chemin, -shade)
 				line[c + 1] = { V(x, if rim then 0.02 else SOL.yard, z), color }
 			end
 			grid[r + 1] = line
