@@ -42,7 +42,7 @@ data.barn = { crate("egg", 2, 50), crate("wheat", 1, KEEP * 2), crate("egg", 1, 
 local _, sold = Etal.sell(Config, data)
 assert(sold == "egg" and #data.barn == 3, "la caisse presque vide part en premier")
 assert(data.barn[1].n == 50 and data.barn[3].n == 50 - (BATCH - 1), "les rares restent")
-data.barn = { crate("egg", 2, 50), crate("brioche", 3, 50) }
+data.barn = { crate("egg", 2, 50), crate("bread", 3, 50) }
 assert(Etal.sell(Config, data) == 0 and #data.barn == 2, "rien que du rare : il attend")
 
 print("Etal OK")

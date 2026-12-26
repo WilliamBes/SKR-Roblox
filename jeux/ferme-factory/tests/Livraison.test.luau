@@ -41,7 +41,7 @@ assert(math.abs(fast / slow - Config.Vehicles.quad.speed / Config.Vehicles.bike.
 data.garage.now.courier = ""
 
 -- Rien au stockage, puis tout à vendre : les caisses qui rapportent le plus d'abord
-local normal = { wheat = 1, egg = 1, flour = 1, brioche = 1 }
+local normal = { wheat = 1, egg = 1, flour = 1, bread = 1 }
 data.seeds = { 100, 0, 0 } -- assez de graines : il ne part que pour vendre
 assert(Livraison.waiting(Config, data, normal) == "empty" and #Livraison.load(Config, data, normal) == 0, "rien à vendre")
 local slots = Livraison.slots(Config, data)

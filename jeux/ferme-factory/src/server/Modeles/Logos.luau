@@ -1,4 +1,4 @@
--- Les logos des articles, en relief : épi, œuf, sac de farine, brioche. Les mêmes sur les caisses, les convoyeurs et les
+-- Les logos des articles, en relief : épi, œuf, sac de farine, pain. Les mêmes sur les caisses, les convoyeurs et les
 -- boîtes. m : les couches de Bloc.moule ; cf : au milieu, face vers -Z ; size : hauteur.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,10 +13,10 @@ local clair, sombre = Palette.clair, Palette.sombre
 local tourne, DEVANT = Roues.tourne, Roues.DEVANT
 
 -- Couleur du fond de chaque article : on le reconnaît de loin
-Logos.FONDS = { wheat = C.sapin, egg = C.orange, flour = C.bleu, brioche = C.rouge }
+Logos.FONDS = { wheat = C.sapin, egg = C.orange, flour = C.bleu, bread = C.rouge }
 
 -- La hauteur de chaque dessin dans son rond
-local TAILLES = { wheat = 0.74, egg = 0.5, flour = 0.64, brioche = 0.64 }
+local TAILLES = { wheat = 0.74, egg = 0.5, flour = 0.64, bread = 0.64 }
 
 -- Contour d'un œuf, le gros bout en bas ; size : sa hauteur
 function Logos.contourOeuf(size: number, count: number?): { Vector2 }
@@ -58,13 +58,14 @@ function dessins.flour(m: any, cf: CFrame, size: number)
 	Roues.epi(m.lisse, cf * CF(0, -size * 0.17, -size * 0.13), size * 0.5, C.orange)
 end
 
-function dessins.brioche(m: any, cf: CFrame, size: number)
-	local crust = C.orange:Lerp(C.bois, 0.55)
-	m.lisse:contour(echelle({ { -0.3, -0.46 }, { 0.3, -0.46 }, { 0.4, -0.12 }, { -0.4, -0.12 } }, size), size * 0.12, cf * CF(0, 0, -size * 0.04), sombre(crust, 0.2), { arete = size * 0.03, uni = true })
-	m.lisse:contour(echelle({ { -0.46, -0.12 }, { 0.46, -0.12 }, { 0.47, 0.04 }, { 0.33, 0.2 }, { -0.33, 0.2 }, { -0.47, 0.04 } }, size), size * 0.16, cf * CF(0, 0, -size * 0.05), crust, { arete = size * 0.05, uni = true })
-	m.lisse:tour({ { size * 0.2, 0 }, { size * 0.17, size * 0.08 }, { 0, size * 0.12 } }, cf * CF(0, size * 0.27, -size * 0.05) * DEVANT, clair(crust, 0.16), { pans = 8, uni = true })
+-- Contour d'une miche, plate dessous et bombée dessus
+local MICHE = { { -0.4, -0.3 }, { 0.4, -0.3 }, { 0.5, -0.14 }, { 0.47, 0.08 }, { 0.3, 0.25 }, { 0, 0.32 }, { -0.3, 0.25 }, { -0.47, 0.08 }, { -0.5, -0.14 } }
+
+function dessins.bread(m: any, cf: CFrame, size: number)
+	local crust = C.orange:Lerp(C.bois, 0.45)
+	m.lisse:contour(echelle(MICHE, size), size * 0.16, cf * CF(0, 0, -size * 0.05), crust, { arete = size * 0.05, uni = true })
 	for i = -1, 1 do
-		m.lisse:pave(V(size * 0.06, size * 0.24, size * 0.03), cf * CF(i * size * 0.24, size * 0.03, -size * 0.14) * tourne(0, 0, i * 24), clair(crust, 0.35), { uni = true })
+		m.lisse:pave(V(size * 0.08, size * 0.3, size * 0.03), cf * CF(i * size * 0.25, size * 0.03, -size * 0.14) * tourne(0, 0, -28), clair(C.creme, 0.1), { uni = true })
 	end
 end
 
@@ -130,13 +131,12 @@ function imprimes.flour(m: any, cf: CFrame, size: number)
 	epi(m, cf * CF(0, -size * 0.17, -0.004), size * 0.52, C.orange)
 end
 
-function imprimes.brioche(m: any, cf: CFrame, size: number)
-	local crust = C.orange:Lerp(C.bois, 0.55)
-	plat(m, cf, { { -0.3, -0.46 }, { 0.3, -0.46 }, { 0.4, -0.12 }, { -0.4, -0.12 } }, size, sombre(crust, 0.2))
-	plat(m, cf, { { -0.18, 0.16 }, { 0.18, 0.16 }, { 0.2, 0.3 }, { 0.12, 0.44 }, { -0.12, 0.44 }, { -0.2, 0.3 } }, size, clair(crust, 0.16))
-	plat(m, cf * CF(0, 0, -0.004), { { -0.46, -0.12 }, { 0.46, -0.12 }, { 0.47, 0.04 }, { 0.33, 0.2 }, { -0.33, 0.2 }, { -0.47, 0.04 } }, size, crust)
+function imprimes.bread(m: any, cf: CFrame, size: number)
+	local crust = C.orange:Lerp(C.bois, 0.45)
+	plat(m, cf, MICHE, size * 1.06, sombre(crust, 0.25))
+	plat(m, cf * CF(0, 0, -0.003), MICHE, size * 0.92, crust)
 	for i = -1, 1 do
-		plat(m, cf * CF(i * size * 0.24, size * 0.03, -0.008) * tourne(0, 0, i * 24), { { -0.03, -0.11 }, { 0.03, -0.11 }, { 0.03, 0.11 }, { -0.03, 0.11 } }, size, clair(crust, 0.4))
+		plat(m, cf * CF(i * size * 0.24, size * 0.03, -0.006) * tourne(0, 0, -28), { { -0.04, -0.14 }, { 0.04, -0.14 }, { 0.04, 0.14 }, { -0.04, 0.14 } }, size, C.creme)
 	end
 end
 

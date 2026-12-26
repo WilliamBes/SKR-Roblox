@@ -1,5 +1,5 @@
 -- La boulangerie, sous quatre allures selon la part des améliorations achetées : un fournil de campagne sous le chaume, une
--- boulangerie à colombages, une maison de brique à l'enseigne du pain, puis la grande pâtisserie. À gauche de la façade
+-- boulangerie à colombages, une maison de brique à l'enseigne du pain, puis la grande boulangerie. À gauche de la façade
 -- (côté réserve), le mur des fours : une bouche rougeoyante et sa cheminée fumante par four ; à droite, la boutique.
 -- base : au sol, au centre du bâtiment, façade vers -Z, à z = 0.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -47,10 +47,13 @@ end
 ----------------------------------------------------------------------------------------------------
 -- Les pains
 
--- Brioche à tête dans son moule cannelé. cf : dessous ; s : largeur
-local function brioche(couche: any, cf: CFrame, s: number, moule: Color3?)
-	couche:tour({ { 0.3 * s, 0 }, { 0.46 * s, 0.3 * s }, { 0.5 * s, 0.34 * s, CROUTE }, { 0.54 * s, 0.46 * s }, { 0.4 * s, 0.62 * s }, { 0, 0.68 * s } }, cf, moule or C.jaune, { pans = 9, uni = true })
-	couche:boule(V(0.5, 0.46, 0.5) * s, cf * CF(0, 0.76 * s, 0), clair(CROUTE, 0.12), "boule", { finesse = if s > 1.5 then 1 else 0 })
+-- Pain de mie, bombé, couché le long de X. cf : dessous ; s : largeur
+local function painDeMie(couche: any, cf: CFrame, s: number)
+	couche:pave(V(0.94, 0.42, 0.56) * s, cf * CF(0, 0.21 * s, 0), CROUTE, { axe = 1, arete = 0.08 * s, uni = true })
+	couche:pave(V(1, 0.26, 0.64) * s, cf * CF(0, 0.5 * s, 0), clair(CROUTE, 0.14), { axe = 1, arete = 0.11 * s, uni = true })
+	for i = -1, 1 do
+		couche:pave(V(0.08, 0.05, 0.4) * s, cf * CF(i * 0.27 * s, 0.63 * s, 0) * tourne(0, 24, 0), clair(MIE, 0.3), { uni = true })
+	end
 end
 
 -- Baguette couchée le long de X, avec ses grignes
@@ -89,7 +92,7 @@ local function panier(couche: any, cf: CFrame)
 end
 
 -- Vitrine ouverte garnie sur deux étagères. cf : au bas, sur le mur
-local function vitrine(m: any, cf: CFrame, width: number, height: number, frame: Color3, sweets: boolean)
+local function vitrine(m: any, cf: CFrame, width: number, height: number, frame: Color3)
 	m.lisse:pave(V(width, height, 0.1), cf * CF(0, height / 2, -0.12), sombre(C.bois, 0.4), { uni = true })
 	for _, s in { -1, 1 } do
 		m.bois:pave(V(0.44, height + 0.5, 1.5), cf * CF(s * (width / 2 + 0.16), height / 2, -0.62), frame, { arete = 0.07, uni = true })
@@ -100,11 +103,11 @@ local function vitrine(m: any, cf: CFrame, width: number, height: number, frame:
 	local n = math.floor(width / 1.05)
 	for i = 0, n - 1 do
 		local x = -width / 2 + (i + 0.5) * width / n
-		-- En bas : pains et brioches ; en haut : baguettes couchées et croissants
+		-- En bas : miches et pains de mie ; en haut : baguettes couchées et croissants
 		if i % 3 == 0 then
 			miche(m.lisse, cf * CF(x, 0.22, -0.8), 1.05)
 		elseif i % 3 == 1 then
-			brioche(m.lisse, cf * CF(x, 0.22, -0.85), 0.95, if sweets then choix({ C.rose, C.jaune, C.turquoise }, i) else nil)
+			painDeMie(m.lisse, cf * CF(x, 0.22, -0.85), 0.92)
 		else
 			croissant(m.lisse, cf * CF(x, 0.2, -0.95), 1)
 			croissant(m.lisse, cf * CF(x + 0.1, 0.46, -0.7) * tourne(0, 25, 0), 0.9)
@@ -115,12 +118,7 @@ local function vitrine(m: any, cf: CFrame, width: number, height: number, frame:
 	end
 	for i = 0, 2 do
 		local spot = cf * CF(width * (0.08 + i * 0.16), height * 0.54 + 0.08, -0.6)
-		if sweets then
-			m.lisse:tour({ { 0.34, 0 }, { 0.34, 0.36, C.creme }, { 0.36, 0.42 }, { 0, 0.46 } }, spot, choix({ C.rose, C.bois, C.jaune }, i), { pans = 9, uni = true })
-			m.lisse:boule(V(0.2, 0.2, 0.2), spot * CF(0, 0.54, 0), C.rouge, "boule", { finesse = 0 })
-		else
-			brioche(m.lisse, spot, 0.72)
-		end
+		painDeMie(m.lisse, spot, 0.72)
 	end
 end
 
@@ -230,7 +228,7 @@ allures[1] = function(m)
 	fournil(m, C.pierre:Lerp(C.brique, 0.3), 4.6)
 	local front = faces[1]
 	Batir.porte(m, sur(front, PORTE, 0), 2.7, 4.6, { couleur = C.toitClair, cintre = true, marche = true, vitre = true })
-	vitrine(m, sur(front, VITRINE, 2.2), 4.4, 2.7, C.boisClair, false)
+	vitrine(m, sur(front, VITRINE, 2.2), 4.4, 2.7, C.boisClair)
 	-- Auvent de planches
 	Batir.pan(m.bois, CF(VITRINE, 6.2, -1.3) * tourne(-26, 0, 0), 2.8, 3, C.bois, { rangs = 2, large = 1 })
 	for _, x in { -2.6, 2.6 } do
@@ -272,7 +270,7 @@ allures[2] = function(m)
 	fournil(m, C.brique, 5.2)
 	local front = faces[1]
 	Batir.porte(m, sur(front, PORTE, 0), 2.8, 4.8, { couleur = C.rouge, cintre = true, marche = true, vitre = true })
-	vitrine(m, sur(front, VITRINE, 1.9), 5, 2.9, C.creme, false)
+	vitrine(m, sur(front, VITRINE, 1.9), 5, 2.9, C.creme)
 	Batir.auvent(m, sur(front, VITRINE, 6.7) * CF(0, 0, -0.1), 6.6, 2.9, 1.3, C.rouge)
 	potence(m, sur(front, PORTE - 2.35, 7.4), 1, C.jaune)
 	for _, x in { W / 7, W * 2 / 7 } do -- au milieu d'une travée
@@ -340,7 +338,7 @@ allures[3] = function(m)
 	fournil(m, sombre(C.brique, 0.08), 5.4)
 	local front = low[1]
 	Batir.porte(m, sur(front, PORTE, 0), 2.9, 4.8, { couleur = C.bleu, cintre = true, marche = true, vitre = true })
-	vitrine(m, sur(front, VITRINE, 1.8), 5.4, 3, C.creme, true)
+	vitrine(m, sur(front, VITRINE, 1.8), 5.4, 3, C.creme)
 	Batir.auvent(m, sur(front, VITRINE - 2.4, 6.3) * CF(0, 0, -0.5), 11.6, 3, 1.2, C.rouge)
 	potence(m, sur(high[1], 0.1, 8.4), 1.1, C.jaune)
 	for _, x in { 4.5, 7.5 } do -- au milieu d'une travée
@@ -361,7 +359,7 @@ allures[3] = function(m)
 	panier(m.lisse, CF(10.9, 0, -1.6) * tourne(0, 60, 0))
 end
 
--- Grande pâtisserie : pierre claire, pilastres dorés, comble bleu à la Mansart et rotonde à la brioche géante
+-- Grande boulangerie : pierre claire, pilastres dorés, comble bleu à la Mansart et rotonde à la miche géante
 allures[4] = function(m)
 	local floor, top = 6.8, 12
 	local white, gold = clair(C.pierre, 0.42), C.jaune
@@ -379,13 +377,13 @@ allures[4] = function(m)
 		end
 		m.pierre:pave(V(half * 2 + 0.6, 0.5, 0.8), cf * CF(0, floor, -0.12), white, { arete = 0.1, uni = true })
 		m.pierre:pave(V(half * 2 + 1.1, 0.6, 1.1), cf * CF(0, top - 1.4, -0.12), white, { arete = 0.14, uni = true })
-		-- Gouttes de glaçage rose sous la corniche
+		-- Festons couleur de blé sous la corniche
 		local drips = math.round(half * 2 / 1.1)
 		for k = 0, drips - 1 do
 			local long = 0.5 + (k * 3 % 4) * 0.22
-			m.lisse:pave(V(0.72, long, 0.24), cf * CF(-half + (k + 0.5) * half * 2 / drips, top - 1.65 - long / 2, -0.34), C.rose, { arete = 0.08, uni = true })
+			m.lisse:pave(V(0.72, long, 0.24), cf * CF(-half + (k + 0.5) * half * 2 / drips, top - 1.65 - long / 2, -0.34), C.ble, { arete = 0.08, uni = true })
 		end
-		m.lisse:pave(V(half * 2 + 0.2, 0.34, 0.3), cf * CF(0, top - 1.62, -0.36), C.rose, { arete = 0.08, uni = true })
+		m.lisse:pave(V(half * 2 + 0.2, 0.34, 0.3), cf * CF(0, top - 1.62, -0.36), C.ble, { arete = 0.08, uni = true })
 	end
 	-- Comble brisé : raide en bas, doux en haut
 	local ridge = Batir.comble(m, W, D, top, { { 0, 7 }, { 3.6, 5.6 }, { D / 2 + 0.8, 0 } }, CENTRE, C.bleu, { pignon = { m.mur, C.creme }, rangs = 3, large = 1.5, debord = 0.7, faite = gold })
@@ -394,7 +392,7 @@ allures[4] = function(m)
 	end
 	fournil(m, C.brique, 5.6)
 	local front = faces[1]
-	-- Rotonde au-dessus de la boutique, coiffée d'une brioche géante. drum : un pan devant, pas une arête
+	-- Rotonde au-dessus de la boutique, coiffée d'une miche géante. drum : un pan devant, pas une arête
 	local tower = CF(VITRINE + 0.6, 0, 1.2)
 	local drum = tower * tourne(0, 18, 0)
 	m.pierre:tour({ { 3.5, floor + 0.1 }, { 3.5, floor + 0.7 }, { 3.2, floor + 0.8 } }, drum, white, { pans = 10, uni = true })
@@ -412,21 +410,18 @@ allures[4] = function(m)
 		end
 	end
 	m.pierre:tour({ { 3.2, top + 3.2 }, { 3.9, top + 3.5 }, { 3.9, top + 4 }, { 3.4, top + 4.1 } }, drum, white, { pans = 10, uni = true })
-	-- Moule cannelé et sa brioche
+	-- La miche géante, dans sa corbeille d'osier
 	local cup = tower * CF(0, top + 4, 0)
 	for i = 0, 15 do
-		m.lisse:pave(V(1.05, 2, 0.5), cup * tourne(0, i * 22.5, 0) * CF(0, 1, -2.9) * tourne(-14, 0, 0), if i % 2 == 0 then C.rose else C.creme, { arete = 0.1, uni = true })
+		m.lisse:pave(V(1.05, 1.5, 0.5), cup * tourne(0, i * 22.5, 0) * CF(0, 0.75, -2.9) * tourne(-14, 0, 0), if i % 2 == 0 then C.boisClair else C.bois, { arete = 0.1, uni = true })
 	end
-	m.lisse:tour({ { 2.6, 0.2 }, { 3.2, 1.7 }, { 3.7, 2.4 }, { 3.5, 3.3 }, { 2.4, 4.2 }, { 0, 4.5 } }, cup, CROUTE, { pans = 14, uni = true })
-	m.lisse:boule(V(3.4, 3, 3.4), cup * CF(0, 5.1, 0), clair(CROUTE, 0.14), "boule", { finesse = 1 })
-	-- Sucre perlé sur le dôme
-	for i = 0, 11 do
-		local a, ring = i * 2.4, i % 3
-		local r = 1.9 + ring * 0.5
-		m.lisse:losange(V(0.4, 0.28, 0.4), cup * CF(math.cos(a) * r, ({ 4.28, 4.22, 3.8 })[ring + 1], math.sin(a) * r), clair(C.creme, 0.4), { uni = true })
+	m.lisse:tour({ { 2.6, 0.2 }, { 3.5, 1.5 }, { 3.7, 2.6 }, { 3.2, 3.8 }, { 1.9, 4.8 }, { 0, 5.2 } }, cup, CROUTE, { pans = 14, uni = true })
+	for i = -1, 1 do
+		-- Trois entailles farinées en travers du dessus
+		m.lisse:pave(V(0.5, 0.3, 3.4 - math.abs(i) * 0.8), cup * CF(i * 1.25, 5.02 - math.abs(i) * 0.4, 0) * tourne(0, 14, i * -20), clair(MIE, 0.3), { arete = 0.1, uni = true })
 	end
 	Batir.porte(m, sur(front, PORTE, 0), 3.1, 5, { couleur = C.bleu, cintre = true, marche = true, vitre = true, cadre = gold })
-	vitrine(m, sur(front, VITRINE, 1.8), 5.6, 3.1, gold, true)
+	vitrine(m, sur(front, VITRINE, 1.8), 5.6, 3.1, gold)
 	Batir.auvent(m, sur(front, VITRINE - 2.4, 6.6) * CF(0, 0, -0.2), 12, 3.2, 1.2, C.rouge)
 	-- Cartouche doré au pain
 	local seal = sur(front, 0.1, 9.4) * CF(0, 0, -0.35)
@@ -439,7 +434,7 @@ allures[4] = function(m)
 	for _, s in { -1, 1 } do
 		Batir.lanterne(m, sur(front, PORTE + s * 2.3, 5) * CF(0, 0, -0.05), 1.05)
 	end
-	-- Une fenêtre au milieu de chaque travée, entre les pilastres, sous les gouttes de glaçage
+	-- Une fenêtre au milieu de chaque travée, entre les pilastres, sous les festons
 	for _, i in { 2, 4 } do
 		for k = 1, 4 do
 			local x = (k - 2.5) * D / 4
@@ -515,7 +510,7 @@ local function echelle(m: any)
 		m.lisse:pave(V(1.95, 0.1, 1.6), CF(0, 0.6 + k * 0.86, 0), clair(C.acier, 0.2), { uni = true })
 		for i = 0, 1 do
 			if k % 2 == 0 then
-				brioche(m.lisse, CF(-0.46 + i * 0.92, 0.65 + k * 0.86, -0.1), 0.62)
+				painDeMie(m.lisse, CF(-0.46 + i * 0.92, 0.65 + k * 0.86, -0.1), 0.82)
 			else
 				baguette(m.lisse, CF(0, 0.8 + k * 0.86, -0.35 + i * 0.6), 1.7)
 			end

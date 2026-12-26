@@ -346,12 +346,13 @@ end
 ----------------------------------------------------------------------------------------------------
 -- La boulangerie : murs de brique écroulés, four et cheminée encore debout, deux fermes noircies, l'enseigne de travers
 
--- La brioche de l'enseigne. cf : son milieu, face vers -Z
+-- La miche de l'enseigne. cf : son milieu, face vers -Z
 local function enseigne(m: any, cf: CFrame)
 	m.bois:pave(V(3.6, 2.4, 0.3), cf, BOIS[1], { arete = 0.08 })
-	m.lisse:tour({ { 0.85, -0.55 }, { 0.72, -0.1 } }, cf * CF(0, -0.05, -0.24), sombre(C.orange, 0.3), { pans = 8, uni = true })
-	m.lisse:boule(V(1.75, 1, 0.5), cf * CF(0, 0.12, -0.2), sombre(C.orange, 0.16), "boule", { finesse = 1 })
-	m.lisse:boule(V(0.8, 0.7, 0.45), cf * CF(0, 0.66, -0.2), sombre(C.orange, 0.08), "boule", { finesse = 1 })
+	m.lisse:boule(V(2.5, 1.35, 0.5), cf * CF(0, 0, -0.2), sombre(C.orange, 0.2), "boule", { finesse = 1 })
+	for i = -1, 1 do
+		m.lisse:pave(V(0.16, 0.7, 0.12), cf * CF(i * 0.55, 0.05, -0.44) * tourne(0, 0, -28), sombre(C.creme, 0.2), { uni = true })
+	end
 end
 
 function objets.bakery(m)

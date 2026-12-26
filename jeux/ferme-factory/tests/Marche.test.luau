@@ -18,7 +18,7 @@ assert(#history == 30 and history[1] == 6 and history[30] == 35, "30 derniers po
 
 assert(math.abs(Marche.price(Config, {}, "wheat", 1) - 0.10) < 1e-9, "blé commun")
 assert(math.abs(Marche.price(Config, { wheat = 1.5 }, "wheat", 2) - 0.45) < 1e-9, "rare x3, marché x1,5")
-assert(math.abs(Marche.price(Config, {}, "brioche", 3) - 28) < 1e-9, "légendaire x10")
+assert(math.abs(Marche.price(Config, {}, "bread", 3) - 23) < 1e-9, "légendaire x10")
 local value = Marche.value(Config, {}, { { item = "wheat", rarity = 1, n = 100 }, { item = "egg", rarity = 1, n = 2 } })
 assert(math.abs(value - 10.8) < 1e-9, "valeur de plusieurs caisses")
 

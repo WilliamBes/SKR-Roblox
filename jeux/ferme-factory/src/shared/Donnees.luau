@@ -1,6 +1,7 @@
 -- Forme de la sauvegarde d'un joueur. Module pur : la simulation part de la même sauvegarde que le jeu.
 -- Un champ ajouté ici apparaît chez les anciens joueurs (voir commun/server/PlayerData).
 -- DataStore : pas de tableau à trous, pas de clé numérique isolée.
+local Caisses = require("./Caisses")
 local Garage = require("./Garage")
 local Reglages = require("./Reglages")
 
@@ -116,6 +117,43 @@ function Donnees.complete(config: any, data: any)
 	data.garage.now = table.clone(data.garage.want)
 end
 
+-- La brioche est devenue du pain : ce que la ferme en avait change de nom. Le pain se fait sans œufs : ceux qui attendaient à
+-- la boulangerie retournent au poulailler
+local function bread(data: any)
+	local function rename(crate: any)
+		if crate.item == "brioche" then
+			crate.item = "bread"
+		end
+	end
+	for _, list in { data.barn, data.carried, data.cargo } do
+		for _, crate in list do
+			rename(crate)
+		end
+	end
+	for _, load in data.hauling do
+		rename(load)
+		for _, crate in load.crates or {} do
+			rename(crate)
+		end
+	end
+	for _, held in { data.index, data.output.bakery or {} } do
+		if held.brioche then
+			held.bread = held.bread or held.brioche
+			held.brioche = nil
+		end
+	end
+	local input = data.input.bakery
+	if input and input.egg then
+		for rarity, n in input.egg do
+			if n > 0 then
+				data.output.coop = data.output.coop or {}
+				Caisses.add(data.output.coop, "egg", rarity, n)
+			end
+		end
+		input.egg = nil
+	end
+end
+
 -- Met une ancienne sauvegarde à la forme actuelle. Sans effet sur une sauvegarde déjà à jour.
 function Donnees.migrate(config: any, data: any)
 	for _, move in MOVED do
@@ -157,6 +195,7 @@ function Donnees.migrate(config: any, data: any)
 	-- Le vélo était offert : il se débloque maintenant après le gyropode
 	data.owned.bike = nil
 	Garage.migrate(config, data)
+	bread(data)
 	-- Une branche qui a perdu des rangs : un rang plus haut compte comme le dernier
 	for building, ranks in data.upgrades do
 		for _, branch in config.Trees[building] or {} do

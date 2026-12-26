@@ -85,10 +85,10 @@ local function value(building: string, key: string): number
 end
 
 local out = { field = 0, coop = 0, mill = 0, bakery = 0 }
-local inp = { coop = { wheat = 0 }, mill = { wheat = 0 }, bakery = { flour = 0, egg = 0 } }
-local shelf = { wheat = 0, egg = 0, flour = 0, brioche = 0 }
+local inp = { coop = { wheat = 0 }, mill = { wheat = 0 }, bakery = { flour = 0 } }
+local shelf = { wheat = 0, egg = 0, flour = 0, bread = 0 }
 local water = { coop = 0, mill = 0, bakery = 0 }
-local PRODUCT = { field = "wheat", coop = "egg", mill = "flour", bakery = "brioche" }
+local PRODUCT = { field = "wheat", coop = "egg", mill = "flour", bakery = "bread" }
 local WORKSHOPS = { "coop", "mill", "bakery" }
 local EMPLOYEE = { coop = "keeper", mill = "artisan", bakery = "baker" }
 
@@ -279,7 +279,7 @@ local function takeFromStock(item: string, n: number)
 	end
 end
 
-local ITEMS = { "brioche", "flour", "egg", "wheat" }
+local ITEMS = { "bread", "flour", "egg", "wheat" }
 
 -- Vend jusqu'à slots caisses, les plus chères d'abord
 local function sell(slots: number): number
