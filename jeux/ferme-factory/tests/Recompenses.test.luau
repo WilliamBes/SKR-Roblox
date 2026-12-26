@@ -47,6 +47,8 @@ assert(Missions.current(Config, data, "field").target == Config.Missions.tracks.
 assert(Missions.claim(Config, data, "field") == nil, "une seule fois")
 data.missions.field = #Config.Missions.tracks.field
 assert(Missions.current(Config, data, "field") == nil, "tout est fini")
+assert(Missions.last(Config, "field").paid and Missions.last(Config, "field").target == 100000, "le dernier palier reste montré, encaissé")
+assert(#Config.Missions.order <= 6, "six défis tiennent à l'écran")
 local ranks = 0
 for _, tree in Config.Trees do
 	for _, branch in tree do

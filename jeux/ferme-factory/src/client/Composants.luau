@@ -493,7 +493,7 @@ function Composants.twinkle(button: GuiObject, radius: number): (boolean) -> ()
 	local sheen = make("Frame", { Name = "Eclat", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, Visible = false, ZIndex = 4, Parent = face }, { Composants.corner(radius), band })
 	local tweens = { TweenService:Create(band, TweenInfo.new(1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, false, 2), { Offset = Vector2.new(1, 0) }) }
 	local shown: { Frame } = { sheen }
-	for i, corner in { UDim2.new(0, 9, 0, 12), UDim2.new(1, -11, 0.62, 0) } do
+	for i, corner in { UDim2.fromOffset(9, 12), UDim2.new(1, -11, 0.62, 0) } do
 		local star, tween = glint(button, corner, 26 - i * 4, 1 + i * 0.7)
 		table.insert(shown, star)
 		table.insert(tweens, tween)

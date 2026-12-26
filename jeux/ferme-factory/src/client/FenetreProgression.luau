@@ -79,7 +79,7 @@ type Path = { write: (state: any, seen: number) -> () }
 
 local function path(page: GuiObject, ctx: any, choose: (number) -> ()): Path
 	local bank = UI.make("Frame", { Name = "Chemin", Size = UDim2.new(1, 0, 0, BANK), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 2, Parent = page }, { UI.make("UIGradient", { Rotation = 90, Color = SKY }) })
-	UI.make("Frame", { Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = UI.Colors.line, BorderSizePixel = 0, Parent = bank })
+	UI.make("Frame", { Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = UI.Colors.line, BorderSizePixel = 0, Parent = bank })
 
 	local ways: { { Frame } } = {} -- ways[i] : du chapitre i au suivant
 	for i = 1, #CHAPTERS - 1 do
@@ -268,7 +268,8 @@ local function draw(window: Fenetres.Window, ctx: any): (any) -> ()
 		swap.set(ctx.tr(if challenges.Visible then "prog_chapters" else "prog_challenges"), "sel")
 		waiting.Visible = if challenges.Visible then Chapitres.complete(Config, state) else Missions.permanentWaiting(Config, state)
 		for kind, line in tracks do
-			line(state, kind, Missions.current(Config, state, kind))
+			-- Tous ses paliers finis, elle reste, cochée
+			line(state, kind, Missions.current(Config, state, kind) or Missions.last(Config, kind))
 		end
 
 		local chapter = CHAPTERS[seen]

@@ -281,6 +281,7 @@ function Fenetres.new(ctx: any)
 			return
 		end
 		close()
+		ctx.foldMenu() -- le menu déplié resterait devant ou derrière la fenêtre
 		local draw = window.draw
 		if draw then
 			window.draw = nil

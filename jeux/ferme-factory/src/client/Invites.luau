@@ -177,9 +177,9 @@ function Invites.start(ctx: any)
 			local over = 0
 			if seen and tools and tools.Visible then
 				local top = tools.AbsolutePosition.Y
-				for _, button in tools:GetChildren() do
-					if button:IsA("GuiButton") and button.Visible then
-						top = math.min(top, button.AbsolutePosition.Y)
+				for _, slot in tools:GetChildren() do
+					if slot:IsA("GuiButton") and slot.Visible then
+						top = math.min(top, slot.AbsolutePosition.Y)
 					end
 				end
 				over = math.max(0, spot.Y + tall / 2 - top)

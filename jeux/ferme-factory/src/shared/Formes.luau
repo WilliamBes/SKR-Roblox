@@ -191,8 +191,8 @@ local function figer(mesh: EditableMesh): Content
 	chezLui += 1
 	espacer()
 	local ok, content = interroger(function()
-		local _, content = AssetService:CreateDataModelContentAsync(Content.fromObject(mesh))
-		return content
+		local _, fige = AssetService:CreateDataModelContentAsync(Content.fromObject(mesh))
+		return fige
 	end)
 	chezLui -= 1
 	relancer()
@@ -1088,10 +1088,10 @@ function Formes.demander(essai: Essai, passeDevant: boolean?, enPlusieursFois: b
 	local demandees: Lot = {}
 	local dossier = Instance.new("Folder")
 	local travail = coroutine.create(essai)
-	local souffler = if enPlusieursFois then Formes.souffleur(coroutine.yield) else function() end
+	local pause = if enPlusieursFois then Formes.souffleur(coroutine.yield) else function() end
 	while true do
 		lot, presse = demandees, passeDevant == true
-		local ok, problem = coroutine.resume(travail, dossier, souffler)
+		local ok, problem = coroutine.resume(travail, dossier, pause)
 		lot, presse = nil, false
 		if not ok then
 			error(problem, 0)

@@ -222,7 +222,7 @@ local function reached(player: Player, building: any, key: any): PlotService.Far
 end
 
 -- Un autre rang vient d'entrer en service : la ferme suit
-local function applied(player: Player, data: any, farm: PlotService.Farm, key: string)
+local function applied(_player: Player, data: any, farm: PlotService.Farm, key: string)
 	if key == "pipes" then
 		Travail.irrigate(Config, data, workspace:GetServerTimeNow())
 	end

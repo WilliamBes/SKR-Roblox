@@ -38,6 +38,12 @@ function Missions.current(config: any, data: any, kind: string): any
 	return { target = target, value = math.min(value, target), reward = config.Missions.rewards[step], done = value >= target }
 end
 
+-- Le dernier palier d'une sorte, une fois encaissé
+function Missions.last(config: any, kind: string): any
+	local track = config.Missions.tracks[kind]
+	return { target = track[#track], value = track[#track], reward = config.Missions.rewards[#track], done = true, paid = true }
+end
+
 -- Encaisse le palier fini. Renvoie sa récompense, nil s'il ne l'est pas.
 function Missions.claim(config: any, data: any, kind: any): any
 	if type(kind) ~= "string" or not config.Missions.tracks[kind] then

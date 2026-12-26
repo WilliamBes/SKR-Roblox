@@ -655,10 +655,10 @@ local RESERVES: { { any } } = {
 	{ "silo", 1, 1.25 },
 }
 -- Ce qu'aucun joueur ne traverse : largeur et hauteur ; second : où va le second
-local TAS: { [string]: { any } } = {
-	coffre = { 4.5, 3, second = CF(0.3, 0, 4.6) * tourne(0, 8, 0) },
-	tremie = { 4.6, 10 },
-	silo = { 6, 11, second = CF(0, 0, 8) * tourne(0, 25, 0) },
+local TAS: { [string]: any } = {
+	coffre = { large = 4.5, haut = 3, second = CF(0.3, 0, 4.6) * tourne(0, 8, 0) },
+	tremie = { large = 4.6, haut = 10 },
+	silo = { large = 6, haut = 11, second = CF(0, 0, 8) * tourne(0, 25, 0) },
 }
 function Annexes.reserve(parent: Instance, cf: CFrame, level: number)
 	local reserve = RESERVES[math.min(level, #RESERVES)]
@@ -670,7 +670,7 @@ function Annexes.reserve(parent: Instance, cf: CFrame, level: number)
 	for i = 1, #reserve - 1 do
 		local at, scale = if i == 1 then cf else cf * tas.second, reserve[i + 1]
 		poser(parent, name, at, scale)
-		obstacle(parent, at, tas[1] * scale, tas[2] * scale, (if name == "coffre" then 3 else tas[1]) * scale)
+		obstacle(parent, at, tas.large * scale, tas.haut * scale, (if name == "coffre" then 3 else tas.large) * scale)
 	end
 end
 

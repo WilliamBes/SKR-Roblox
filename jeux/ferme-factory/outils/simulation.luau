@@ -6,6 +6,7 @@
 -- de jeu visées), en comptant aussi ce que le jeu offre chaque jour.
 -- Pour juger un prix en Robux, un effet peut durer toute la partie : passes=sales,staff (bonus permanents), boosts=xp (ceux
 -- du joueur), serveur=party,growth (boosts de serveur).
+-- « missions » : aussi l'heure où chaque mission des chapitres est faite, et ce que la ferme a produit en tout.
 local Achats = require("../src/shared/Achats")
 local Bienfaits = require("../src/shared/Bienfaits")
 local Chapitres = require("../src/shared/Chapitres")
@@ -514,6 +515,7 @@ end
 local nextDelivery = 0
 local nextReport = 600
 local reports = {}
+local reached: { [any]: boolean } = {}
 while time < LIMIT and not done() do
 	time += 1
 	automation()
@@ -524,6 +526,17 @@ while time < LIMIT and not done() do
 		addEarnings(sell(Livraison.slots(Config, data)))
 		data.sales += 1
 		buySeeds()
+	end
+	-- Quand chaque mission des chapitres est faite, même avant son tour : dit lesquelles font attendre
+	if OPTIONS.missions and time % 20 == 0 then
+		for i, chapter in Config.Chapters do
+			for _, goal in chapter.goals do
+				if not reached[goal] and Chapitres.goal(Config, data, goal).done then
+					reached[goal] = true
+					mark(string.format("mission %d : %s", i, goal.text or goal.owned or goal.vehicle or goal.counter))
+				end
+			end
+		end
 	end
 	-- Les chapitres du menu Progression, sans leur cadeau
 	if Chapitres.complete(Config, data) then
@@ -567,3 +580,10 @@ for _, building in Config.TreeOrder do
 	table.insert(levels, building .. " " .. Progression.buildingLevel(Config, data, building))
 end
 print("Niveaux : " .. table.concat(levels, ", "))
+if OPTIONS.missions then
+	local made = { "sales " .. data.sales }
+	for building, n in data.made do
+		table.insert(made, building .. " " .. math.floor(n))
+	end
+	print("Produit : " .. table.concat(made, ", "))
+end

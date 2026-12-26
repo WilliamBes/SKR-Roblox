@@ -1373,7 +1373,9 @@ Config.Grass = {
 -- gap : secondes avant de le rejouer ; span : le morceau qu'on en joue, en secondes ; takes : plusieurs prises, une par une
 Config.Sounds = {
 	click = { id = "rbxasset://sounds/button.wav", volume = 0.35, pitch = 1, gap = 0.05 },
-	harvest = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.12, pitch = 1.3, gap = 0.12 },
+	-- La récolte : à la main, sans pause de plus de rest secondes, le son monte à chaque geste (rise), et tient la note au bout de
+	-- chain gestes. Celle du fermier garde la première note, et ne s'entend qu'à moins de near studs
+	harvest = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.12, gap = 0.12, rise = { 1.3, 2.1 }, chain = 14, rest = 1.2, near = 60 },
 	good = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.4, pitch = 0.8, gap = 0.2 },
 	level = { id = "rbxassetid://9119447936", volume = 0.5, pitch = 1, gap = 0.6 }, -- un carillon
 	sale = { id = "rbxassetid://127645268874265", volume = 0.7, pitch = 1, gap = 0.5 }, -- une poignée de pièces, à la vente
@@ -1695,13 +1697,17 @@ Config.Sparkle = { dust = 34, stars = 46, small = 0.45, colors = { { 255, 236, 1
 
 -- Dessin de chaque sorte de mission
 Config.MissionIcons = { field = "🌾", tank = "💧", coop = "🥚", mill = "🥣", bakery = "🍞", earned = "💰", sales = "🛒", upgrades = "🔨", play = "🌙" }
--- Trois missions permanentes en parallèle : les paliers de chacune, et la récompense de chaque palier
+-- Missions permanentes en parallèle, les défis du menu Progression (six au plus : la place à l'écran) : les paliers de chacune, et
+-- la récompense de chaque palier
 Config.Missions = {
-	order = { "field", "earned", "upgrades" },
+	order = { "field", "earned", "upgrades", "sales", "coop", "bakery" },
 	tracks = {
 		field = { 50, 300, 1500, 6000, 25000, 100000 },
 		earned = { 5, 50, 300, 1500, 6000, 25000 },
 		upgrades = { 3, 12, 35, 85, 160, 250 },
+		sales = { 5, 25, 100, 300, 800, 2000 }, -- celles du livreur comptent
+		coop = { 25, 300, 2000, 10000, 50000, 200000 },
+		bakery = { 10, 100, 500, 2000, 7000, 15000 },
 	},
 	rewards = {
 		{ money = 2 },
@@ -1788,22 +1794,22 @@ Config.Chapters = {
 	},
 	{
 		key = "road",
-		icon = "pickup",
+		icon = "tracteur",
 		reward = { money = 8, seeds = { 0, 30, 0 } },
 		goals = {
-			{ vehicle = "pickup" },
-			{ building = "bakery", branch = "ovens", rank = 2, text = "ovens3" },
-			{ building = "coop", branch = "hens", rank = 7, text = "hens8" },
-			{ counter = "bakery", target = 1000 },
+			{ vehicle = "tractor" },
+			{ building = "coop", branch = "hens", rank = 5, text = "hens6" },
+			{ building = "bakery", branch = "ovens", rank = 1, text = "ovens2" },
+			{ counter = "bakery", target = 500 },
 		},
 	},
 	{
 		key = "field",
-		icon = "tracteur",
+		icon = "pickup",
 		reward = { money = 10, boost = { "xp", 900 } },
 		goals = {
-			{ vehicle = "tractor" },
-			{ building = "field", branch = "plots", rank = 5, text = "plots6" },
+			{ building = "field", branch = "plots", rank = 4, text = "plots5" },
+			{ vehicle = "pickup" },
 			{ building = "tank", branch = "pipes", rank = 3, text = "pipes6" },
 			{ building = "barn", branch = "porters", rank = 2, text = "porters3" },
 		},
@@ -1813,10 +1819,21 @@ Config.Chapters = {
 		icon = "camion",
 		reward = { money = 12, boost = { "production", 900 } },
 		goals = {
+			{ building = "coop", branch = "hens", rank = 7, text = "hens8" },
+			{ building = "bakery", branch = "ovens", rank = 2, text = "ovens3" },
+			{ building = "field", branch = "plots", rank = 5, text = "plots6" },
 			{ vehicle = "truck" },
+		},
+	},
+	{
+		key = "harvest",
+		icon = "houe",
+		reward = { money = 15, seeds = { 0, 0, 15 } },
+		goals = {
+			{ building = "barn", branch = "capacity", rank = 10, text = "barn200" },
 			{ building = "bakery", branch = "ovens", rank = 3, text = "ovens4" },
 			{ building = "coop", branch = "hens", rank = 10, text = "hens11" },
-			{ building = "barn", branch = "capacity", rank = 10, text = "barn200" },
+			{ building = "player", branch = "tools", rank = 8, text = "hoe9" },
 		},
 	},
 	{
@@ -1825,7 +1842,6 @@ Config.Chapters = {
 		reward = { money = 20, seeds = { 0, 0, 25 }, boost = { "production", 1800 } },
 		goals = {
 			{ vehicle = "airship" },
-			{ building = "player", branch = "tools", rank = 8, text = "hoe9" },
 			{ building = "field", branch = "farmerSickle", rank = 8, text = "sickle9" },
 			{ counter = "upgrades", target = 300 },
 		},
