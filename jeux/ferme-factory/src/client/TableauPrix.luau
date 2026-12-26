@@ -67,7 +67,7 @@ local function draw(cell: Cell, item: string, market: any)
 	-- Sous 1 $, trois décimales : un prix de quelques centimes doit se voir bouger
 	local price = Marche.price(Config, market.factors, item, 1)
 	cell.price.set(if price < 1 then string.format("%.3f $", price) else Marche.money(price))
-	cell.change.set((if percent >= 0 then "▲ +" else "▼ ") .. percent .. "%", tone)
+	cell.change.set((if percent > 0 then "▲ +" elseif percent < 0 then "▼ " else "") .. percent .. "%", if percent == 0 then "off" else tone)
 	cell.chart:ClearAllChildren()
 	local bounds = Config.Market
 	local function y(factor: number): number

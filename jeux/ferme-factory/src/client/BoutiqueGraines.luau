@@ -14,6 +14,8 @@ local UI = require(script.Parent.Composants)
 
 local BoutiqueGraines = {}
 
+local usual = Config.SeedPurchase.amounts[1] -- quantité proposée à l'ouverture : la dernière achetée
+
 local WIDTH, HEIGHT = 376, 500
 local INNER = WIDTH - 44
 local GRID = Vector2.new(616, 236) -- place des graines dans la fenêtre d'ouverture
@@ -92,6 +94,7 @@ local function drawShop(shop: Fenetres.Window, ctx: any): ((number) -> (), (any)
 	slider = UI.slider(area, UDim2.fromOffset(16, 174), UDim2.new(1, -32, 0, 38), 0, "go", slide, slide)
 	slider.frame.Name = "CurseurGraines"
 	buy = Fenetres.action(area, UDim2.fromOffset(0, 222), UDim2.new(1, 0, 0, 54), "go", function()
+		usual = wanted
 		ctx.send("buyBag", wanted)
 	end, 24)
 	buy.button.Name = "Acheter"
@@ -245,7 +248,7 @@ function BoutiqueGraines.start(ctx: any)
 	end
 	ctx.onEvent("seedShop", function()
 		openShop()
-		choose(Config.SeedPurchase.amounts[1])
+		choose(usual)
 	end)
 
 	local show: ({ number }, { number }?) -> ()

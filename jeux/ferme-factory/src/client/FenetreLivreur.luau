@@ -87,7 +87,7 @@ local function draw(window: Fenetres.Window, ctx: any): (any) -> ()
 			cell.frame.Size = UDim2.fromOffset(width - GAP, 92)
 			local factor = state.market.factors[item] or 1
 			local percent = math.floor((factor - 1) * 100 + 0.5)
-			cell.change.set((if percent >= 0 then "▲ +" else "▼ ") .. percent .. "%", if percent >= 0 then "go" else "red")
+			cell.change.set((if percent > 0 then "▲ +" elseif percent < 0 then "▼ " else "") .. percent .. "%", if percent > 0 then "go" elseif percent < 0 then "red" else "off")
 			cell.word.Text = ctx.tr(if Livraison.sells(Config, state, state.market.factors, item) then "courier_sells" else "courier_waits")
 		end
 		last.Text = if state.courierSale then ctx.tr("courier_last", { Marche.money(state.courierSale) }) else ""

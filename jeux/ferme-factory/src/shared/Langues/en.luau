@@ -38,6 +38,8 @@ return {
 	prompt_garage = "Choose vehicles",
 	prompt_upgrade = "Upgrade",
 	prompt_feed = "Feed the hens",
+	prompt_feed_mill = "Fill the mill",
+	prompt_feed_bakery = "Supply the bakery",
 
 	tool_hoe = "Hoe",
 	tool_seed = "Seeds",
@@ -287,6 +289,7 @@ return {
 	away_cap = "Your workers work up to {1} hours while you are away.",
 	set_sound = "Sound",
 	set_game = "Game",
+	set_news = "What's new",
 	set_reset = "Reset progress",
 	reset_q1 = "Reset all your progress?",
 	reset_t1 = "Your farm, money, upgrades and tutorial go back to the very beginning.",

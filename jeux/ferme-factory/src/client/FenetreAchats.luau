@@ -191,7 +191,7 @@ function FenetreAchats.start(ctx: any)
 					save.set(ctx.tr("pack_save", { math.floor(100 * (1 - price / value)) }))
 					before.Text = "<s>" .. ROBUX .. math.floor(value) .. "</s>"
 				end
-				have.Visible = count > 0
+				have.Visible = count > 0 and count < total
 				have.Text = ctx.tr("pack_have", { count, total })
 				if count == total then
 					buying.set(ctx.tr("shop_owned"), "card")
