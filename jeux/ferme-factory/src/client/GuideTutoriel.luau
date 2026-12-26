@@ -174,16 +174,18 @@ function GuideTutoriel.start(ctx: any)
 		if way and root and root:IsA("BasePart") and (root.Position - way.target).Magnitude < way.near then
 			way = nil -- arrivé
 		end
+		local open = ctx.fenetres.any()
+		local drop = if workspace.CurrentCamera.ViewportSize.X / ctx.scale.Scale < NARROW then 62 else 0
 		if not (guide or way) or not root or not root:IsA("BasePart") then
 			card.Visible = false
 			finger.Visible = false
-			ctx.messagesBelowGoal(false)
+			-- La place revient à la mission suivie (voir SuiviMission)
+			ctx.messagesBelowGoal(ctx.showMission(not (guide or way) and not open, drop), drop)
 			arrow.show(nil, nil, nil, clock)
 			return
 		end
+		ctx.showMission(false, 0)
 		pop.Scale += (1 - pop.Scale) * math.min(1, dt * 10)
-		local open = ctx.fenetres.any()
-		local drop = if workspace.CurrentCamera.ViewportSize.X / ctx.scale.Scale < NARROW then 62 else 0
 		card.Visible = not open
 		card.Position = UDim2.new(0.5, 10, 0, 14 + drop)
 		ctx.messagesBelowGoal(not open, drop)

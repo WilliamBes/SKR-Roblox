@@ -1,5 +1,5 @@
 -- Cases d'une parcelle. Module pur : l'heure est toujours donnée par l'appelant.
--- Une case : { s = état, r = rareté de la graine, t = heure de maturité, w = arrosée }.
+-- Une case : { s = état, r = rareté de la graine, t = heure de maturité, w = arrosée, g = secondes de sa pousse entière, arrosée }.
 local Champ = {}
 
 Champ.DIRT = 0
@@ -65,8 +65,31 @@ function Champ.plant(cell: any, rarity: number, now: number, growSeconds: number
 	cell.s = Champ.PLANTED
 	cell.r = rarity
 	cell.w = false
+	cell.g = growSeconds
 	cell.t = Champ.ripeAt(growSeconds * drySlowdown, now)
 	return true
+end
+
+-- Part de sa pousse qu'un plant a déjà faite, de 0 (la graine) à 1 (mûr). grow : ses secondes de pousse entière, arrosé
+function Champ.grown(ripe: number, wet: boolean, grow: number, drySlowdown: number, now: number): number
+	local whole = if wet then grow else grow * drySlowdown
+	return math.clamp(1 - Champ.left(ripe, now) / whole, 0, 1)
+end
+
+-- Où en est le dessin d'un plant : son stade (le dernier : mûr) et sa part de ce stade, de 0 à 1. stages : la part de la
+-- pousse où chaque stade commence, à partir du deuxième
+function Champ.stage(stages: { number }, grown: number): (number, number)
+	if grown >= 1 then
+		return #stages + 2, 1
+	end
+	local from = 0
+	for i, limit in stages do
+		if grown < limit then
+			return i, (grown - from) / (limit - from)
+		end
+		from = limit
+	end
+	return #stages + 1, (grown - from) / (1 - from)
 end
 
 function Champ.isRipe(cell: any, now: number): boolean
@@ -94,7 +117,7 @@ function Champ.harvest(cell: any, now: number): number?
 	end
 	local rarity = cell.r
 	cell.s = Champ.DIRT
-	cell.r, cell.t, cell.w = nil, nil, nil
+	cell.r, cell.t, cell.w, cell.g = nil, nil, nil, nil
 	return rarity
 end
 

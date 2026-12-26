@@ -40,6 +40,28 @@ Champ.water(cell, 110, 2)
 assert(cell.t == 120, "il en restait 40, l'eau en laisse 20 : 10 s de soleil")
 Champ.sun = nil
 
+-- La pousse qui se voit : de la graine à l'épi, sans recul quand on arrose
+local Config = require("../src/shared/Config")
+local stages = Config.Field.stages
+assert(#Config.Field.growFrom == #stages + 1, "une hauteur de départ par stade")
+local grain = Champ.newPlot(1)[1]
+Champ.hoe(grain)
+Champ.plant(grain, 1, 0, 75, 10)
+local function look(now: number): (number, number)
+	return Champ.stage(stages, Champ.grown(grain.t, grain.w, grain.g, 10, now))
+end
+assert(look(0) == 1 and look(149) == 1 and look(151) == 2, "sans eau, elle pousse au ralenti")
+local dry = Champ.grown(grain.t, false, grain.g, 10, 100)
+Champ.water(grain, 100, 10)
+assert(math.abs(Champ.grown(grain.t, true, grain.g, 10, 100) - dry) < 1e-9, "arroser ne la fait pas rétrécir")
+local last, height = 0, 0
+for now = 100, 200 do
+	local stage, part = look(now)
+	assert(stage > last or (stage == last and part >= height), "elle ne fait que grandir")
+	last, height = stage, part
+end
+assert(last == #stages + 2, "mûre à la fin")
+
 assert(#Champ.area(1, 8, 1) == 1, "houe de base : une case")
 local wider = Champ.resize(plot, 9)
 assert(#wider == 81 and wider[1] == plot[1] and wider[10] == plot[9] and wider[9].s == Champ.DIRT, "ancienne parcelle agrandie, chaque case à sa place")

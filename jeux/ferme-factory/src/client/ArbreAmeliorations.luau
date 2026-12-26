@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Arbre = require(ReplicatedStorage.Shared.Arbre)
+local Chapitres = require(ReplicatedStorage.Shared.Chapitres)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Garage = require(ReplicatedStorage.Shared.Garage)
 local Marche = require(ReplicatedStorage.Shared.Marche)
@@ -372,6 +373,11 @@ function ArbreAmeliorations.start(ctx: any)
 
 	-- La branche montrée à l'ouverture : la première qu'on peut acheter, sinon la première qui s'achète ici
 	local function suggest(state: any): string
+		-- L'amélioration de la mission suivie d'abord : c'est elle que le joueur vient chercher
+		local goal = Chapitres.followed(Config, state)
+		if goal and goal.branch and goal.building == building and Progression.shown(state, building, Progression.branch(Config, building, goal.branch)) then
+			return goal.branch
+		end
 		local first = ""
 		for _, branch in Config.Trees[building] do
 			if Progression.shown(state, building, branch) then
