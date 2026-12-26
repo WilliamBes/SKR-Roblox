@@ -79,11 +79,25 @@ local function show(folder: Instance, case: Case, role: string, name: string?): 
 	return true
 end
 
--- Met les plants à cette part de leur hauteur, le pied dans la terre. pop : avec un petit rebond, parti de plus bas
-local function stretch(case: Case, height: number, pop: boolean)
+-- Hauteur du plus grand plant posé, en studs ; 0 sans plant
+local function tallest(case: Case): number
+	local tall = 0
+	if case.parts.plants then
+		for _, part in case.parts.plants do
+			tall = math.max(tall, part.Size.Y)
+		end
+	end
+	return tall
+end
+
+-- Met les plants à cette part de leur hauteur, le pied dans la terre. from : hauteur d'avant, en studs, d'où part un petit
+-- rebond (0 : il sort de terre) ; nil sans rebond
+local function stretch(case: Case, height: number, from: number?)
 	if not case.parts.plants then
 		return
 	end
+	-- Jamais plus bas que le plant d'avant : le blé ne se tasse pas en grandissant
+	local first = if not from or from == 0 then height * 0.6 else math.min(from / math.max(tallest(case), 0.01), height)
 	for _, part in case.parts.plants do
 		local whole: Vector3 = part:GetAttribute("Entier") or part.Size
 		part:SetAttribute("Entier", whole)
@@ -92,8 +106,8 @@ local function stretch(case: Case, height: number, pop: boolean)
 			return Vector3.new(whole.X, whole.Y * share, whole.Z), case.top * (centre - Vector3.new(0, centre.Y * (1 - share), 0))
 		end
 		local size, place = at(height)
-		if pop then
-			part.Size, part.CFrame = at(height * 0.6)
+		if from then
+			part.Size, part.CFrame = at(first)
 			TweenService:Create(part, TweenInfo.new(FIELD.growPop, Enum.EasingStyle.Back), { Size = size, CFrame = place }):Play()
 		else
 			part.Size, part.CFrame = size, place
@@ -111,11 +125,11 @@ local function draw(folder: Instance, case: Case, stage: number, detail: number,
 		case.shownWet = case.wet
 		Plants.teinter(case.parts.terre, if case.wet then Palette.sols.sillonMouille else Palette.sols.sillonSec)
 	end
-	local before = case.stage
+	local before, tall = case.stage, tallest(case)
 	local planted = show(folder, case, "plants", crop)
 	if crop and (planted or case.height ~= height) then
 		-- Il rebondit quand il vient de grandir d'un stade, pas quand le joueur s'approche
-		stretch(case, height, planted and detail > 0 and stage == before + 1)
+		stretch(case, height, if planted and detail > 0 and stage == before + 1 then tall else nil)
 	end
 	case.stage, case.height = stage, height
 	local changed = planted or fresh
