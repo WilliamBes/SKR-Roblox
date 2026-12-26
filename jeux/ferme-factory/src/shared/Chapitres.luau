@@ -47,8 +47,10 @@ function Chapitres.goal(config: any, data: any, goal: any): Goal
 	end
 	local branch = Progression.branch(config, goal.building, goal.branch)
 	local rank = math.min(Progression.rank(data, goal.building, goal.branch), goal.rank)
-	-- L'effet parle mieux que le rang : « 2 / 3 » parcelles
-	local state: Goal = { done = rank >= goal.rank, value = branch.values[rank + 1], target = branch.values[goal.rank + 1] }
+	-- Un seul rang à acheter : pas de compteur. Plusieurs : l'effet parle mieux que le rang, « 2 / 3 » parcelles
+	local state: Goal = if goal.rank == 1
+		then once(rank >= 1)
+		else { done = rank >= goal.rank, value = branch.values[rank + 1], target = branch.values[goal.rank + 1] }
 	if not state.done then
 		local block = Progression.upgradeBlock(config, data, goal.building, goal.branch)
 		state.later = block == "building" or block == "employee" or block == "needs"

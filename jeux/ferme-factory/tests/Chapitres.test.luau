@@ -84,6 +84,8 @@ assert(Chapitres.goal(Config, new(), { owned = "keeper" }).later, "sans poulaill
 state = Chapitres.goal(Config, new(), { building = "field", branch = "plots", rank = 2 })
 assert(state.value == 1 and state.target == 3 and state.price == 10, "une parcelle sur trois")
 assert(Chapitres.goal(Config, new(), { building = "tank", branch = "pipes", rank = 1 }).later, "les tuyaux attendent le forage")
+state = Chapitres.goal(Config, new(), { building = "tank", branch = "drill", rank = 1 })
+assert(state.value == 0 and state.target == 1, "un seul achat : pas de compteur")
 
 -- Une ferme avancée finit d'un coup les chapitres déjà faits
 data = new()

@@ -18,7 +18,7 @@ local CHAPTERS = Config.Chapters
 -- Le chemin : milieu du premier et du dernier chapitre, hauteurs où ils alternent, taille d'un rond
 local FIRST, LAST = 54, WIDTH - 54
 -- (nom au-dessus des ronds du haut, en dessous de ceux du bas : aucun voisin ne le cache)
-local ROWS = { 63, 92 }
+local ROWS = { 63, 86 }
 local NODE = 52
 local NOW = 1.24 -- le chapitre en cours est plus grand
 local BANK = 154 -- hauteur du paysage
@@ -106,8 +106,8 @@ local function path(page: GuiObject, ctx: any, choose: (number) -> ()): Path
 			icon = UI.emoji(face, chapter.icon, UDim2.fromScale(0.5, 0.5), 34),
 			done = stamp(button, "check", UI.Tones.go[2], UDim2.new(1, -5, 1, -4), 22, 2),
 			locked = stamp(button, "lock", UI.Tones.future[2], UDim2.new(1, -5, 1, -4), 22, 2),
-			ring = UI.make("Frame", { Name = "Choisi", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 2), Size = UDim2.new(1, 14, 1, 14), BackgroundTransparency = 1, ZIndex = 1, Parent = button }, { UI.make("UICorner", { CornerRadius = UDim.new(0.5, 0) }), UI.stroke(Color3.new(1, 1, 1), 4) }),
-			label = UI.text({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(place.X, if place.Y == ROWS[1] then 5 else place.Y + NODE / 2 + 9), Size = UDim2.fromOffset(134, 18), Max = 15, TextColor3 = UI.Colors.ink, Text = "", ZIndex = 5, Parent = bank }),
+			ring = UI.make("Frame", { Name = "Choisi", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 2), Size = UDim2.new(1, 8, 1, 8), BackgroundTransparency = 1, ZIndex = 1, Parent = button }, { UI.make("UICorner", { CornerRadius = UDim.new(0.5, 0) }), UI.stroke(Color3.new(1, 1, 1), 4) }),
+			label = UI.text({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(place.X, if place.Y == ROWS[1] then 5 else place.Y + NODE / 2 + 19), Size = UDim2.fromOffset(134, 18), Max = 15, TextColor3 = UI.Colors.ink, Text = "", ZIndex = 5, Parent = bank }),
 		}
 	end
 
@@ -148,7 +148,7 @@ local function row(page: GuiObject, ctx: any, name: string): Row
 	local level = UI.pill({ Size = UDim2.fromOffset(176, 24), Max = 15, ZIndex = 3, Parent = card }, "", "card")
 	local price = UI.pill({ Size = UDim2.fromOffset(118, 24), Max = 15, ZIndex = 3, Parent = card }, "", "dark")
 	local wanted: any = nil
-	local go = Fenetres.action(card, UDim2.new(1, -124, 0.5, -23), UDim2.fromOffset(112, 42), "go", function()
+	local go = Fenetres.action(card, UDim2.new(1, -140, 0.5, -29), UDim2.fromOffset(130, 56), "go", function()
 		if wanted then
 			ctx.goTo(wanted)
 		end
@@ -183,7 +183,7 @@ local function row(page: GuiObject, ctx: any, name: string): Row
 			title.Size = UDim2.fromOffset(if done then 440 elseif followed and buys then 300 elseif counted then 262 else 340, 24)
 			title.Position = UDim2.fromOffset(62, if followed and buys then 9 else tall / 2 - 12)
 			if followed and buys then
-				count.Position = UDim2.new(1, -212, 0, 12)
+				count.Position = UDim2.new(1, -230, 0, 12)
 			else
 				bar.frame.Position, count.Position = UDim2.new(1, -206, 0.5, -7), UDim2.new(1, -98, 0.5, -10)
 			end
@@ -256,7 +256,7 @@ local function draw(window: Fenetres.Window, ctx: any): (any) -> ()
 		end)
 	end
 	local swap: Fenetres.Action
-	swap = Fenetres.action(face.Parent :: any, UDim2.new(1, -232, 0, 8), UDim2.fromOffset(152, 42), "sel", function()
+	swap = Fenetres.action(face.Parent :: any, UDim2.new(1, -236, 0, 5), UDim2.fromOffset(156, 50), "sel", function()
 		challenges.Visible = not challenges.Visible
 		journey.Visible = not challenges.Visible
 		write(ctx.state)

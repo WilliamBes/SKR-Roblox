@@ -41,7 +41,7 @@ function FinChapitre.start(ctx: any)
 		local fill = LigneMission.pills(middle, 150, function(i, total)
 			return UDim2.new(0.5, (i - 1 - total / 2) * 160 + 5, 0, 224)
 		end)
-		local claim = Fenetres.action(middle, UDim2.new(0.5, -130, 0, 266), UDim2.fromOffset(260, 60), "go", function()
+		local claim = Fenetres.action(middle, UDim2.new(0.5, -140, 0, 262), UDim2.fromOffset(280, 70), "go", function()
 			-- Le serveur vérifie, donne le cadeau, et passe au chapitre suivant
 			ctx.send("chapter", ctx.state.chapters + 1)
 			ctx.sound("good")
@@ -124,8 +124,8 @@ function FinChapitre.start(ctx: any)
 		local now = { number = state.chapters + 1, ready = Chapitres.complete(Config, state) }
 		local last = before
 		before = now
-		-- Seulement quand il vient de se finir sous les yeux du joueur
-		if not (last and now.ready and not last.ready and last.number == now.number) then
+		-- Seulement quand il vient de se finir sous les yeux du joueur, ou qu'il l'était déjà quand le précédent est encaissé
+		if not (last and now.ready and (not last.ready or last.number ~= now.number)) then
 			return
 		end
 		task.delay(Config.ChapterParty, function()

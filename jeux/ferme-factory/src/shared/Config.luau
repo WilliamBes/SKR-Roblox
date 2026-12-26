@@ -152,7 +152,7 @@ Config.Field = {
 	stages = { 0.2, 0.45, 0.75 },
 	-- Entre deux stades il monte par petits crans, à partir de cette part de sa hauteur (un nombre par stade)
 	growSteps = 4,
-	growFrom = { 0.4, 0.6, 0.72, 0.9 },
+	growFrom = { 0.4, 0.6, 0.72, 1 },
 	growPop = 0.35, -- secondes du petit rebond quand il change de stade, de près
 	drawDistance = 220, -- au-delà, les plants ne sont pas dessinés (téléphones)
 	detailDistance = 50, -- en deçà, grains, feuilles et cailloux sont dessinés (téléphones)
