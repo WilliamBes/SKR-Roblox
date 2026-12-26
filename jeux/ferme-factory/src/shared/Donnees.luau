@@ -37,6 +37,7 @@ function Donnees.new(config: any): any
 		made = {} :: { [string]: number }, -- made[bâtiment] = ce qu'il a produit depuis le début, sans les bonus d'XP
 		boosts = {} :: { [string]: number }, -- boosts[sorte] = secondes qui restent (voir Recompenses)
 		missions = {}, -- missions[sorte] = paliers encaissés (voir Missions)
+		chapters = 0, -- chapitres finis, cadeau encaissé (voir Chapitres)
 		today = { day = 0, quests = {}, base = {}, paid = {}, gifts = 0 }, -- la journée : quêtes et cadeaux
 		streak = { last = 0, count = 0, best = 0 }, -- série quotidienne : dernier jour encaissé, nombre de jours, et le plus long
 		index = {}, -- index[article] = { 1 ou 0 par rareté } : déjà obtenu ? (voir Cadeaux)

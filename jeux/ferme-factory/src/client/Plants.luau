@@ -21,8 +21,9 @@ local DRY = Palette.sombre(C.paille, 0.12)
 local SPROUT = Palette.clair(C.feuille, 0.2)
 local LEAF = C.feuille
 local LEAF_LIGHT = Palette.clair(C.feuille, 0.12)
--- Couleurs d'un plant monté en épi, vert puis mûr
-local GREEN = { stalk = LEAF, leaf = LEAF_LIGHT, dark = C.feuille:Lerp(C.ble, 0.4), light = C.feuille:Lerp(C.ble, 0.6), tip = C.feuille:Lerp(C.ble, 0.6) }
+-- Couleurs d'un plant monté en épi : vert, qui jaunit, puis mûr
+local GREEN = { stalk = LEAF, leaf = LEAF_LIGHT, dark = C.feuille:Lerp(C.ble, 0.12), light = C.feuille:Lerp(C.ble, 0.3), tip = C.feuille:Lerp(C.ble, 0.35) }
+local TURNING = { stalk = C.feuille:Lerp(C.ble, 0.35), leaf = C.feuille:Lerp(C.ble, 0.3), dark = C.feuille:Lerp(C.ble, 0.6), light = C.feuille:Lerp(C.ble, 0.75), tip = C.feuille:Lerp(C.ble, 0.8) }
 local RIPE = { stalk = Palette.sombre(C.ble, 0.12), leaf = C.paille, dark = C.ble, light = Palette.clair(C.ble, 0.2), tip = Palette.clair(C.ble, 0.4) }
 
 -- Places des tiges dans une case, en studs depuis son centre
@@ -101,8 +102,8 @@ local function plant(m: any, base: CFrame, stage: number, detail: number, random
 			leaf(i * 2.1, 0, random:NextNumber(0.06, 0.32), if i == 0 then 1.6 else random:NextNumber(1.05, 1.35), 0.21, if i == 0 then LEAF_LIGHT else LEAF)
 		end
 	else
-		local tones = if stage == 4 then RIPE else GREEN
-		local height = random:NextNumber(1.55, 2) - (if stage == 4 then 0 else 0.25)
+		local tones = if stage == 5 then RIPE elseif stage == 4 then TURNING else GREEN
+		local height = random:NextNumber(1.55, 2) - (if stage == 5 then 0 elseif stage == 4 then 0.1 else 0.25)
 		m.lisse:cylindre(height, 0.16, base * CF(0, height / 2, 0), tones.stalk, if far then 3 else 4, { ouvert = true })
 		if not far then
 			leaf(0, height * 0.22, 0.5, 1.15, 0.24, tones.leaf)
@@ -147,7 +148,7 @@ for variant = 0, VARIANTS - 1 do
 	MOULDS["sillons1" .. variant] = function(m)
 		sillons(m, true, Random.new(variant * 31))
 	end
-	for stage = 1, 4 do
+	for stage = 1, 5 do
 		for detail = 0, if stage > 2 then 2 else 1 do
 			MOULDS[`plants{stage}{detail}{variant}`] = function(m)
 				plants(m, stage, detail, variant)
@@ -161,7 +162,7 @@ local GROUND: { { [number]: string } }, CROPS: { { { [number]: string } } } = {}
 local ROUGH: { string } = {}
 for variant = 0, VARIANTS - 1 do
 	local crops = {}
-	for stage = 1, 4 do
+	for stage = 1, 5 do
 		local near = `plants{stage}1{variant}`
 		crops[stage] = { [0] = `plants{stage}0{variant}`, [1] = near, [2] = if stage > 2 then `plants{stage}2{variant}` else near }
 	end
@@ -170,7 +171,7 @@ for variant = 0, VARIANTS - 1 do
 	CROPS[variant + 1] = crops
 end
 
--- La terre et les plants d'une case. stage : -1 terre brute (nue de loin), 0 sillons, 1 à 4 pousse. seed : son numéro
+-- La terre et les plants d'une case. stage : -1 terre brute (nue de loin), 0 sillons, 1 à 5 pousse. seed : son numéro
 function Plants.noms(stage: number, detail: number, seed: number): (string?, string?)
 	local variant = seed // 2 % VARIANTS + 1
 	if stage < 0 then

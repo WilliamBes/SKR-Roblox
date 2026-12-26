@@ -148,7 +148,12 @@ Config.Field = {
 	workRadius = 10, -- jusqu'où le bouton « travailler » cherche une case autour du joueur
 	buttonRadius = 14, -- le bouton « travailler » apparaît à cette distance d'une de ses cases
 	labels = 9, -- cases récoltées d'un geste qui montrent chacune leur « +1 » ; au-delà, un total par rareté
-	stages = { 50, 20 }, -- secondes restantes sous lesquelles le plant grandit d'un cran
+	-- La pousse se voit : part de la pousse où le plant passe en feuilles, puis en épis verts, puis jaunit. Mûr, il est doré
+	stages = { 0.2, 0.45, 0.75 },
+	-- Entre deux stades il monte par petits crans, à partir de cette part de sa hauteur (un nombre par stade)
+	growSteps = 4,
+	growFrom = { 0.4, 0.6, 0.72, 0.9 },
+	growPop = 0.35, -- secondes du petit rebond quand il change de stade, de près
 	drawDistance = 220, -- au-delà, les plants ne sont pas dessinés (téléphones)
 	detailDistance = 50, -- en deçà, grains, feuilles et cailloux sont dessinés (téléphones)
 	fineDistance = 22, -- en deçà, les grains ont leurs arêtes cassées
@@ -1707,6 +1712,127 @@ Config.Missions = {
 		{ money = 12, seeds = { 0, 0, 10 } },
 	},
 }
+-- Le menu Progression : des chapitres à finir dans l'ordre, du premier blé au dirigeable (voir Chapitres). Textes dans Lang :
+-- chapter_<key>, chapter_<key>_text et goal_<text>. Les missions d'un chapitre (goals, quatre au plus : la place à l'écran)
+-- se lisent dans l'état de la ferme, donc ce qui est déjà fait compte tout de suite. Une seule sorte chacune :
+--   owned : un bouton d'achat ; vehicle : un véhicule du magasin ; counter et target : un compteur (voir Missions.counter) ;
+--   building, branch et rank : une amélioration, à ce rang ou plus.
+-- text : clé de son texte quand elle n'est pas celle de l'achat ; icon : son dessin quand ce n'est pas celui de l'achat.
+-- Une mission suivie doit pouvoir se faire : ce qui en débloque une autre vient avant elle.
+-- L'argent des cadeaux se compte en minutes de revenus (voir Recompenses).
+Config.Chapters = {
+	{
+		key = "start",
+		icon = "🌾",
+		reward = { money = 2, seeds = { 20, 0, 0 } },
+		goals = {
+			{ building = "player", branch = "tools", rank = 1, text = "hoe2" },
+			{ counter = "sales", target = 3 },
+			{ counter = "field", target = 50 },
+		},
+	},
+	{
+		key = "coop",
+		icon = "🐔",
+		reward = { money = 3, seeds = { 0, 10, 0 } },
+		goals = {
+			{ owned = "coop", icon = "🐔" },
+			{ counter = "coop", target = 20 },
+			{ vehicle = "bike" },
+			{ building = "tank", branch = "drill", rank = 1, text = "drill" },
+		},
+	},
+	{
+		key = "team",
+		icon = "👷",
+		reward = { seeds = { 0, 15, 0 }, boost = { "xp", 600 } },
+		goals = {
+			{ owned = "barn", icon = "📦" },
+			{ owned = "farmer", icon = "👷" },
+			{ owned = "keeper", icon = "🐔" },
+			{ building = "field", branch = "plots", rank = 2, text = "plots3" },
+		},
+	},
+	{
+		key = "haul",
+		icon = "🛒",
+		reward = { money = 5, boost = { "production", 300 } },
+		goals = {
+			{ vehicle = "trike" },
+			{ owned = "porter", icon = "👷" },
+			{ building = "tank", branch = "pipes", rank = 1, text = "pipes2" },
+			{ owned = "courier", icon = "triporteur" },
+		},
+	},
+	{
+		key = "mill",
+		icon = "🥣",
+		reward = { money = 6, seeds = { 0, 20, 0 } },
+		goals = {
+			{ owned = "mill", icon = "🥣" },
+			{ owned = "beltMill", icon = "🌾" },
+			{ vehicle = "quad" },
+			{ owned = "artisan", icon = "👷" },
+		},
+	},
+	{
+		key = "bakery",
+		icon = "🍞",
+		reward = { seeds = { 0, 0, 5 }, boost = { "production", 600 } },
+		goals = {
+			{ owned = "bakery", icon = "🍞" },
+			{ owned = "beltFlour", icon = "🥣" },
+			{ owned = "beltEgg", icon = "🥚" },
+			{ owned = "baker", icon = "👷" },
+		},
+	},
+	{
+		key = "road",
+		icon = "pickup",
+		reward = { money = 8, seeds = { 0, 30, 0 } },
+		goals = {
+			{ vehicle = "pickup" },
+			{ building = "bakery", branch = "ovens", rank = 2, text = "ovens3" },
+			{ building = "coop", branch = "hens", rank = 7, text = "hens8" },
+			{ counter = "bakery", target = 1000 },
+		},
+	},
+	{
+		key = "field",
+		icon = "tracteur",
+		reward = { money = 10, boost = { "xp", 900 } },
+		goals = {
+			{ vehicle = "tractor" },
+			{ building = "field", branch = "plots", rank = 5, text = "plots6" },
+			{ building = "tank", branch = "pipes", rank = 3, text = "pipes6" },
+			{ building = "barn", branch = "porters", rank = 2, text = "porters3" },
+		},
+	},
+	{
+		key = "workshop",
+		icon = "camion",
+		reward = { money = 12, boost = { "production", 900 } },
+		goals = {
+			{ vehicle = "truck" },
+			{ building = "bakery", branch = "ovens", rank = 3, text = "ovens4" },
+			{ building = "coop", branch = "hens", rank = 10, text = "hens11" },
+			{ building = "barn", branch = "capacity", rank = 10, text = "barn200" },
+		},
+	},
+	{
+		key = "estate",
+		icon = "dirigeable",
+		reward = { money = 20, seeds = { 0, 0, 25 }, boost = { "production", 1800 } },
+		goals = {
+			{ vehicle = "airship" },
+			{ building = "player", branch = "tools", rank = 8, text = "hoe9" },
+			{ building = "field", branch = "farmerSickle", rank = 8, text = "sickle9" },
+			{ counter = "upgrades", target = 300 },
+		},
+	},
+} :: { any }
+-- Secondes entre la dernière mission d'un chapitre et sa petite fête : le temps de voir ce qu'on vient d'acheter
+Config.ChapterParty = 1.5
 -- Quêtes du jour : count tirées chaque jour (minuit UTC) parmi celles que la ferme peut faire ; allDone : en plus,
 -- une fois les trois encaissées
 Config.Quests = {
@@ -1876,7 +2002,7 @@ Config.Shapes = { patience = 60, rest = 0.06, parcel = 4, depth = 440, row = 36,
 Config.Analytics = {
 	currency = "Cash",
 	every = 60,
-	skus = { "Sale", "CourierSale", "Seeds", "CourierSeeds", "Water", "Mission", "Quest", "Gift", "Streak", "Code" },
+	skus = { "Sale", "CourierSale", "Seeds", "CourierSeeds", "Water", "Mission", "Quest", "Gift", "Streak", "Code", "Chapter" },
 }
 
 -- Rappels Roblox aux joueurs absents (voir server/Services/ReminderService). templates : numéro de chaque message, créé

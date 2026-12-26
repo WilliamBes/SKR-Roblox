@@ -1,8 +1,9 @@
--- Missions, quêtes du jour, cadeaux, série quotidienne, codes, index et boosts : tout est vérifié ici, sur la
+-- Chapitres, missions, quêtes du jour, cadeaux, série quotidienne, codes, index et boosts : tout est vérifié ici, sur la
 -- sauvegarde, avant de donner quoi que ce soit.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Cadeaux = require(ReplicatedStorage.Shared.Cadeaux)
+local Chapitres = require(ReplicatedStorage.Shared.Chapitres)
 local Codes = require(script.Parent.Parent.Codes)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Missions = require(ReplicatedStorage.Shared.Missions)
@@ -35,6 +36,12 @@ function RewardService.init()
 		local reward = Missions.claim(Config, data, kind)
 		if reward then
 			give(player, data, reward, "Mission")
+		end
+	end)
+	Session.onAction("chapter", function(player, data, number)
+		local reward = Chapitres.claim(Config, data, number)
+		if reward then
+			give(player, data, reward, "Chapter")
 		end
 	end)
 	Session.onAction("quest", function(player, data, kind)

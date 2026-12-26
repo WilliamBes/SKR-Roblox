@@ -45,6 +45,7 @@ local function paint(part: Part, cell: any)
 	part:SetAttribute("R", cell.r or 0)
 	part:SetAttribute("T", cell.t or 0)
 	part:SetAttribute("W", cell.w == true)
+	part:SetAttribute("G", cell.g or Config.Field.growSeconds)
 	part.Color = if cell.s == Champ.DIRT then Palette.sols.brute elseif cell.w then Palette.sols.mouillee else Palette.sols.seche
 end
 

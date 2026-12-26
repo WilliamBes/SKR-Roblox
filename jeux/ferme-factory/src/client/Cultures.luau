@@ -32,6 +32,9 @@ type Case = {
 	rarity: number,
 	wet: boolean,
 	ripe: number,
+	grow: number, -- secondes de sa pousse entière
+	height: number, -- part de sa hauteur montrée
+	stage: number, -- le dernier dessiné
 	names: { [string]: string },
 	parts: { [string]: { BasePart } },
 	shownWet: boolean,
@@ -45,17 +48,19 @@ local function read(case: Case)
 	case.rarity = seen.R or 1
 	case.wet = seen.W == true
 	case.ripe = seen.T or 0
+	case.grow = seen.G or FIELD.growSeconds
 end
 
--- Stade à dessiner : -1 terre brute, 0 sillons, 1 à 4 pousse du plant
-local function stageOf(case: Case, now: number): number
+-- Stade à dessiner : -1 terre brute, 0 sillons, 1 à 5 pousse du plant ; puis la part de sa hauteur, par petits crans
+local function stageOf(case: Case, now: number): (number, number)
 	if case.state == Champ.TILLED then
-		return 0
+		return 0, 1
 	elseif case.state ~= Champ.PLANTED then
-		return -1
+		return -1, 1
 	end
-	local left = Champ.left(case.ripe, now)
-	return if left <= 0 then 4 elseif left <= FIELD.stages[2] then 3 elseif left <= FIELD.stages[1] then 2 else 1
+	local stage, part = Champ.stage(FIELD.stages, Champ.grown(case.ripe, case.wet, case.grow, FIELD.drySlowdown, now))
+	local from = FIELD.growFrom[stage] or 1
+	return stage, from + (1 - from) * math.floor(part * FIELD.growSteps) / FIELD.growSteps
 end
 
 -- Remplace la pièce de ce rôle si elle a changé
@@ -74,7 +79,29 @@ local function show(folder: Instance, case: Case, role: string, name: string?): 
 	return true
 end
 
-local function draw(folder: Instance, case: Case, stage: number, detail: number): boolean
+-- Met les plants à cette part de leur hauteur, le pied dans la terre. pop : avec un petit rebond, parti de plus bas
+local function stretch(case: Case, height: number, pop: boolean)
+	if not case.parts.plants then
+		return
+	end
+	for _, part in case.parts.plants do
+		local whole: Vector3 = part:GetAttribute("Entier") or part.Size
+		part:SetAttribute("Entier", whole)
+		local centre = part.PivotOffset:Inverse()
+		local function at(share: number): (Vector3, CFrame)
+			return Vector3.new(whole.X, whole.Y * share, whole.Z), case.top * (centre - Vector3.new(0, centre.Y * (1 - share), 0))
+		end
+		local size, place = at(height)
+		if pop then
+			part.Size, part.CFrame = at(height * 0.6)
+			TweenService:Create(part, TweenInfo.new(FIELD.growPop, Enum.EasingStyle.Back), { Size = size, CFrame = place }):Play()
+		else
+			part.Size, part.CFrame = size, place
+		end
+	end
+end
+
+local function draw(folder: Instance, case: Case, stage: number, detail: number, height: number): boolean
 	local ground: string?, crop: string? = nil, nil
 	if stage ~= HIDDEN then
 		ground, crop = Plants.noms(stage, detail, case.seed)
@@ -84,7 +111,14 @@ local function draw(folder: Instance, case: Case, stage: number, detail: number)
 		case.shownWet = case.wet
 		Plants.teinter(case.parts.terre, if case.wet then Palette.sols.sillonMouille else Palette.sols.sillonSec)
 	end
-	local changed = show(folder, case, "plants", crop) or fresh
+	local before = case.stage
+	local planted = show(folder, case, "plants", crop)
+	if crop and (planted or case.height ~= height) then
+		-- Il rebondit quand il vient de grandir d'un stade, pas quand le joueur s'approche
+		stretch(case, height, planted and detail > 0 and stage == before + 1)
+	end
+	case.stage, case.height = stage, height
+	local changed = planted or fresh
 	local rare = crop ~= nil and case.rarity > 1
 	if show(folder, case, "lisere", if rare then "lisere" else nil) and rare then
 		Plants.teinter(case.parts.lisere, UI.rgb(Config.Rarities[case.rarity].color))
@@ -154,6 +188,8 @@ function Cultures.start(ctx: any)
 			position = tile.Position,
 			top = tile.CFrame * CFrame.new(0, tile.Size.Y / 2, 0) * turn,
 			seed = seed,
+			stage = HIDDEN,
+			height = 1,
 			names = {},
 			parts = {},
 			shownWet = false,
@@ -169,7 +205,7 @@ function Cultures.start(ctx: any)
 		if not case then
 			return
 		end
-		draw(folder, case, HIDDEN, 0)
+		draw(folder, case, HIDDEN, 0, 1)
 		if case.watch then
 			case.watch:Disconnect()
 		end
@@ -198,8 +234,11 @@ function Cultures.start(ctx: any)
 			end
 			local distance = (case.position - eye).Magnitude
 			local detail = if distance < FIELD.fineDistance then 2 elseif distance < FIELD.detailDistance then 1 else 0
-			local stage = if distance < FIELD.drawDistance then stageOf(case, now) else HIDDEN
-			if draw(folder, case, stage, detail) then
+			local stage, height = HIDDEN, 1
+			if distance < FIELD.drawDistance then
+				stage, height = stageOf(case, now)
+			end
+			if draw(folder, case, stage, detail, height) then
 				built += 1
 				if built == BUILDS then
 					break

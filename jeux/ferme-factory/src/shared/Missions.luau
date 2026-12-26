@@ -115,14 +115,19 @@ function Missions.claimQuest(config: any, data: any, kind: any): (any, any)
 	return quest.reward, config.Quests.allDone
 end
 
--- Reste-t-il quelque chose à encaisser ici ?
-function Missions.waiting(config: any, data: any): boolean
+-- Un palier des missions permanentes attend-il d'être encaissé ?
+function Missions.permanentWaiting(config: any, data: any): boolean
 	for _, kind in config.Missions.order do
 		local mission = Missions.current(config, data, kind)
 		if mission and mission.done then
 			return true
 		end
 	end
+	return false
+end
+
+-- Une quête du jour attend-elle d'être encaissée ?
+function Missions.questWaiting(config: any, data: any): boolean
 	for _, kind in data.today.quests do
 		local quest = Missions.quest(config, data, kind)
 		if quest and quest.done and not quest.paid then

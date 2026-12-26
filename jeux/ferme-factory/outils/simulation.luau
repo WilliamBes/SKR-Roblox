@@ -8,6 +8,7 @@
 -- du joueur), serveur=party,growth (boosts de serveur).
 local Achats = require("../src/shared/Achats")
 local Bienfaits = require("../src/shared/Bienfaits")
+local Chapitres = require("../src/shared/Chapitres")
 local Config = require("../src/shared/Config")
 local Donnees = require("../src/shared/Donnees")
 local Garage = require("../src/shared/Garage")
@@ -523,6 +524,11 @@ while time < LIMIT and not done() do
 		addEarnings(sell(Livraison.slots(Config, data)))
 		data.sales += 1
 		buySeeds()
+	end
+	-- Les chapitres du menu Progression, sans leur cadeau
+	if Chapitres.complete(Config, data) then
+		mark("chapitre : " .. Config.Chapters[data.chapters + 1].key)
+		data.chapters += 1
 	end
 	busy -= 1
 	if busy <= 0 then
