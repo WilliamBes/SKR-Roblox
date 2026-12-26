@@ -64,7 +64,9 @@ local function build(farm: PlotService.Farm, building: string): Site
 	local folder = Bloc.folder(farm.folder, "Atelier_" .. building)
 	local spots = Config.Farm.buildings[building]
 	local item = Config.Recipes[building].output
-	local input, feed = Marquage.zone(folder, PlotService.at(farm, spots.input), Config.Farm.zone, "sign_" .. building .. "_in", "prompt_feed")
+	-- On nourrit les poules, mais on remplit un moulin
+	local press = if building == "coop" then "prompt_feed" else "prompt_feed_" .. building
+	local input, feed = Marquage.zone(folder, PlotService.at(farm, spots.input), Config.Farm.zone, "sign_" .. building .. "_in", press)
 	local store = Rayonnage.zone(folder, PlotService.outputCFrame(farm, building), building, "sign_" .. building .. "_out")
 	local site: Site = { folder = folder, input = input, store = store }
 

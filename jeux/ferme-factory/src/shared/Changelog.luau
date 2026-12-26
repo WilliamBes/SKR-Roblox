@@ -27,7 +27,7 @@ Changelog.upcoming = {
 		"Hold Work and walk: the hoe, the seeds and the bucket take turns in your hands as your field needs them. Harvest without a pause and the chime climbs higher and higher.",
 		"Pack your harvest into crates and carry them in your arms.",
 		"Sell your crates to the village merchant. Prices change every minute, sometimes a lot: check the price board and sell at the right time.",
-		"Buy as many seeds as you like at the seed shop, next to the merchant, and open them to find rare and legendary ones.",
+		"Buy as many seeds as you like at the seed shop, next to the merchant, and open them to find rare and legendary ones. The shop remembers how many you like to buy.",
 		"Pick up the crate closest to you. Storage areas add wooden shelves as they grow, to hold more of them.",
 		"New Settings menu: music, effects and ambience volume, language, and how you steer your vehicle.",
 		"Want a fresh start? The Settings menu can reset your progress, after two confirmations.",

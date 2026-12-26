@@ -147,18 +147,20 @@ function ArbreAmeliorations.start(ctx: any)
 		tree:ClearAllChildren()
 		local branches = Config.Trees[key]
 		local places, count = Arbre.layout(branches, LAYOUT)
-		local right, foot = 0, 0 -- dernière case, et dernière branche qui part du tronc
+		local right, head, foot = 0, math.huge, 0 -- dernière case, puis la plus haute et la plus basse des branches qui partent du tronc
 		for _, branch in branches do
 			local at = places[branch.key]
 			right = math.max(right, (Arbre.spot(at, LAYOUT.step, math.max(1, #branch.costs))))
-			foot = if at.from then foot else at.y
+			if not at.from then
+				head, foot = math.min(head, at.y), math.max(foot, at.y)
+			end
 			-- Une rangée passe devant celles qu'elle débloque : leurs traits partent de derrière ses cases
 			local frame = UI.make("Frame", { Name = branch.key, BackgroundTransparency = 1, ZIndex = 2 + count - at.depth, Parent = tree })
 			rows[branch.key] = { frame = frame, place = at, drawn = "" }
 		end
 		bounds = Rect.new(TRUNK - CENTER / 2, -CENTER / 2, right + WIDTH / 2 + LABEL_GAP + LABEL.X, (count - 1) * LAYOUT.row + CENTER / 2)
 		local middle = (count - 1) * LAYOUT.row / 2
-		line(tree, TRUNK, 0, TRUNK, math.max(foot, middle), UI.Tones.card[3])
+		line(tree, TRUNK, math.min(head, middle), TRUNK, math.max(foot, middle), UI.Tones.card[3])
 		local center = Alveoles.case(tree, "Centre", TRUNK, middle, CENTER, "card", "bought", false)
 		center.ZIndex = 3 + count
 		UI.emoji(center, Config.BuildingIcons[key], UDim2.fromScale(0.5, 0.5), 56, 4)
