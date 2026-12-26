@@ -66,7 +66,7 @@ local function cagette(m: any, cf: CFrame, width: number, depth: number, fruit: 
 				m.lisse:pave(V(0.95, 0.34, 0.42), at.Rotation * CF() + at.Position, tint, { arete = 0.13, uni = true })
 			else
 				m.lisse:boule(V(0.62, 0.58, 0.62), at, tint, "boule", { finesse = 0 })
-				if n % 2 == 0 then
+				if n % 2 == 0 and shape ~= "oeuf" then
 					m.lisse:losange(V(0.16, 0.2, 0.16), CF(at.Position + V(0, 0.3, 0)), C.feuille, { uni = true })
 				end
 			end
@@ -444,6 +444,26 @@ local PETITS: { [string]: (any) -> () } = {
 	end,
 }
 
+-- Ce que vend l'étal d'une ferme : une cagette d'œufs, des gerbes couchées, un sac de farine et des pains
+PETITS.ferme = function(m)
+	cagette(m, CF(-2.9, 2.78, -1) * tourne(-14, 0, 0), 2.3, 2.1, C.creme, "oeuf")
+	for i = 0, 4 do
+		local x = -0.75 + (i % 3) * 0.75 + (i // 3) * 0.38
+		local tie = V(x, 3 + (i // 3) * 0.42, -1.05)
+		m.lisse:tube({ tie + V(0, 0, 0.95), tie, tie - V(0, -0.05, 0.6) }, 0.3, C.paille, { pans = 6, uni = true, rayon = 0.2, segments = 1 })
+		m.lisse:anneau(0.3, 0.1, CF(tie) * tourne(90, 0, 0), C.cuir, 7, 4, { uni = true })
+		for k = 0, 4 do
+			local a = k * math.pi * 2 / 5 + i
+			m.lisse:losange(V(0.22, 0.62, 0.22), CF(tie + V(math.cos(a) * 0.2, 0.05 + math.sin(a) * 0.2, -0.78)) * tourne(-90 + math.sin(a) * 16, 0, -math.cos(a) * 16), choix({ C.jaune, clair(C.jaune, 0.15), C.paille }, k), { uni = true })
+		end
+	end
+	cagette(m, CF(2.9, 2.78, -1) * tourne(-14, 0, 0), 2.3, 2.1, C.orange:Lerp(C.bois, 0.4), "pain")
+	sac(m, CF(-3.1, 0, -3.3), 0.85, C.creme, C.rouge)
+	sac(m, CF(3.2, 0, -3.2) * tourne(0, 24, 0), 0.7, C.jaune, C.sapin)
+	tresse(m, V(-3.2, 7, -1.6), C.creme)
+	tresse(m, V(3.2, 7, -1.6), C.jaune)
+end
+
 local function petitEtal(parent: Instance, cf: CFrame, goods: string, awning: Color3)
 	Bloc.moule(parent, "etal:petit", cf, petit, { fondre = { "pierre" }, teinte = { toit = awning } })
 	Bloc.moule(parent, `etal:{goods}`, cf, PETITS[goods], { fondre = { "metal" } })
@@ -484,6 +504,20 @@ function Etals.marche(parent: Instance, base: CFrame)
 	Mobilier.charrette(model, floor * CF(-19, 0, -5.4) * tourne(0, 158, 0))
 	-- Au milieu, un bac fleuri où l'on se donne rendez-vous
 	Jardins.bac(model, floor * CF(0, 0, -5))
+end
+
+-- L'étal d'une ferme et sa marchande. cf : au sol, au milieu. « Comptoir » porte ce qui s'écrit au-dessus (voir client/Etal)
+function Etals.ferme(parent: Instance, cf: CFrame): Model
+	local model = Bloc.model(parent, "Etal")
+	petitEtal(model, cf, "ferme", C.orange)
+	local ground = Bloc.model(model, "Ardoise")
+	Bloc.moule(ground, "etal:ferme:ardoise", cf * CF(-5.4, 0, -2.6) * tourne(0, 14, 0), function(m)
+		ardoise(m, CFrame.identity, C.jaune)
+	end, { fondre = { "metal" } })
+	Personnage.build(model, "Vendeur", C.turquoise, "fleurs"):PivotTo(cf * CF(0, 0, 1.6))
+	local top = Bloc.ghost(Bloc.part(model, V(1, 1, 1), cf * CF(0, 8.6, -0.5), C.creme))
+	top.Name, top.Transparency = "Haut", 1
+	return model
 end
 
 -- Marchandises et ardoise, pour garnir d'autres lieux (voir Stations)

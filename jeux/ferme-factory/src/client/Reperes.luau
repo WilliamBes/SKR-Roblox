@@ -17,7 +17,7 @@ local LOGO = 64 -- côté du logo d'un bâtiment
 local LINES = 56 -- hauteur de ce qui s'écrit dessous : nom, niveau, barre d'expérience
 local WHITE = Color3.new(1, 1, 1)
 -- Dessin d'un achat qui n'est pas un bâtiment, par achat puis par catégorie
-local ICONS = { keeper = "🐔", porter = "📦", courier = "triporteur", employee = "👷", conveyor = "⚙️" }
+local ICONS = { keeper = "🐔", porter = "📦", courier = "triporteur", stall = "etal", employee = "👷", conveyor = "⚙️" }
 
 local function iconOf(key: string): string
 	return Config.BuildingIcons[key] or ICONS[key] or ICONS[Progression.button(Config, key).category]

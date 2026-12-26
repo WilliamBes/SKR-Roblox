@@ -59,6 +59,7 @@ Changelog.upcoming = {
 		"Build the storage barn: stock your crates and sell them when the price is high.",
 		"Hire porters who carry your crates around the farm, on foot, then with a hand cart.",
 		"Choose how much wheat goes to your hens or to the barn in the new Deliveries menu, or share it all equally in one tap.",
+		"Once you have a porter, build a stand by your farm gate: its keeper sells common goods from your barn for you, a few at a time, and leaves the rare ones for the village.",
 		"Hire a delivery driver: they load crates from your barn, ride to the village, sell for you and bring back seeds when you run low. Lend them a faster vehicle and they carry more, quicker. Sell everything, or only when the price is high: with the barn nearly full, they sell anyway.",
 		"Missed something? The bell button lists your last 10 events, with one color for each kind.",
 		"Upgrade trees now explain every upgrade: what it does, what you have now and what you will get.",

@@ -523,6 +523,17 @@ while time < LIMIT and not done() do
 	time += 1
 	automation()
 	carriers()
+	-- L'étal vend un peu du stockage, tout seul
+	if data.owned.stall and time % Config.Stall.every == 0 then
+		for _, item in ITEMS do
+			local n = math.min(Config.Stall.batch, shelf[item], sellable(item))
+			if n >= 1 then
+				shelf[item] -= n
+				addEarnings(n * Config.Items[item].price * RARITY_BONUS * Progression.saleFactor(Config, data))
+				break
+			end
+		end
+	end
 	-- Le livreur vend au prix normal et rapporte les graines
 	if data.owned.courier and time >= nextDelivery then
 		nextDelivery = time + delivery()
