@@ -15,6 +15,7 @@ local Modeles = script.Parent.Parent.Modeles
 local Allee = require(Modeles.Allee)
 local Batiments = require(Modeles.Batiments)
 local Bloc = require(Modeles.Bloc)
+local Etals = require(Modeles.Etals)
 local Garage = require(Modeles.Garage)
 local Jardin = require(Modeles.Jardin)
 local Terre = require(Modeles.Terre)
@@ -149,6 +150,12 @@ do
 	morceau("verger", "Decor", Config.Farm.rest.trees[1], pareil, function(parent, cf, index)
 		return Verger.build(parent, cf, index)
 	end, { varie = true, fixe = true })
+	local stall = Config.Farm.stall
+	morceau("etal", "Batiments", stall.at, function(data)
+		return if data and data.owned.stall == true then "etal" else nil
+	end, function(parent, cf)
+		return Etals.ferme(parent, vers(cf, stall.at) * CFrame.Angles(0, math.rad(stall.turn), 0))
+	end)
 	for _, key in Config.BuildingOrder do
 		local building = Config.Farm.buildings[key]
 		morceau(key, "Batiments", building.at, function(data)

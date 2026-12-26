@@ -119,6 +119,21 @@ for i, tree in rest.trees do
 	end
 end
 
+-- L'étal : dans la clôture, hors des chemins, des parcelles et de ce sur quoi on marche pour acheter ou améliorer
+local stall = farm.stall
+local stallX, stallZ = stall.size[1] / 2, stall.size[2] / 2
+clearOfWays("étal", stall.at[1], stall.at[2], stallX, stallZ)
+assert(stall.at[2] - stallZ >= -Config.Map.farmDepth / 2 + 2, "étal dans la clôture")
+for _, parcel in farm.parcels do
+	local half = Config.Field.size * farm.tile / 2 + 1.5
+	assert(math.abs(parcel[1] - stall.at[1]) >= stallX + half or math.abs(parcel[2] - stall.at[2]) >= stallZ + half, "étal sur une parcelle")
+end
+for name, spot in farm.buttons do
+	assert(math.abs(spot[1] - stall.at[1]) >= stallX + 3 or math.abs(spot[2] - stall.at[2]) >= stallZ + 3, "étal contre le bouton : " .. name)
+	local gap = math.sqrt((spot[1] - farm.buttons.stall[1]) ^ 2 + (spot[2] - farm.buttons.stall[2]) ^ 2)
+	assert(name == "stall" or gap > 2 * Config.Pads.radius, "deux boutons au même endroit : " .. name)
+end
+
 -- Le garage : chaque véhicule tient dans chacune des deux places, dans les deux sens, sans toucher la borne ni la cour
 local garage = farm.garage
 clearOfWays("garage", garage.at[1], garage.at[2], garage.size[1] / 2, garage.size[2] / 2)

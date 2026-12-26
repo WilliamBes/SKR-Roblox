@@ -345,6 +345,8 @@ Config.Buttons = {
 	{ key = "mill", category = "building", price = 180, requires = { owned = { "barn", "farmer" }, level = { field = 8 } } },
 	{ key = "beltMill", category = "conveyor", price = 100, requires = { owned = { "mill" } } },
 	{ key = "artisan", category = "employee", price = 220, requires = { owned = { "mill" }, level = { mill = 4 } } },
+	-- Entre le porteur et le livreur : une première vente qui se fait toute seule (voir Config.Stall)
+	{ key = "stall", category = "building", price = 100, requires = { owned = { "porter" } } },
 	{ key = "courier", category = "employee", price = 140, requires = { owned = { "porter" } } },
 	{ key = "bakery", category = "building", price = 350, requires = { owned = { "mill", "keeper" }, level = { coop = 5, mill = 5 } } },
 	{ key = "beltFlour", category = "conveyor", price = 150, requires = { owned = { "bakery" } } },
@@ -438,6 +440,12 @@ Config.Workers = {
 		flight = { height = 22, climb = 50, home = 0, load = 3, sell = 9 },
 	},
 }
+-- L'étal à l'entrée de la ferme : toutes les every secondes, il vend jusqu'à batch objets du stockage, au prix normal. Que du
+-- commun : les rares et les légendaires restent pour le village, où le prix monte. keep : ce qu'il laisse toujours au stockage
+-- de ce qui nourrit un bâtiment acheté. drawDistance : au-delà, ce qui s'écrit au-dessus ne se voit pas ; show : secondes où un
+-- gain reste affiché
+Config.Stall = { every = 6, batch = 2, keep = 50, drawDistance = 60, show = 1.6 }
+
 -- Règles de vente du livreur, au choix : 0 tout vendre, sinon le multiple du prix de marché à atteindre
 Config.CourierRules = { 0, 1.1, 1.2, 1.3 }
 
@@ -1245,6 +1253,7 @@ Config.Farm = {
 		{ -65, -18, 97, 127.5 }, -- boulangerie
 		{ 106, 114.5, -96.5, -82.5 }, -- silo à graines et presse
 		{ 105.5, 114.5, -66, -54 }, -- réserve de récolte
+		{ 41, 51, -153, -141 }, -- étal
 		{ 54, 60, -110.5, -108.5 }, -- tuyaux entre deux parcelles
 		{ 54, 60, -36.5, -34.5 },
 		{ 54, 60, 37.5, 39.5 },
@@ -1287,6 +1296,7 @@ Config.Farm = {
 		porter = { -20.2, -65 },
 		artisan = { -88, 5.9 },
 		courier = { -98, -62 },
+		stall = { 40, -150 },
 		baker = { -70, 93.6 },
 		beltMill = { 17, -9 },
 		beltFlour = { -69, 79.5 },
@@ -1299,6 +1309,8 @@ Config.Farm = {
 	-- largeur, profondeur }, où même le camion peut manœuvrer
 	-- lamps : les lampadaires qui l'éclairent, côté rue
 	garageRoad = { z = -140.2, width = 11, court = { -86.5, -142, 52, 20 }, lamps = { { -100.5, -154 }, { -73.5, -154 } } },
+	-- L'étal, au bord de l'entrée et tourné vers l'allée. size : ce qu'il occupe une fois tourné, { x, z }
+	stall = { at = { 47, -147 }, turn = 90, size = { 7, 10 } },
 	signpost = { -19, -149.6 }, -- poteau fléché vers le garage, au coin de sa route
 	mailbox = { -16.4, -156.3 },
 	-- Les transporteurs : leurs places d'attente devant le stockage, et où ils se tiennent pour prendre ou déposer à
@@ -1768,7 +1780,7 @@ Config.Chapters = {
 		goals = {
 			{ vehicle = "trike" },
 			{ owned = "porter", icon = "👷" },
-			{ building = "tank", branch = "pipes", rank = 1, text = "pipes2" },
+			{ owned = "stall", icon = "etal" },
 			{ owned = "courier", icon = "triporteur" },
 		},
 	},
@@ -1912,7 +1924,7 @@ Config.Badges = {
 -- caché) ; price : prix conseillé en Robux (le vrai se règle sur Roblox) ; factor : multiplicateur
 Config.PassOrder = { "sales", "staff", "vehicle", "seeds" }
 Config.Passes = {
-	sales = { id = 2132179457, price = 399, icon = "💰", factor = 2 }, -- ventes du joueur et du livreur
+	sales = { id = 2132179457, price = 399, icon = "💰", factor = 2 }, -- ventes du joueur, de l'étal et du livreur
 	staff = { id = 2128811884, price = 299, icon = "👷", factor = 1.5 }, -- vitesse de tous les employés
 	vehicle = { id = 2128225784, price = 149, icon = "🚲", factor = 1.5 }, -- vitesse des véhicules
 	seeds = { id = 2130367577, price = 99, icon = "🌱", factor = 2 }, -- réserve de graines
@@ -2020,7 +2032,7 @@ Config.Shapes = { patience = 60, rest = 0.06, parcel = 4, depth = 440, row = 36,
 Config.Analytics = {
 	currency = "Cash",
 	every = 60,
-	skus = { "Sale", "CourierSale", "Seeds", "CourierSeeds", "Water", "Mission", "Quest", "Gift", "Streak", "Code", "Chapter" },
+	skus = { "Sale", "CourierSale", "StallSale", "Seeds", "CourierSeeds", "Water", "Mission", "Quest", "Gift", "Streak", "Code", "Chapter" },
 }
 
 -- Rappels Roblox aux joueurs absents (voir server/Services/ReminderService). templates : numéro de chaque message, créé
