@@ -81,6 +81,7 @@ return {
 	shop_title = "Seed shop",
 	bag_title = "Your seeds!",
 	ui_ok = "OK",
+	msg_golden = "Golden harvest! +{1} wheat",
 	msg_sold = "Sold for {1}!",
 	msg_rescue = "Here are {1} free seeds to get you going again.",
 	hint_nothingToSell = "Bring a crate from your field first!",

@@ -78,6 +78,7 @@ return {
 	shop_title = "Samenladen",
 	bag_title = "Deine Samen!",
 	ui_ok = "OK",
+	msg_golden = "Goldene Ernte! +{1} Weizen",
 	msg_sold = "Verkauft für {1}!",
 	msg_rescue = "Hier sind {1} Gratis-Samen für den Neustart.",
 	hint_nothingToSell = "Bring zuerst eine Kiste von deinem Feld!",

@@ -78,6 +78,7 @@ return {
 	shop_title = "Tiệm hạt",
 	bag_title = "Hạt của bạn!",
 	ui_ok = "OK",
+	msg_golden = "Thu hoạch vàng! +{1} lúa mì",
 	msg_sold = "Bán được {1}!",
 	msg_rescue = "Tặng bạn {1} hạt miễn phí để làm lại nhé.",
 	hint_nothingToSell = "Mang một thùng từ ruộng đến đã!",

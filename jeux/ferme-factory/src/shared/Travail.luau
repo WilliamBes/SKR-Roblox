@@ -186,8 +186,33 @@ local function plant(config: any, data: any, p: number, cell: any, now: number):
 	return true
 end
 
+-- La récolte dorée : par chance, un geste du joueur rapporte times fois plus de blé, de la rareté de chaque case, tant qu'il
+-- y a la place. Le hasard se tire par geste : la surprise reste aussi rare avec une grande faucille. Renvoie le total, ou nil.
+local function gild(config: any, data: any, harvests: { any }, random: () -> number): number?
+	local golden = config.Field.golden
+	if #harvests == 0 or random() < 1 - golden.chance then
+		return nil
+	end
+	local total, extra = 0, 0
+	for _, one in harvests do
+		local more = math.clamp(one.n * (golden.times - 1), 0, math.floor(Progression.outputFree(config, data, "field")))
+		if more > 0 then
+			Caisses.add(Travail.stock(data, "field"), "wheat", one.rarity, more)
+			one.n += more
+			extra += more
+		end
+		total += one.n
+	end
+	if extra == 0 then
+		return nil -- plus de place : pas de fête pour rien
+	end
+	Progression.addXp(config, data, "field", extra)
+	return total
+end
+
 -- Un geste sur la case index de la parcelle p, avec l'outil en main.
--- Renvoie { cells = cases modifiées, harvests = { { index, rarity, n } }, piped = les tuyaux ont arrosé aussitôt,
+-- Renvoie { cells = cases modifiées, harvests = { { index, rarity, n } }, golden = le total d'une récolte dorée,
+-- piped = les tuyaux ont arrosé aussitôt,
 -- reason = nil, "full" (plus de place pour le blé), "noSeed" ou "noWater" }.
 function Travail.work(config: any, data: any, tool: string, p: number, index: number, now: number, random: () -> number): any
 	local result: any = { cells = {} :: { number }, harvests = {} :: { any } }
@@ -211,6 +236,7 @@ function Travail.work(config: any, data: any, tool: string, p: number, index: nu
 				table.insert(result.cells, i)
 			end
 		end
+		result.golden = gild(config, data, result.harvests, random)
 	elseif action == "hoe" then
 		for _, i in Champ.area(index, size, tools.hoe) do
 			if Champ.hoe(plot[i]) then

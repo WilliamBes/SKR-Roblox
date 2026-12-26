@@ -420,4 +420,34 @@ do
 	assert(Travail.bestTool("hoe", {}, ready) == nil, "rien à faire")
 end
 
+-- Récolte dorée : dix fois plus, une fois sur 120, dans la limite de la place
+do
+	local function ferme(): any
+		local one: any = Donnees.new(Config)
+		one.seeds = { 20, 0, 0 }
+		Travail.ensurePlots(Config, one)
+		Travail.work(Config, one, "hoe", 1, 1, 0, low)
+		Travail.work(Config, one, "seed", 1, 1, 0, low)
+		return one
+	end
+	local golden = Config.Field.golden
+	local function reap(one: any, last: number): any
+		local draws = 0
+		return Travail.work(Config, one, "hoe", 1, 1, 1000, function()
+			draws += 1
+			return if draws == 1 then 0 else last -- la rareté, puis la chance
+		end)
+	end
+	local lucky = ferme()
+	local result = reap(lucky, 1 - golden.chance / 2)
+	assert(result.golden == golden.times and Caisses.count(lucky.output.field) == golden.times, "dix blés d'une case")
+	assert(result.harvests[1].n == golden.times and lucky.xp.field == golden.times, "l'étiquette et l'XP suivent")
+	local plain = ferme()
+	assert(reap(plain, 1 - golden.chance * 1.01).golden == nil and Caisses.count(plain.output.field) == 1, "une récolte ordinaire")
+	local full = ferme()
+	local room = Progression.outputFree(Config, full, "field")
+	full.output.field = { wheat = { room - 3, 0, 0 } }
+	assert(reap(full, 0.9999).golden == 3 and Progression.outputFree(Config, full, "field") == 0, "jamais plus que la place")
+end
+
 print("Travail OK")

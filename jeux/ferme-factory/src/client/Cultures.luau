@@ -180,6 +180,41 @@ local function popHarvest(parent: Instance, position: Vector3, rarity: number, n
 	end)
 end
 
+-- L'éclat de la récolte dorée : une gerbe d'étoiles qui jaillit du blé. La même source sert à chaque fois.
+local spark: Part? = nil
+local function sparkle(parent: Instance, position: Vector3)
+	local source = spark
+	if not source then
+		local made = Instance.new("Part")
+		made.Name = "RecolteDoree"
+		made.Anchored = true
+		made.CanCollide, made.CanQuery, made.CanTouch, made.CastShadow = false, false, false, false
+		made.Transparency = 1
+		made.Size = Vector3.new(4, 1, 4)
+		UI.make("ParticleEmitter", {
+			Texture = "rbxasset://textures/particles/sparkles_main.dds",
+			Color = ColorSequence.new(Color3.fromRGB(255, 226, 120), Color3.fromRGB(255, 176, 40)),
+			LightEmission = 0.8,
+			LightInfluence = 0,
+			Rate = 0,
+			Speed = NumberRange.new(14, 24),
+			SpreadAngle = Vector2.new(40, 40),
+			Acceleration = Vector3.new(0, -26, 0),
+			Drag = 1,
+			Lifetime = NumberRange.new(0.8, 1.4),
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-180, 180),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.3), NumberSequenceKeypoint.new(0.7, 0.9), NumberSequenceKeypoint.new(1, 0) }),
+			Parent = made,
+		})
+		made.Parent = parent
+		spark, source = made, made
+	end
+	local part = source :: Part
+	part.Position = position + Vector3.new(0, 1.5, 0);
+	(part:FindFirstChildOfClass("ParticleEmitter") :: ParticleEmitter):Emit(45)
+end
+
 function Cultures.start(ctx: any)
 	local folder = Instance.new("Folder")
 	folder.Name = "Cultures"
@@ -261,7 +296,14 @@ function Cultures.start(ctx: any)
 		end
 	end)
 
-	ctx.onEvent("harvest", function(labels: { { at: Vector3, rarity: number, n: number, row: number } })
+	ctx.onEvent("harvest", function(labels: { { at: Vector3, rarity: number, n: number, row: number } }, _, golden: number?)
+		if golden and labels[1] then
+			local middle = Vector3.zero
+			for _, label in labels do
+				middle += label.at / #labels
+			end
+			sparkle(folder, middle)
+		end
 		for _, label in labels do
 			-- Les fermiers récoltent aussi quand le joueur est au village : là où les plants ne se voient plus, rien ne s'envole
 			if (label.at - camera.CFrame.Position).Magnitude < FIELD.drawDistance then

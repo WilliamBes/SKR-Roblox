@@ -24,6 +24,7 @@ local TYPES = {
 	upgrade = { tone = "info", icon = "🔨" },
 	build = { tone = "purple", icon = "🔨" }, -- bâtiment construit, employé embauché
 	goal = { tone = "orange", icon = "⭐" },
+	golden = { tone = "sel", icon = "gerbes" }, -- récolte dorée
 	gift = { tone = "mint", icon = "🌱" }, -- graines offertes
 	friend = { tone = "pink", icon = "amis" },
 }
@@ -228,6 +229,12 @@ function Messages.start(ctx: any)
 	ctx.onEvent("weather", function(kind: string)
 		local title, text = ctx.showWeather(kind)
 		remember(title .. " " .. text, SKIES[kind].icon, SKIES[kind].tone)
+	end)
+
+	ctx.onEvent("harvest", function(_, _, golden: number?)
+		if golden then
+			ctx.message(ctx.tr("msg_golden", { golden }), "golden")
+		end
 	end)
 
 	ctx.onEvent("notify", function(key: string, args: { any }?, tone: string?)

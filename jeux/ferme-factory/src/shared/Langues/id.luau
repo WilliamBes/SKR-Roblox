@@ -78,6 +78,7 @@ return {
 	shop_title = "Toko benih",
 	bag_title = "Benihmu!",
 	ui_ok = "OK",
+	msg_golden = "Panen emas! +{1} gandum",
 	msg_sold = "Terjual seharga {1}!",
 	msg_rescue = "Ini {1} benih gratis supaya kamu bisa mulai lagi.",
 	hint_nothingToSell = "Bawa dulu peti dari ladangmu!",

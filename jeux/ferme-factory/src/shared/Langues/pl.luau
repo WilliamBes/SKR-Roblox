@@ -78,6 +78,7 @@ return {
 	shop_title = "Sklep z nasionami",
 	bag_title = "Twoje nasiona!",
 	ui_ok = "OK",
+	msg_golden = "Złote żniwa! +{1} pszenicy",
 	msg_sold = "Sprzedane za {1}!",
 	msg_rescue = "Darmowe nasiona na nowy start: {1}.",
 	hint_nothingToSell = "Najpierw przynieś skrzynkę ze swojego pola!",

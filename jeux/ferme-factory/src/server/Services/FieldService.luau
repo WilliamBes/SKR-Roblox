@@ -249,9 +249,9 @@ local function pour(player: Player, tiles: { Part }, cells: { number })
 end
 
 -- Montre au joueur ce qu'un geste a récolté sur la parcelle p : un « +1 » (ou « +2 ») par case, ou un seul total par rareté, au milieu,
--- pour une grande zone. row : sa ligne, les totaux se lisant en colonne, le plus rare en haut. Chaque appareil le dessine
+-- pour une grande zone. golden : le total d'une récolte dorée. row : sa ligne, les totaux se lisant en colonne, le plus rare en haut. Chaque appareil le dessine
 -- (voir client/Cultures). byHand : récolté par le joueur lui-même, et non par son fermier (voir client/Sons)
-function FieldService.reaped(player: Player, farm: PlotService.Farm, p: number, harvests: { any }, byHand: boolean?)
+function FieldService.reaped(player: Player, farm: PlotService.Farm, p: number, harvests: { any }, byHand: boolean?, golden: number?)
 	local tiles = fields[farm.index].tiles[p]
 	if not tiles then
 		return
@@ -275,7 +275,7 @@ function FieldService.reaped(player: Player, farm: PlotService.Farm, p: number, 
 			end
 		end
 	end
-	Session.send(player, "harvest", labels, byHand)
+	Session.send(player, "harvest", labels, byHand, golden)
 end
 
 local function work(player: Player, data: any, tool: any, p: any, index: any)
@@ -317,7 +317,7 @@ local function work(player: Player, data: any, tool: any, p: any, index: any)
 		end
 	else
 		showOutput(farm, data)
-		FieldService.reaped(player, farm, p, result.harvests, true)
+		FieldService.reaped(player, farm, p, result.harvests, true, result.golden)
 	end
 	Session.changed(player)
 end

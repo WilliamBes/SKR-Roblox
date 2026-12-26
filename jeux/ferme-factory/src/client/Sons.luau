@@ -278,8 +278,11 @@ function Sons.start(ctx: any)
 		crates, objects = #state.carried, held
 	end)
 	local chain, reapedAt = 0, 0
-	ctx.onEvent("harvest", function(labels: { { at: Vector3 } }, byHand: boolean?)
+	ctx.onEvent("harvest", function(labels: { { at: Vector3 } }, byHand: boolean?, golden: number?)
 		local info = Config.Sounds.harvest
+		if golden then
+			ctx.sound("golden")
+		end
 		if byHand then
 			local now = os.clock()
 			chain = if now - reapedAt > info.rest then 0 else math.min(chain + 1, info.chain)

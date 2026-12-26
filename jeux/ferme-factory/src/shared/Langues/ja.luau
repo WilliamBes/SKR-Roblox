@@ -78,6 +78,7 @@ return {
 	shop_title = "種のお店",
 	bag_title = "手に入れた種！",
 	ui_ok = "OK",
+	msg_golden = "金の収穫！ 小麦 +{1}",
 	msg_sold = "{1}で売れました！",
 	msg_rescue = "再スタート用に、種を{1}こ無料でプレゼント！",
 	hint_nothingToSell = "先に畑から箱を持ってきてね！",
