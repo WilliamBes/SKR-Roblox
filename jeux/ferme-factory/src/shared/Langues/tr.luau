@@ -78,6 +78,7 @@ return {
 	shop_title = "Tohumcu",
 	bag_title = "Tohumların!",
 	ui_ok = "Tamam",
+	msg_golden = "Altın hasat! +{1} buğday",
 	msg_sold = "{1} kazandın!",
 	msg_rescue = "Yeniden başlaman için {1} bedava tohum.",
 	hint_nothingToSell = "Önce tarlandan bir kasa getir!",

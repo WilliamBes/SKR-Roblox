@@ -105,10 +105,13 @@ local function produce(building: string, n: number)
 	Progression.addXp(Config, data, building, n)
 end
 
--- Une récolte de n cases, avec les doubles du rendement tant qu'il y a la place
+-- Une récolte de n cases, avec les doubles du rendement tant qu'il y a la place. byHand : par le joueur, avec ce que ses
+-- récoltes dorées rapportent en moyenne
 local doubles = 0
-local function gather(n: number)
-	doubles += n * value("field", "yield")
+local GOLDEN = Config.Field.golden
+local function gather(n: number, byHand: boolean?)
+	local each = value("field", "yield")
+	doubles += n * (each + if byHand then (1 + each) * GOLDEN.chance * (GOLDEN.times - 1) else 0)
 	local more = math.clamp(math.floor(doubles), 0, math.max(0, capacity("field") - out.field - n))
 	doubles %= 1
 	produce("field", n + more)
@@ -471,7 +474,7 @@ local function choose()
 			-- Le fermier a pu remplir la sortie entre-temps
 			tiles = math.min(tiles, seedCount(), capacity("field") - out.field)
 			data.seeds[1] -= tiles
-			gather(tiles)
+			gather(tiles, true)
 			payWater(tiles)
 			if firstSale then
 				firstSale = false

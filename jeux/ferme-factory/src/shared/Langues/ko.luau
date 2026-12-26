@@ -78,6 +78,7 @@ return {
 	shop_title = "씨앗 가게",
 	bag_title = "내 씨앗!",
 	ui_ok = "확인",
+	msg_golden = "황금 수확! 밀 +{1}",
 	msg_sold = "{1}에 판매 완료!",
 	msg_rescue = "다시 시작하라고 씨앗 {1}개를 공짜로 줄게요.",
 	hint_nothingToSell = "먼저 밭에서 상자를 가져와요!",

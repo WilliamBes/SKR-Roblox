@@ -25,6 +25,7 @@ Changelog.upcoming = {
 		"Far from home? A little house floats above your farm gate and shows you the way back.",
 		"Work your field: hoe the soil, plant wheat seeds, water them and watch them grow.",
 		"Hold Work and walk: the hoe, the seeds and the bucket take turns in your hands as your field needs them. Harvest without a pause and the chime climbs higher and higher.",
+		"Keep an eye out for golden harvests: once in a while, reaping by hand gives ten times more wheat.",
 		"Pack your harvest into crates and carry them in your arms.",
 		"Sell your crates to the village merchant. Prices change every minute, sometimes a lot: check the price board and sell at the right time.",
 		"Buy as many seeds as you like at the seed shop, next to the merchant, and open them to find rare and legendary ones. The shop remembers how many you like to buy.",

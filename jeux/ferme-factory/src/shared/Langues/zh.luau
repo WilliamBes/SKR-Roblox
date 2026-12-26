@@ -78,6 +78,7 @@ return {
 	shop_title = "种子店",
 	bag_title = "你的种子！",
 	ui_ok = "好的",
+	msg_golden = "金色丰收！+{1} 小麦",
 	msg_sold = "卖了{1}！",
 	msg_rescue = "送你{1}颗免费种子，重新出发吧。",
 	hint_nothingToSell = "先从田里带一箱货来！",

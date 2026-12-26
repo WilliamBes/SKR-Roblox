@@ -78,6 +78,7 @@ return {
 	shop_title = "Negozio semi",
 	bag_title = "I tuoi semi!",
 	ui_ok = "OK",
+	msg_golden = "Raccolto dorato! +{1} grano",
 	msg_sold = "Venduto per {1}!",
 	msg_rescue = "Ecco {1} semi gratis per ripartire.",
 	hint_nothingToSell = "Prima porta una cassa dal tuo campo!",

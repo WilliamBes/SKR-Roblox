@@ -78,6 +78,7 @@ return {
 	shop_title = "Boutique de graines",
 	bag_title = "Tes graines !",
 	ui_ok = "OK",
+	msg_golden = "Récolte dorée ! +{1} blés",
 	msg_sold = "Vendu pour {1} !",
 	msg_rescue = "Voici {1} graines offertes pour repartir.",
 	hint_nothingToSell = "Apporte d'abord une caisse de ton champ !",

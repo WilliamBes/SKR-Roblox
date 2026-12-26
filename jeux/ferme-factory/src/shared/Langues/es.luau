@@ -78,6 +78,7 @@ return {
 	shop_title = "Tienda de semillas",
 	bag_title = "¡Tus semillas!",
 	ui_ok = "OK",
+	msg_golden = "¡Cosecha dorada! +{1} trigo",
 	msg_sold = "¡Vendido por {1}!",
 	msg_rescue = "Aquí tienes {1} semillas gratis para volver a empezar.",
 	hint_nothingToSell = "¡Trae primero una caja de tu campo!",

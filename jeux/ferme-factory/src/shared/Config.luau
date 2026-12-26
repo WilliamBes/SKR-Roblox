@@ -147,6 +147,7 @@ Config.Field = {
 	workInterval = 0.2, -- secondes entre deux gestes quand le joueur garde le bouton appuyé
 	workRadius = 10, -- jusqu'où le bouton « travailler » cherche une case autour du joueur
 	buttonRadius = 14, -- le bouton « travailler » apparaît à cette distance d'une de ses cases
+	golden = { chance = 1 / 120, times = 10 }, -- récolte dorée : à la main, un geste sur 120 rapporte dix fois plus de blé
 	labels = 9, -- cases récoltées d'un geste qui montrent chacune leur « +1 » ; au-delà, un total par rareté
 	-- La pousse se voit : part de la pousse où le plant passe en feuilles, puis en épis verts, puis jaunit. Mûr, il est doré
 	stages = { 0.2, 0.45, 0.75 },
@@ -1376,6 +1377,7 @@ Config.Sounds = {
 	-- La récolte : à la main, sans pause de plus de rest secondes, le son monte à chaque geste (rise), et tient la note au bout de
 	-- chain gestes. Celle du fermier garde la première note, et ne s'entend qu'à moins de near studs
 	harvest = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.12, gap = 0.12, rise = { 1.3, 2.1 }, chain = 14, rest = 1.2, near = 60 },
+	golden = { id = "rbxassetid://9119447936", volume = 0.6, pitch = 1.35, gap = 0.6 }, -- la récolte dorée : le carillon, plus clair
 	good = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.4, pitch = 0.8, gap = 0.2 },
 	level = { id = "rbxassetid://9119447936", volume = 0.5, pitch = 1, gap = 0.6 }, -- un carillon
 	sale = { id = "rbxassetid://127645268874265", volume = 0.7, pitch = 1, gap = 0.5 }, -- une poignée de pièces, à la vente
