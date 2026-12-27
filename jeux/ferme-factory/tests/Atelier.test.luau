@@ -129,4 +129,21 @@ need = Atelier.errand(Config, data, "dairy")
 assert(need == "corn", "le vacher va chercher du maïs")
 assert(Atelier.deliver(Config, data, "dairy", "corn") > 0 and Caisses.count(data.output.field, "wheat") == 50, "il laisse le blé")
 
+-- La pâtisserie : 2 farines, 2 œufs et 2 laits donnent un gâteau, sans eau ; le pâtissier dit ce qui manque
+data = Donnees.new(Config)
+data.owned.pastry, data.owned.confectioner = true, true
+data.carried = { { item = "flour", rarity = 1, n = 4, cap = 20 }, { item = "egg", rarity = 1, n = 4, cap = 20 }, { item = "milk", rarity = 1, n = 2, cap = 20 }, { item = "corn", rarity = 1, n = 3, cap = 20 } }
+data.can = 16
+items, water = Atelier.feed(Config, data, "pastry")
+assert(items == 10 and water == 0 and #data.carried == 1, "elle prend ses trois ingrédients, ni maïs ni eau")
+assert(Atelier.step(Config, data, "pastry", 25, low) == 1 and Caisses.count(data.output.pastry, "cake") == 1, "un gâteau en 25 s")
+_, why = Atelier.step(Config, data, "pastry", 1000, low)
+assert(why == "input" and Caisses.count(data.input.pastry, "flour") == 2, "arrêt faute de lait, sans gâcher le reste")
+data.input.pastry.flour, data.input.pastry.egg = { 30, 0, 0 }, { 30, 0, 0 }
+need, missing = Atelier.errand(Config, data, "pastry")
+assert(need == nil and missing == "noMilk", "pas de lait à l'étable : il le dit")
+data.output.dairy = { milk = { 30, 0, 0 } }
+need = Atelier.errand(Config, data, "pastry")
+assert(need == "milk", "le pâtissier va chercher le lait")
+
 print("Atelier OK")

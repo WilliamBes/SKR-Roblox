@@ -1,9 +1,10 @@
 -- Les convoyeurs : ils portent un article de la sortie d'un bâtiment à l'entrée d'un autre, à leur débit, sans que
--- personne n'y pense ; et leur tracé, qui passe au-dessus des chemins de terre et sous les routes. Module pur :
+-- personne n'y pense ; et leur tracé, qui passe au-dessus des chemins de terre, ou dessous comme sous les routes. Module pur :
 -- config = Config, data = sauvegarde.
 local Caisses = require("./Caisses")
 local Plan = require("./Plan")
 local Progression = require("./Progression")
+local Transport = require("./Transport")
 
 local Convoyeurs = {}
 
@@ -13,10 +14,43 @@ export type Point = { number } -- { x, y, z } dans le repère de la ferme ; y : 
 export type Trace = { points: { Point }, sens: { Point }, starts: { number }, length: number }
 -- Un appui sous un pont, à la distance at du départ : son pied, la hauteur du tapis au-dessus, sa direction et sa pente
 export type Appui = { at: number, x: number, z: number, y: number, dx: number, dz: number, pente: number }
--- La tranchée par où il descend sous une route : la bouche du tunnel, et la direction qui remonte vers l'air libre
+-- La tranchée par où il descend sous une route ou un chemin : la bouche du tunnel, et la direction qui remonte vers l'air libre
 export type Tranchee = { x: number, z: number, dx: number, dz: number }
 -- Un moteur au bas d'une montée : sous le milieu du tapis, la direction de la marche, et de quel côté il est (1 à droite)
 export type Moteur = { x: number, z: number, dx: number, dz: number, side: number }
+
+-- Place à l'arrivée d'un convoyeur ; 0 tant qu'il ne relie rien
+local function place(config: any, data: any, key: string): number
+	local belt = config.Belts[key]
+	if not data.owned[key] or not data.owned[belt.from] or not data.owned[belt.to] then
+		return 0
+	end
+	return math.floor(Progression.value(config, data, belt.to, "input") - Caisses.count(data.input[belt.to] or {}, belt.item))
+end
+
+-- L'autre convoyeur qui emporte la même chose du même bâtiment, s'il tourne et s'il lui reste de la place
+local function rival(config: any, data: any, key: string): string?
+	local belt = config.Belts[key]
+	for _, other in config.BeltOrder do
+		if other ~= key and config.Belts[other].from == belt.from and config.Belts[other].item == belt.item and place(config, data, other) >= 1 then
+			return other
+		end
+	end
+	return nil
+end
+
+-- Part d'un convoyeur face à son rival, de 0 à 1 : celles que le joueur a réglées pour les porteurs, sans descendre trop bas
+function Convoyeurs.part(config: any, data: any, key: string, other: string): number
+	local least = config.BeltShare.least
+	for source, flow in config.Flows do
+		if (flow.from or source) == config.Belts[key].from and flow.item == config.Belts[key].item then
+			local shares = Transport.shares(config, data, source)
+			local mine, theirs = shares[config.Belts[key].to] or 0, shares[config.Belts[other].to] or 0
+			return if mine + theirs > 0 then math.clamp(mine / (mine + theirs), least, 1 - least) else 0.5
+		end
+	end
+	return 0.5
+end
 
 -- Fait avancer un convoyeur de seconds secondes. Renvoie le nombre d'objets portés, et la rareté des derniers.
 function Convoyeurs.move(config: any, data: any, key: string, seconds: number): (number, number?)
@@ -33,11 +67,20 @@ function Convoyeurs.move(config: any, data: any, key: string, seconds: number): 
 		input = {}
 		data.input[belt.to] = input
 	end
-	local room = math.floor(Progression.value(config, data, belt.to, "input") - Caisses.count(input, belt.item))
+	local room = place(config, data, key)
 	local waiting = math.floor(Caisses.count(output, belt.item))
 	local budget = (data.progress[key] or 0) + belt.perSecond * seconds
 	local moved, rarity = 0, nil
 	local wanted = math.min(math.floor(budget), room, waiting)
+	-- Quand il n'y en a pas assez pour deux : ce qu'un tapis prend en trop, il l'attend ensuite. due : ce qui lui revient encore
+	local other = rival(config, data, key)
+	local scarce = other ~= nil and waiting <= config.BeltShare.plenty
+	local ahead = config.BeltShare.ahead
+	local due = data.progress[key .. "Part"] or 0
+	local part = if other then Convoyeurs.part(config, data, key, other) else 1
+	if scarce then
+		wanted = math.clamp(math.floor((due + ahead) / (1 - part) + 1e-6), 0, wanted)
+	end
 	while moved < wanted do
 		local crate = Caisses.take(output, { belt.item }, wanted - moved)
 		if not crate or crate.n <= 0 then
@@ -46,6 +89,11 @@ function Convoyeurs.move(config: any, data: any, key: string, seconds: number): 
 		Caisses.add(input, crate.item, crate.rarity, crate.n)
 		moved += crate.n
 		rarity = crate.rarity
+	end
+	if scarce and moved > 0 then
+		local owed = moved * (1 - part)
+		data.progress[key .. "Part"] = math.max(due - owed, -ahead)
+		data.progress[other .. "Part"] = math.min((data.progress[other .. "Part"] or 0) + owed, ahead)
 	end
 	-- À l'arrêt, rien ne s'accumule : seule la fraction d'objet en cours reste due
 	data.progress[key] = if moved > 0 then budget % 1 else math.min(budget, 1)
@@ -114,7 +162,7 @@ function Convoyeurs.trace(config: any, key: string): Trace
 	local look, levels = config.BeltLook, Convoyeurs.niveaux(config)
 	local corners: { Point } = {}
 	for i, spot in config.Belts[key].path do
-		corners[i] = { spot[1], levels[spot[3] or "bas"], spot[2] }
+		corners[i] = { spot[1], if type(spot[3]) == "number" then spot[3] else levels[spot[3] or "bas"], spot[2] }
 	end
 	local points: { Point }, sens: { Point } = { corners[1] }, { (unit(plus(corners[2], corners[1], -1))) }
 	for i = 2, #corners - 1 do
@@ -201,11 +249,12 @@ function Convoyeurs.tranchees(config: any, key: string): { Tranchee }
 	return list
 end
 
--- Les trous à laisser dans la pelouse d'une ferme pour ces tranchées : rectangles { x0, x1, z0, z1 }
-function Convoyeurs.trous(config: any): { { number } }
+-- Les trous à laisser dans la pelouse d'une ferme pour ces tranchées, celles d'un seul convoyeur avec only : rectangles
+-- { x0, x1, z0, z1 }
+function Convoyeurs.trous(config: any, only: string?): { { number } }
 	local width, length = config.BeltLook.trench[1], config.BeltLook.trench[2]
 	local list = {}
-	for _, key in config.BeltOrder do
+	for _, key in if only then { only } else config.BeltOrder do
 		for _, spot in Convoyeurs.tranchees(config, key) do
 			local x0, x1 = spot.x - math.abs(spot.dz) * width / 2, spot.x + math.abs(spot.dz) * width / 2
 			local z0, z1 = spot.z - math.abs(spot.dx) * width / 2, spot.z + math.abs(spot.dx) * width / 2

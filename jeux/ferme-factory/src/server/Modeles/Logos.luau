@@ -13,10 +13,10 @@ local clair, sombre = Palette.clair, Palette.sombre
 local tourne, DEVANT = Roues.tourne, Roues.DEVANT
 
 -- Couleur du fond de chaque article : on le reconnaît de loin
-Logos.FONDS = { wheat = C.sapin, corn = C.violet, egg = C.orange, flour = C.bleu, bread = C.rouge, milk = C.turquoise }
+Logos.FONDS = { wheat = C.sapin, corn = C.violet, egg = C.orange, flour = C.bleu, bread = C.rouge, milk = C.turquoise, cake = clair(C.rose, 0.25) }
 
 -- La hauteur de chaque dessin dans son rond
-local TAILLES = { wheat = 0.74, corn = 0.74, egg = 0.5, flour = 0.64, bread = 0.64, milk = 0.72 }
+local TAILLES = { wheat = 0.74, corn = 0.74, egg = 0.5, flour = 0.64, bread = 0.64, milk = 0.72, cake = 0.68 }
 
 -- Contour d'un œuf, le gros bout en bas ; size : sa hauteur
 function Logos.contourOeuf(size: number, count: number?): { Vector2 }
@@ -103,6 +103,30 @@ function dessins.milk(m: any, cf: CFrame, size: number)
 	m.lisse:contour(echelle(BOUTEILLE, size), size * 0.16, cf * CF(0, 0, -size * 0.05), LAIT, { arete = size * 0.045, uni = true })
 	m.lisse:contour(echelle(BOUCHON, size), size * 0.2, cf * CF(0, 0, -size * 0.06), C.rouge, { arete = size * 0.03, uni = true })
 	m.lisse:contour(echelle(GOUTTE, size), size * 0.05, cf * CF(0, -size * 0.2, -size * 0.14), C.bleu, { arete = size * 0.015, uni = true })
+end
+
+-- Un gâteau de face : génoise et nappage, en bas puis en haut ; ses coulures ; la cerise
+local ETAGES = { { -0.42, -0.42, 0.84, 0.3 }, { -0.26, 0, 0.52, 0.24 } } -- { gauche, bas, largeur, hauteur }
+local COULURES = { { -0.3, -0.18, 0.16 }, { -0.06, -0.16, 0.1 }, { 0.2, -0.2, 0.2 }, { -0.14, 0.2, 0.12 }, { 0.12, 0.2, 0.15 } } -- { x, y du haut, longueur }
+local GENOISE, NAPPAGE = C.paille:Lerp(C.creme, 0.45), clair(C.rose, 0.72)
+
+local function coulure(size: number): { { number } }
+	return { { -0.06, 0 }, { -0.06, -size + 0.04 }, { 0, -size }, { 0.06, -size + 0.04 }, { 0.06, 0 } }
+end
+
+function dessins.cake(m: any, cf: CFrame, size: number)
+	for i, e in ETAGES do
+		local x, y = (e[1] + e[3] / 2) * size, e[2] * size
+		m.lisse:pave(V(e[3] * size, e[4] * size, size * 0.15), cf * CF(x, y + e[4] * size / 2, -size * 0.05), GENOISE, { arete = size * 0.03, uni = true })
+		m.lisse:pave(V((e[3] + 0.08) * size, size * 0.12, size * 0.2), cf * CF(x, y + e[4] * size, -size * 0.05), NAPPAGE, { arete = size * 0.045, uni = true })
+		if i == 1 then
+			m.lisse:pave(V(e[3] * size * 1.01, size * 0.05, size * 0.17), cf * CF(x, y + e[4] * size * 0.32, -size * 0.05), C.rouge, { uni = true })
+		end
+	end
+	for _, c in COULURES do
+		m.lisse:contour(echelle(coulure(c[3]), size), size * 0.07, cf * CF(c[1] * size, (c[2] + 0.06) * size, -size * 0.13), NAPPAGE, { arete = size * 0.02, uni = true })
+	end
+	m.lisse:boule(V(size * 0.2, size * 0.2, size * 0.2), cf * CF(0, size * 0.38, -size * 0.06), C.rouge, "boule", { finesse = 0 })
 end
 
 -- Le logo d'un article
@@ -194,6 +218,18 @@ function imprimes.milk(m: any, cf: CFrame, size: number)
 	plat(m, cf, { { -0.13, 0.24 }, { 0.13, 0.24 }, { 0.13, 0.38 }, { -0.13, 0.38 } }, size, LAIT)
 	plat(m, cf * CF(0, 0, -0.003), BOUCHON, size, C.rouge)
 	plat(m, cf * CF(0, -size * 0.2, -0.003), GOUTTE, size * 1.15, C.bleu)
+end
+
+function imprimes.cake(m: any, cf: CFrame, size: number)
+	for _, e in ETAGES do
+		local x0, x1, y0, y1 = e[1], e[1] + e[3], e[2], e[2] + e[4]
+		plat(m, cf, { { x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 } }, size, GENOISE)
+		plat(m, cf * CF(0, 0, -0.003), { { x0 - 0.04, y1 - 0.06 }, { x1 + 0.04, y1 - 0.06 }, { x1 + 0.04, y1 + 0.06 }, { x0 - 0.04, y1 + 0.06 } }, size, NAPPAGE)
+	end
+	for _, c in COULURES do
+		plat(m, cf * CF(c[1] * size, c[2] * size, -0.004), coulure(c[3]), size, NAPPAGE)
+	end
+	plat(m, cf * CF(0, size * 0.38, -0.005), { { -0.1, 0 }, { -0.07, -0.07 }, { 0, -0.1 }, { 0.07, -0.07 }, { 0.1, 0 }, { 0.07, 0.07 }, { 0, 0.1 }, { -0.07, 0.07 } }, size, C.rouge)
 end
 
 -- Un logo imprimé dans son rond de couleur ; size : diamètre du rond

@@ -1,4 +1,4 @@
--- Bâtiments qui transforment (poulailler, moulin, boulangerie et étable) : remplissage, fournées et
+-- Bâtiments qui transforment (poulailler, moulin, boulangerie, étable et pâtisserie) : remplissage, fournées et
 -- courses de l'employé. Module pur : config = Config, data = sauvegarde. Le hasard est donné.
 local Caisses = require("./Caisses")
 local Progression = require("./Progression")
@@ -102,11 +102,11 @@ end
 Atelier.maker = maker
 
 -- Ce qui manque quand un article n'arrive plus, dit comme pour le fermier
-local LACKS = { wheat = "noWheat", flour = "noFlour", egg = "noEgg", corn = "noCorn" }
+local LACKS = { wheat = "noWheat", flour = "noFlour", egg = "noEgg", corn = "noCorn", milk = "noMilk" }
 
 -- La course que l'employé a à faire : un article à prendre à la sortie de qui le produit, ou "water" (l'eau du
 -- réservoir). Il rapporte d'abord ce qui empêche la prochaine fournée, puis ce qui est le plus bas. Sinon nil et
--- ce qui lui manque : "noWheat", "noFlour", "noEgg", "noCorn", "noWater" ou nil (tout va bien).
+-- ce qui lui manque : "noWheat", "noFlour", "noEgg", "noCorn", "noMilk", "noWater" ou nil (tout va bien).
 function Atelier.errand(config: any, data: any, building: string): (string?, string?)
 	local recipe = config.Recipes[building]
 	local input = sub(data.input, building)

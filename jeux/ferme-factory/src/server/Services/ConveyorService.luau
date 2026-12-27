@@ -16,8 +16,8 @@ local TICK = 0.5
 
 type Belt = { model: Model, idle: number }
 -- known : la sauvegarde pour laquelle la ferme a déjà été dressée ; old : les tapis que le joueur avait déjà en arrivant ; plugs :
--- la pelouse sur les tunnels pas encore creusés
-type Works = { belts: { [string]: Belt }, known: any, old: { [string]: boolean }, plugs: Model? }
+-- la pelouse sur les tunnels pas encore creusés, par convoyeur
+type Works = { belts: { [string]: Belt }, known: any, old: { [string]: boolean }, plugs: { [string]: Model } }
 
 local works: { [number]: Works } = {}
 
@@ -50,7 +50,6 @@ local function refresh(farm: PlotService.Farm, data: any)
 		work.known = data
 		work.old = if data then table.clone(data.owned) else {}
 	end
-	local digging = false
 	for _, key in Config.BeltOrder do
 		local belt = work.belts[key]
 		local owned = data ~= nil and data.owned[key] == true
@@ -62,19 +61,19 @@ local function refresh(farm: PlotService.Farm, data: any)
 			belt.model:Destroy()
 			work.belts[key] = nil
 		end
-		digging = digging or (work.belts[key] ~= nil and #Convoyeurs.tranchees(Config, key) > 0)
-	end
-	if digging and work.plugs then
-		work.plugs:Destroy()
-		work.plugs = nil
-	elseif not digging and not work.plugs then
-		work.plugs = Convoyeur.bouchons(farm.folder, farm.cf)
+		local plug = work.plugs[key]
+		if work.belts[key] and plug then
+			plug:Destroy()
+			work.plugs[key] = nil
+		elseif not work.belts[key] and not plug and #Convoyeurs.tranchees(Config, key) > 0 then
+			work.plugs[key] = Convoyeur.bouchons(farm.folder, farm.cf, key)
+		end
 	end
 end
 
 function ConveyorService.init()
 	for _, farm in PlotService.farms() do
-		works[farm.index] = { belts = {}, known = nil, old = {}, plugs = nil }
+		works[farm.index] = { belts = {}, known = nil, old = {}, plugs = {} }
 		refresh(farm, nil)
 	end
 	PlotService.onRefresh(refresh)

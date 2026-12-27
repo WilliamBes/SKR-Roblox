@@ -85,6 +85,13 @@ data.tankWater = 1000
 result = HorsLigne.run(Config, data, 8 * 3600, middle)
 assert(result.produced.milk > 0 and Caisses.count(data.output.field, "corn") < 400, "du lait pendant l'absence")
 
+-- La pâtisserie et son pâtissier, avec ce qui attend aux sorties
+data = Donnees.new(Config)
+data.owned.pastry, data.owned.confectioner = true, true
+data.output.mill, data.output.coop, data.output.dairy = { flour = { 60, 0, 0 } }, { egg = { 60, 0, 0 } }, { milk = { 60, 0, 0 } }
+result = HorsLigne.run(Config, data, 8 * 3600, middle)
+assert(result.produced.cake > 0 and result.produced.cake <= 30, "des gâteaux pendant l'absence, jamais plus que les ingrédients")
+
 -- Au-delà du plafond, la ferme s'arrête et le résumé le dit
 data = Donnees.new(Config)
 result = HorsLigne.run(Config, data, Config.Offline.maxSeconds + 3600, middle)

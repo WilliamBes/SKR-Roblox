@@ -34,6 +34,12 @@ assert(shares.dairy == 70 and shares.barn == 30, "le maïs nourrit d'abord les v
 assert(Transport.shares(Config, data, "field").dairy == nil, "pas de blé pour les vaches")
 assert(Transport.shares(Config, data, "dairy").barn == 100, "le lait va au stockage")
 
+-- La pâtisserie prend sa part de farine, d'œufs et de lait dès qu'elle est là
+data.owned.bakery, data.owned.pastry = true, true
+shares = Transport.shares(Config, data, "mill")
+assert(shares.bakery == 45 and shares.pastry == 25 and shares.barn == 30, "la boulangerie reste servie la première")
+assert(Transport.shares(Config, data, "coop").pastry == 60 and Transport.shares(Config, data, "dairy").pastry == 60, "œufs et lait vont d'abord aux gâteaux")
+
 -- Un voyage du champ : la caisse quitte la sortie, puis arrive
 data = farm()
 data.output.field = { wheat = { 100, 0, 0 } }

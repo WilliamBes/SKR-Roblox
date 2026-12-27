@@ -22,6 +22,7 @@ local ICONS = {
 	prompt_feed_mill = "🌾",
 	prompt_feed_bakery = "🥣",
 	prompt_feed_dairy = "🌽",
+	prompt_feed_pastry = "🥚",
 	prompt_fill = "seau",
 	prompt_take = "📦",
 	prompt_putback = "📦",
