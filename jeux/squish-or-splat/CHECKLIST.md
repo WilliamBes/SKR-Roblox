@@ -123,7 +123,7 @@ Une revue accélérée existe (50 000 R$, ≈ 575 €). Elle ne dispense d'aucun
 ## 8. Lancement
 
 - [ ] Premiers joueurs de 16 ans et plus : amis, communauté (groupe Roblox, Discord), clips courts.
-- [x] Petite campagne *Sponsored* pour mesurer le coût d'un joueur, prévue du 28 décembre 2026 au 6 janvier 2027 ([PUBLICATION.md](PUBLICATION.md)). Paiement par carte (18 ans et plus) ou en crédits publicitaires achetés en Robux (13 ans et plus).
+- [x] Petite campagne *Sponsored* pour mesurer le coût d'un joueur, du 27 décembre 2026 au 5 janvier 2027 ([PUBLICATION.md](PUBLICATION.md)). Paiement par carte (18 ans et plus) ou en crédits publicitaires achetés en Robux (13 ans et plus).
 - [ ] Événement de lancement avec inscription.
 
 ## 9. Chaque semaine

@@ -76,7 +76,7 @@ Vidéo de la page : 30 s, 1920 × 1080, filmée dans le jeu, avec ses sons et sa
 
 ## Campagne de publicité : 50 € sur 10 jours
 
-Règles relues le 27 décembre 2026 ([Ads Manager](https://create.roblox.com/docs/production/promotion/ads-manager)). Campagne publiée le 27 décembre 2026 avec l'accord du propriétaire du compte : 53 $ au total (environ 49,50 €), du 28 décembre à 18 h au 6 janvier 2027 à 23 h 59.
+Règles relues le 27 décembre 2026 ([Ads Manager](https://create.roblox.com/docs/production/promotion/ads-manager)). Campagne publiée le 27 décembre 2026 avec l'accord du propriétaire du compte : 53 $ au total (environ 49,50 €), du 27 décembre à 17 h 30 au 5 janvier 2027 à 23 h 59.
 
 25 images : les cinq `miniature-*.png` (n° 1 à 5) et les vingt de `assets/roblox/pub/` (n° 6 à 25), en 1920 × 1080, moins de 3 Mo, sans texte important en bas (le nombre de joueurs peut le couvrir).
 
