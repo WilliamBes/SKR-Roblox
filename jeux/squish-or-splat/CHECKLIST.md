@@ -82,12 +82,13 @@ La section « Recommended for You » de l'Accueil utilise surtout ces signaux.
 
 - [x] Icône personnalisée (512×512).
 - [x] Miniature personnalisée (1920×1080). **Sans elle, aucune impression sur l'Accueil.**
-- [x] Plusieurs miniatures pour que Roblox les personnalise par joueur, toutes fidèles au jeu.
+- [ ] Plusieurs miniatures pour que Roblox les personnalise par joueur, toutes fidèles au jeu. Cinq sont prêtes, mais la liste « Home Page » est vide : y activer 2 à 5 images.
+- [ ] Vidéo de la page envoyée et acceptée par Roblox. Elle est montée, reste à l'envoyer.
 - [x] Titre clair, sans mots répétés ni excès d'emojis.
 - [x] Description : la première phrase résume le jeu, les mots-clés utiles n'y sont pas répétés.
 - [x] Genre et sous-genre exacts. Choix et textes de la page : `PUBLICATION.md`.
-- [ ] Aucune promesse d'argent ou de cadeau en tête du titre, de la description ou des visuels.
-- [ ] Titre, description, passes et produits traduits (onglet *Localization*).
+- [x] Aucune promesse d'argent ou de cadeau en tête du titre, de la description ou des visuels.
+- [ ] Titre, description, passes et produits traduits (onglet *Localization*). Il manque le portugais, refusé par le filtre de texte.
 
 ## 6. Compte et publication
 
