@@ -11,15 +11,18 @@ Changelog.sections = {
 }
 
 -- Pas encore en ligne
-Changelog.upcoming = {
-	balance = {
-		"Rebirths cost more, so each new press and toy family feels earned.",
-		"More Power and Shelf levels to buy before your first rebirth.",
-		"Cash earned while you are away now stops at a quarter of your next rebirth.",
-	},
-}
+Changelog.upcoming = {}
 
 Changelog.entries = {
+	{
+		version = "1.0.2",
+		date = "2026-12-27",
+		balance = {
+			"Rebirths cost more, so each new press and toy family feels earned.",
+			"More Power and Shelf levels to buy before your first rebirth.",
+			"Cash earned while you are away now stops at a quarter of your next rebirth.",
+		},
+	},
 	{
 		version = "1.0.1",
 		date = "2026-12-27",
