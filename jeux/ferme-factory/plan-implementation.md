@@ -396,7 +396,7 @@ Demandés par Florian après avoir joué.
 ## Étable (27 décembre 2026) — fait
 
 - [x] Étable, vacher et lait : recette, arbre, partage du maïs, absence, chapitre, quête du jour, quatre allures et ruine.
-- [ ] Pâtisserie : 2 farine + 2 œufs + 2 lait → 1 gâteau. Il ne reste plus d'emplacement complet à côté des autres ateliers : garder libre le fond, derrière la boulangerie, ou agrandir la ferme.
+- [ ] Pâtisserie : 2 farine + 2 œufs + 2 lait → 1 gâteau. À droite de l'étable, sur la bande ajoutée côté bâtiments (la clôture est à 174 studs de l'allée) ; il y reste deux places libres, une par rangée.
 
 ## Contrôles à chaque étape
 

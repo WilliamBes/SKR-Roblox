@@ -337,7 +337,7 @@ function VehicleService.init()
 			local _, _, root = body(player)
 			if left and root and data.vehicle == "" and (root.Position - left.Position).Magnitude > FORGOTTEN then
 				local here = farm.cf:PointToObjectSpace(left.Position)
-				if math.abs(here.X) > Config.Map.farmWidth / 2 or math.abs(here.Z) > Config.Map.farmDepth / 2 then
+				if not Plan.cloture(Config, here.X, here.Z) then
 					store(farm)
 					changed(player, data)
 				end

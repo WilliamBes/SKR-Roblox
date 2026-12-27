@@ -37,6 +37,26 @@ end
 ----------------------------------------------------------------------------------------------------
 -- Ferme
 
+-- Le milieu de la ferme, d'une clôture de côté à l'autre : l'allée n'y passe pas, elle a plus de place côté bâtiments
+function Plan.milieu(config: any): number
+	return (config.Map.farmSides[1] + config.Map.farmSides[2]) / 2
+end
+
+-- (x, z), dans le repère d'une ferme, est-il entre ses clôtures, élargies de marge ?
+function Plan.cloture(config: any, x: number, z: number, marge: number?): boolean
+	local map, room = config.Map, marge or 0
+	return x >= map.farmSides[1] - room and x <= map.farmSides[2] + room and math.abs(z) <= map.farmDepth / 2 + room
+end
+
+-- (x, z), depuis le centre du village, est-il sur une des quatre fermes, élargie de marge ?
+function Plan.surFerme(config: any, x: number, z: number, marge: number?): boolean
+	local at = config.Map.farmDistance
+	return Plan.cloture(config, -z, x - at, marge)
+		or Plan.cloture(config, x, z - at, marge)
+		or Plan.cloture(config, z, -x - at, marge)
+		or Plan.cloture(config, -x, -z - at, marge)
+end
+
 -- Les chemins et la route qui partent de l'allée, dans l'ordre, en z ; sides : de quels côtés (-1 vers les bâtiments, 1 vers les
 -- champs)
 function Plan.departs(config: any): { { z: number, width: number, sides: { number } } }
@@ -168,8 +188,8 @@ function Plan.chemins(config: any): { Morceau }
 	local start = Plan.abord(config, farm.pathWidth)
 	local paths: { Chemin }, list: { Morceau } = {}, {}
 	for _, z in farm.paths do
-		for _, side in { -1, 1 } do
-			table.insert(paths, chemin({ side * start, z }, { side * farm.pathEnd, z }, farm.pathWidth))
+		for i, side in { -1, 1 } do
+			table.insert(paths, chemin({ side * start, z }, { farm.pathEnds[i], z }, farm.pathWidth))
 		end
 	end
 	for _, trail in farm.trails do
@@ -296,8 +316,8 @@ function Plan.ferme(config: any, paved: boolean): { Sol }
 		table.insert(list, { genre = "cour." .. name, x = yard[1], z = yard[2], w = yard[3], d = yard[4], top = ground.yard })
 	end
 	for _, z in farm.paths do
-		for _, side in { -1, 1 } do
-			table.insert(list, rect("chemin", side * lane, side * farm.pathEnd, z - farm.pathWidth / 2, z + farm.pathWidth / 2, ground.path))
+		for i, side in { -1, 1 } do
+			table.insert(list, rect("chemin", side * lane, farm.pathEnds[i], z - farm.pathWidth / 2, z + farm.pathWidth / 2, ground.path))
 		end
 	end
 	for _, trail in farm.trails do
@@ -518,7 +538,7 @@ function Plan.hauteur(config: any, x: number, z: number, paved: boolean): number
 		-- Hors de la ferme : les quatre rues se valent, on se place dans celle de la première ferme
 		return (Plan.solVillage(config, map.farmDistance + z, -x))
 	end
-	local inside = math.abs(x) <= map.farmWidth / 2 and z <= map.farmDepth / 2
+	local inside = Plan.cloture(config, x, z)
 	return (dessus(Plan.ferme(config, paved), x, z, if inside then config.Ground.lawn else 0, "herbe"))
 end
 

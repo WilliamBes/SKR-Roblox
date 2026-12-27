@@ -817,7 +817,7 @@ Config.Map = {
 	shopRoad = { width = 18, sidewalk = 6 }, -- de la place au magasin de véhicules : la même route que les rues
 	alley = 6, -- largeur des allées piétonnes
 	farmDistance = 328, -- du centre du village au centre d'une ferme
-	farmWidth = 240,
+	farmSides = { -174, 120 }, -- les deux clôtures de côté d'une ferme, depuis l'axe de son allée : bâtiments, puis champs
 	farmDepth = 320,
 	limit = 600, -- demi-côté du sol qui porte ; le joueur s'arrête avant, à la rivière (voir Config.Relief)
 	trees = { forest = 330, village = 60 },
@@ -1221,7 +1221,7 @@ Config.Farm = {
 	paveLane = { employee = "porter", building = "barn", upgrade = "cart", rank = 1 },
 	paths = { -75, -1, 73 }, -- allées de terre entre deux rangées
 	pathWidth = 7,
-	pathEnd = 114, -- de l'allée au bout de chaque allée de terre
+	pathEnds = { -168, 114 }, -- où finit chaque allée de terre, côté bâtiments puis côté champs
 	-- Un chemin de terre qui en rejoint un autre s'évase de chaque côté de flare fois sa largeur ; bend : rayon intérieur de ses
 	-- virages ; fork : au bout de l'allée en terre, longueur sur laquelle le chemin du verger s'en détache
 	flare = 0.55,
@@ -1390,7 +1390,7 @@ Config.Farm = {
 		blooms = { { 91, 133 }, { 94, 130.5 }, { 98, 133.6 }, { 101, 138 }, { 103, 126.5 }, { 111, 126 }, { 90, 142 }, { 100, 143 }, { 106, 138 }, { 112, 137 } },
 	},
 	-- Petits détails semés au sol sur chaque ferme (à réduire si un téléphone peine)
-	decor = { flowerPatches = 40, pebbles = 26, hedges = 44, wild = 46 },
+	decor = { flowerPatches = 48, pebbles = 31, hedges = 44, wild = 56 },
 }
 
 -- Prairie touffue, dessinée par chaque appareil autour de la caméra (voir client/Herbe). Par carré de

@@ -306,7 +306,8 @@ local function buildFarm(index: number): Farm
 	local decor = Bloc.folder(folder, "Decor")
 	Bloc.folder(folder, "Batiments")
 	-- Le sol qui porte et où pousse la prairie ; la pelouse qu'on voit est posée par Jardin
-	local ground = Bloc.mur(decor, Vector3.new(Config.Map.farmWidth, 0.1, Config.Map.farmDepth), cf * CFrame.new(0, Config.Ground.lawn - 0.05, 0))
+	local width = Config.Map.farmSides[2] - Config.Map.farmSides[1]
+	local ground = Bloc.mur(decor, Vector3.new(width, 0.1, Config.Map.farmDepth), cf * CFrame.new(Plan.milieu(Config), Config.Ground.lawn - 0.05, 0))
 	ground.Name = "Pelouse"
 	ground:AddTag("Herbe")
 	-- Point d'apparition du propriétaire : il naît sur sa ferme, sans passer par le village

@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Formes = require(ReplicatedStorage.Shared.Formes)
 local Palette = require(ReplicatedStorage.Shared.Palette)
+local Plan = require(ReplicatedStorage.Shared.Plan)
 local Prairie = require(ReplicatedStorage.Shared.Prairie)
 local Progression = require(ReplicatedStorage.Shared.Progression)
 
@@ -46,7 +47,7 @@ local function fleur(kind: number): BasePart?
 end
 
 -- Le point du sol sous (x, z), s'il est en herbe et assez loin de tout pour qu'aucun brin ne se couche sur une route, un
--- trottoir ou un objet : le rayon traverse les modèles, leur place vient du plan. Sur une ferme, le sol touché en donne le centre
+-- trottoir ou un objet : le rayon traverse les modèles, leur place vient du plan. Sur une ferme, le sol touché en donne le milieu
 local function lawn(x: number, z: number, params: RaycastParams): Vector3?
 	local hit = workspace:Raycast(Vector3.new(x, 40, z), Vector3.new(0, -50, 0), params)
 	if not hit or not CollectionService:HasTag(hit.Instance, "Herbe") then
@@ -56,7 +57,7 @@ local function lawn(x: number, z: number, params: RaycastParams): Vector3?
 	local open
 	if ground.Name == "Pelouse" then
 		local spot = ground.CFrame:PointToObjectSpace(hit.Position)
-		open = Prairie.free(Config, spot.X, spot.Z, reach)
+		open = Prairie.free(Config, spot.X + Plan.milieu(Config), spot.Z, reach)
 	else
 		open = Prairie.dehors(Config, x, z, reach)
 	end

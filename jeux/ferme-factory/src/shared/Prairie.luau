@@ -31,8 +31,7 @@ function Prairie.free(config: any, x: number, z: number, radius: number, enTerre
 	local function box(cx: number, cz: number, halfWidth: number, halfDepth: number): boolean
 		return math.abs(x - cx) < halfWidth + radius and math.abs(z - cz) < halfDepth + radius
 	end
-	local halfWidth, halfDepth = config.Map.farmWidth / 2, config.Map.farmDepth / 2
-	if math.abs(x) > halfWidth - 2 - radius or math.abs(z) > halfDepth - 2 - radius then
+	if not Plan.cloture(config, x, z, -2 - radius) then
 		return false
 	end
 	-- Un peu de marge : les chemins et les cours ont des bords irréguliers
@@ -114,14 +113,12 @@ end
 -- Le même disque, hors des fermes, depuis le centre du village
 function Prairie.dehors(config: any, x: number, z: number, radius: number): boolean
 	local map = config.Map
-	local far, near = math.max(math.abs(x), math.abs(z)), math.min(math.abs(x), math.abs(z))
 	-- La clôture d'une ferme, vue du dehors : ses lisses et ses poteaux dépassent de la limite
-	local room = radius + 0.85
-	if math.abs(far - map.farmDistance) < map.farmDepth / 2 + room and near < map.farmWidth / 2 + room then
+	if Plan.surFerme(config, x, z, radius + 0.85) then
 		return false
 	end
 	-- Les plates-bandes, les haies et les jardins du village, tondus, puis sa boucle et le départ de chaque ferme
-	if far < map.farmDistance - map.farmDepth / 2 + radius and not Plan.libreVillage(config, x, z, radius, true) then
+	if math.max(math.abs(x), math.abs(z)) < map.farmDistance - map.farmDepth / 2 + radius and not Plan.libreVillage(config, x, z, radius, true) then
 		return false
 	end
 	-- La rivière et ses berges
