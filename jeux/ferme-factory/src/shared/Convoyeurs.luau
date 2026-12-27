@@ -19,13 +19,13 @@ export type Tranchee = { x: number, z: number, dx: number, dz: number }
 -- Un moteur au bas d'une montée : sous le milieu du tapis, la direction de la marche, et de quel côté il est (1 à droite)
 export type Moteur = { x: number, z: number, dx: number, dz: number, side: number }
 
--- Place à l'arrivée d'un convoyeur ; 0 tant qu'il ne relie rien
+-- Place à l'arrivée d'un convoyeur ; 0 tant qu'il ne relie rien, ou si la réserve déborde (le joueur en a remis une plus petite)
 local function place(config: any, data: any, key: string): number
 	local belt = config.Belts[key]
 	if not data.owned[key] or not data.owned[belt.from] or not data.owned[belt.to] then
 		return 0
 	end
-	return math.floor(Progression.value(config, data, belt.to, "input") - Caisses.count(data.input[belt.to] or {}, belt.item))
+	return math.max(0, math.floor(Progression.value(config, data, belt.to, "input") - Caisses.count(data.input[belt.to] or {}, belt.item)))
 end
 
 -- L'autre convoyeur qui emporte la même chose du même bâtiment, s'il tourne et s'il lui reste de la place

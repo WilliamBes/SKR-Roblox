@@ -182,4 +182,16 @@ for _, paved in { true, false } do
 	end
 end
 
+-- Une réserve qui déborde (le joueur en a remis une plus petite) : le tapis attend, l'autre continue
+do
+	local pleine = Donnees.new(Config)
+	for _, key in { "mill", "bakery", "pastry", "beltFlour", "beltBranch" } do
+		pleine.owned[key] = true
+	end
+	pleine.output.mill = { flour = { 50, 0, 0 } }
+	pleine.input.pastry = { flour = { 5000, 0, 0 } }
+	assert(Convoyeurs.move(Config, pleine, "beltBranch", 1) == 0 and pleine.output.mill.flour[1] == 50, "réserve trop pleine : rien ne bouge")
+	assert(Convoyeurs.move(Config, pleine, "beltFlour", 1) > 0, "la boulangerie est servie")
+end
+
 print("Convoyeurs OK")
