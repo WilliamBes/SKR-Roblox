@@ -1,10 +1,9 @@
--- Réglages : volumes, secousses, langue, remise à zéro, et les nouveautés du jeu. Bouton d'invitation d'amis.
+-- Réglages : volumes, secousses, langue, remise à zéro, et les nouveautés du jeu et l'envoi d'un avis. Bouton d'invitation d'amis.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SocialService = game:GetService("SocialService")
 
 local Changelog = require(ReplicatedStorage.Shared.Changelog)
 local Config = require(ReplicatedStorage.Shared.Config)
-local Liens = require(ReplicatedStorage.Commun.Liens)
 local UI = require(script.Parent.Composants)
 local Fenetres = require(script.Parent.Fenetres)
 
@@ -26,6 +25,13 @@ local function invite(ctx: any): boolean
 	options.PromptMessage = ctx.tr("invite_prompt")
 	return (pcall(function()
 		SocialService:PromptGameInvite(ctx.player, options)
+	end))
+end
+
+-- Ouvre la fenêtre d'avis de Roblox (envoyé au créateur). Renvoie false si Roblox la refuse.
+local function feedback(): boolean
+	return (pcall(function()
+		SocialService:PromptFeedbackSubmissionAsync({ FeedbackType = Enum.FeedbackType.Feedback })
 	end))
 end
 
@@ -131,7 +137,7 @@ function Reglages.start(ctx: any)
 	end
 	langs.CanvasSize = UDim2.fromOffset(0, math.ceil(#Config.Languages / 2) * 48 + 6)
 
-	local news = Fenetres.scroll(window.face, UDim2.fromOffset(376, 14), UDim2.fromOffset(346, 432))
+	local news = Fenetres.scroll(window.face, UDim2.fromOffset(376, 14), UDim2.fromOffset(346, 394))
 	local y = 4
 	local function line(text: string, height: number, size: number, title: boolean?)
 		local props = { Position = UDim2.fromOffset(6, y), Size = UDim2.fromOffset(306, height), Max = size, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = UI.Colors.ink, Text = text, Parent = news }
@@ -151,10 +157,21 @@ function Reglages.start(ctx: any)
 		end
 	end
 	news.CanvasSize = UDim2.fromOffset(0, y)
-	-- Roblox n'ouvre pas de lien : le champ permet de le copier
-	if Liens.discord ~= "" then
-		UI.make("TextBox", { Position = UDim2.fromOffset(382, 460), Size = UDim2.fromOffset(334, 40), BackgroundColor3 = UI.Tones.card[2], Text = Liens.discord, ClearTextOnFocus = false, TextEditable = false, TextSize = 17, Font = Enum.Font.LuckiestGuy, TextColor3 = UI.Colors.ink, ZIndex = 3, Parent = window.face }, { UI.corner(12), UI.stroke(UI.Colors.line, 2) })
-	end
+	-- Roblox interdit d'écrire un lien (Discord…) dans le jeu : on renvoie vers la page du jeu
+	local community = UI.note({ Position = UDim2.fromOffset(382, 414), Size = UDim2.fromOffset(334, 40), Max = 15, TextWrapped = true, TextColor3 = UI.Colors.soft, Parent = window.face })
+	local sending = false
+	local send = Fenetres.action(window.face, UDim2.fromOffset(382, 458), UDim2.fromOffset(334, 44), "go", function()
+		if sending then
+			return
+		end
+		sending = true
+		ctx.fenetres.close()
+		if not feedback() then
+			ctx.message(ctx.tr("hint_noFeedback"), "bad")
+		end
+		sending = false
+	end, 21)
+	send.button.Name = "Avis"
 
 	ctx.addButton("Reglages", "gear", "ui_settings", "card", function()
 		ctx.fenetres.toggle(window)
@@ -168,6 +185,8 @@ function Reglages.start(ctx: any)
 		shakeLabel.Text = ctx.tr("set_shake")
 		shake.set(ctx.tr(if settings.shake then "ui_on" else "ui_off"), if settings.shake then "go" else "off")
 		reset.set(ctx.tr("reset_button"), "red")
+		send.set(ctx.tr("ui_feedback"), "go")
+		community.Text = ctx.tr("community_links")
 		local current = settings.language
 		for code, button in languages do
 			UI.recolor(button.button, if code == current then "sel" else "card")
