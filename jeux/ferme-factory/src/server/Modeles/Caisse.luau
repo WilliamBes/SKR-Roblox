@@ -1,4 +1,4 @@
--- Les caisses : une cagette d'où dépassent les épis, le maïs ou les pains, une boîte à œufs ouverte, un sac de farine sur sa
+-- Les caisses : une cagette d'où dépassent les épis, le maïs, les pains ou les bouteilles de lait, une boîte à œufs ouverte, un sac de farine sur sa
 -- palette. Le bois clair, le bois sombre, l'acier ou l'or disent leur contenance ; le liseré, la rareté ; l'étiquette porte
 -- le logo de l'article et le nombre. La récolte apparaît à mesure qu'elles se remplissent (voir shared/Cagette).
 -- Chaque caisse est moulée une fois en blanc, puis teintée : elle ne compte qu'une dizaine de pièces.
@@ -394,6 +394,36 @@ for i = 1, 6 do
 		cf = CF(x, RIM - 0.14, z) * tourne(0, i * 36, 0),
 		make = function(m)
 			pain(m, CFrame.identity, 0.86)
+		end,
+	}
+end
+
+-- Bouteille de lait au bouchon rouge. cf : à son pied
+local LAIT = clair(C.creme, 0.75)
+local function bouteille(m: any, cf: CFrame, pans: number, simple: boolean)
+	m.lisse:tour({ { 0.27, 0 }, { 0.29, 0.05 }, { 0.29, 0.56 }, { 0.14, 0.82 }, { 0.14, 0.92 }, { 0.18, 0.94, C.rouge }, { 0.18, 1.06, C.rouge }, { 0, 1.09 } }, cf, LAIT, { pans = pans, uni = simple, ouvert = simple })
+	if not simple then
+		m.lisse:tour({ { 0.3, 0.2 }, { 0.31, 0.22 }, { 0.31, 0.44 }, { 0.3, 0.46 } }, cf, C.turquoise, { pans = pans, uni = true, ouvert = true })
+	end
+end
+
+ARTICLES.milk = {
+	base = cagette("milk", C.turquoise),
+	pieces = {},
+	plein = function(m)
+		for i = 0, 5 do
+			bouteille(m, CF((i % 3 - 1) * 0.66, RIM - 0.52, (i // 3 - 0.5) * 0.76), 6, true)
+		end
+	end,
+	compte = { W / 2 + 0.09, -D / 2 - 0.09, D / 2 + 0.09 },
+	haut = 0.59,
+}
+for i = 1, 6 do
+	ARTICLES.milk.pieces[i] = {
+		key = "lait",
+		cf = CF(((i - 1) % 3 - 1) * 0.66, RIM - 0.52, ((i - 1) // 3 - 0.5) * 0.76) * tourne(0, i * 40, 0),
+		make = function(m)
+			bouteille(m, CFrame.identity, 9, false)
 		end,
 	}
 end

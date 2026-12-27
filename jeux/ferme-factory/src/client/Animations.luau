@@ -1,5 +1,5 @@
--- Petits mouvements du décor, calculés sur chaque appareil : ailes du moulin, rouages, balancier de la pompe et
--- poules qui picorent.
+-- Petits mouvements du décor, calculés sur chaque appareil : ailes du moulin, rouages, balancier de la pompe poules
+-- qui picorent et vaches qui broutent.
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 
@@ -12,8 +12,9 @@ local SEEN, MAX_DISTANCE = 30, 220
 local SURVEY = 0.25 -- secondes entre deux choix de ceux qui bougent
 
 -- base : sa place d'origine, connue quand sa pièce principale est là ; reach : d'où on le voit bouger ; size : sa taille, avec
--- son ombre ; parts, offsets : ses pièces et leur place par rapport à base ; bird : rang de la poule, nil pour ce qui tourne
-type Mobile = { model: Model, bird: number?, base: CFrame?, reach: number, size: number, speed: number, swing: number?, parts: { BasePart }, offsets: { CFrame } }
+-- son ombre ; parts, offsets : ses pièces et leur place par rapport à base ; bird : rang de la poule ou de la vache, nil pour ce
+-- qui tourne ; cow : c'est la tête d'une vache
+type Mobile = { model: Model, bird: number?, cow: boolean, base: CFrame?, reach: number, size: number, speed: number, swing: number?, parts: { BasePart }, offsets: { CFrame } }
 
 function Animations.start(_ctx: any)
 	local mobiles: { [Instance]: Mobile } = {}
@@ -27,12 +28,12 @@ function Animations.start(_ctx: any)
 			table.insert(mobile.offsets, mobile.base:ToObjectSpace(part.CFrame))
 		end
 	end
-	local function track(model: Instance, bird: boolean)
+	local function track(model: Instance, bird: boolean, cow: boolean)
 		if mobiles[model] or not model:IsA("Model") then
 			return
 		end
 		birds += if bird then 1 else 0
-		local mobile: Mobile = { model = model, bird = if bird then birds else nil, base = nil, reach = 0, size = 0, speed = 0, swing = nil, parts = {}, offsets = {} }
+		local mobile: Mobile = { model = model, bird = if bird then birds else nil, cow = cow, base = nil, reach = 0, size = 0, speed = 0, swing = nil, parts = {}, offsets = {} }
 		mobiles[model] = mobile
 		model.DescendantAdded:Connect(function(part)
 			piece(mobile, part)
@@ -52,9 +53,9 @@ function Animations.start(_ctx: any)
 		end
 		mobiles[model] = nil
 	end
-	for _, tag in { "Helice", "Poule" } do
+	for _, tag in { "Helice", "Poule", "Vache" } do
 		local function add(model: Instance)
-			track(model, tag == "Poule")
+			track(model, tag ~= "Helice", tag == "Vache")
 		end
 		CollectionService:GetInstanceAddedSignal(tag):Connect(add)
 		CollectionService:GetInstanceRemovedSignal(tag):Connect(forget)
@@ -108,7 +109,14 @@ function Animations.start(_ctx: any)
 				continue
 			end
 			local rank = mobile.bird
-			if rank then
+			if rank and mobile.cow then
+				-- Elle regarde autour d'elle, puis baisse la tête et mâche
+				local phase = (elapsed * 0.085 + rank * 0.37) % 1
+				local low = math.clamp(math.min(phase - 0.5, 0.94 - phase) * 12, 0, 1)
+				low = low * low * (3 - 2 * low)
+				local chew = math.sin(elapsed * 5 + rank) * 0.045 * low
+				to *= CFrame.Angles(-low * 0.62 + chew, math.sin(elapsed * 0.45 + rank * 2) * 0.26 * (1 - low), 0)
+			elseif rank then
 				-- Un coup de bec de temps en temps
 				local phase = (elapsed * 0.7 + rank * 0.37) % 2
 				local dip = if phase < 0.35 then math.sin(phase / 0.35 * math.pi) * 0.5 else 0

@@ -7,6 +7,7 @@ local Progression = require(ReplicatedStorage.Shared.Progression)
 local Abords = require(script.Parent.Abords)
 local Bloc = require(script.Parent.Bloc)
 local Boulangerie = require(script.Parent.Boulangerie)
+local Etable = require(script.Parent.Etable)
 local Grange = require(script.Parent.Grange)
 local Irrigation = require(script.Parent.Irrigation)
 local Moulin = require(script.Parent.Moulin)
@@ -17,7 +18,7 @@ local Ruines = require(script.Parent.Ruines)
 local Batiments = {}
 
 -- Ceux qui transforment : leur allure suit la part de leurs améliorations achetées (voir Progression.look)
-local ATELIERS: { [string]: any } = { coop = Poulailler, mill = Moulin, bakery = Boulangerie }
+local ATELIERS: { [string]: any } = { coop = Poulailler, mill = Moulin, bakery = Boulangerie, dairy = Etable }
 
 -- Parcelles achetées que les tuyaux arrosent
 local function arrosees(data: any): number

@@ -539,6 +539,9 @@ local function eclairer(parts: { [string]: BasePart })
 	end
 end
 
+-- Morceaux repris par l'étable
+Grange.vantail, Grange.botte, Grange.palan = vantail, botte, palan
+
 -- owned : achats du joueur ; les diables ne sont là qu'une fois les transporteurs engagés
 function Grange.build(model: Instance, base: CFrame, ranks: { [string]: number }, owned: { [string]: any })
 	local capacity = math.ceil((ranks.capacity or 0) / 2) -- elle change un rang sur deux ; ses étagères, à chaque rang

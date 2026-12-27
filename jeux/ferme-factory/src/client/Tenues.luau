@@ -51,6 +51,7 @@ Tenues.employes = {
 	porter = { shirt = C.feuille, band = C.cuir, scarf = C.rouge, moustache = true, patch = true, gloves = true },
 	artisan = { shirt = C.creme, band = C.boisSombre, scarf = C.orange, moustache = true, patch = true, gloves = true },
 	baker = { shirt = C.rose, band = C.rouge, scarf = C.creme, patch = true, gloves = true },
+	milker = { shirt = C.violet, band = C.creme, scarf = C.jaune, patch = true, gloves = true },
 	courier = { shirt = C.turquoise, band = C.orange, scarf = C.creme, hat = "cap", patch = true, gloves = true },
 } :: { [string]: Tenue }
 

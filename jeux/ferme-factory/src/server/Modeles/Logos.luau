@@ -1,4 +1,4 @@
--- Les logos des articles, en relief : épi, maïs, œuf, sac de farine, pain. Les mêmes sur les caisses, les convoyeurs et les
+-- Les logos des articles, en relief : épi, maïs, œuf, sac de farine, pain, bouteille de lait. Les mêmes sur les caisses, les convoyeurs et les
 -- boîtes. m : les couches de Bloc.moule ; cf : au milieu, face vers -Z ; size : hauteur.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,10 +13,10 @@ local clair, sombre = Palette.clair, Palette.sombre
 local tourne, DEVANT = Roues.tourne, Roues.DEVANT
 
 -- Couleur du fond de chaque article : on le reconnaît de loin
-Logos.FONDS = { wheat = C.sapin, corn = C.violet, egg = C.orange, flour = C.bleu, bread = C.rouge }
+Logos.FONDS = { wheat = C.sapin, corn = C.violet, egg = C.orange, flour = C.bleu, bread = C.rouge, milk = C.turquoise }
 
 -- La hauteur de chaque dessin dans son rond
-local TAILLES = { wheat = 0.74, corn = 0.74, egg = 0.5, flour = 0.64, bread = 0.64 }
+local TAILLES = { wheat = 0.74, corn = 0.74, egg = 0.5, flour = 0.64, bread = 0.64, milk = 0.72 }
 
 -- Contour d'un œuf, le gros bout en bas ; size : sa hauteur
 function Logos.contourOeuf(size: number, count: number?): { Vector2 }
@@ -91,6 +91,18 @@ function dessins.bread(m: any, cf: CFrame, size: number)
 	for i = -1, 1 do
 		m.lisse:pave(V(size * 0.08, size * 0.3, size * 0.03), cf * CF(i * size * 0.25, size * 0.03, -size * 0.14) * tourne(0, 0, -28), clair(C.creme, 0.1), { uni = true })
 	end
+end
+
+-- Contours de la bouteille de lait, de son bouchon et de son étiquette
+local BOUTEILLE = { { -0.23, -0.5 }, { 0.23, -0.5 }, { 0.27, -0.44 }, { 0.27, 0.04 }, { 0.13, 0.24 }, { 0.13, 0.38 }, { -0.13, 0.38 }, { -0.13, 0.24 }, { -0.27, 0.04 }, { -0.27, -0.44 } }
+local BOUCHON = { { -0.17, 0.35 }, { 0.17, 0.35 }, { 0.17, 0.48 }, { 0.13, 0.52 }, { -0.13, 0.52 }, { -0.17, 0.48 } }
+local GOUTTE = { { 0, -0.13 }, { 0.09, -0.08 }, { 0.09, 0.01 }, { 0, 0.15 }, { -0.09, 0.01 }, { -0.09, -0.08 } }
+local LAIT = clair(C.creme, 0.75)
+
+function dessins.milk(m: any, cf: CFrame, size: number)
+	m.lisse:contour(echelle(BOUTEILLE, size), size * 0.16, cf * CF(0, 0, -size * 0.05), LAIT, { arete = size * 0.045, uni = true })
+	m.lisse:contour(echelle(BOUCHON, size), size * 0.2, cf * CF(0, 0, -size * 0.06), C.rouge, { arete = size * 0.03, uni = true })
+	m.lisse:contour(echelle(GOUTTE, size), size * 0.05, cf * CF(0, -size * 0.2, -size * 0.14), C.bleu, { arete = size * 0.015, uni = true })
 end
 
 -- Le logo d'un article
@@ -174,6 +186,14 @@ function imprimes.bread(m: any, cf: CFrame, size: number)
 	for i = -1, 1 do
 		plat(m, cf * CF(i * size * 0.24, size * 0.03, -0.006) * tourne(0, 0, -28), { { -0.04, -0.14 }, { 0.04, -0.14 }, { 0.04, 0.14 }, { -0.04, 0.14 } }, size, C.creme)
 	end
+end
+
+function imprimes.milk(m: any, cf: CFrame, size: number)
+	-- Le corps et le col à part : une face à plat ne peut pas avoir de creux
+	plat(m, cf, { { -0.23, -0.5 }, { 0.23, -0.5 }, { 0.27, -0.44 }, { 0.27, 0.04 }, { 0.13, 0.24 }, { -0.13, 0.24 }, { -0.27, 0.04 }, { -0.27, -0.44 } }, size, LAIT)
+	plat(m, cf, { { -0.13, 0.24 }, { 0.13, 0.24 }, { 0.13, 0.38 }, { -0.13, 0.38 } }, size, LAIT)
+	plat(m, cf * CF(0, 0, -0.003), BOUCHON, size, C.rouge)
+	plat(m, cf * CF(0, -size * 0.2, -0.003), GOUTTE, size * 1.15, C.bleu)
 end
 
 -- Un logo imprimé dans son rond de couleur ; size : diamètre du rond

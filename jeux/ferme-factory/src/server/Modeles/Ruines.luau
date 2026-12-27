@@ -422,6 +422,54 @@ function objets.bakery(m)
 end
 
 ----------------------------------------------------------------------------------------------------
+-- L'étable : trois murs de pierre, deux stalles sans toit, une mangeoire renversée et des bidons rouillés
+
+function objets.dairy(m)
+	local w, d, z = 17, 11, 3
+	m.lisse:pave(V(w - 1, 0.24, d - 1), CF(0, 0.1, z), sombre(C.terre, 0.06), { uni = true })
+	mur(m, CF(-6, 0, z - d / 2), 5, 1, { 2.4, 3.1, 1.9, 0.8 }, PIERRES, 0.62, 13)
+	mur(m, CF(6, 0, z - d / 2), 5, 1, { 0.7, 1.7, 1.2, 2.3 }, PIERRES, 0.62, 15)
+	mur(m, CF(0, 0, z + d / 2), w, 1, { 3, 2.4, 1.7, 2.6, 3.1 }, PIERRES, 0.62, 17)
+	mur(m, CF(-w / 2 + 0.4, 0, z) * tourne(0, 90, 0), d, 1, { 3, 2.2, 1.6, 2.4 }, PIERRES, 0.62, 19)
+	mur(m, CF(w / 2 - 0.4, 0, z) * tourne(0, 90, 0), d, 1, { 2.2, 1.1, 1.7, 3 }, PIERRES, 0.62, 21)
+	-- Ossature : un pignon tient encore, l'autre est à terre
+	poteau(m, CF(-7.9, 0.4, z + 5.3), 8.8, 0.75, 1)
+	poteau(m, CF(7.9, 0.4, z + 5.3) * tourne(0, 0, -4), 7.2, 0.75, 2)
+	poteau(m, CF(-7.9, 0.4, z - 5.3) * tourne(5, 0, 3), 6.4, 0.75, 3)
+	poteau(m, CF(7.7, 0.4, z - 5.3) * tourne(-6, 0, -6), 3.2, 0.75, 4)
+	poteau(m, CF(-3, 0.2, z - 5.3), 5.8, 0.6, 5)
+	poteau(m, CF(2.6, 0.2, z - 5.3) * tourne(0, 0, 5), 3.9, 0.6, 6)
+	m.bois:pave(V(16.6, 0.65, 0.65), CF(0, 8, z + 5.3) * tourne(0, 0, -4.5), BOIS[1], { arete = 0.09, force = 0.4 })
+	m.bois:pave(V(5.4, 0.5, 0.5), CF(-5.4, 6, z - 5.3) * tourne(0, 0, 5), BOIS[3], { arete = 0.07 })
+	cloison(m, CF(1.4, 2.2, z + 5.1), 11, { 3, 4.8, 3.6, 5.2, 2.6, 4.4 }, 3)
+	cloison(m, CF(-7.9, 1.8, z + 2.4) * tourne(0, 90, 0), 5.2, { 3.4, 4.8, 4.4 }, 5)
+	-- Séparations des stalles
+	for i, x in { -2.8, 2.4 } do
+		poteau(m, CF(x, 0.2, z - 0.6) * tourne(0, 0, i * 6 - 9), 3.4, 0.5, i + 7)
+		cloison(m, CF(x, 0.2, z + 2.2) * tourne(0, 90, 0), 5, { 3.2, 2.6, 1.6 + i * 0.4 }, i + 8)
+	end
+	-- Le pan de toit a glissé sur la droite
+	pan(m, CF(4.4, 1.2, z - 5) * tourne(-28, -9, 3), 7.4, 9, C.sapin, 5)
+	-- Mangeoire renversée et son foin moisi
+	local trough = CF(-4.6, 0.5, -5.6) * tourne(0, 24, 0) * tourne(62, 0, 0)
+	m.bois:pave(V(4.4, 0.2, 1.4), trough, BOIS[2], { uni = true })
+	for _, s in { -1, 1 } do
+		m.bois:pave(V(4.4, 1, 0.2), trough * CF(0, 0.5, s * 0.7) * tourne(s * 16, 0, 0), BOIS[1], { uni = true })
+		m.bois:pave(V(0.2, 1, 1.4), trough * CF(s * 2.1, 0.5, 0), BOIS[3], { uni = true })
+	end
+	m.lisse:boule(V(2.6, 0.9, 1.9), CF(-4.2, 0.2, -7.2), sombre(C.paille, 0.22), "caillou", { graine = 6, finesse = 0 })
+	-- Vieux bidons : un debout, un couché
+	local rust = C.brique:Lerp(C.fer, 0.45)
+	for i, at in { CF(1.5, 0, -6.2) * tourne(0, 0, 4), CF(4, 0.5, -7.4) * tourne(0, 38, 0) * tourne(0, 0, 90) } do
+		m.lisse:tour({ { 0.5, 0 }, { 0.55, 0.1 }, { 0.55, 1.1 }, { 0.3, 1.5 }, { 0.3, 1.72 }, { 0.42, 1.76 }, { 0.42, 1.92 }, { 0, 1.96 } }, at, if i == 1 then rust else sombre(C.acier, 0.25), { pans = 9, force = 0.4 })
+	end
+	planche(m, CF(-0.6, 0.2, -4.2) * tourne(0, 32, 3), 4.2, 0.8, 2)
+	planche(m, CF(6.6, 0.2, -6.4) * tourne(0, -50, 2), 3.4, 0.7, 5)
+	mousses(m, { { -7.6, 3.1, z - 5.4, 1.3 }, { 0.6, 2.2, z + 5.5, 1.4 }, { 8, 2.4, z + 3, 1.2 } })
+	herbes(m, { { -9.4, z - 4, 1 }, { 9.6, z + 1, 1.1 }, { -9.6, z + 4, 0.9 }, { -1, -7.6, 0.9 }, { 7.4, -5, 0.8 }, { -6.8, -4.4, 0.8 } }, 5)
+end
+
+----------------------------------------------------------------------------------------------------
 -- La grange : portiques de charpente brisée encore dressés sur leur soubassement, un vantail par terre
 
 -- Portique à deux pentes. cf : au sol, au milieu ; parts : ce qui tient encore, { poteau gauche, droit, bas de pente gauche,
@@ -614,6 +662,7 @@ local MASSES: { [string]: { { number } } } = {
 	mill = { { 0, 0, 14.6, 14, 14.6 }, { -6.6, -7.8, 7, 5, 4 } },
 	bakery = { { 0, 6, 24.4, 14, 16.4 } },
 	barn = { { 0, 0, 23, 14, 20 } },
+	dairy = { { 0, 2.6, 17.4, 9, 11.4 } },
 }
 
 -- Ruine d'un bâtiment pas encore racheté. base : au sol, au centre du bâtiment, façade vers -Z
@@ -638,6 +687,6 @@ function Ruines.friche(parent: Instance, center: CFrame, seed: number): Model
 	return model
 end
 
-Ruines.ORDRE = { "tank", "coop", "mill", "bakery", "barn" }
+Ruines.ORDRE = { "tank", "coop", "mill", "bakery", "dairy", "barn" }
 
 return Ruines

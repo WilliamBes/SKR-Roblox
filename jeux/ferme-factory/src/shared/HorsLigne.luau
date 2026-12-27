@@ -11,7 +11,7 @@ local Travail = require("./Travail")
 local HorsLigne = {}
 
 -- Les bâtiments qui transforment, dans l'ordre de la chaîne
-local WORKSHOPS = { "coop", "mill", "bakery" }
+local WORKSHOPS = { "coop", "mill", "bakery", "dairy" }
 -- Nom des voyages des porteurs pendant l'absence (leur charge passe par data.hauling, comme en jeu)
 local PORTER = "away"
 -- Ce qui arrête un atelier, dit comme pour le fermier

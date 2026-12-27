@@ -18,7 +18,7 @@ local Session = require(script.Parent.Session)
 
 local AtelierService = {}
 
-local BUILDINGS = { "coop", "mill", "bakery" }
+local BUILDINGS = { "coop", "mill", "bakery", "dairy" }
 local TICK = 0.5
 
 type Site = {
