@@ -83,7 +83,7 @@ La section « Recommended for You » de l'Accueil utilise surtout ces signaux.
 - [x] Icône personnalisée (512×512).
 - [x] Miniature personnalisée (1920×1080). **Sans elle, aucune impression sur l'Accueil.**
 - [ ] Plusieurs miniatures pour que Roblox les personnalise par joueur, toutes fidèles au jeu. Cinq sont prêtes, mais la liste « Home Page » est vide : y activer 2 à 5 images.
-- [ ] Vidéo de la page envoyée et acceptée par Roblox. Elle est montée, reste à l'envoyer.
+- [ ] Vidéo de la page envoyée et acceptée par Roblox. Envoyée le 27 décembre 2026, en examen.
 - [x] Titre clair, sans mots répétés ni excès d'emojis.
 - [x] Description : la première phrase résume le jeu, les mots-clés utiles n'y sont pas répétés.
 - [x] Genre et sous-genre exacts. Choix et textes de la page : `PUBLICATION.md`.
@@ -112,7 +112,7 @@ Une revue accélérée existe (50 000 R$, ≈ 575 €). Elle ne dispense d'aucun
 - [x] Nombre maximal de joueurs cohérent avec la carte.
 - [ ] Seuls les appareils testés sont cochés.
 - [x] Réglages de test désactivés.
-- [ ] Jeu public, et « Exclude from recommendations » désactivé.
+- [ ] Jeu public (fait le 27 décembre 2026, ouvert aux 16 ans et plus), et « Exclude from recommendations » désactivé (à contrôler).
 
 ## 7. Avant d'ouvrir
 

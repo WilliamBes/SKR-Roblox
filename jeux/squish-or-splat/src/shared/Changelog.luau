@@ -11,43 +11,46 @@ Changelog.sections = {
 }
 
 -- Pas encore en ligne
-Changelog.upcoming = {
-	features = {
-		"Squish surprise blocks under your giant press and see which toy pops out.",
-		"Keep your toy, or press again for a rarer one. Miss, and it goes SPLAT!",
-		"Collect 40 toys, each in a normal and a pancake version. Complete a family to claim a reward.",
-		"Each family hides a secret toy. Super rare: the whole server hears about it when you find one!",
-		"Toy of the week: a new toy takes the stage every Friday. Find it before it leaves!",
-		"Fusion: three identical toys on your shelf merge into a Huge, then Gold, then Rainbow one.",
-		"Press duels: challenge a player, press at the same time, and the best toy wins a bonus. Nobody loses anything.",
-		"Grow your shelf up to 40 toys: stand on the green button and watch a little door pop open for each new spot. Rebirths open new upgrade levels.",
-		"Huge, Gold and Rainbow toys: any winning press can turn your toy special and multiply its cash.",
-		"Rebirth to unlock new toy families and new presses.",
-		"Trade your spare pancakes with players nearby.",
-		"Vote KEEP or PRESS when another player hesitates.",
-		"Step under the big press in the middle and get flattened for 10 seconds.",
-		"Smash the giant block with the whole server: everyone gets a toy.",
-		"Lucky Capsules: roll for 11 pets and 8 auras that boost your cash. Land on Luck and it rolls again with better odds. Open 3 at once!",
-		"Three big leaderboards in the plaza: top rebirths, collectors and splats.",
-		"Every toy on your shelf shows how much cash it earns.",
-		"Streaks: win several risky presses in a row for bigger and bigger cash bonuses.",
-		"Safe press: every splat fills a gauge. Once it is full, your next press again can't fail.",
-		"Three quick missions always on screen, paid in free capsule rolls.",
-		"Playtime gifts and a daily toy hunt.",
-		"A button takes you straight to the giant block when it lands.",
-		"Glowing pads around the map: stand on one to see what it offers.",
-		"Auto Press tells you the odds before you choose how many times to press each toy.",
-		"Settings: a volume slider for the music, the press, rewards and buttons, and a full progress reset.",
-		"Turn the passes you own on and off in the shop.",
-	},
-	visuals = {
-		"A much livelier map: slime fountain, claw machine, donut stand, gumball machine and six themed areas.",
-		"Brand new icons with a soft, squishy look.",
-	},
-}
+Changelog.upcoming = {}
 
--- Vide tant que le jeu n'a pas été publié. La première publication crée la version 1.0.0.
-Changelog.entries = {} :: { { version: string, date: string, [string]: any } }
+Changelog.entries = {
+	{
+		version = "1.0.0",
+		date = "2026-12-27",
+		features = {
+			"Squish surprise blocks under your giant press and see which toy pops out.",
+			"Keep your toy, or press again for a rarer one. Miss, and it goes SPLAT!",
+			"Collect 40 toys, each in a normal and a pancake version. Complete a family to claim a reward.",
+			"Each family hides a secret toy. Super rare: the whole server hears about it when you find one!",
+			"Toy of the week: a new toy takes the stage every Friday. Find it before it leaves!",
+			"Fusion: three identical toys on your shelf merge into a Huge, then Gold, then Rainbow one.",
+			"Press duels: challenge a player, press at the same time, and the best toy wins a bonus. Nobody loses anything.",
+			"Grow your shelf up to 40 toys: stand on the green button and watch a little door pop open for each new spot. Rebirths open new upgrade levels.",
+			"Huge, Gold and Rainbow toys: any winning press can turn your toy special and multiply its cash.",
+			"Rebirth to unlock new toy families and new presses.",
+			"Trade your spare pancakes with players nearby.",
+			"Vote KEEP or PRESS when another player hesitates.",
+			"Step under the big press in the middle and get flattened for 10 seconds.",
+			"Smash the giant block with the whole server: everyone gets a toy.",
+			"Lucky Capsules: roll for 11 pets and 8 auras that boost your cash. Land on Luck and it rolls again with better odds. Open 3 at once!",
+			"Three big leaderboards in the plaza: top rebirths, collectors and splats.",
+			"Every toy on your shelf shows how much cash it earns.",
+			"Streaks: win several risky presses in a row for bigger and bigger cash bonuses.",
+			"Safe press: every splat fills a gauge. Once it is full, your next press again can't fail.",
+			"Three quick missions always on screen, paid in free capsule rolls.",
+			"Playtime gifts and a daily toy hunt.",
+			"A button takes you straight to the giant block when it lands.",
+			"Glowing pads around the map: stand on one to see what it offers.",
+			"Auto Press tells you the odds before you choose how many times to press each toy.",
+			"Settings: a volume slider for the music, the press, rewards and buttons, and a full progress reset.",
+			"Turn the passes you own on and off in the shop.",
+		},
+		visuals = {
+			"A much livelier map: slime fountain, claw machine, donut stand, gumball machine and six themed areas.",
+			"Brand new icons with a soft, squishy look.",
+		},
+	},
+} :: { { version: string, date: string, [string]: any } }
 
 Changelog.version = if Changelog.entries[1] then Changelog.entries[1].version else nil
 
