@@ -569,6 +569,8 @@ end
 
 function Voirie.pelouse(parent: Instance, cf: CFrame, width: number, depth: number, color: Color3, trous: { { number } }?)
 	local holes: { { number } } = trous or {}
+	-- Avec des trous, qui ne doivent pas bouger, elle est faite à sa taille
+	local size = if trous then { width, depth } else PELOUSE
 	Bloc.moule(parent, if trous then "pelouse:trous" else "pelouse", cf, function(m)
 		local random = Random.new(12)
 		local besideX, besideZ = {}, {}
@@ -578,7 +580,7 @@ function Voirie.pelouse(parent: Instance, cf: CFrame, width: number, depth: numb
 			table.insert(besideZ, hole[3])
 			table.insert(besideZ, hole[4])
 		end
-		local xs, zs = lignes(PELOUSE[1], 20, besideX), lignes(PELOUSE[2], 26, besideZ)
+		local xs, zs = lignes(size[1], 20, besideX), lignes(size[2], 26, besideZ)
 		-- (x, z) est-il dans un trou ? strict : ses bords n'en sont pas
 		local function open(x: number, z: number, strict: boolean): boolean
 			local room = if strict then -0.01 else 0.01
@@ -629,7 +631,7 @@ function Voirie.pelouse(parent: Instance, cf: CFrame, width: number, depth: numb
 		if from < #zs then
 			m.lisse:nappe({ table.unpack(grid, from) }, CFrame.identity)
 		end
-	end, { etire = V(width / PELOUSE[1], 1, depth / PELOUSE[2]), ombre = false, teinte = { lisse = color } })
+	end, { etire = V(width / size[1], 1, depth / size[2]), ombre = false, teinte = { lisse = color } })
 end
 
 Voirie.touffe = touffe

@@ -32,13 +32,20 @@ end
 -- leurs pelouses sans trou
 local function angles(quart: number): { number }
 	local map = Config.Map
-	local half, far = map.farmWidth / 2, map.farmDistance + map.farmDepth / 2
+	local far = map.farmDistance + map.farmDepth / 2
 	local village = map.ring + map.roadWidth / 2 + map.sidewalk
-	local ferme, rue = math.deg(math.atan2(half, far)), math.deg(math.atan2(half, village))
+	-- Une ferme au début du quart, de son côté bâtiments ; une autre à la fin, de son côté champs
+	local corners = {}
+	for i, half in { -map.farmSides[1], map.farmSides[2] } do
+		for _, along in { far, village } do
+			local corner = math.min(math.deg(math.atan2(half, along)), 45)
+			table.insert(corners, if i == 1 then corner else 90 - corner)
+		end
+	end
 	local list = {}
 	for a = 0, 90, 3 do
 		local at = a
-		for _, corner in { ferme, rue, 90 - rue, 90 - ferme } do
+		for _, corner in corners do
 			if math.abs(corner - a) <= 1.5 then
 				at = corner
 			end

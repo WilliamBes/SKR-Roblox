@@ -36,8 +36,8 @@ local function troncons(config: any, paved: boolean): { Troncon }
 	end
 	for _, z in farm.paths do
 		add("passage", -side, z, side, z)
-		add("chemin", -farm.pathEnd, z, -side, z)
-		add("chemin", side, z, farm.pathEnd, z)
+		add("chemin", farm.pathEnds[1], z, -side, z)
+		add("chemin", side, z, farm.pathEnds[2], z)
 	end
 	for _, trail in farm.trails do
 		if not trail.truck then

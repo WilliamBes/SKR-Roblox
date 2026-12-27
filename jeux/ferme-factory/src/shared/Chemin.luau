@@ -6,7 +6,7 @@ local Plan = require("./Plan")
 local Chemin = {}
 
 local function inside(config: any, point: { number }): boolean
-	return math.abs(point[1]) < config.Map.farmWidth / 2 and math.abs(point[2]) < config.Map.farmDepth / 2
+	return Plan.cloture(config, point[1], point[2])
 end
 
 -- Détour quand le segment a-b passe à moins de radius du point centre
@@ -85,8 +85,9 @@ local function outside(config: any, points: { { number } }, b: { number })
 	local a = points[#points]
 	-- Le long de la clôture ou derrière la ferme : en faire le tour par l'avant
 	local function corner(p: { number })
-		if p[2] > front and math.abs(p[1]) > config.Map.farmWidth / 2 then
-			table.insert(points, { (if p[1] < 0 then -1 else 1) * (config.Map.farmWidth / 2 + 8), front - 8 })
+		local sides = config.Map.farmSides
+		if p[2] > front and (p[1] < sides[1] or p[1] > sides[2]) then
+			table.insert(points, { if p[1] < 0 then sides[1] - 8 else sides[2] + 8, front - 8 })
 		end
 	end
 	corner(a)

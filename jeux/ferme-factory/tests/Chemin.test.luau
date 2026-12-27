@@ -42,8 +42,8 @@ assert(exit[2][2] == road.z, "en sortir aussi")
 assert(#Chemin.route(Config, garage.places.courier, garage.kiosk) == 2, "d'une place à la borne : tout droit")
 
 -- De l'autre côté de la clôture, on fait le tour par l'avant
-local beside = Chemin.route(Config, { Config.Map.farmWidth / 2 + 20, 0 }, { 20, -85 })
-assert(beside[2][1] > Config.Map.farmWidth / 2 and beside[2][2] < front and beside[3][2] == front, "par le coin, puis le portail")
+local beside = Chemin.route(Config, { Config.Map.farmSides[2] + 20, 0 }, { 20, -85 })
+assert(beside[2][1] > Config.Map.farmSides[2] and beside[2][2] < front and beside[3][2] == front, "par le coin, puis le portail")
 
 -- La fontaine, au centre du village, se contourne
 local across = Chemin.route(Config, { 0, village + 60 }, { 0, village - 30 })

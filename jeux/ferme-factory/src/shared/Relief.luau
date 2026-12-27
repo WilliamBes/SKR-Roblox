@@ -71,13 +71,15 @@ end
 function Relief.lisiere(config: any, angle: number): number
 	local map = config.Map
 	local village = map.ring + map.roadWidth / 2 + map.sidewalk
-	local half, far = map.farmWidth / 2, map.farmDistance + map.farmDepth / 2
-	-- Les quatre quarts se ressemblent : on se ramène entre 0 et 45 degrés
-	local a = angle % 90
-	a = rad(if a > 45 then 90 - a else a)
+	local far = map.farmDistance + map.farmDepth / 2
+	-- Les quatre quarts se ressemblent : on se ramène à la ferme la plus proche, entre -45 et 45 degrés de son axe. Du côté
+	-- positif, ses bâtiments
+	local a = (angle + 45) % 90 - 45
+	local half = if a > 0 then -map.farmSides[1] else map.farmSides[2]
+	a = rad(math.abs(a))
 	if math.tan(a) * far <= half then
 		return far / cos(a)
-	elseif math.tan(a) * village <= half then
+	elseif math.tan(a) * village <= math.min(half, village - 0.01) then
 		return half / sin(a)
 	end
 	return village / cos(a)

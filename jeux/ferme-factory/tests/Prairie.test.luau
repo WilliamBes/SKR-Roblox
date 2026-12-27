@@ -30,7 +30,7 @@ for name, building in farm.buildings do
 end
 assert(not free(farm.signpost[1], farm.signpost[2]), "pas sur le poteau fléché")
 assert(not free(farm.character[1], farm.character[2]), "pas sur le panneau du personnage")
-assert(not free(Config.Map.farmWidth, 0), "pas hors de la ferme")
+assert(not free(Config.Map.farmSides[1] - 1, 0) and not free(Config.Map.farmSides[2] + 1, 0), "pas hors de la ferme")
 assert(not free(farm.mailbox[1], farm.mailbox[2]), "pas dans la boîte aux lettres")
 assert(not free(4, farm.laneEnd + 1), "pas dans la barrière au bout de l'allée")
 for _, spot in farm.garageRoad.lamps do
@@ -70,11 +70,16 @@ for z = -98, 98, 7 do -- sans ses virages, qui sont arrondis
 	assert(not dehors(map.ring, z) and not dehors(-bord + 1, z) and not dehors(z, bord - 1), "pas sur la boucle ni sur ses trottoirs")
 end
 assert(not dehors(0, 60) and not dehors(60, 0), "pas sur une rue du village")
-local fence = map.farmWidth / 2
+local buildings, fields = -map.farmSides[1], map.farmSides[2]
 for along = map.farmDistance - map.farmDepth / 2 + 4, map.farmDistance + map.farmDepth / 2 - 4, 9 do
-	assert(not dehors(along, fence + 0.9) and not dehors(-along, -fence - 0.9), "pas à travers une clôture")
+	-- Les bâtiments sont à droite de l'allée en venant du village, sur les quatre fermes
+	assert(not dehors(along, buildings + 0.9) and not dehors(-along, -buildings - 0.9), "pas à travers une clôture, côté bâtiments")
+	assert(not dehors(-buildings - 0.9, along) and not dehors(buildings + 0.9, -along), "ni sur les deux autres fermes")
+	assert(not dehors(along, -fields - 0.9) and not dehors(-along, fields + 0.9), "pas à travers une clôture, côté champs")
 end
-assert(dehors(map.farmDistance, fence + 6), "derrière la clôture, si")
+local middle = map.farmDistance
+assert(dehors(middle, buildings + 6) and dehors(middle, -fields - 6), "derrière les clôtures, si")
+assert(dehors(-buildings - 6, middle) and dehors(fields + 6, middle), "derrière celles d'à côté aussi")
 
 local taken = {}
 assert(Prairie.plante(taken, 0, 0, 1.6) and #taken == 1, "la première plante a la place")
