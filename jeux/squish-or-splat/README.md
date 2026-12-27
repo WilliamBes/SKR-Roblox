@@ -39,13 +39,14 @@ Réglages de la place, une fois : 6 joueurs par serveur, « Studio Access to API
 - `node outils/icones.js` : les icônes de l'interface, sur une seule planche (`assets/icones.png`). Après un changement, renvoyer la planche sur Roblox et reporter son numéro dans `Config.IconSheet`.
 - `node outils/images.js` : icône du jeu, miniatures, images des passes et des achats (`assets/roblox/`).
 
-## Reste à faire avant la mise en ligne
+## En ligne
+
+Public depuis le 27 décembre 2026 (16 ans et plus). Version 1.0.0 publiée le même jour, version 16 de la place.
+
+Reste à faire :
 
 - Contrôler dans Studio le jouet de la semaine, écrit sans Studio : la fête quand il sort (action de test `testWeekly`), le socle et son panneau sur la place, sa page de collection et la fenêtre « Odds », sur ordinateur et téléphone.
-- Activer les miniatures de l'Accueil et envoyer la vidéo de la page ([PUBLICATION.md](PUBLICATION.md)).
-- Faire jouer cinq personnes sans aide, dont une sur téléphone.
-- Tester un achat avec un autre compte que celui du créateur.
-- Passer les nouveautés en version 1.0.0, publier, puis rendre le jeu public.
+- Essayer un achat de bout en bout. Pas d'autre compte que celui du créateur : passer par l'achat simulé de Studio.
 
 Déjà fait le 23 décembre 2026 : 7 passes et 7 achats en vente, place privée publiée (placeId 98339530932371, universeId 10793577528), description, 6 joueurs par serveur, icône et 4 miniatures, sauvegarde testée. Depuis : questionnaire de contenu rempli (note Mild), page traduite sauf en portugais.
 
