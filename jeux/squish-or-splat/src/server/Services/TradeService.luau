@@ -86,6 +86,14 @@ local function finish(deal: Deal)
 	end
 end
 
+-- Annule l'échange en cours du joueur, s'il y en a un
+function TradeService.stop(player: Player)
+	asks[player] = nil
+	if deals[player] then
+		close(deals[player], "trade_cancelled", "bad")
+	end
+end
+
 function TradeService.init()
 	Session.onAction("tradeAsk", function(player, _, id)
 		local other = type(id) == "number" and Players:GetPlayerByUserId(id)
@@ -161,11 +169,7 @@ function TradeService.init()
 		end
 	end)
 	Session.onLeave(function(player)
-		asks[player] = nil
-		local deal = deals[player]
-		if deal then
-			close(deal, "trade_cancelled", "bad")
-		end
+		TradeService.stop(player)
 	end)
 end
 

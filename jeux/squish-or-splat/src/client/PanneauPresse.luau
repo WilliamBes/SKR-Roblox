@@ -157,17 +157,21 @@ function PanneauPresse.start(ctx: any)
 	UI.icon(autoFace, "robot", UDim2.fromScale(0.5, 0.36), 32)
 	UI.text({ Position = UDim2.new(0, 4, 0.62, 0), Size = UDim2.new(1, -8, 0.34, 0), Max = 18, Text = ctx.tr("ui_auto"), Tone = "info", Parent = autoFace })
 
-	local autoBar = UI.make("Frame", { Name = "AutoBarre", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.fromOffset(WIDTH, 76), BackgroundTransparency = 1, Visible = false, Parent = ctx.gui })
+	local autoBar = UI.make("Frame", { Name = "AutoBarre", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.fromOffset(WIDTH, 122), BackgroundTransparency = 1, Visible = false, Parent = ctx.gui })
 	local autoBarFace = UI.surface(autoBar, "dark", 20)
-	local autoText = UI.text({ Position = UDim2.fromOffset(14, 8), Size = UDim2.fromOffset(190, 28), Max = 22, TextXAlignment = Enum.TextXAlignment.Left, Parent = autoBarFace })
-	local autoTime = UI.text({ Position = UDim2.fromOffset(14, 40), Size = UDim2.fromOffset(190, 24), Max = 19, TextColor3 = Color3.fromHex("a9ff8a"), TextXAlignment = Enum.TextXAlignment.Left, Parent = autoBarFace })
+	-- En haut la question, au milieu un bouton par nombre de pressions avec sa chance d'aller au bout, en bas ce que le choix donne
+	local autoText = UI.text({ Position = UDim2.fromOffset(14, 7), Size = UDim2.fromOffset(280, 25), Max = 21, TextXAlignment = Enum.TextXAlignment.Left, Parent = autoBarFace })
+	local autoNote = UI.text({ Position = UDim2.fromOffset(14, 91), Size = UDim2.fromOffset(442, 23), Max = 18, TextColor3 = UI.Colors.cash, Parent = autoBarFace })
 	local targets = {}
 	for i = 1, Config.Press.maxPresses do
-		targets[i] = Fenetres.action(autoBarFace, UDim2.fromOffset(176 + i * 44, 14), UDim2.fromOffset(40, 46), "card", function()
+		local button, buttonFace = UI.bubbleButton({ Name = "Viser" .. i, Position = UDim2.fromOffset(12 + (i - 1) * 92, 36), Size = UDim2.fromOffset(86, 48), ZIndex = 3, Parent = autoBarFace }, "card", 14, function()
 			ctx.send("autoTarget", i)
-		end, 24)
+		end)
+		UI.text({ Position = UDim2.fromOffset(4, 3), Size = UDim2.new(1, -8, 0, 25), Max = 24, Text = "x" .. i, Tone = "card", Parent = buttonFace })
+		local chance = UI.text({ Position = UDim2.fromOffset(4, 27), Size = UDim2.new(1, -8, 0, 18), Max = 16, Tone = "card", Parent = buttonFace })
+		targets[i] = { button = button, chance = chance }
 	end
-	local stop = Fenetres.action(autoBarFace, UDim2.fromOffset(404, 12), UDim2.fromOffset(56, 50), "red", function()
+	local stop = Fenetres.action(autoBarFace, UDim2.fromOffset(382, 36), UDim2.fromOffset(76, 48), "red", function()
 		ctx.send("auto", false)
 	end, 22)
 
@@ -295,11 +299,14 @@ function PanneauPresse.start(ctx: any)
 		oddsButton.set(ctx.tr("ui_odds"), "info")
 		auto.Visible = state.tutorial == 0 or state.tutorial > 5
 		UI.recolor(auto, if state.autoAllowed then "go" else "info")
-		autoText.Text = ctx.tr("auto_target")
-		autoTime.Text = if state.passes.auto then ctx.tr("auto_on") else ctx.tr("auto_left", { math.ceil(state.trial) })
+		-- Pendant l'essai gratuit, le temps qui reste prend la place de la question
+		autoText.Text = if state.passes.auto then ctx.tr("auto_target") else ctx.tr("auto_left", { math.ceil(state.trial) })
 		for i, target in targets do
-			target.set(tostring(i), if state.autoTarget == i then "sel" else "card")
+			UI.recolor(target.button, if state.autoTarget == i then "sel" else "card")
+			target.chance.Text = percent(Presse.reach(Config, i, state.lucky))
 		end
+		local reach = Presse.reach(Config, state.autoTarget, state.lucky)
+		autoNote.Text = if state.autoTarget == 1 then ctx.tr("auto_keep") else ctx.tr("auto_risk", { percent(reach), state.autoTarget - 1, percent(1 - reach) })
 		stop.set(ctx.tr("ui_stop"), "red")
 		home.set(ctx.tr("ui_home"), "pink")
 		voteKeep.set(ctx.tr("ui_keep"), "go")
@@ -363,7 +370,7 @@ function PanneauPresse.start(ctx: any)
 	end
 	-- Utile à la fenêtre des chances et à la collection
 	ctx.collection = Collection
-	Hud.offer(ctx, autoBar, "auto", UDim2.new(1, -170, 0, -46), UDim2.fromOffset(170, 40), ctx.tr("auto_forever"), nil, "robot")
+	Hud.offer(ctx, autoBar, "auto", UDim2.fromOffset(304, 4), UDim2.fromOffset(154, 28), ctx.tr("auto_forever"), nil, "robot")
 end
 
 return PanneauPresse

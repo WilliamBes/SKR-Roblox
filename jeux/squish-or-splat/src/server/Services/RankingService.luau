@@ -24,6 +24,7 @@ local STATS: { [string]: (any) -> number } = {
 }
 
 local names: { [number]: string } = {}
+local FORGET = -1 -- à la place d'une valeur envoyée : le score est à effacer
 local sent: { [string]: number } = {} -- dernière valeur envoyée, pour ne pas la renvoyer à l'identique
 
 local function nameOf(userId: number): string
@@ -71,6 +72,10 @@ local function refresh(store: OrderedDataStore, key: string, value: (any) -> num
 			else
 				warn("[Classements] envoi : " .. tostring(err))
 			end
+		elseif sent[key .. id] == FORGET then
+			if pcall(store.RemoveAsync, store, id) then
+				sent[key .. id] = nil
+			end
 		end
 	end
 	local ok, pages = pcall(function()
@@ -84,6 +89,13 @@ local function refresh(store: OrderedDataStore, key: string, value: (any) -> num
 		table.insert(rows, { name = nameOf(tonumber(entry.key) or 0), value = entry.value })
 	end
 	publish(key, rows)
+end
+
+-- Remise à zéro : ses anciens scores quittent les classements à la prochaine lecture
+function RankingService.forget(player: Player)
+	for key in STATS do
+		sent[key .. player.UserId] = FORGET
+	end
 end
 
 function RankingService.init()

@@ -11,10 +11,11 @@ local BonusService = {}
 
 local TRIES = 4
 
-export type Entry = { passes: { [string]: boolean }, friends: number, restricted: boolean, trading: boolean }
+-- owned : passes achetés ; passes : ceux qui agissent (le joueur peut en couper)
+export type Entry = { owned: { [string]: boolean }, passes: { [string]: boolean }, friends: number, restricted: boolean, trading: boolean }
 local entries: { [Player]: Entry } = {}
 local friends: { [Player]: { [Player]: boolean } } = {}
-local EMPTY: Entry = { passes = {}, friends = 0, restricted = true, trading = false }
+local EMPTY: Entry = { owned = {}, passes = {}, friends = 0, restricted = true, trading = false }
 
 -- { passes, friends } pour Economie, plus les restrictions. Restreint tant que Roblox n'a pas répondu.
 function BonusService.get(player: Player): Entry
@@ -23,6 +24,11 @@ end
 
 function BonusService.has(player: Player, key: string): boolean
 	return BonusService.get(player).passes[key] == true
+end
+
+-- Acheté, même coupé
+function BonusService.owns(player: Player, key: string): boolean
+	return BonusService.get(player).owned[key] == true
 end
 
 -- La chance améliorée n'agit jamais pour un joueur que Roblox restreint
@@ -36,15 +42,33 @@ function BonusService.auto(player: Player, data: any): boolean
 	return BonusService.has(player, "auto") or data.trial > 0
 end
 
+local function apply(player: Player, entry: Entry, key: string)
+	local data = Session.data(player)
+	local on = entry.owned[key] == true and not (data and data.passesOff[key])
+	entry.passes[key] = if on then true else (nil :: any)
+	if player.Parent and key == "vip" then
+		player:SetAttribute("VIP", if on then true else nil)
+	end
+	Session.changed(player)
+end
+
 function BonusService.grant(player: Player, key: string)
 	local entry = entries[player]
 	if entry then
-		entry.passes[key] = true
-		if player.Parent and key == "vip" then
-			player:SetAttribute("VIP", true)
-		end
-		Session.changed(player)
+		entry.owned[key] = true
+		apply(player, entry, key)
 	end
+end
+
+-- Coupe ou rallume un pass acheté. Renvoie false s'il n'est pas à lui.
+function BonusService.toggle(player: Player, data: any, key: string): boolean
+	local entry = entries[player]
+	if not entry or not entry.owned[key] then
+		return false
+	end
+	data.passesOff[key] = if data.passesOff[key] then nil else true
+	apply(player, entry, key)
+	return true
 end
 
 local function retry(fn: () -> any): (boolean, any)
@@ -114,7 +138,7 @@ end
 
 function BonusService.init()
 	Session.onJoin(function(player)
-		entries[player] = { passes = {}, friends = 0, restricted = true, trading = false }
+		entries[player] = { owned = {}, passes = {}, friends = 0, restricted = true, trading = false }
 		friends[player] = {}
 		loadPasses(player)
 		task.spawn(loadPolicy, player)
@@ -136,6 +160,7 @@ function BonusService.init()
 	end)
 	Session.onState(function(player, _, state)
 		local entry = BonusService.get(player)
+		state.owned = entry.owned
 		state.passes = entry.passes
 		state.friends = entry.friends
 		state.restricted = entry.restricted

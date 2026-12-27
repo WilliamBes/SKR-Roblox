@@ -129,6 +129,21 @@ function Tirages.wear(config: any, data: any, key: any, slots: number): boolean
 	return true
 end
 
+-- Moins de places (un pass coupé) : les familiers en trop, les plus faibles, sont rangés
+function Tirages.fit(config: any, data: any, slots: number)
+	local capsules = data.capsules
+	while #capsules.worn > slots do
+		local worst, low = 1, math.huge
+		for i, key in capsules.worn do
+			local bonus = Tirages.itemBonus(config, key, capsules.owned[key] or 1)
+			if bonus < low then
+				worst, low = i, bonus
+			end
+		end
+		table.remove(capsules.worn, worst)
+	end
+end
+
 -- Range l'objet tiré : nouveau, ou un niveau de plus. Il est porté tout seul s'il fait mieux que le plus faible.
 -- Renvoie true si c'est une découverte.
 function Tirages.add(config: any, data: any, key: string, slots: number): boolean

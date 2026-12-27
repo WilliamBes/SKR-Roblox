@@ -1,10 +1,12 @@
--- Plaques d'achat au sol : rester un instant dessus ouvre la fenêtre d'achat de Roblox.
+-- Plaques au sol : rester un instant dessus agit. Celle de l'étagère achète une place de plus avec l'argent du jeu, tant
+-- qu'on y reste. Les autres ouvrent la fenêtre d'achat de Roblox.
 -- Un article lié à un tirage ouvre d'abord ses chances. Une plaque disparaît quand le joueur ne peut plus l'acheter.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Carte = require(ReplicatedStorage.Shared.Carte)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Economie = require(ReplicatedStorage.Shared.Economie)
 local UI = require(script.Parent.Composants)
 
 local Plaques = {}
@@ -28,47 +30,93 @@ local function disc(model: Model, height: number, diameter: number, at: CFrame, 
 	return p
 end
 
-local function build(ctx: any, key: string, at: CFrame)
-	local item = Config.Passes[key] or Config.Products[key]
-	local tone = UI.Tones[item.tone]
+-- Le disque, sa jauge, et au-dessus une icône, un nom et un prix. near : enseigne plus petite, pour ne pas cacher l'étagère
+local function build(modelName: string, toneName: string, iconName: string, at: CFrame, near: boolean?)
+	local tone = UI.Tones[toneName]
 	local size = Config.Pads.radius * 2
 	local model = Instance.new("Model")
-	model.Name = "Plaque_" .. key
-	disc(model, 0.3, size + 1, at * CFrame.new(0, 0.1, 0), tone[3])
+	model.Name = modelName
+	local edge = disc(model, 0.3, size + 1, at * CFrame.new(0, 0.1, 0), tone[3])
 	disc(model, 0.3, size + 0.3, at * CFrame.new(0, 0.18, 0), Color3.new(1, 1, 1))
-	disc(model, 0.3, size - 0.4, at * CFrame.new(0, 0.24, 0), tone[2])
-	disc(model, 0.3, size * 0.55, at * CFrame.new(0, 0.3, 0), tone[1])
+	local wide = disc(model, 0.3, size - 0.4, at * CFrame.new(0, 0.24, 0), tone[2])
+	local middle = disc(model, 0.3, size * 0.55, at * CFrame.new(0, 0.3, 0), tone[1])
 	local fill = disc(model, 0.3, 0.1, at * CFrame.new(0, 0.36, 0), Color3.new(1, 1, 1), Enum.Material.Neon)
 	-- Icône, nom et prix au-dessus
-	local host = disc(model, 0.1, 0.1, at * CFrame.new(0, 5.4, 0), tone[2])
+	local host = disc(model, 0.1, 0.1, at * CFrame.new(0, if near then 4.5 else 5.4, 0), tone[2])
 	host.Transparency = 1
-	local gui = UI.make("BillboardGui", { Size = UDim2.fromScale(7, 6.4), LightInfluence = 0, MaxDistance = 85, Parent = host })
+	local gui = UI.make("BillboardGui", { Size = if near then UDim2.fromScale(6, 5.5) else UDim2.fromScale(7, 6.4), LightInfluence = 0, MaxDistance = 85, Parent = host })
 	local holder = UI.make("Frame", { Size = UDim2.fromScale(1, 0.58), BackgroundTransparency = 1, Parent = gui })
 	local icon = UI.make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1, Parent = holder })
-	UI.setIcon(icon, item.icon)
+	UI.setIcon(icon, iconName)
 	local name = UI.text({ Position = UDim2.fromScale(0, 0.58), Size = UDim2.fromScale(1, 0.2), Parent = gui })
 	local price = UI.text({ Position = UDim2.fromScale(0, 0.78), Size = UDim2.fromScale(1, 0.22), TextColor3 = UI.Colors.cash, Parent = gui })
 	return {
-		key = key,
-		random = item.random,
 		position = at.Position,
+		hold = Config.Pads.hold,
+		name = name,
+		price = price,
+		paint = function(newTone: string)
+			local colors = UI.Tones[newTone]
+			edge.Color, wide.Color, middle.Color = colors[3], colors[2], colors[1]
+		end,
 		model = model,
 		fill = fill,
 		icon = icon,
 		time = 0,
 		ready = true,
-		write = function()
-			name.Text = ctx.tr("shop_" .. key)
-			price.Text = ctx.price(key)
-		end,
 	}
+end
+
+-- Le bouton de l'étagère : une place de plus à chaque remplissage de la jauge
+local function shelfPad(ctx: any, slot: number): any
+	local pad: any = build("BoutonEtagere", "go", "up", Carte.upgrade(slot), true)
+	pad.hold = Config.Pads.upgradeHold
+	pad.repeats = true
+	local function cost(): number?
+		return Economie.cost(Config, ctx.state, "shelf")
+	end
+	pad.shown = function(): boolean
+		return ctx.state.tutorial == 0 or ctx.state.tutorial > 5
+	end
+	pad.usable = function(): boolean
+		local price = cost()
+		return price ~= nil and ctx.state.money >= price
+	end
+	pad.act = function()
+		ctx.send("upgrade", "shelf")
+	end
+	pad.write = function()
+		local price, lock = cost(), Economie.lock(Config, ctx.state, "shelf")
+		pad.name.Text = ctx.tr("up_shelf") .. " +1"
+		pad.price.Text = if price then ctx.money(price) elseif lock then ctx.tr("lock_rebirth", { lock }) else ctx.tr("ui_max")
+		local rich = pad.usable()
+		UI.paint(pad.price, if rich then UI.Colors.cash else Color3.fromHex("ffc4cc"))
+		pad.paint(if rich then "go" else "off")
+	end
+	return pad
 end
 
 function Plaques.start(ctx: any)
 	folder.Parent = workspace
 	local pads = {}
 	local function add(key: string, at: CFrame)
-		local pad = build(ctx, key, at)
+		local item = Config.Passes[key] or Config.Products[key]
+		local pad: any = build("Plaque_" .. key, item.tone, item.icon, at)
+		-- Rien à vendre pendant le tutoriel
+		pad.shown = function(): boolean
+			return ctx.state.tutorial == 0 and ctx.canBuy(key)
+		end
+		pad.usable = function(): boolean
+			return true
+		end
+		pad.act = function()
+			ctx.sound("select")
+			ctx.offer(key)
+		end
+		pad.write = function()
+			pad.name.Text = ctx.tr("shop_" .. key)
+			pad.price.Text = ctx.price(key)
+		end
 		pad.write()
 		table.insert(pads, pad)
 		return pad
@@ -80,7 +128,7 @@ function Plaques.start(ctx: any)
 		add(spec[1], Carte.capsules() * CFrame.new(spec[2], 0, spec[3]))
 	end
 	-- Celles du stand attendent de savoir où il est
-	local mine = false
+	local mine: any = nil
 	local function refresh()
 		local state = ctx.state
 		if not state then
@@ -88,15 +136,17 @@ function Plaques.start(ctx: any)
 		end
 		local slot = ctx.player:GetAttribute("Stand")
 		if not mine and slot then
-			mine = true
+			mine = shelfPad(ctx, slot)
+			table.insert(pads, mine)
 			for _, spec in Config.Pads.stand do
 				add(spec[1], Carte.stand(slot) * CFrame.new(spec[2], 0, spec[3]))
 			end
 		end
+		if mine then
+			mine.write()
+		end
 		for _, pad in pads do
-			-- Rien à vendre pendant le tutoriel
-			local shown = state.tutorial == 0 and ctx.canBuy(pad.key)
-			pad.model.Parent = if shown then folder else nil
+			pad.model.Parent = if pad.shown() then folder else nil
 		end
 	end
 	ctx.onState(refresh)
@@ -123,17 +173,17 @@ function Plaques.start(ctx: any)
 			if not on then
 				pad.ready = true
 			end
-			pad.time = if on and pad.ready and not ctx.fenetres.any() then pad.time + dt else 0
-			local part = math.min(1, pad.time / Config.Pads.hold)
+			pad.time = if on and pad.ready and pad.usable() and not ctx.fenetres.any() then pad.time + dt else 0
+			local part = math.min(1, pad.time / pad.hold)
 			local size = math.max(0.1, part * Config.Pads.radius * 2 - 0.4)
 			if pad.fill.Size.Y ~= size then
 				pad.fill.Size = Vector3.new(0.3, size, size)
 			end
 			if part >= 1 then
-				-- Une seule fois par passage
-				pad.ready = false
-				ctx.sound("select")
-				ctx.offer(pad.key)
+				-- Une seule fois par passage, sauf le bouton de l'étagère, qui recommence
+				pad.ready = pad.repeats == true
+				pad.time = 0
+				pad.act()
 			end
 		end
 	end)

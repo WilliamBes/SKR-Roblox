@@ -107,9 +107,12 @@ function Contexte.new()
 		end
 	end
 
-	function ctx.setSetting(key: string, value: any)
+	-- draft : pas encore choisi (curseur qu'on fait glisser), le serveur n'a pas à le savoir
+	function ctx.setSetting(key: string, value: any, draft: boolean?)
 		apply({ [key] = value })
-		ctx.send("setting", key, value)
+		if not draft then
+			ctx.send("setting", key, value)
+		end
 	end
 
 	-- Demande au serveur, qui vérifie tout avant d'agir
