@@ -11,11 +11,16 @@ Changelog.sections = {
 }
 
 -- Pas encore en ligne
-Changelog.upcoming = {
-	features = { "Send us your feedback from Settings." },
-}
+Changelog.upcoming = {}
 
 Changelog.entries = {
+	{
+		version = "1.1.0",
+		date = "2026-12-27",
+		features = {
+			"Send us your feedback from Settings.",
+		},
+	},
 	{
 		version = "1.0.0",
 		date = "2026-12-27",
