@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Plan = require(ReplicatedStorage.Shared.Plan)
 local Flottant = require(script.Parent.Flottant)
 local UI = require(script.Parent.Composants)
 
@@ -59,15 +60,14 @@ function MaFerme.start(ctx: any)
 			task.wait(CHECK)
 			ground = terrain(ctx.player)
 		end
-		local home = (ground :: BasePart).CFrame
-		local half = Vector2.new(Config.Map.farmWidth, Config.Map.farmDepth) / 2
+		local home = (ground :: BasePart).CFrame * CFrame.new(-Plan.milieu(Config), 0, 0)
 		local anchor = Instance.new("Part")
 		anchor.Name = "MaFerme"
 		anchor.Anchored = true
 		anchor.CanCollide, anchor.CanQuery, anchor.CanTouch = false, false, false
 		anchor.Transparency = 1
 		anchor.Size = Vector3.one
-		anchor.CFrame = home * CFrame.new(0, ABOVE, -half.Y)
+		anchor.CFrame = home * CFrame.new(0, ABOVE, -Config.Map.farmDepth / 2)
 		anchor.Parent = workspace
 		local label = draw(ctx, anchor)
 		while true do
@@ -75,7 +75,7 @@ function MaFerme.start(ctx: any)
 			local body = character and character:FindFirstChild("HumanoidRootPart")
 			if body and body:IsA("BasePart") then
 				local at = home:PointToObjectSpace(body.Position)
-				label.hide(math.abs(at.X) < half.X and math.abs(at.Z) < half.Y - MARGIN)
+				label.hide(Plan.cloture(Config, at.X, at.Z) and math.abs(at.Z) < Config.Map.farmDepth / 2 - MARGIN)
 			end
 			task.wait(CHECK)
 		end

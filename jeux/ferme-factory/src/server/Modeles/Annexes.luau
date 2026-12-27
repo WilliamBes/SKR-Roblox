@@ -78,6 +78,37 @@ function Annexes.sac(m: any, cf: CFrame, size: Vector3, color: Color3, tie: Colo
 	end
 end
 
+-- Pan de clôture d'un enclos, du premier point au second : en rondins, ou peinte (fine), ses piquets coiffés de couleur trim
+function Annexes.cloture(m: any, from: Vector3, to: Vector3, fine: boolean, trim: Color3)
+	local along = to - from
+	local n = math.max(1, math.round(along.Magnitude / 3))
+	local face = CFrame.lookAt(from, to) * tourne(0, -90, 0)
+	for i = 0, n do
+		local foot = CF(from + along * (i / n)) * face.Rotation
+		if fine then
+			m.lisse:pave(V(0.5, 2.9, 0.5), foot * CF(0, 1.45, 0), C.creme, { arete = 0.07, force = 0.4 })
+			m.lisse:pave(V(0.7, 0.2, 0.7), foot * CF(0, 2.95, 0), trim, { uni = true })
+			m.lisse:boule(V(0.5, 0.5, 0.5), foot * CF(0, 3.25, 0), C.jaune, "boule", { finesse = 0 })
+		else
+			m.lisse:tronc(2.7 + (i % 3) * 0.16, 0.5, 0.42, foot * CF(0, 1.35, 0), choix({ C.bois, C.vieuxBois, C.boisClair }, i), 6)
+		end
+	end
+	for _, y in { 0.75, 2.05 } do
+		if fine then
+			m.lisse:pave(V(along.Magnitude, 0.26, 0.16), CF(from + along / 2) * face.Rotation * CF(0, y, 0.1), C.creme, { uni = true })
+		else
+			m.lisse:tube({ from + V(0, y + 0.1, 0), from + along * 0.52 + V(0, y - 0.08, 0), to + V(0, y + 0.06, 0) }, 0.28, choix({ C.boisClair, C.bois }, math.floor(y)), { pans = 5, uni = true })
+		end
+	end
+	if fine then
+		local count = math.round(along.Magnitude / 0.82)
+		for i = 0, count - 1 do
+			local foot = CF(from + along * ((i + 0.5) / count)) * face.Rotation
+			m.lisse:contour({ P(-0.19, 0.25), P(0.19, 0.25), P(0.19, 2.35), P(0, 2.65), P(-0.19, 2.35) }, 0.12, foot * CF(0, 0, -0.06), if i % 2 == 0 then clair(C.creme, 0.4) else C.creme, { uni = true })
+		end
+	end
+end
+
 -- Échelle droite entre deux points, large de wide ; side : vers où regardent les barreaux
 function Annexes.echelle(couche: any, from: Vector3, to: Vector3, wide: number, side: Vector3, color: Color3, thick: number?)
 	local along = to - from

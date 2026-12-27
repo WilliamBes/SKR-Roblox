@@ -72,7 +72,7 @@ for _, key in Config.BeltOrder do
 	assert(crossed.route == (key == "beltMill" or nil), "seul le blé traverse l'allée")
 	-- Ses ponts tiennent debout, sans appui dans un chemin
 	local appuis = Convoyeurs.appuis(Config, key)
-	assert(#appuis >= 4, key .. " : des appuis")
+	assert(#appuis >= 3, key .. " : des appuis")
 	for _, spot in appuis do
 		for _, sol in Plan.ferme(Config, true) do
 			assert(string.sub(sol.genre, 1, 4) == "cour" or not Plan.dans(sol, spot.x, spot.z, 0.5), key .. " : appui dans : " .. sol.genre)

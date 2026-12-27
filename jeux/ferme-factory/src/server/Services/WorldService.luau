@@ -8,6 +8,7 @@ local Arrivage = require(ReplicatedStorage.Shared.Arrivage)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Formes = require(ReplicatedStorage.Shared.Formes)
 local Palette = require(ReplicatedStorage.Shared.Palette)
+local Plan = require(ReplicatedStorage.Shared.Plan)
 local Prairie = require(ReplicatedStorage.Shared.Prairie)
 local Relief = require(ReplicatedStorage.Shared.Relief)
 local Modeles = script.Parent.Parent.Modeles
@@ -36,15 +37,7 @@ function WorldService.farmCFrame(index: number): CFrame
 end
 
 local function nearFarm(position: Vector3, margin: number): boolean
-	local halfWidth = Config.Map.farmWidth / 2 + margin
-	local halfDepth = Config.Map.farmDepth / 2 + margin
-	for i = 1, Config.MaxPlayers do
-		local at = WorldService.farmCFrame(i):PointToObjectSpace(position)
-		if math.abs(at.X) < halfWidth and math.abs(at.Z) < halfDepth then
-			return true
-		end
-	end
-	return false
+	return Plan.surFerme(Config, position.X, position.Z, margin)
 end
 
 -- Devant un point de vue, rien ne cache la montagne
@@ -195,7 +188,8 @@ function WorldService.zones(): { Arrivage.Zone }
 			z = 0,
 			rayon = math.huge,
 			batir = function(parent)
-				local width = (Config.Map.ring + Config.Map.roadWidth / 2 + Config.Map.sidewalk) * 2
+				-- Elle passe un peu sous les pelouses voisines, plus hautes : sinon un filet de vide se voit entre elles
+				local width = (Config.Map.ring + Config.Map.roadWidth / 2 + Config.Map.sidewalk + 0.5) * 2
 				Voirie.pelouse(parent, CFrame.identity, width, width, Palette.clair(GRASS, 0.07))
 				Routes.build(parent)
 			end,

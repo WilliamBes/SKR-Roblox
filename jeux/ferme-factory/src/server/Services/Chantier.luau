@@ -11,6 +11,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Donnees = require(ReplicatedStorage.Shared.Donnees)
 local Formes = require(ReplicatedStorage.Shared.Formes)
 local Garage = require(ReplicatedStorage.Shared.Garage)
+local Plan = require(ReplicatedStorage.Shared.Plan)
 local Modeles = script.Parent.Parent.Modeles
 local Allee = require(Modeles.Allee)
 local Batiments = require(Modeles.Batiments)
@@ -123,8 +124,8 @@ local function prevoir()
 		end, function()
 			PlotService.ouvrir(PlotService.farms()[i])
 		end)
-		local at = WorldService.farmCFrame(i)
-		une.x, une.z, une.rayon = at.X, at.Z, Config.Map.farmWidth / 2
+		local at = WorldService.farmCFrame(i) * CFrame.new(Plan.milieu(Config), 0, 0)
+		une.x, une.z, une.rayon = at.X, at.Z, Config.Map.farmDepth / 2
 	end
 	livrer("Suite", Arrivage.VIE, FormesAppareil.suite)
 

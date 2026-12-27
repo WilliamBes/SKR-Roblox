@@ -108,4 +108,25 @@ data.output.mill, data.input.bakery.flour = {}, { 0, 0, 0 }
 errand, lack = Atelier.errand(Config, data, "bakery")
 assert(errand == nil and lack == "noFlour", "il attend la farine")
 
+-- L'étable : 2 maïs et 2 eaux donnent un lait ; le vacher apporte ce qui manque, et le blé n'y sert à rien
+data = Donnees.new(Config)
+data.owned.dairy = true
+data.carried = { { item = "wheat", rarity = 1, n = 10, cap = 20 }, { item = "corn", rarity = 1, n = 10, cap = 20 } }
+data.can = 16
+items = Atelier.feed(Config, data, "dairy")
+assert(items == 10 and #data.carried == 1 and data.carried[1].item == "wheat", "l'étable ne prend que le maïs")
+assert(Atelier.step(Config, data, "dairy", 24, low) == 2, "deux laits en 24 s")
+assert(Caisses.count(data.output.dairy, "milk") == 2 and Caisses.count(data.input.dairy, "corn") == 6 and data.water.dairy == 12, "4 maïs, 4 eaux")
+_, why = Atelier.step(Config, data, "dairy", 1000, low)
+assert(why == "input", "arrêt faute de maïs")
+data.owned.milker = true
+data.output.field = { wheat = { 50, 0, 0 } }
+data.water.dairy = Config.BuildingWater
+local need, missing = Atelier.errand(Config, data, "dairy")
+assert(need == nil and missing == "noCorn", "pas de maïs au champ : il le dit")
+data.output.field.corn = { 30, 0, 0 }
+need = Atelier.errand(Config, data, "dairy")
+assert(need == "corn", "le vacher va chercher du maïs")
+assert(Atelier.deliver(Config, data, "dairy", "corn") > 0 and Caisses.count(data.output.field, "wheat") == 50, "il laisse le blé")
+
 print("Atelier OK")

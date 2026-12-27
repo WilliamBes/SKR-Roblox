@@ -76,7 +76,7 @@ for name, spot in edge do
 	end
 	local x, z, halfX, halfZ = spot[1], spot[2], spot[4] / 2, spot[3] / 2
 	clearOfWays("abords, " .. name, x, z, halfX, halfZ)
-	assert(x - halfX >= fieldSide and x + halfX <= Config.Map.farmWidth / 2 - 1, "abords mal placés : " .. name)
+	assert(x - halfX >= fieldSide and x + halfX <= Config.Map.farmSides[2] - 1, "abords mal placés : " .. name)
 	for other, at in edge do
 		if other ~= name and other ~= "fertilizer" then
 			assert(math.abs(at[2] - z) >= halfZ + at[3] / 2, `abords qui se touchent : {name}, {other}`)
@@ -96,7 +96,7 @@ end
 for name, spot in rest.spots do
 	local halfX, halfZ = reach(spot)
 	clearOfWays("fond, " .. name, spot[1], spot[2], halfX, halfZ)
-	assert(math.abs(spot[1]) + halfX < Config.Map.farmWidth / 2 - 1 and spot[2] + halfZ < Config.Map.farmDepth / 2 - 1, "dans la clôture : " .. name)
+	assert(spot[1] + halfX < Config.Map.farmSides[2] - 1 and spot[2] + halfZ < Config.Map.farmDepth / 2 - 1, "dans la clôture : " .. name)
 	for other, at in rest.spots do
 		local otherX, otherZ = reach(at)
 		if other ~= name and name == "pond" then

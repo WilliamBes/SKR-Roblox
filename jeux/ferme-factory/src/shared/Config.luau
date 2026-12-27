@@ -87,13 +87,14 @@ Config.Transmission = {
 ----------------------------------------------------------------------------------------------------
 -- Items et marché
 
-Config.ItemOrder = { "wheat", "corn", "egg", "flour", "bread" }
+Config.ItemOrder = { "wheat", "corn", "egg", "flour", "milk", "bread" }
 -- price : prix de marché d'un objet commun, en $
 Config.Items = {
 	wheat = { price = 0.10, icon = "🌾", color = { 235, 195, 70 } },
 	corn = { price = 0.22, icon = "🌽", color = { 250, 190, 40 } },
 	egg = { price = 0.40, icon = "🥚", color = { 250, 240, 220 } },
 	flour = { price = 0.42, icon = "🥣", color = { 245, 235, 205 } },
+	milk = { price = 0.90, icon = "🥛", color = { 236, 244, 252 } },
 	bread = { price = 2.30, icon = "🍞", color = { 205, 140, 75 } },
 }
 
@@ -126,12 +127,12 @@ Config.RescueSeeds = 8 -- graines offertes à qui n'a plus rien pour repartir
 ----------------------------------------------------------------------------------------------------
 -- Bâtiments
 
-Config.BuildingOrder = { "tank", "field", "coop", "mill", "bakery", "barn" }
+Config.BuildingOrder = { "tank", "field", "coop", "mill", "bakery", "dairy", "barn" }
 -- Ce qui a un niveau et un arbre d'améliorations : le personnage (« player »), puis les bâtiments
-Config.TreeOrder = { "player", "tank", "field", "coop", "mill", "bakery", "barn" }
-Config.BuildingIcons = { player = "personnage", tank = "💧", field = "🌾", coop = "🐔", mill = "🥣", bakery = "🍞", barn = "📦" }
+Config.TreeOrder = { "player", "tank", "field", "coop", "mill", "bakery", "dairy", "barn" }
+Config.BuildingIcons = { player = "personnage", tank = "💧", field = "🌾", coop = "🐔", mill = "🥣", bakery = "🍞", dairy = "🐄", barn = "📦" }
 -- Logo au-dessus de chaque bâtiment : ce qui en sort
-Config.BuildingLogos = { tank = "💧", field = "🌾", coop = "🥚", mill = "🥣", bakery = "🍞", barn = "📦" }
+Config.BuildingLogos = { tank = "💧", field = "🌾", coop = "🥚", mill = "🥣", bakery = "🍞", dairy = "🥛", barn = "📦" }
 Config.StartOwned = { "player", "tank", "field" }
 
 -- Recettes des bâtiments qui transforment. water : unités d'eau ; seconds : durée d'une fournée.
@@ -139,9 +140,10 @@ Config.Recipes = {
 	coop = { inputs = { wheat = 2 }, water = 1, output = "egg", seconds = 10 },
 	mill = { inputs = { wheat = 3 }, water = 0, output = "flour", seconds = 4 },
 	bakery = { inputs = { flour = 2 }, water = 1, output = "bread", seconds = 20 },
+	dairy = { inputs = { corn = 2 }, water = 2, output = "milk", seconds = 12 },
 }
 -- L'employé qui ravitaille chacun
-Config.Keepers = { coop = "keeper", mill = "artisan", bakery = "baker" }
+Config.Keepers = { coop = "keeper", mill = "artisan", bakery = "baker", dairy = "milker" }
 Config.BuildingWater = 100 -- réserve d'eau d'un bâtiment qui en consomme
 Config.CrateSize = 50 -- objets par caisse, avant la branche « compactor » d'un bâtiment
 
@@ -179,7 +181,7 @@ Config.Storage = {
 	zone = { 18, 10 },
 	floor = { columns = 3, rows = 2, gapX = 3.7, gapZ = 3.2, front = -2.8 },
 	shelf = { count = 5, width = 5.8, depth = 2.3, first = 0.6, gap = 2.6, levels = 3, perLevel = 2, gapX = 2.85 },
-	shelves = { field = "output", coop = "output", mill = "output", bakery = "output", barn = "capacity" },
+	shelves = { field = "output", coop = "output", mill = "output", bakery = "output", dairy = "output", barn = "capacity" },
 	reach = 12,
 	detail = 20, -- d'aussi près, le panneau d'une zone de la ferme écrit son nom et ce qu'elle contient
 }
@@ -187,14 +189,15 @@ Config.Storage = {
 -- Transporteurs : ce que chaque bâtiment source produit, où cela peut aller (seules les destinations
 -- achetées comptent) et les parts de départ. from : le bâtiment qui le sort, quand le flux ne porte pas son nom (une autre
 -- culture du champ). FlowOrder : ordre des sources dans le menu.
-Config.FlowOrder = { "field", "corn", "coop", "mill", "bakery" }
+Config.FlowOrder = { "field", "corn", "coop", "mill", "bakery", "dairy" }
 Config.FlowStep = 10 -- points de pourcentage ajoutés ou retirés à chaque appui dans le menu des livraisons
 Config.Flows = {
 	field = { item = "wheat", to = { "coop", "mill", "barn" }, default = { coop = 40, mill = 20, barn = 40 } },
-	corn = { from = "field", item = "corn", to = { "barn" }, default = { barn = 100 } },
+	corn = { from = "field", item = "corn", to = { "dairy", "barn" }, default = { dairy = 70, barn = 30 } },
 	coop = { item = "egg", to = { "barn" }, default = { barn = 100 } },
 	mill = { item = "flour", to = { "bakery", "barn" }, default = { bakery = 70, barn = 30 } },
 	bakery = { item = "bread", to = { "barn" }, default = { barn = 100 } },
+	dairy = { item = "milk", to = { "barn" }, default = { barn = 100 } },
 }
 
 Config.CanSteps = 12 -- crans de l'eau qu'on voit baisser dans le seau tenu
@@ -223,6 +226,7 @@ Config.Levels = {
 	coop = { base = 4, power = 1.8 },
 	mill = { base = 6, power = 1.8 },
 	bakery = { base = 3, power = 1.8 },
+	dairy = { base = 4, power = 1.8 },
 	barn = { base = 60, power = 1.8 },
 }
 
@@ -329,6 +333,16 @@ Config.Trees = {
 		{ key = "ovens", icon = "🔥", tone = SPECIAL, values = { 1, 2, 3, 4 }, costs = { 200, 1000, 5000 }, levels = { 3, 6, 9 } },
 		{ key = "worker", icon = "👷", name = "care", tone = WORKER, employee = "baker", values = CARE, costs = { 200, 260, 350, 480, 650, 900, 1200, 1600, 2200, 3000 }, levels = { 5, 6, 8, 10, 12, 14, 16, 18, 20, 22 } },
 	},
+	dairy = {
+		-- Vaches : fournées menées en même temps
+		{ key = "cows", icon = "🐄", tone = SPECIAL, values = { 1, 2, 3, 4, 5, 6 }, costs = { 250, 600, 1300, 2700, 5000 }, levels = { 3, 6, 9, 13, 17 } },
+		{ key = "input", icon = "🌽", tone = INPUT, values = { 100, 150, 230, 350, 500, 750, 1100, 1600, 2400, 3200, 4000 }, costs = { 45, 70, 105, 150, 210, 320, 460, 700, 1000, 1500 }, levels = { 2, 3, 5, 7, 8, 10, 12, 14, 16, 18 } },
+		{ key = "output", icon = "📦", tone = OUTPUT, values = { 3, 6, 12, 24 }, costs = { 70, 210, 640 }, levels = { 2, 4, 6 } },
+		{ key = "compactor", icon = "🗜️", tone = PACK, values = CRATES, costs = { 120, 175, 235, 325, 460, 640, 870, 1150, 1700, 2300 }, levels = { 4, 5, 7, 9, 10, 12, 14, 16, 18, 20 } },
+		{ key = "speed", icon = "⚡", tone = SPEED, values = { 1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.4, 2.6, 2.8, 3 }, costs = { 70, 120, 210, 350, 580, 1000, 1750, 2900, 4300, 6500 }, levels = { 2, 3, 5, 7, 9, 11, 13, 15, 18, 20 } },
+		-- Le vacher trait les vaches : elles donnent plus vite (care), et ses courses aussi vont plus vite
+		{ key = "worker", icon = "👷", name = "care", tone = WORKER, employee = "milker", values = CARE, costs = { 230, 300, 400, 550, 750, 1040, 1400, 1850, 2400, 3100 }, levels = { 5, 6, 8, 10, 12, 14, 16, 18, 20, 22 } },
+	},
 	barn = {
 		-- Capacité en nombre de caisses
 		{ key = "capacity", icon = "📦", tone = OUTPUT, values = { 12, 18, 26, 36, 50, 70, 95, 120, 145, 170, 200 }, costs = { 15, 25, 50, 90, 150, 300, 500, 900, 1600, 3000 }, levels = { 1, 2, 3, 5, 6, 8, 9, 11, 12, 14 } },
@@ -361,6 +375,9 @@ Config.Buttons = {
 	{ key = "bakery", category = "building", price = 350, requires = { owned = { "mill", "keeper" }, level = { coop = 5, mill = 5 } } },
 	{ key = "beltFlour", category = "conveyor", price = 150, requires = { owned = { "bakery" } } },
 	{ key = "baker", category = "employee", price = 500, requires = { owned = { "bakery" }, level = { bakery = 5 } } },
+	-- L'avant-dernier maillon : ses vaches mangent le maïs, que le champ ouvre à son niveau 12 (voir Config.Crops)
+	{ key = "dairy", category = "building", price = 900, requires = { owned = { "bakery" }, level = { field = 12, bakery = 6 } } },
+	{ key = "milker", category = "employee", price = 1300, requires = { owned = { "dairy" }, level = { dairy = 5 } } },
 }
 
 -- Contenu pas encore dans le jeu : affiché « Bientôt » et non achetable. Chaque étape du plan retire
@@ -426,6 +443,8 @@ Config.Workers = {
 	keeper = { tripSeconds = 14, gesture = 1.6, rest = 1.5, idle = "plant" },
 	artisan = { tripSeconds = 18, gesture = 1.6, rest = 1.5, idle = "take" },
 	baker = { tripSeconds = 18, gesture = 1.6, rest = 1.5, idle = "take" },
+	-- Le maïs l'attend à l'autre bout de la ferme
+	milker = { tripSeconds = 24, gesture = 1.6, rest = 1.5, idle = "take" },
 	-- tripSeconds est ici la durée d'un aller-retour, une caisse à la fois et à pied, quelle que soit la distance ;
 	-- minSpeed : allure la plus lente, en studs par seconde ; minRoom : part de la réserve d'un atelier qui doit
 	-- être libre pour qu'un voyage parte ; minLoad : objets à attendre avant d'aller les chercher
@@ -495,7 +514,7 @@ Config.Belts = {
 		to = "bakery",
 		item = "flour",
 		perSecond = 1,
-		path = { { -62.2, 8.4 }, { -62.2, 57.5 }, { -64.9, 57.5 }, { -82.3, 57.5, "haut" }, { -89.5, 57.5, "haut" }, { -89.5, 88, "haut" }, { -84, 88, "haut" }, { -66.6, 88 }, { -62.6, 88 } },
+		path = { { -62.2, 8.4 }, { -62.2, 45.5 }, { -62.2, 62.9, "haut" }, { -66, 78.5, "haut" }, { -66, 95.9 }, { -60, 95.9 }, { -60, 89.6 } },
 		motors = { 1 },
 	},
 }
@@ -798,7 +817,7 @@ Config.Map = {
 	shopRoad = { width = 18, sidewalk = 6 }, -- de la place au magasin de véhicules : la même route que les rues
 	alley = 6, -- largeur des allées piétonnes
 	farmDistance = 328, -- du centre du village au centre d'une ferme
-	farmWidth = 240,
+	farmSides = { -174, 120 }, -- les deux clôtures de côté d'une ferme, depuis l'axe de son allée : bâtiments, puis champs
 	farmDepth = 320,
 	limit = 600, -- demi-côté du sol qui porte ; le joueur s'arrête avant, à la rivière (voir Config.Relief)
 	trees = { forest = 330, village = 60 },
@@ -1202,7 +1221,7 @@ Config.Farm = {
 	paveLane = { employee = "porter", building = "barn", upgrade = "cart", rank = 1 },
 	paths = { -75, -1, 73 }, -- allées de terre entre deux rangées
 	pathWidth = 7,
-	pathEnd = 114, -- de l'allée au bout de chaque allée de terre
+	pathEnds = { -168, 114 }, -- où finit chaque allée de terre, côté bâtiments puis côté champs
 	-- Un chemin de terre qui en rejoint un autre s'évase de chaque côté de flare fois sa largeur ; bend : rayon intérieur de ses
 	-- virages ; fork : au bout de l'allée en terre, longueur sur laquelle le chemin du verger s'en détache
 	flare = 0.55,
@@ -1223,6 +1242,7 @@ Config.Farm = {
 		coop = { -34.5, 14.5, 46, 25 },
 		mill = { -85.5, 15.5, 46, 27 },
 		bakery = { -41, 88.5, 50, 25 },
+		dairy = { -91, 88.5, 46, 25 },
 		barn = { -61, -58, 54, 28 },
 		tank = { -30, -126.5, 30, 12 },
 	},
@@ -1243,6 +1263,7 @@ Config.Farm = {
 		coop = { at = { -36, 40 }, turn = 0, scale = 1.5, input = { -50, 14 }, output = { -21, 10 }, panel = { -36, 14 }, label = { -36, 40 } },
 		mill = { at = { -88, 40 }, turn = 0, scale = 1.5, input = { -102, 14 }, output = { -74, 14 }, panel = { -88, 14 }, label = { -88, 40 } },
 		bakery = { at = { -42, 112 }, turn = 0, scale = 1.7, input = { -58, 86 }, output = { -26, 86 }, panel = { -42, 86 }, label = { -42, 112 } },
+		dairy = { at = { -93, 112 }, turn = 0, scale = 1.6, input = { -107, 86 }, output = { -79, 86 }, panel = { -93, 86 }, label = { -93, 112 } },
 	},
 	-- Où rien ne pousse, en plus des chemins et des zones au sol : { x0, x1, z0, z1 }. La place de chaque bâtiment à son plus
 	-- grand, annexes et silos compris, pour qu'aucune touffe ne se retrouve dedans après une amélioration
@@ -1252,6 +1273,7 @@ Config.Farm = {
 		{ -56.5, -15.5, 25, 58 }, -- poulailler
 		{ -109, -63.5, 25, 55 }, -- moulin
 		{ -65, -18, 97, 127.5 }, -- boulangerie
+		{ -115, -71, 97, 128 }, -- étable
 		{ 106, 114.5, -96.5, -82.5 }, -- silo à graines et presse
 		{ 105.5, 114.5, -66, -54 }, -- réserve de récolte
 		{ 41, 51, -153, -141 }, -- étal
@@ -1284,6 +1306,12 @@ Config.Farm = {
 			collect = { -27.5, 79.4 },
 			from = { flour = { -75.5, 7.4 }, water = { -29.4, -122.3 } },
 		},
+		dairy = {
+			home = { -99.6, 94 },
+			feed = { -108.5, 81.4 },
+			collect = { -80.5, 79.4 },
+			from = { corn = { 18, -78 }, water = { -29.4, -122.3 } },
+		},
 	},
 	-- Emplacement de chaque bouton d'achat : assez loin du bâtiment pour que sa clôture ou ses murs ne se
 	-- referment pas sur le joueur, même à vélo (voir tests/Zones)
@@ -1292,15 +1320,17 @@ Config.Farm = {
 		barn = { -62, -69.4 },
 		mill = { -88, 23 },
 		bakery = { -42, 94 },
+		dairy = { -93, 94 },
 		farmer = { 34, -143 }, -- devant la première parcelle, hors de l'allée goudronnée
 		keeper = { -20.5, 21.5 },
 		porter = { -20.2, -65 },
 		artisan = { -88, 5.9 },
 		courier = { -98, -62 },
 		stall = { 40, -150 },
-		baker = { -70, 93.6 },
+		baker = { -20.5, 94.3 },
+		milker = { -77.5, 95 },
 		beltMill = { 17, -9 },
-		beltFlour = { -69, 79.5 },
+		beltFlour = { -70, 65.5 },
 	},
 	-- Le garage. at, size : sa dalle, son milieu puis { largeur, profondeur } ; places : le milieu de ses deux places, la 1,
 	-- celle du joueur, près de l'allée, et la 2, celle du livreur ; kiosk : entre les deux, la borne qui les attribue
@@ -1317,8 +1347,8 @@ Config.Farm = {
 	-- chaque lieu, devant les zones, du côté du chemin
 	porter = {
 		homes = { { -57, -69.4 }, { -60.5, -69.4 }, { -64, -69.4 } },
-		take = { field = { 21.5, -78 }, coop = { -19.5, 3.4 }, mill = { -72.5, 7.4 }, bakery = { -24.5, 79.4 }, barn = { -44, -69 } },
-		drop = { coop = { -48.5, 9.4 }, mill = { -100.5, 9.4 }, bakery = { -59.5, 81.4 }, barn = { -80, -66.6 } },
+		take = { field = { 21.5, -78 }, coop = { -19.5, 3.4 }, mill = { -72.5, 7.4 }, bakery = { -24.5, 79.4 }, dairy = { -77.5, 79.4 }, barn = { -44, -69 } },
+		drop = { coop = { -48.5, 9.4 }, mill = { -100.5, 9.4 }, bakery = { -59.5, 81.4 }, dairy = { -105.5, 81.4 }, barn = { -80, -66.6 } },
 	},
 	-- Le livreur : où il charge près du stockage, tourné vers la route (load), et de combien il roule à droite de l'axe : de
 	-- l'allée et des rues (lane), de la route du garage (side)
@@ -1360,7 +1390,7 @@ Config.Farm = {
 		blooms = { { 91, 133 }, { 94, 130.5 }, { 98, 133.6 }, { 101, 138 }, { 103, 126.5 }, { 111, 126 }, { 90, 142 }, { 100, 143 }, { 106, 138 }, { 112, 137 } },
 	},
 	-- Petits détails semés au sol sur chaque ferme (à réduire si un téléphone peine)
-	decor = { flowerPatches = 40, pebbles = 26, hedges = 44, wild = 46 },
+	decor = { flowerPatches = 48, pebbles = 31, hedges = 44, wild = 56 },
 }
 
 -- Prairie touffue, dessinée par chaque appareil autour de la caméra (voir client/Herbe). Par carré de
@@ -1710,7 +1740,7 @@ Config.Coins = { count = 9, burst = 0.22, spread = 74, travel = 0.5, gap = 0.07,
 Config.Sparkle = { dust = 34, stars = 46, small = 0.45, colors = { { 255, 236, 150 }, { 255, 255, 240 }, { 255, 206, 90 } } }
 
 -- Dessin de chaque sorte de mission
-Config.MissionIcons = { field = "🌾", tank = "💧", coop = "🥚", mill = "🥣", bakery = "🍞", earned = "💰", sales = "🛒", upgrades = "🔨", play = "🌙" }
+Config.MissionIcons = { field = "🌾", tank = "💧", coop = "🥚", mill = "🥣", bakery = "🍞", dairy = "🥛", earned = "💰", sales = "🛒", upgrades = "🔨", play = "🌙" }
 -- Missions permanentes en parallèle, les défis du menu Progression (six au plus : la place à l'écran) : les paliers de chacune, et
 -- la récompense de chaque palier
 Config.Missions = {
@@ -1818,6 +1848,17 @@ Config.Chapters = {
 		},
 	},
 	{
+		key = "dairy",
+		icon = "🐄",
+		reward = { money = 9, seeds = { 0, 0, 8 } },
+		goals = {
+			{ owned = "dairy", icon = "🐄" },
+			{ counter = "dairy", target = 50 },
+			{ owned = "milker", icon = "👷" },
+			{ building = "dairy", branch = "cows", rank = 1, text = "cows2" },
+		},
+	},
+	{
 		key = "field",
 		icon = "pickup",
 		reward = { money = 10, boost = { "xp", 900 } },
@@ -1878,6 +1919,7 @@ Config.Quests = {
 		{ kind = "coop", target = 80, needs = "coop" },
 		{ kind = "mill", target = 80, needs = "mill" },
 		{ kind = "bakery", target = 25, needs = "bakery" },
+		{ kind = "dairy", target = 40, needs = "dairy" },
 	},
 }
 -- Cadeaux du temps de jeu, l'un après l'autre : minutes jouées dans la journée
@@ -1983,7 +2025,7 @@ Config.Titles = {
 	{ key = "legend", icon = "⭐", rarity = 3, style = { colors = { { 255, 255, 255 }, { 214, 198, 255 } }, edge = { 70, 44, 120 } } },
 	{ key = "loyal", icon = "🔥", streak = 7, style = { colors = { { 255, 214, 96 }, { 255, 108, 56 } }, edge = { 110, 28, 8 } } },
 	{ key = "tycoon", icon = "💰", counter = "earned", target = 25000, style = { colors = { { 178, 255, 220 }, { 48, 200, 156 } }, edge = { 6, 74, 62 } } },
-	{ key = "master", icon = "👑", counter = "upgrades", target = 300, style = { colors = { { 236, 208, 255 }, { 166, 104, 248 } }, edge = { 58, 20, 110 } } },
+	{ key = "master", icon = "👑", counter = "upgrades", target = 330, style = { colors = { { 236, 208, 255 }, { 166, 104, 248 } }, edge = { 58, 20, 110 } } },
 } :: { any }
 
 -- Classements du village : début du nom de leurs DataStores, joueurs affichés, secondes avant le premier affichage,

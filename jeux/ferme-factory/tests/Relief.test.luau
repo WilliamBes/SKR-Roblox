@@ -10,6 +10,12 @@ for angle = 0, 359 do
 end
 assert(math.abs(Relief.lisiere(Config, 0) - (Config.Map.farmDistance + Config.Map.farmDepth / 2)) < 0.01, "le fond d'une ferme")
 assert(math.abs(Relief.lisiere(Config, 45) - Relief.lisiere(Config, 135)) < 0.01, "les quatre coins se ressemblent")
+local map = Config.Map
+local far = map.farmDistance + map.farmDepth / 2
+for i, half in { -map.farmSides[1], map.farmSides[2] } do
+	local corner = math.deg(math.atan2(half, far)) * (if i == 1 then 1 else -1)
+	assert(math.abs(Relief.lisiere(Config, corner) - math.sqrt(half * half + far * far)) < 0.01, "le coin du fond d'une ferme")
+end
 
 -- Où l'on marche, où pousse l'herbe
 assert(Relief.terre(Config, 300, 0) > 0 and Relief.terre(Config, 700, 0) < 0, "dedans, dehors")

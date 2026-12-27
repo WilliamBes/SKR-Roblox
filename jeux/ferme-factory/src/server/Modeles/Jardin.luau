@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Convoyeurs = require(ReplicatedStorage.Shared.Convoyeurs)
 local Palette = require(ReplicatedStorage.Shared.Palette)
+local Plan = require(ReplicatedStorage.Shared.Plan)
 local Prairie = require(ReplicatedStorage.Shared.Prairie)
 local Bloc = require(script.Parent.Bloc)
 local Decor = require(script.Parent.Decor)
@@ -22,13 +23,13 @@ local WOOD = Enum.Material.Wood
 
 -- Sème des plantes de ce rayon là où l'herbe est libre, à l'écart de celles déjà plantées (taken : voir Prairie.plante)
 local function sow(cf: CFrame, random: Random, taken: { { number } }, count: number, radius: number, place: (Vector3, number) -> ())
-	local halfWidth, halfDepth = Config.Map.farmWidth / 2, Config.Map.farmDepth / 2
+	local sides, halfDepth = Config.Map.farmSides, Config.Map.farmDepth / 2
 	local placed = 0
 	for _ = 1, count * 5 do
 		if placed >= count then
 			return
 		end
-		local x = random:NextNumber(-halfWidth, halfWidth)
+		local x = random:NextNumber(sides[1], sides[2])
 		local z = random:NextNumber(-halfDepth, halfDepth)
 		if Prairie.free(Config, x, z, radius) and Prairie.plante(taken, x, z, radius) then
 			placed += 1
@@ -168,33 +169,38 @@ end
 -- cf : centre de la ferme au sol
 function Jardin.build(parent: Instance, cf: CFrame, seed: number, halfGate: number): Folder
 	local settings, map = Config.Farm.decor, Config.Map
-	local halfWidth, halfDepth = map.farmWidth / 2, map.farmDepth / 2
+	local halfDepth, middle = map.farmDepth / 2, Plan.milieu(Config)
+	local left, right = map.farmSides[1], map.farmSides[2]
 	local random = Random.new(seed * 131)
 	local garden = Bloc.folder(parent, "Jardin")
 	local function at(x: number, z: number, turn: number?): CFrame
 		return cf * CF(x, Config.Ground.lawn, z) * CFrame.Angles(0, math.rad(turn or 0), 0)
 	end
-	Voirie.pelouse(garden, at(0, 0), map.farmWidth, map.farmDepth, clair(C.herbe, 0.07), Convoyeurs.trous(Config))
+	local holes = {}
+	for i, hole in Convoyeurs.trous(Config) do
+		holes[i] = { hole[1] - middle, hole[2] - middle, hole[3], hole[4] }
+	end
+	Voirie.pelouse(garden, at(middle, 0), right - left, map.farmDepth, clair(C.herbe, 0.07), holes)
 
 	-- Clôture, ouverte à l'entrée, et haies vives tout du long
 	local function corner(x: number, z: number): Vector3
 		return (cf * CF(x, 0, z)).Position
 	end
-	Nature.fence(garden, corner(-halfWidth, -halfDepth), corner(-halfGate, -halfDepth))
-	Nature.fence(garden, corner(halfGate, -halfDepth), corner(halfWidth, -halfDepth))
-	Nature.fence(garden, corner(-halfWidth, -halfDepth), corner(-halfWidth, halfDepth))
-	Nature.fence(garden, corner(halfWidth, -halfDepth), corner(halfWidth, halfDepth))
-	Nature.fence(garden, corner(-halfWidth, halfDepth), corner(halfWidth, halfDepth))
+	Nature.fence(garden, corner(left, -halfDepth), corner(-halfGate, -halfDepth))
+	Nature.fence(garden, corner(halfGate, -halfDepth), corner(right, -halfDepth))
+	Nature.fence(garden, corner(left, -halfDepth), corner(left, halfDepth))
+	Nature.fence(garden, corner(right, -halfDepth), corner(right, halfDepth))
+	Nature.fence(garden, corner(left, halfDepth), corner(right, halfDepth))
 	local taken: { { number } } = {}
 	for i = 1, settings.hedges do
-		local side = if i % 2 == 0 then -1 else 1
+		local x = if i % 2 == 0 then left + 2.9 else right - 2.9
 		local z = -halfDepth + 5 + (i - 0.5 + random:NextNumber(-0.7, 0.7)) * (map.farmDepth - 10) / settings.hedges
-		Nature.bush(garden, corner(side * (halfWidth - 2.9), z), random, random:NextNumber(0.75, 1.05))
-		table.insert(taken, { side * (halfWidth - 2.9), z, 1.9 })
+		Nature.bush(garden, corner(x, z), random, random:NextNumber(0.75, 1.05))
+		table.insert(taken, { x, z, 1.9 })
 	end
 	-- Le fond, encore sauvage par endroits
 	for i = 1, settings.wild do
-		local x, z = random:NextNumber(-halfWidth + 6, halfWidth - 6), random:NextNumber(halfDepth - 24, halfDepth - 4)
+		local x, z = random:NextNumber(left + 6, right - 6), random:NextNumber(halfDepth - 24, halfDepth - 4)
 		if Prairie.free(Config, x, z, 1) and Prairie.plante(taken, x, z, 1) then
 			if i % 2 == 0 then
 				Nature.weeds(garden, corner(x, z), random)

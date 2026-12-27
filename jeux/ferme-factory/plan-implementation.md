@@ -393,6 +393,11 @@ Demandés par Florian après avoir joué.
 - [x] Écran des améliorations refait en rangées : en éventail, dix étapes par branche étaient illisibles sur un téléphone.
 - [x] Équilibrage refait avec la simulation : mêmes premiers pas qu'avant, tout acheté vers 10 h 50 de jeu.
 
+## Étable (27 décembre 2026) — fait
+
+- [x] Étable, vacher et lait : recette, arbre, partage du maïs, absence, chapitre, quête du jour, quatre allures et ruine.
+- [ ] Pâtisserie : 2 farine + 2 œufs + 2 lait → 1 gâteau. À droite de l'étable, sur la bande ajoutée côté bâtiments (la clôture est à 174 studs de l'allée) ; il y reste deux places libres, une par rangée.
+
 ## Contrôles à chaque étape
 
 1. `./outils/verifier.sh` affiche `OK`.
