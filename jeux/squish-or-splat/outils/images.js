@@ -122,8 +122,8 @@ const PAGE = {
 		+ splat(1500, 700, 390, "#ffd43b") + piece(crepes, [925, 85, 625, 615], 1530, 690, 590, 9)
 		+ piece(crepes, [190, 160, 690, 605], 340, 690, 620) + piece(presse, [485, 0, 950, 980], 950, 520, 1070)
 		+ title("SQUISH", 420, 240, 200, "#fff", -5) + title("OR SPLAT?", 1470, 240, 158, "#ffe14a", 5)],
-	"miniature-2-stand": [1920, 1080, () => view("encore.jpg", [120, 60, 1680, 945], 1080) + title("PRESS AGAIN?", 960, 985, 210, "#ffe14a", -3)],
-	"miniature-3-capsules": [1920, 1080, () => view("capsules.jpg", [90, 76, 1740, 979]) + title("ROLL FOR PETS!", 960, 210, 200, "#ffe14a")],
+	"miniature-2-stand": [1920, 1080, () => view("encore.jpg", [120, 60, 1680, 945], 1080) + title("PRESS", 300, 520, 180, "#fff", -6) + title("AGAIN?", 1620, 520, 170, "#ffe14a", 6)],
+	"miniature-3-capsules": [1920, 1080, () => view("capsules.jpg", [90, 76, 1740, 979]) + title("SO MANY PETS!", 960, 210, 200, "#ffe14a")],
 	"miniature-4-jouets": [1920, 1080, () => fond("f", "#d9b8ff", "#6a35e0", 960, 620, 1920, 1080) + piece(jouets, [992, 0, 928, 600], 960, 650, 1360) + title("COLLECT 40 TOYS!", 960, 185, 180)],
 	"miniature-5-splat": [1920, 1080, () => `<clipPath id="g"><path d="M0 0H1040L880 1080H0Z"/></clipPath><g transform="translate(480 0)">${view("apres.jpg", [500, 380, 1000, 563], 1080)}</g><g clip-path="url(#g)"><g transform="translate(-470 0)">${view("avant.jpg", [260, 150, 1400, 787], 1080)}</g></g><path d="M1040 0L880 1080" stroke="#fff" stroke-width="16"/>`
 		+ title("SQUISH", 430, 165, 160, "#fff", -5) + title("SPLAT!", 1500, 230, 230, "#ffe14a", 5)],

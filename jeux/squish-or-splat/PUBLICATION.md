@@ -68,13 +68,35 @@ Les 13 autres langues : [PUBLICATION-LANGUES.md](PUBLICATION-LANGUES.md).
 | --- | --- |
 | `miniature-1-presse.png` | A giant press squishes a frog toy, between a happy cat toy and a flattened toaster |
 | `miniature-5-splat.png` (nouvelle) | A cat toy under the press, then the same toy flat as a pancake |
-| `miniature-2-stand.png` (refaite) | The press comes down on a cosmic bunny toy, in front of shelves full of toys |
-| `miniature-3-capsules.png` | A crowd of pets in front of the capsule machine |
+| `miniature-2-stand.png` (refaite, titre remonté) | The press comes down on a cosmic bunny toy, in front of shelves full of toys |
+| `miniature-3-capsules.png` (titre changé : « SO MANY PETS! ») | A crowd of pets in front of the capsule machine |
 | `miniature-4-jouets.png` (refaite) | Twelve of the 40 toys to collect |
 
 Vidéo de la page : 30 s, 1920 × 1080, filmée dans le jeu, avec ses sons et sa musique. Règles de Roblox : 3 envois par mois, contrôle avant affichage, jeu réel seulement, pas de voix, pas de paroles, pas de promesse ni de mot comme « free », peu de texte. La version verticale (23 s, sans musique) sert aux clips courts hors de Roblox. Les deux fichiers sont hors du dépôt, trop lourds.
 
-Publicité : seules les images servent, 16:9. Les cinq miniatures suffisent. Objectif « All plays » pour comparer les images. Les joueurs venus d'une publicité ne comptent pas dans le classement de l'Accueil.
+## Campagne de publicité : 50 € sur 10 jours
+
+Règles relues le 27 décembre 2026 ([Ads Manager](https://create.roblox.com/docs/production/promotion/ads-manager)). Rien n'est lancé : c'est le propriétaire du compte qui paie et qui publie la campagne, une fois le jeu public.
+
+25 images : les cinq `miniature-*.png` (n° 1 à 5) et les vingt de `assets/roblox/pub/` (n° 6 à 25), en 1920 × 1080, moins de 3 Mo, sans texte important en bas (le nombre de joueurs peut le couvrir).
+
+Réglages : objectif **All plays** (le bon pour comparer des images), public **All Players** sans autre filtre, budget de 5 € par jour, 10 jours. L'objectif, le public et le type de budget ne changent plus après la publication.
+
+Roblox montre les images à parts égales et permet d'en couper une à tout moment. Avec 25 images d'un coup, chacune n'aurait que 2 € : trop peu pour les départager. D'où trois temps :
+
+| Jours | Images actives | Ensuite |
+| --- | --- | --- |
+| 1 à 4 (20 €) | 1, 5, 6, 8, 9, 10, 14, 16 : l'écrasement et le choix | couper les cinq moins bonnes |
+| 5 à 7 (15 €) | les trois meilleures, plus 7, 12, 15, 21 et 25 | garder les trois meilleures |
+| 8 à 10 (15 €) | les trois gagnantes | les mettre sur l'Accueil |
+
+Comparer le coût par partie et le taux de clic. Attendre au moins 48 h avant de juger : les chiffres arrivent en retard, et le premier jour sert de réglage à Roblox. Regarder aussi la durée des parties : une image qui attire des joueurs qui partent aussitôt n'est pas bonne.
+
+Les images 2, 3, 4, 11, 13, 17, 18, 19, 20, 22, 23 et 24 restent en réserve, par exemple pour une mise à jour. Les joueurs venus d'une publicité ne comptent pas dans le classement de l'Accueil.
+
+## Logo : propositions
+
+Huit propositions en 512 × 512 dans `assets/roblox/logos/` (A à H). L'icône en place reste `icone.png` tant qu'aucune n'est choisie.
 
 ## Genre
 
