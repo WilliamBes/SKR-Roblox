@@ -98,7 +98,8 @@ function piece(href, [x, y, w, h], cx, cy, width, angle = 0) {
 	const s = width / w, id = `z${++clips}`;
 	return `<g filter="url(#contour)"><g transform="translate(${cx} ${cy}) rotate(${angle}) scale(${s}) translate(${-x - w / 2} ${-y - h / 2})" filter="url(#vif)"><clipPath id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath><image href="${href}" width="1920" height="1055" clip-path="url(#${id})"/></g></g>`;
 }
-const view = (file, [x, y, w, h]) => `<svg width="1920" height="1080" viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMidYMid slice" style="filter:saturate(1.1) contrast(1.03)"><image href="${url(file)}" width="1920" height="1055"/></svg>`;
+// Vue plein cadre. Les vues tirées du tournage font 1080 de haut, les captures de Studio 1055.
+const view = (file, [x, y, w, h], height = 1055) => `<svg width="1920" height="1080" viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMidYMid slice" style="filter:saturate(1.1) contrast(1.03)"><image href="${url(file)}" width="1920" height="${height}"/></svg>`;
 // Tache de pâte : un rond aux bords en gouttes
 const splat = (cx, cy, r, color) => `<g fill="${color}" stroke="${INK}" stroke-width="${r * 0.07}" paint-order="stroke">${[0, 1].map((top) => `<g ${top ? 'stroke="none"' : ""}><circle cx="${cx}" cy="${cy}" r="${r * 0.72}"/>${Array.from({ length: 11 }, (_, i) => {
 	const a = (i / 11) * Math.PI * 2 + 0.2, d = r * (0.74 + ((i * 7) % 5) * 0.08), q = r * (0.15 + ((i * 3) % 4) * 0.035);
@@ -121,9 +122,11 @@ const PAGE = {
 		+ splat(1500, 700, 390, "#ffd43b") + piece(crepes, [925, 85, 625, 615], 1530, 690, 590, 9)
 		+ piece(crepes, [190, 160, 690, 605], 340, 690, 620) + piece(presse, [485, 0, 950, 980], 950, 520, 1070)
 		+ title("SQUISH", 420, 240, 200, "#fff", -5) + title("OR SPLAT?", 1470, 240, 158, "#ffe14a", 5)],
-	"miniature-2-stand": [1920, 1080, () => view("stand.jpg", [400, 95, 1130, 636]) + title("KEEP IT OR PRESS AGAIN?", 960, 190, 140)],
+	"miniature-2-stand": [1920, 1080, () => view("encore.jpg", [120, 60, 1680, 945], 1080) + title("PRESS AGAIN?", 960, 985, 210, "#ffe14a", -3)],
 	"miniature-3-capsules": [1920, 1080, () => view("capsules.jpg", [90, 76, 1740, 979]) + title("ROLL FOR PETS!", 960, 210, 200, "#ffe14a")],
-	"miniature-4-jouets": [1920, 1080, () => fond("f", "#d9b8ff", "#6a35e0", 960, 620, 1920, 1080) + piece(jouets, [0, 0, 1920, 1040], 960, 625, 1660) + title("COLLECT 40 TOYS!", 960, 185, 180)],
+	"miniature-4-jouets": [1920, 1080, () => fond("f", "#d9b8ff", "#6a35e0", 960, 620, 1920, 1080) + piece(jouets, [992, 0, 928, 600], 960, 650, 1360) + title("COLLECT 40 TOYS!", 960, 185, 180)],
+	"miniature-5-splat": [1920, 1080, () => `<clipPath id="g"><path d="M0 0H1040L880 1080H0Z"/></clipPath><g transform="translate(480 0)">${view("apres.jpg", [500, 380, 1000, 563], 1080)}</g><g clip-path="url(#g)"><g transform="translate(-470 0)">${view("avant.jpg", [260, 150, 1400, 787], 1080)}</g></g><path d="M1040 0L880 1080" stroke="#fff" stroke-width="16"/>`
+		+ title("SQUISH", 430, 165, 160, "#fff", -5) + title("SPLAT!", 1500, 230, 230, "#ffe14a", 5)],
 };
 for (const [name, [width, height, draw]] of Object.entries(PAGE)) {
 	shoot(name, width, height, draw());

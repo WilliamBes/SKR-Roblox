@@ -42,10 +42,11 @@ Réglages de la place, une fois : 6 joueurs par serveur, « Studio Access to API
 ## Reste à faire avant la mise en ligne
 
 - Contrôler dans Studio le jouet de la semaine, écrit sans Studio : la fête quand il sort (action de test `testWeekly`), le socle et son panneau sur la place, sa page de collection et la fenêtre « Odds », sur ordinateur et téléphone.
-- Valider les textes de la page ([PUBLICATION.md](PUBLICATION.md)), puis les copier après avoir publié cette version.
+- Activer les miniatures de l'Accueil et envoyer la vidéo de la page ([PUBLICATION.md](PUBLICATION.md)).
+- Faire jouer cinq personnes sans aide, dont une sur téléphone.
 - Tester un achat avec un autre compte que celui du créateur.
-- Remplir le questionnaire de contenu en déclarant les tirages aléatoires payants, puis rendre le jeu public.
+- Passer les nouveautés en version 1.0.0, publier, puis rendre le jeu public.
 
-Déjà fait le 23 décembre 2026 : 7 passes et 7 achats en vente, place privée publiée (placeId 98339530932371, universeId 10793577528), description, 6 joueurs par serveur, icône et 4 miniatures, sauvegarde testée.
+Déjà fait le 23 décembre 2026 : 7 passes et 7 achats en vente, place privée publiée (placeId 98339530932371, universeId 10793577528), description, 6 joueurs par serveur, icône et 4 miniatures, sauvegarde testée. Depuis : questionnaire de contenu rempli (note Mild), page traduite sauf en portugais.
 
 Suivi complet : [CHECKLIST.md](CHECKLIST.md).
