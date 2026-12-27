@@ -28,6 +28,10 @@ data.upgrades.shelf = 0
 
 assert(Economie.offline(Config, data, none, Config.Offline.min - 1) == 0, "absence trop courte")
 assert(Economie.offline(Config, data, none, 1e9) == Economie.offline(Config, data, none, Config.Offline.max), "absence plafonnée")
+assert(Economie.offline(Config, data, none, 600) == Economie.income(Config, data, none) * 600 * Config.Offline.rate, "absence courte : une part des gains")
+local rich = Donnees.new(Config)
+rich.shelf = { { f = 1, r = 1, v = 1e12 } }
+assert(Economie.offline(Config, rich, none, 1e9) == Economie.rebirthCost(Config, 0) * Config.Offline.share, "une absence ne paie pas le rebirth")
 
 data.seen.f1r1 = true
 data.pancakes.f1r1 = 2
