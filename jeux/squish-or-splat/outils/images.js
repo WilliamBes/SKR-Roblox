@@ -117,7 +117,6 @@ function item([icon, tone, text]) {
 fs.mkdirSync(OUT, { recursive: true });
 const presse = cutout("presse"), jouets = cutout("jouets"), crepes = cutout("crepes");
 const PAGE = {
-	icone: [512, 512, () => fond("f", "#fff27a", "#ffab14", 256, 300, 512, 512) + piece(presse, [480, 0, 960, 990], 256, 230, 596)],
 	"miniature-1-presse": [1920, 1080, () => `<clipPath id="g"><path d="M0 0H1040L880 1080H0Z"/></clipPath>${fond("d", "#ff9ab0", "#e8274f", 1500, 620, 1920, 1080)}<g clip-path="url(#g)">${fond("v", "#c9ff8a", "#27b84a", 420, 620, 1920, 1080)}</g><path d="M1040 0L880 1080" stroke="#fff" stroke-width="16"/>`
 		+ splat(1500, 700, 390, "#ffd43b") + piece(crepes, [925, 85, 625, 615], 1530, 690, 590, 9)
 		+ piece(crepes, [190, 160, 690, 605], 340, 690, 620) + piece(presse, [485, 0, 950, 980], 950, 520, 1070)
