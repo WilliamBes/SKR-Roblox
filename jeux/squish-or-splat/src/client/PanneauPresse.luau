@@ -315,12 +315,67 @@ function PanneauPresse.start(ctx: any)
 		refresh()
 	end)
 
+	-- Le conseil d'un autre joueur : sa photo et ce qu'il dit, et le bouton conseillé qui clignote
+	local bubble = UI.make("Frame", { Name = "Conseil", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -56), Size = UDim2.fromOffset(430, 76), BackgroundTransparency = 1, ZIndex = 8, Visible = false, Parent = decide })
+	local bubbleScale = UI.make("UIScale", { Parent = bubble })
+	local bubbleFace = UI.surface(bubble, "go", 22)
+	local portrait = UI.make("ImageLabel", { Position = UDim2.fromOffset(10, 8), Size = UDim2.fromOffset(58, 58), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 4, Parent = bubbleFace }, { UI.corner(29), UI.stroke(Color3.new(1, 1, 1), 3) })
+	local adviceText = UI.text({ Position = UDim2.fromOffset(78, 10), Size = UDim2.new(1, -90, 0, 54), Max = 34, TextWrapped = true, ZIndex = 4, Parent = bubbleFace })
+
+	local function halo(button: GuiObject): (Frame, Tween)
+		local ring = UI.make("Frame", { Name = "Halo", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Visible = false, ZIndex = 6, Parent = decide }, { UI.corner(30) })
+		local stroke = UI.stroke(UI.Colors.cash, 11)
+		stroke.Parent = ring
+		-- Suit le bouton, qui change de taille pendant le tutoriel
+		local function follow()
+			ring.Position = button.Position + UDim2.fromOffset(button.Size.X.Offset / 2, button.Size.Y.Offset / 2)
+			ring.Size = button.Size + UDim2.fromOffset(10, 10)
+		end
+		button:GetPropertyChangedSignal("Position"):Connect(follow)
+		button:GetPropertyChangedSignal("Size"):Connect(follow)
+		follow()
+		return ring, TweenService:Create(stroke, TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Thickness = 5, Transparency = 0.2 })
+	end
+	local halos = { keep = { halo(keep) }, press = { halo(again) } }
+	local advice: any = nil
+
+	local function showAdvice()
+		bubble.Visible = advice ~= nil
+		for choice, entry in halos do
+			local on = advice ~= nil and advice.vote == choice and (if choice == "keep" then keep else again).Visible
+			local ring, pulse = entry[1] :: Frame, entry[2] :: Tween
+			ring.Visible = on
+			if on then
+				pulse:Play()
+			else
+				pulse:Cancel()
+			end
+		end
+		if advice then
+			UI.recolor(bubble, if advice.vote == "keep" then "go" else "orange")
+			portrait.Image = "rbxthumb://type=AvatarHeadShot&id=" .. advice.id .. "&w=150&h=150"
+			adviceText.Text = ctx.tr(if advice.vote == "keep" then "advice_keep" else "advice_press", { advice.name })
+		end
+	end
+	ctx.onEvent("advice", function(given: any)
+		advice = given
+		showAdvice()
+		bubbleScale.Scale = 0.5
+		TweenService:Create(bubbleScale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		ctx.sound("good", 1.2)
+	end)
+
 	-- Les votes reçus sur sa propre presse
 	ctx.onEvent("stand", function(slot: number, fields: any)
 		if slot == ctx.player:GetAttribute("Stand") and fields.choice ~= nil then
 			local choice = fields.choice
 			local any = choice and choice.keep + choice.press > 0
-			votes.frame.Visible = any == true
+			-- Un seul conseil : la bulle suffit
+			votes.frame.Visible = choice ~= false and choice.keep + choice.press > 1
+			if not any and advice then
+				advice = nil
+				showAdvice()
+			end
 			if any then
 				votes.set(ctx.tr("ui_keep") .. " " .. choice.keep .. "  ·  " .. ctx.tr("ui_press") .. " " .. choice.press)
 			end

@@ -76,6 +76,7 @@ Config.Press = {
 	choiceTimeout = 45, -- le jouet est gardé tout seul après ce délai
 	reach = 45, -- distance maximale à sa presse pour jouer (sans presse automatique)
 	voteReach = 60, -- distance pour voter devant la presse d'un autre
+	adviceGap = 1.5, -- secondes avant de pouvoir changer le conseil donné
 }
 
 -- Versions rares : chaque pression réussie peut en donner une à un jouet qui n'en a pas. chance : par pression ; value : gain multiplié

@@ -46,6 +46,9 @@ local function multiplier(player: Player, data: any): number
 	return Economie.multiplier(Config, data, BonusService.get(player))
 end
 
+-- Dernier conseil donné par chaque joueur, pour qu'il ne clignote pas chez celui qui le reçoit
+local advisedAt: { [Player]: number } = {}
+
 local function votes(round: Round): (number, number)
 	local keep, press = 0, 0
 	for _, vote in round.votes do
@@ -307,6 +310,7 @@ function PressService.init()
 		end
 		rounds[player] = nil
 		autoOn[player] = nil
+		advisedAt[player] = nil
 		for _, other in rounds do
 			other.votes[player] = nil
 		end
@@ -343,9 +347,16 @@ function PressService.init()
 		if not owner or not round or owner == player or round.step ~= "choice" or not StandService.near(player, slot, Config.Press.voteReach) then
 			return
 		end
+		if round.votes[player] == vote or os.clock() - (advisedAt[player] or 0) < Config.Press.adviceGap then
+			return
+		end
+		advisedAt[player] = os.clock()
 		round.votes[player] = vote
 		local yes, no = votes(round)
 		StandService.publish(owner, { choice = { keep = yes, press = no } })
+		-- Celui qui hésite voit qui le conseille, et le conseiller sait que c'est parti
+		Session.send(owner, "advice", { id = player.UserId, name = player.DisplayName, vote = vote })
+		Session.notify(player, "msg_advice_sent", nil, "good")
 	end)
 	Session.onState(function(player, data, state)
 		local round = rounds[player]
