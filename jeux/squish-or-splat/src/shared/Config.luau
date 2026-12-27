@@ -109,9 +109,9 @@ Config.SpecialOrder = { "golden", "party", "jumbo" } -- le plus rare d'abord
 ----------------------------------------------------------------------------------------------------
 -- Améliorations. cost × growth^niveau. gate : niveau le plus haut avant le premier rebirth, puis niveaux ouverts par rebirth
 Config.Upgrades = {
-	power = { cost = 20, growth = 1.85, max = 60, factor = 1.32, gate = { 20, 5 } }, -- gain des jouets × factor par niveau
+	power = { cost = 20, growth = 1.85, max = 60, factor = 1.32, gate = { 21, 5 } }, -- gain des jouets × factor par niveau
 	speed = { cost = 60, growth = 2.6, max = 10, base = 1.9, min = 0.65, gate = { 6, 1 } }, -- durée d'une pression, en secondes
-	shelf = { cost = 45, growth = 2.35, max = 24, gate = { 10, 3 } }, -- une place de plus par niveau
+	shelf = { cost = 45, growth = 2.35, max = 24, gate = { 11, 3 } }, -- une place de plus par niveau
 }
 Config.UpgradeOrder = { "power", "speed", "shelf" }
 Config.UpgradeButtons = { "power", "speed" } -- à l'écran ; l'étagère s'améliore en marchant sur un bouton (Pads.upgrade)
@@ -121,7 +121,7 @@ Config.ShelfMax = 40 -- places dessinées sur les étagères
 ----------------------------------------------------------------------------------------------------
 -- Rebirth : remet à zéro l'argent, la presse et l'étagère
 Config.Rebirth = {
-	cost = 2500000,
+	cost = 6000000,
 	growth = { 25, 20, 20, 17, 14 }, -- multiplie le prix à chaque rebirth ; le dernier se répète
 	bonus = 0.75, -- gains en plus par rebirth
 	start = 0, -- argent de départ après un rebirth
