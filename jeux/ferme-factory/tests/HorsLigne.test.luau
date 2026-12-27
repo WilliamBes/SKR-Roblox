@@ -77,6 +77,14 @@ data.tankWater = 1000
 result = HorsLigne.run(Config, data, 8 * 3600, middle)
 assert(result.produced.flour > 0 and result.produced.bread > 0, "farine et pain pendant l'absence")
 
+-- L'étable et son vacher, avec le maïs du champ
+data = Donnees.new(Config)
+data.owned.dairy, data.owned.milker = true, true
+data.output.field = { corn = { 400, 0, 0 } }
+data.tankWater = 1000
+result = HorsLigne.run(Config, data, 8 * 3600, middle)
+assert(result.produced.milk > 0 and Caisses.count(data.output.field, "corn") < 400, "du lait pendant l'absence")
+
 -- Au-delà du plafond, la ferme s'arrête et le résumé le dit
 data = Donnees.new(Config)
 result = HorsLigne.run(Config, data, Config.Offline.maxSeconds + 3600, middle)

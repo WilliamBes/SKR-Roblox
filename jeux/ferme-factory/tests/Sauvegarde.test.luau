@@ -21,4 +21,14 @@ for _ = 1, 2 do
 	assert(old.output.coop.egg[1] == 5 and old.output.coop.egg[2] == 2, "les œufs rentrent au poulailler, une seule fois")
 end
 
+-- Le chapitre de l'étable s'est glissé en huitième : qui l'avait dépassé garde ses chapitres faits, une seule fois
+for before, after in { [6] = 6, [7] = 7, [8] = 9, [11] = 12 } do
+	local player: any = Donnees.new(Config)
+	player.chapters, player.trees = before, 1
+	for _ = 1, 2 do
+		Donnees.migrate(Config, player)
+		assert(player.chapters == after, "chapitre " .. before)
+	end
+end
+
 print("Sauvegarde OK")

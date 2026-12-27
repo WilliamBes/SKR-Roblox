@@ -26,6 +26,14 @@ data.owned.mill = nil
 assert(not Transport.setShare(Config, data, "tank", "barn", 50), "pas une source")
 assert(not Transport.setShare(Config, data, "field", "barn", 0 / 0), "valeur absurde")
 
+-- Le maïs a son propre partage dès que l'étable est là, et le lait va au stockage
+data = farm()
+data.owned.dairy = true
+shares = Transport.shares(Config, data, "corn")
+assert(shares.dairy == 70 and shares.barn == 30, "le maïs nourrit d'abord les vaches")
+assert(Transport.shares(Config, data, "field").dairy == nil, "pas de blé pour les vaches")
+assert(Transport.shares(Config, data, "dairy").barn == 100, "le lait va au stockage")
+
 -- Un voyage du champ : la caisse quitte la sortie, puis arrive
 data = farm()
 data.output.field = { wheat = { 100, 0, 0 } }

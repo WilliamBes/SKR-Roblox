@@ -111,6 +111,7 @@ La version 1 contient la chaîne complète : eau, blé, œufs, farine, pain.
 | Poulailler | Blé, eau | Œufs | Éleveur |
 | Moulin | Blé | Farine | Artisan |
 | Boulangerie | Farine, eau | Pain | Boulanger |
+| Étable | Maïs, eau | Lait | Vacher |
 | Stockage | Caisses de tout type | Caisses | Transporteurs PNJ |
 
 Recettes de départ :
@@ -122,8 +123,9 @@ Recettes de départ :
 | Poulailler | 2 blé + 1 eau → 1 œuf | 10 s, une fournée par poule |
 | Moulin | 3 blé → 1 farine | 4 s |
 | Boulangerie | 2 farine + 1 eau → 1 pain | 20 s, une fournée par four |
+| Étable | 2 maïs + 2 eau → 1 lait | 12 s, une fournée par vache |
 
-Prix de marché de départ (Commun) : blé 0,10 $, maïs 0,22 $, œuf 0,40 $, farine 0,42 $, pain 2,30 $. Graine de blé : 0,03 $, de maïs : 0,06 $. Rendement visé pour un blé : × 2 en œufs, × 1,5 en farine, × 4 en pain.
+Prix de marché de départ (Commun) : blé 0,10 $, maïs 0,22 $, œuf 0,40 $, farine 0,42 $, lait 0,90 $, pain 2,30 $. Graine de blé : 0,03 $, de maïs : 0,06 $. Rendement visé pour un blé : × 2 en œufs, × 1,5 en farine, × 4 en pain.
 
 ## Réservoir d'eau
 
@@ -155,7 +157,8 @@ Prix de marché de départ (Commun) : blé 0,10 $, maïs 0,22 $, œuf 0,40 $, fa
 
 - Moulin : blé → farine. Artisan pour l'automatiser.
 - Boulangerie : farine + eau → pain. Boulanger pour l'automatiser.
-- Ces bâtiments avancés se relient par **convoyeurs** (voir section 8).
+- Étable : maïs + eau → lait. Les vaches ne mangent pas de blé. Vacher pour l'automatiser. Prochaine étape prévue : la pâtisserie (2 farine + 2 œufs + 2 lait → 1 gâteau, 9 $).
+- Le moulin et la boulangerie se relient par **convoyeurs** (voir section 8).
 
 ## Stockage
 

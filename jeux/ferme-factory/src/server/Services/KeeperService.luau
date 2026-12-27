@@ -1,4 +1,4 @@
--- Les employés des bâtiments qui transforment (éleveur, artisan, boulanger) : chacun va chercher ce qui manque au
+-- Les employés des bâtiments qui transforment (éleveur, artisan, boulanger, vacher) : chacun va chercher ce qui manque au
 -- sien, le dépose, puis ramasse ce qui est prêt. Comme pour le fermier, le serveur ne pose qu'un repère avec le but
 -- et le geste : chaque appareil dessine le personnage.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,7 +17,7 @@ local StatsService = require(script.Parent.StatsService)
 
 local KeeperService = {}
 
-local GESTURES = { wheat = "plant", water = "water" } -- geste en rapportant sa charge ; sinon il la pose
+local GESTURES = { wheat = "plant", corn = "plant", water = "water" } -- geste en rapportant sa charge ; sinon il la pose
 
 -- Une étape : aller à spot par les chemins, puis faire action pendant seconds en regardant vers face
 type Step = { spot: { number }, face: { number }, action: string, seconds: number, speed: number, status: string?, errand: string? }
@@ -61,7 +61,7 @@ local function advance(player: Player, data: any, farm: PlotService.Farm, keeper
 		local amount = Atelier.deliver(Config, data, building, keeper.delivering)
 		StatsService.shop(player, data, before, "Water") -- il paie l'eau quand la réserve est vide
 		if amount > 0 then
-			if keeper.delivering == "wheat" then
+			if keeper.delivering == "wheat" or keeper.delivering == "corn" then
 				FieldService.refreshOutput(player)
 			end
 			Session.changed(player)

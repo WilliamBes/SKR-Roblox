@@ -84,16 +84,21 @@ local function value(building: string, key: string): number
 	return Progression.value(Config, data, building, key)
 end
 
-local out = { field = 0, coop = 0, mill = 0, bakery = 0 }
-local inp = { coop = { wheat = 0 }, mill = { wheat = 0 }, bakery = { flour = 0 } }
-local shelf = { wheat = 0, egg = 0, flour = 0, bread = 0 }
-local water = { coop = 0, mill = 0, bakery = 0 }
-local PRODUCT = { field = "wheat", coop = "egg", mill = "flour", bakery = "bread" }
-local WORKSHOPS = { "coop", "mill", "bakery" }
-local EMPLOYEE = { coop = "keeper", mill = "artisan", bakery = "baker" }
+-- out : ce qui attend à chaque sortie, un nom par produit : le champ en a deux, « field » pour le blé et « corn » pour le maïs
+local out = { field = 0, corn = 0, coop = 0, mill = 0, bakery = 0, dairy = 0 }
+local inp = { coop = { wheat = 0 }, mill = { wheat = 0 }, bakery = { flour = 0 }, dairy = { corn = 0 } }
+local shelf = { wheat = 0, corn = 0, egg = 0, flour = 0, bread = 0, milk = 0 }
+local water = { coop = 0, mill = 0, bakery = 0, dairy = 0 }
+local PRODUCT = { field = "wheat", corn = "corn", coop = "egg", mill = "flour", bakery = "bread", dairy = "milk" }
+local WORKSHOPS = { "coop", "mill", "bakery", "dairy" }
+local EMPLOYEE = Config.Keepers
+-- Le bâtiment d'une sortie
+local function owner(source: string): string
+	return if source == "corn" then "field" else source
+end
 
 local function capacity(building: string): number
-	return value(building, "output") * Progression.crateSize(Config, data, building)
+	return value(owner(building), "output") * Progression.crateSize(Config, data, owner(building))
 end
 
 local function seedCount(): number
@@ -102,8 +107,34 @@ end
 
 local function produce(building: string, n: number)
 	out[building] += n
-	Progression.addXp(Config, data, building, n)
+	Progression.addXp(Config, data, owner(building), n)
 end
+
+-- Parcelles de maïs, dès que l'étable est là : la part de ce que les bâtiments demandent, au moins une et au plus la moitié
+local share, shareAt = 0, -math.huge -- revu toutes les minutes
+local function cornShare(): number
+	if time < shareAt + 60 then
+		return share
+	end
+	shareAt = time
+	local plots = value("field", "plots")
+	if not data.owned.dairy or plots < 2 then
+		share = 0
+		return share
+	end
+	local wheat, corn = 0, 0
+	for _, building in WORKSHOPS do
+		if data.owned[building] then
+			local recipe = Config.Recipes[building]
+			local rate = Progression.pace(Config, data, building) / recipe.seconds
+			wheat += (recipe.inputs.wheat or 0) * rate
+			corn += (recipe.inputs.corn or 0) * rate * Config.Crops.corn.grow
+		end
+	end
+	share = math.clamp(math.round(plots * corn / (wheat + corn)), 1, math.max(1, plots // 2)) / plots
+	return share
+end
+local cornSeeds = 0 -- graines de maïs déjà payées, en trop ou à rattraper : la réserve commune est comptée en graines de blé
 
 -- Une récolte de n cases, avec les doubles du rendement tant qu'il y a la place. byHand : par le joueur, avec ce que ses
 -- récoltes dorées rapportent en moyenne
@@ -112,15 +143,27 @@ local GOLDEN = Config.Field.golden
 local function gather(n: number, byHand: boolean?)
 	local each = value("field", "yield")
 	doubles += n * (each + if byHand then (1 + each) * GOLDEN.chance * (GOLDEN.times - 1) else 0)
-	local more = math.clamp(math.floor(doubles), 0, math.max(0, capacity("field") - out.field - n))
+	local corn = n * cornShare()
+	local whole = math.floor(cornSeeds + corn)
+	cornSeeds += corn - whole
+	-- Chaque culture a sa place à la sortie ; une culture qui déborde laisse ses cases à l'autre
+	whole = math.clamp(whole, math.max(0, n - (capacity("field") - out.field)), math.max(0, math.min(n, capacity("corn") - out.corn)))
+	data.money = math.max(0, data.money - whole * (Config.Crops.corn.seedPrice - Config.SeedPrice))
+	local more = math.clamp(math.floor(doubles), 0, math.max(0, capacity("field") - out.field - (n - whole)))
 	doubles %= 1
-	produce("field", n + more)
+	produce("field", n - whole + more)
+	produce("corn", whole)
 end
 
 local function addEarnings(amount: number)
 	data.money += amount * BONUS
 	data.earned += amount
 	income += amount
+end
+
+-- Cases que le champ peut encore récolter : la place du blé, et celle du maïs quand il en pousse
+local function fieldRoom(): number
+	return capacity("field") - out.field + (if cornShare() > 0 then math.max(0, capacity("corn") - out.corn) else 0)
 end
 
 -- Seaux et réservoir : l'eau coûte tant qu'il n'y a pas de forage, sauf sous la pluie
@@ -135,13 +178,13 @@ end
 -- Production automatique. Le joueur moyen tient son seau plein pour le fermier : l'eau est payée à chaque plant.
 
 local farmerCarry = 0
-local batchCarry = { coop = 0, mill = 0, bakery = 0 }
+local batchCarry = { coop = 0, mill = 0, bakery = 0, dairy = 0 }
 
 local function automation()
 	if data.owned.farmer then
-		local tiles, cycle = Progression.farmCycle(Config, data)
+		local tiles, cycle = Progression.farmCycle(Config, data, 1 + cornShare() * (Config.Crops.corn.grow - 1))
 		farmerCarry += tiles / cycle
-		local n = math.min(math.floor(farmerCarry), capacity("field") - out.field, seedCount())
+		local n = math.min(math.floor(farmerCarry), fieldRoom(), seedCount())
 		if n > 0 then
 			farmerCarry -= n
 			data.seeds[1] -= n
@@ -201,9 +244,8 @@ local function carriers()
 	end
 	for _, building in WORKSHOPS do
 		if data.owned[building] then
-			-- L'employé apporte une caisse par course, plus vite avec ses soins. L'artisan et le boulanger n'ont pas
-			-- encore leurs réglages : ceux de l'éleveur.
-			local worker = Config.Workers[EMPLOYEE[building]] or Config.Workers.keeper
+			-- L'employé apporte une caisse par course, plus vite avec ses soins
+			local worker = Config.Workers[EMPLOYEE[building]]
 			local employee = if data.owned[EMPLOYEE[building]] then SIZE * Progression.staffSpeed(Config, data, building, "worker") / worker.tripSeconds else 0
 			for item in Config.Recipes[building].inputs do
 				local room = value(building, "input") - inp[building][item]
@@ -279,7 +321,7 @@ local function takeFromStock(item: string, n: number)
 	end
 end
 
-local ITEMS = { "bread", "flour", "egg", "wheat" }
+local ITEMS = { "bread", "milk", "flour", "egg", "corn", "wheat" }
 
 -- Vend jusqu'à slots caisses, les plus chères d'abord
 local function sell(slots: number): number
@@ -288,7 +330,7 @@ local function sell(slots: number): number
 		local box = SIZE
 		for building, product in PRODUCT do
 			if product == item then
-				box = Progression.crateSize(Config, data, building)
+				box = Progression.crateSize(Config, data, owner(building))
 			end
 		end
 		while slots > 0 and sellable(item) >= 1 do
@@ -396,7 +438,7 @@ local function choose()
 	local seconds = 2 * VILLAGE / speed() + 6
 	local worth = sellableValue()
 	local dry = not data.owned.courier and seedCount() < 16 and data.money >= 16 * Config.SeedPrice
-	local fullEnough = worth >= math.max(3, data.money * 0.1) or out.field >= capacity("field") * 0.9
+	local fullEnough = worth >= math.max(3, data.money * 0.1) or fieldRoom() <= capacity("field") * 0.1
 	-- Le livreur vend à sa place et rapporte les graines : le joueur ne va plus au village
 	if dry or (not data.owned.courier and worth > 0.5 and (fullEnough or time - lastSale > 240)) then
 		start(seconds, function()
@@ -427,13 +469,17 @@ local function choose()
 	if not data.owned.porter then
 		for _, building in WORKSHOPS do
 			if data.owned[building] and not data.owned[EMPLOYEE[building]] then
-				local wheatNeed = value(building, "input") - (inp[building].wheat or value(building, "input"))
-				local from = out.field
-				if wheatNeed > 40 and from > 40 then
+				local item, source = "wheat", "field"
+				if inp[building].corn then
+					item, source = "corn", "corn"
+				end
+				local need = value(building, "input") - (inp[building][item] or value(building, "input"))
+				local from = out[source]
+				if need > 40 and from > 40 then
 					start(YARD_TRIP, function()
-						local n = math.min(slots() * SIZE, out.field, value(building, "input") - inp[building].wheat)
-						out.field -= n
-						inp[building].wheat += n
+						local n = math.min(slots() * SIZE, out[source], value(building, "input") - inp[building][item])
+						out[source] -= n
+						inp[building][item] += n
 						local recipe = Config.Recipes[building]
 						if recipe.water > 0 then
 							payWater(Config.BuildingWater - water[building])
@@ -451,13 +497,14 @@ local function choose()
 	local grow = Progression.growSeconds(Config, data)
 	local share = plots * Config.Field.size ^ 2
 	if data.owned.farmer then
-		local _, cycle = Progression.farmCycle(Config, data)
+		grow *= 1 + cornShare() * (Config.Crops.corn.grow - 1)
+		local _, cycle = Progression.farmCycle(Config, data, 1 + cornShare() * (Config.Crops.corn.grow - 1))
 		share = if ACTIVE then math.floor(share * (1 - grow / cycle)) else 0
 	end
-	if share >= 10 and seedCount() > 0 and out.field < capacity("field") then
+	if share >= 10 and seedCount() > 0 and fieldRoom() > 0 then
 		-- Un tour de champ à la main. La toute première fois : une petite rangée, pour vendre vite.
 		local tools = Travail.tools(Config, data)
-		local tiles = math.min(share, seedCount(), capacity("field") - out.field)
+		local tiles = math.min(share, seedCount(), fieldRoom())
 		if firstSale then
 			tiles = math.min(tiles, 12)
 		end
@@ -472,7 +519,7 @@ local function choose()
 		local wait = math.max(0, grow - pour * TAP)
 		start(work + wait, function()
 			-- Le fermier a pu remplir la sortie entre-temps
-			tiles = math.min(tiles, seedCount(), capacity("field") - out.field)
+			tiles = math.min(tiles, seedCount(), fieldRoom())
 			data.seeds[1] -= tiles
 			gather(tiles, true)
 			payWater(tiles)
@@ -500,7 +547,7 @@ local LIMIT = if COMPLET then 24 * 3600 else 12 * 3600
 
 -- Reste-t-il une amélioration ou un véhicule à acheter ?
 local function done(): boolean
-	if not data.owned.baker then
+	if not data.owned.milker then
 		return false
 	elseif not COMPLET then
 		return true
@@ -588,7 +635,7 @@ for _, report in reports do
 	table.insert(line, string.format("%s=%.1f", clock(report[1]), report[2]))
 end
 print("  " .. table.concat(line, "  "))
-print(string.format("Fin à %s, %s", clock(time), if done() then (if COMPLET then "tout est acheté" else "boulanger engagé") else "PAS terminé"))
+print(string.format("Fin à %s, %s", clock(time), if done() then (if COMPLET then "tout est acheté" else "vacher engagé") else "PAS terminé"))
 local levels = {}
 for _, building in Config.TreeOrder do
 	table.insert(levels, building .. " " .. Progression.buildingLevel(Config, data, building))

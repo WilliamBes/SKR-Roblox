@@ -112,9 +112,9 @@ function Progression.growSeconds(config: any, data: any): number
 end
 
 -- Branches qui ajoutent des fournées menées en même temps
-local TOGETHER = { "hens", "ovens" }
+local TOGETHER = { "hens", "ovens", "cows" }
 
--- Allure d'un bâtiment qui transforme, 1 au départ : sa vitesse, les fournées menées en même temps (poules, fours),
+-- Allure d'un bâtiment qui transforme, 1 au départ : sa vitesse, les fournées menées en même temps (poules, fours, vaches),
 -- les soins de son employé et le boost de production
 function Progression.pace(config: any, data: any, building: string): number
 	local pace = Progression.value(config, data, building, "speed")
