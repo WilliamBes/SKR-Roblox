@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Carte = require(ReplicatedStorage.Shared.Carte)
 local Collection = require(ReplicatedStorage.Shared.Collection)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economie = require(ReplicatedStorage.Shared.Economie)
@@ -10,6 +11,7 @@ local BonusService = require(script.Parent.BonusService)
 local MissionService = require(script.Parent.MissionService)
 local PressService = require(script.Parent.PressService)
 local Session = require(script.Parent.Session)
+local StandService = require(script.Parent.StandService)
 local StatsService = require(script.Parent.StatsService)
 local TutorialService = require(script.Parent.TutorialService)
 
@@ -99,10 +101,16 @@ function ProgressService.init()
 		if type(key) ~= "string" or not Config.Upgrades[key] then
 			return
 		end
+		-- L'étagère s'améliore depuis son bouton au sol
+		local slot = StandService.slot(player)
+		if key == "shelf" and not (slot and Session.near(player, Carte.upgrade(slot).Position, Config.Pads.upgradeReach)) then
+			return
+		end
 		local price = Economie.cost(Config, data, key)
 		if price and Economie.buy(Config, data, key) then
 			StatsService.spend(player, price, data.money, key)
 			Session.send(player, "bought", key)
+			StandService.refresh(player)
 			MissionService.progress(player, data, "upgrade", 1)
 			TutorialService.advance(player, data, "upgrade")
 			Session.changed(player)
@@ -123,7 +131,7 @@ function ProgressService.init()
 		end
 	end)
 	Session.onAction("trial", function(player, data)
-		if data.trialUsed or BonusService.has(player, "auto") then
+		if data.trialUsed or BonusService.owns(player, "auto") then
 			return
 		end
 		data.trialUsed = true
@@ -146,8 +154,10 @@ function ProgressService.init()
 					data.settings.language = value
 				end
 			end
-		elseif Config.Settings[key] ~= nil and type(value) == "boolean" then
+		elseif type(value) == "boolean" and type(Config.Settings[key]) == "boolean" then
 			data.settings[key] = value
+		elseif type(value) == "number" and value == value and type(Config.Settings[key]) == "number" then
+			data.settings[key] = math.clamp(value, 0, 1)
 		end
 		Session.changed(player)
 	end)

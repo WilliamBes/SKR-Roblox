@@ -46,6 +46,25 @@ function StandService.animate(player: Player, kind: string, info: any)
 	end
 end
 
+-- Republie ce qui dépend des passes, des amis et des améliorations, s'il a changé
+function StandService.refresh(player: Player)
+	local slot, data = slots[player], Session.data(player)
+	if not slot or not data then
+		return
+	end
+	local bonus = BonusService.get(player)
+	local now = {
+		vip = BonusService.has(player, "vip"),
+		mult = Economie.multiplier(Config, data, bonus), -- pour l'étiquette de gain sous chaque jouet
+		slots = Economie.slots(Config, data, bonus), -- places ouvertes de l'étagère
+	}
+	for key, value in now :: { [string]: any } do
+		if views[slot][key] ~= value then
+			StandService.publish(player, { [key] = value })
+		end
+	end
+end
+
 local function spawnAt(player: Player, character: Model)
 	local slot = slots[player]
 	if slot then
@@ -80,6 +99,7 @@ function StandService.init()
 			shelf = data.shelf,
 			rebirths = data.rebirths,
 			vip = false,
+			slots = Economie.slots(Config, data, BonusService.get(player)),
 		})
 		player.CharacterAdded:Connect(function(character)
 			character:WaitForChild("HumanoidRootPart", 10)
@@ -106,17 +126,8 @@ function StandService.init()
 		StandService.home(player)
 	end)
 	Session.onTick(2, function()
-		for player, slot in slots do
-			local vip = BonusService.has(player, "vip")
-			if views[slot].vip ~= vip then
-				StandService.publish(player, { vip = vip })
-			end
-			-- Pour l'étiquette de gain sous chaque jouet
-			local data = Session.data(player)
-			local mult = if data then Economie.multiplier(Config, data, BonusService.get(player)) else 1
-			if views[slot].mult ~= mult then
-				StandService.publish(player, { mult = mult })
-			end
+		for player in slots do
+			StandService.refresh(player)
 		end
 	end)
 	Players.CharacterAutoLoads = false

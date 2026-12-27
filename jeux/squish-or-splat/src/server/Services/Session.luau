@@ -154,6 +154,7 @@ local function join(player: Player, data: any)
 			data.tutorial = 0
 		end
 	end
+	Donnees.upgrade(data)
 	loaded[player] = data
 	for _, handler in joinHandlers do
 		local ok, err = pcall(handler, player, data)

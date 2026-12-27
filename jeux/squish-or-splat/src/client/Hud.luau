@@ -11,8 +11,8 @@ local UI = require(script.Parent.Composants)
 
 local Hud = {}
 
-local ICONS = { power = "power", speed = "bolt", shelf = "teddy" }
-local TONES = { power = "pink", speed = "orange", shelf = "info" }
+local ICONS = { power = "power", speed = "bolt" }
+local TONES = { power = "pink", speed = "orange" }
 local SMALL = 1000 -- largeur d'écran sous laquelle la liste des joueurs de Roblox est cachée
 
 -- Petite pastille d'achat Robux, cachée si le joueur a déjà le pass ou ne peut pas l'acheter
@@ -52,10 +52,10 @@ function Hud.start(ctx: any)
 	end)
 
 	-- Améliorations, à droite
-	local column = UI.make("Frame", { Name = "Ameliorations", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, -26), Size = UDim2.fromOffset(208, 292), BackgroundTransparency = 1, Parent = ctx.gui })
+	local column = UI.make("Frame", { Name = "Ameliorations", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, -26), Size = UDim2.fromOffset(208, 218), BackgroundTransparency = 1, Parent = ctx.gui })
 	ctx.upgradeButtons = {}
 	local rows = {}
-	for i, key in Config.UpgradeOrder do
+	for i, key in Config.UpgradeButtons do
 		local button, front = UI.bubbleButton({ Name = key, Position = UDim2.fromOffset(0, 74 * i), Size = UDim2.fromOffset(208, 64), Parent = column }, TONES[key], 16, function()
 			if ctx.state and Economie.lock(Config, ctx.state, key) then
 				ctx.openRebirth() -- niveau suivant fermé : le rebirth l'ouvre
@@ -72,7 +72,6 @@ function Hud.start(ctx: any)
 		ctx.upgradeButtons[key] = button
 	end
 	Hud.offer(ctx, rows.speed.button, "fast", UDim2.fromOffset(-66, 13), UDim2.fromOffset(62, 38), "x2")
-	Hud.offer(ctx, rows.shelf.button, "shelf", UDim2.fromOffset(-66, 13), UDim2.fromOffset(62, 38), "+10")
 
 	-- Rebirth, avec sa jauge
 	local rebirth, rebirthFace = UI.bubbleButton({ Name = "Rebirth", Size = UDim2.fromOffset(208, 64), Parent = column }, "purple", 16, function()
@@ -134,14 +133,14 @@ function Hud.start(ctx: any)
 		UI.recolor(rebirth, if state.money >= cost then "red" else "purple")
 	end)
 	ctx.onEvent("bought", function()
-		ctx.sound("level", 1.5)
+		ctx.sound("upgrade")
 	end)
 
-	-- Zoom léger pendant une pression
+	-- Zoom léger pendant une pression, seulement devant la presse : jamais quand le joueur se promène
 	local camera = workspace.CurrentCamera
 	local wanted = 70
 	function ctx.zoom(on: boolean)
-		wanted = if on then 61 else 70
+		wanted = if on and ctx.atPress() then 61 else 70
 	end
 	RunService.RenderStepped:Connect(function(dt)
 		camera.FieldOfView += (wanted - camera.FieldOfView) * math.min(1, dt * (if wanted < 70 then 3 else 10))

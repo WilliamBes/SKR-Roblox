@@ -12,6 +12,7 @@ local Effets = require(script.Parent.Effets)
 local ModeleBloc = require(script.Parent.ModeleBloc)
 local ModeleJouet = require(script.Parent.ModeleJouet)
 local ModelePresse = require(script.Parent.ModelePresse)
+local Portes = require(script.Parent.Portes)
 
 local Stands = {}
 
@@ -207,6 +208,22 @@ local function setShelf(view: any, list: { any })
 	end
 	view.list = list
 	setGains(view)
+end
+
+-- Places ouvertes : une petite porte ferme les autres. Un jouet déjà posé garde la sienne ouverte (pass coupé).
+local function setDoors(view: any)
+	local open = math.max(view.slots or Config.ShelfStart, #view.list)
+	local before = view.open
+	if before == open then
+		return
+	end
+	view.open = open
+	view.doors:set(open, view.ready)
+	if view.mine and view.ready and before and open > before then
+		local at = Carte.shelf(view.slot, open).Position + Vector3.new(0, 1.6, 0)
+		Effets.sparkle(at, UI.Colors.cash, 1)
+		Effets.float(at + Vector3.new(0, 1.5, 0), ctx.tr("up_shelf") .. " +" .. open - before, UI.Colors.cash, 1)
+	end
 end
 
 -- Sur son propre stand, les jouets sautent à tour de rôle en lâchant leur gain
@@ -673,6 +690,7 @@ local function remove(slot: number)
 		entry.pate:destroy()
 		entry.tag.host:Destroy()
 	end
+	view.doors:destroy()
 	if view.press then
 		view.press.model:Destroy()
 	end
@@ -694,6 +712,7 @@ local function apply(slot: number, fields: any)
 		view = { slot = slot, alive = true, run = 0, blocks = {}, blocksAt = 0, shelf = {}, list = {}, hop = 0, selected = 1, rebirths = 0, vip = false, ready = false }
 		view.mine = fields.owner == ctx.player.UserId
 		views[slot] = view
+		view.doors = Portes.new(slot, folder, view.mine)
 		buildSign(view)
 	end
 	if fields.name then
@@ -720,6 +739,12 @@ local function apply(slot: number, fields: any)
 	end
 	if fields.shelf then
 		setShelf(view, fields.shelf)
+	end
+	if fields.slots then
+		view.slots = fields.slots
+	end
+	if fields.slots or fields.shelf then
+		setDoors(view)
 	end
 	if fields.blocks then
 		view.run += 1

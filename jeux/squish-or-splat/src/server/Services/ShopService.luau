@@ -10,10 +10,12 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Presse = require(ReplicatedStorage.Shared.Presse)
 local Quotidien = require(ReplicatedStorage.Shared.Quotidien)
 local BonusService = require(script.Parent.BonusService)
+local CapsuleService = require(script.Parent.CapsuleService)
 local EventService = require(script.Parent.EventService)
 local PressService = require(script.Parent.PressService)
 local ProgressService = require(script.Parent.ProgressService)
 local Session = require(script.Parent.Session)
+local StandService = require(script.Parent.StandService)
 
 local ShopService = {}
 
@@ -98,6 +100,13 @@ function ShopService.init()
 	end)
 	MarketplaceService.ProcessReceipt = receipt
 
+	Session.onAction("passToggle", function(player, data, key)
+		if type(key) == "string" and BonusService.toggle(player, data, key) then
+			CapsuleService.fit(player, data)
+			StandService.refresh(player)
+		end
+	end)
+
 	-- Le serveur ouvre la fenêtre d'achat : un joueur restreint ne peut pas la demander pour un tirage
 	Session.onAction("buyRobux", function(player, data, key)
 		if type(key) ~= "string" then
@@ -108,7 +117,7 @@ function ShopService.init()
 		if not item or (item.random and BonusService.get(player).restricted) then
 			return
 		end
-		if (pass and BonusService.has(player, key)) or (key == "save" and data.lost.r == 0) then
+		if (pass and BonusService.owns(player, key)) or (key == "save" and data.lost.r == 0) then
 			return
 		end
 		if item.id == 0 then

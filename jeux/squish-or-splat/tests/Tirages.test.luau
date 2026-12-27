@@ -69,6 +69,14 @@ assert(Economie.multiplier(Config, data, { passes = {}, friends = 0 }) < before,
 assert(not Tirages.wear(Config, data, "rien", 3), "objet inconnu refusé")
 assert(Tirages.wear(Config, data, pets[1], 3) and #data.capsules.worn == 3, "jamais plus de places que prévu")
 
+-- Un pass coupé : seuls les plus faibles sont rangés
+local best = data.capsules.worn[1]
+for _, key in data.capsules.worn do
+	best = if Tirages.itemBonus(Config, key, 1) > Tirages.itemBonus(Config, best, 1) then key else best
+end
+Tirages.fit(Config, data, 1)
+assert(#data.capsules.worn == 1 and data.capsules.worn[1] == best, "le meilleur reste porté")
+
 -- Tickets : gagnés d'abord, achetés ensuite, jamais pour un joueur restreint
 data.capsules.tickets, data.capsules.paid, data.capsules.boost = 1, 1, 1
 assert(Tirages.spend(Config, data, true) == 1 and data.capsules.boost == 1, "restreint : ticket gagné, sans la chance achetée")

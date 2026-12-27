@@ -36,7 +36,7 @@ function Boutique.start(ctx: any)
 		if item.random and state.restricted then
 			return false
 		end
-		return not (pass and state.passes and state.passes[key])
+		return not (pass and state.owned and state.owned[key])
 	end
 	function ctx.buy(key: string)
 		if ctx.canBuy(key) then
@@ -176,7 +176,7 @@ function Boutique.start(ctx: any)
 	local function card(key: string, x: number, y: number)
 		local item = Config.Passes[key] or Config.Products[key]
 		local state = ctx.state
-		local owned = Config.Passes[key] and state.passes[key]
+		local owned = Config.Passes[key] and state.owned[key]
 		local box = Fenetres.card(scroll, UDim2.fromOffset(x, y), UDim2.fromOffset(CARD_W, CARD_H))
 		box.Name = "Article_" .. key
 		box.BackgroundColor3 = UI.Tones[item.tone][1]:Lerp(Color3.new(1, 1, 1), 0.6);
@@ -193,6 +193,13 @@ function Boutique.start(ctx: any)
 		end
 		if owned then
 			UI.pill({ Position = UDim2.fromOffset(110, 78), Size = UDim2.fromOffset(150, 34), Parent = box }, "✓ " .. ctx.tr("shop_owned"), "go")
+			-- Un pass acheté se coupe et se rallume quand on veut
+			local on = state.passes[key] == true
+			local switch = Fenetres.action(box, UDim2.fromOffset(276, 74), UDim2.fromOffset(90, 40), "go", function()
+				ctx.send("passToggle", key)
+			end, 20)
+			switch.set(ctx.tr(if on then "ui_on" else "ui_off"), if on then "go" else "off")
+			switch.button.Name = "Activer_" .. key
 			return
 		end
 		local width = if item.random then 126 else 170
@@ -226,12 +233,12 @@ function Boutique.start(ctx: any)
 
 	local function draw()
 		local state = ctx.state
-		if not state or not state.passes or not window.frame.Visible then
+		if not state or not state.owned or not window.frame.Visible then
 			return
 		end
 		local key = ctx.locale() .. tostring(state.restricted) .. tostring(state.trialUsed) .. Quotidien.day(state.now)
 		for _, name in Config.PassOrder do
-			key ..= tostring(state.passes[name]) .. (prices[name] or "")
+			key ..= tostring(state.owned[name]) .. tostring(state.passes[name]) .. (prices[name] or "")
 		end
 		for _, name in Config.ProductOrder do
 			key ..= prices[name] or ""
@@ -257,7 +264,7 @@ function Boutique.start(ctx: any)
 		end
 		local n = 0
 		for _, name in order do
-			if ctx.canBuy(name) or (state.passes[name] and Config.Passes[name]) or (name == "auto" and not state.trialUsed) then
+			if ctx.canBuy(name) or (state.owned[name] and Config.Passes[name]) or (name == "auto" and not state.trialUsed) then
 				card(name, 3 + n % 2 * (CARD_W + 10), 4 + n // 2 * (CARD_H + 10))
 				n += 1
 			end

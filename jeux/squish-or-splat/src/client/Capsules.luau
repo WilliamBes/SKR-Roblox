@@ -1,23 +1,21 @@
--- La machine à capsules : panneau de tirage devant elle, chances, inventaire des familiers et des auras, et l'ouverture
--- animée. Le serveur tire (CapsuleService) ; ici on raconte le résultat, relance après relance.
+-- La machine à capsules : panneau de tirage devant elle, chances, inventaire des familiers et des auras.
+-- Le serveur tire (CapsuleService), et client/Ouverture raconte le résultat.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Carte = require(ReplicatedStorage.Shared.Carte)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Tirages = require(ReplicatedStorage.Shared.Tirages)
 local UI = require(script.Parent.Composants)
-local Effets = require(script.Parent.Effets)
 local Fenetres = require(script.Parent.Fenetres)
 local Icone = require(script.Parent.Icone)
+local Ouverture = require(script.Parent.Ouverture)
 
 local Capsules = {}
 
 local ITEMS = Config.Capsules.items
 local WHITE = Color3.new(1, 1, 1)
 local PANEL_REACH = Config.Capsules.reach - 4
-local SHOW = 2.6 -- secondes d'affichage du gain, qu'un toucher raccourcit
 
 local function rarityColor(rarity: number): Color3
 	return UI.rgb(Config.Rarities[rarity].color :: any)
@@ -164,30 +162,48 @@ function Capsules.start(ctx: any)
 		offers[key] = offer
 	end
 	local playing = false
-	local reopen = false -- tirage lancé depuis la fenêtre : elle revient tant qu'il reste des tirages
-	local function pull()
+	local function enough(): boolean
+		return ctx.state ~= nil and rolls(ctx.state) >= Config.Capsules.multi
+	end
+	local reopen = false -- tirage lancé depuis la fenêtre des familiers : elle revient après l'ouverture
+	local function pull(several: boolean?)
 		local state = ctx.state
 		if playing or not state then
 			return
 		end
 		if rolls(state) > 0 then
-			ctx.send("roll")
+			ctx.send("roll", several == true)
 		elseif ctx.canBuy("rolls3") then
 			ctx.openCapsuleOdds()
 		else
 			ctx.message(ctx.tr("caps_empty", { Config.Capsules.presses - state.capsules.progress }))
 		end
 	end
-	local roll = Fenetres.action(panel, UDim2.fromOffset(112, 90), UDim2.fromOffset(336, 78), "red", function()
+	local roll = Fenetres.action(panel, UDim2.fromOffset(112, 90), UDim2.fromOffset(210, 78), "red", function()
 		reopen = false
 		pull()
+	end, 36)
+	-- Plusieurs capsules d'un coup, grisé quand il n'y a pas assez de tirages
+	local rollMany = Fenetres.action(panel, UDim2.fromOffset(330, 90), UDim2.fromOffset(118, 78), "orange", function()
+		if enough() then
+			reopen = false
+			pull(true)
+		end
 	end, 40)
+	rollMany.button.Name = "TirerPlusieurs"
 	-- Le même bouton dans la fenêtre des familiers : pas besoin de marcher jusqu'à la machine
-	local bagRoll = Fenetres.action(bag.face, UDim2.fromOffset(250, 420), UDim2.fromOffset(320, 64), "red", function()
+	local bagRoll = Fenetres.action(bag.face, UDim2.fromOffset(180, 420), UDim2.fromOffset(250, 64), "red", function()
 		reopen = true
 		pull()
 	end, 36)
 	bagRoll.button.Name = "TirerIci"
+	local bagRollMany = Fenetres.action(bag.face, UDim2.fromOffset(442, 420), UDim2.fromOffset(130, 64), "orange", function()
+		if enough() then
+			reopen = true
+			pull(true)
+		end
+	end, 36)
+	bagRollMany.button.Name = "TirerIciPlusieurs"
 	ctx.bagRoll = bagRoll.button
 	local bagOdds = Fenetres.action(bag.face, UDim2.fromOffset(586, 426), UDim2.fromOffset(120, 52), "info", ctx.openCapsuleOdds, 22)
 	roll.button.Name = "Tirer"
@@ -195,136 +211,20 @@ function Capsules.start(ctx: any)
 	local mine = Fenetres.action(panel, UDim2.fromOffset(456, 94), UDim2.fromOffset(104, 70), "purple", ctx.openBag, 22)
 
 	------------------------------------------------------------------------------------------------
-	-- L'ouverture : les objets défilent de plus en plus lentement, « Luck » relance avec plus de chance
-	local stage = UI.make("TextButton", { Name = "Ouverture", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(3, 3), BackgroundColor3 = Color3.fromHex("1d0d3a"), BackgroundTransparency = 0.25, AutoButtonColor = false, Text = "", Visible = false, ZIndex = 50, Parent = ctx.gui })
-	local center = UI.make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(620, 560), BackgroundTransparency = 1, ZIndex = 51, Parent = stage })
-	local halo = UI.make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(310, 220), Size = UDim2.fromOffset(300, 300), BackgroundColor3 = WHITE, ZIndex = 51, Parent = center }, { UI.corner(150), UI.stroke(WHITE, 8) })
-	local haloScale = UI.make("UIScale", { Parent = halo })
-	local rays = UI.make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(310, 220), Size = UDim2.fromOffset(10, 10), BackgroundTransparency = 1, ZIndex = 50, Parent = center })
-	local beams = {}
-	for i = 1, 12 do
-		beams[i] = UI.make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(34, 900), Rotation = i * 15, BorderSizePixel = 0, BackgroundTransparency = 0.82, ZIndex = 50, Parent = rays })
-	end
-	local content = UI.make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(310, 220), Size = UDim2.fromOffset(250, 250), BackgroundTransparency = 1, ZIndex = 53, Parent = center })
-	local contentScale = UI.make("UIScale", { Parent = content })
-	local luckText = UI.text({ Position = UDim2.fromOffset(110, 6), Size = UDim2.fromOffset(400, 46), Max = 42, TextColor3 = Color3.fromHex("a6ff5a"), ZIndex = 54, Parent = center })
-	local title = UI.text({ Position = UDim2.fromOffset(20, 392), Size = UDim2.fromOffset(580, 62), Max = 56, ZIndex = 54, Parent = center })
-	local under = UI.text({ Position = UDim2.fromOffset(20, 456), Size = UDim2.fromOffset(580, 34), Max = 30, ZIndex = 54, Parent = center })
-	local extra = UI.text({ Position = UDim2.fromOffset(20, 494), Size = UDim2.fromOffset(580, 34), Max = 28, TextColor3 = UI.Colors.cash, ZIndex = 54, Parent = center })
-	local views: { [string]: Frame } = {}
-	local function view(name: string): Frame
-		if not views[name] then
-			views[name] = UI.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 53, Parent = content })
-			Icone.fill(views[name], if name == "clover" then name else "item:" .. name)
-		end
-		return views[name]
-	end
-	local shown: Frame? = nil
-	local function display(name: string, color: Color3)
-		if shown then
-			shown.Visible = false
-		end
-		shown = view(name);
-		(shown :: Frame).Visible = true
-		halo.BackgroundColor3 = color:Lerp(WHITE, 0.35);
-		(halo:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = color
-		for _, beam in beams do
-			beam.BackgroundColor3 = color
-		end
-	end
-	local function punch(scale: UIScale, from: number, seconds: number)
-		scale.Scale = from
-		TweenService:Create(scale, TweenInfo.new(seconds, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-	end
-	RunService.RenderStepped:Connect(function()
-		if stage.Visible then
-			rays.Rotation = os.clock() * 22 % 360
-		end
-	end)
-
-	local skip = false
-	stage.Activated:Connect(function()
-		skip = true
-	end)
-	local function rest(seconds: number)
-		local ends = os.clock() + seconds
-		while os.clock() < ends and not skip do
-			RunService.RenderStepped:Wait()
-		end
-	end
-	-- Défilement qui ralentit. again : pour ne pas montrer deux fois de suite le même
-	local function spin(luck: number)
-		local started, last = os.clock(), 0
-		title.Text, under.Text, extra.Text = "", "", ""
-		luckText.Text = if luck > 1 then ctx.tr("caps_luck", { luck }) else ""
-		while true do
-			local t = (os.clock() - started) / (Config.Capsules.spin - 0.35)
-			if t >= 1 then
-				break
-			end
-			local index = math.random(1, #ITEMS)
-			index = if index == last then index % #ITEMS + 1 else index
-			last = index
-			display(ITEMS[index].key, rarityColor(ITEMS[index].rarity))
-			title.Text = "?"
-			punch(contentScale, 0.86, 0.08)
-			ctx.sound("click", 0.9 + t * 0.7)
-			task.wait(0.045 + t * t * 0.2)
-		end
-	end
-
-	ctx.onEvent("rolled", function(info: any)
+	local opening = Ouverture.new(ctx)
+	-- list : un résultat par capsule ouverte
+	ctx.onEvent("rolled", function(list: { any })
 		playing = true
-		skip = false
 		ctx.fenetres.close()
-		stage.Visible = true
 		panel.Visible = false
-		center.Visible = true
-		local luck = info.start
-		for step = 1, info.steps do
-			spin(luck)
-			luck *= Config.Capsules.againLuck
-			display("clover", Color3.fromHex("5cf06a"))
-			title.Text = ctx.tr("caps_again")
-			UI.paint(title, Color3.fromHex("a6ff5a"))
-			under.Text = ctx.tr("caps_luck", { luck })
-			luckText.Text = ""
-			punch(contentScale, 0.2, 0.3)
-			punch(haloScale, 0.6, 0.35)
-			ctx.flash(Color3.fromHex("5cf06a"))
-			ctx.sound("level", 0.9 + step * 0.18)
-			task.wait(0.35)
-			skip = false
-			UI.paint(title, WHITE)
-		end
-		spin(luck)
-		local item = Tirages.item(Config, info.key) :: Tirages.Item
-		local color = rarityColor(item.rarity)
-		display(item.key, color)
-		luckText.Text = if info.new then ctx.tr("caps_new") else ctx.tr("caps_level", { info.level })
-		title.Text = item.name
-		under.Text = ctx.tr("rarity_" .. Config.Rarities[item.rarity].key)
-		UI.paint(under, color:Lerp(WHITE, 0.3))
-		extra.Text = if info.cash > 0 then "+" .. ctx.money(info.cash) else ctx.tr("caps_gain", { math.floor(Tirages.itemBonus(Config, item.key, info.level) * 100 + 0.5) })
-		punch(contentScale, 0.2, 0.4)
-		punch(haloScale, 0.4, 0.45)
-		ctx.flash(color)
-		ctx.sound("keep")
-		if item.rarity >= 3 then
-			ctx.sound("good", 1 + item.rarity * 0.04)
-			Effets.confetti(Carte.capsules().Position + Vector3.new(0, 14, 0), item.rarity * 0.5)
-		end
-		if item.rarity >= 5 then
-			Effets.shake(0.8)
-		end
-		if info.new then
-			dot.Visible = not waiting.frame.Visible
-		end
-		skip = false
-		rest(SHOW)
-		stage.Visible = false
+		opening.play(list)
 		playing = false
-		if reopen and ctx.state and ctx.state.tutorial == 0 and rolls(ctx.state) > 0 then
+		for _, info in list do
+			if info.new then
+				dot.Visible = not waiting.frame.Visible
+			end
+		end
+		if reopen then
 			ctx.fenetres.open(bag)
 			drawBag()
 		end
@@ -348,6 +248,9 @@ function Capsules.start(ctx: any)
 		local count = rolls(state)
 		roll.set(ctx.tr("caps_roll") .. " (" .. count .. ")", if count > 0 then "red" else "off")
 		bagRoll.set(ctx.tr("caps_roll") .. " (" .. count .. ")", if count > 0 then "red" else "off")
+		for _, many in { rollMany, bagRollMany } do
+			many.set("x" .. Config.Capsules.multi, if enough() then "orange" else "off")
+		end
 		bagOdds.set(ctx.tr("ui_odds"), "info")
 		waiting.set(tostring(count))
 		waiting.frame.Visible = count > 0 and (state.tutorial == 0 or state.tutorial > 5)
@@ -386,9 +289,9 @@ function Capsules.start(ctx: any)
 			task.wait(0.2)
 			local root = ctx.player.Character and ctx.player.Character.PrimaryPart
 			local near = root ~= nil and (root.Position - Carte.capsules().Position).Magnitude < PANEL_REACH
-			panel.Visible = near and ctx.state ~= nil and not stage.Visible
+			panel.Visible = near and ctx.state ~= nil and not playing
 			-- La barre de la presse automatique et le bouton de retour occupent déjà le bas de l'écran
-			panel.Position = UDim2.new(0.5, 0, 1, -98)
+			panel.Position = UDim2.new(0.5, 0, 1, if ctx.state and ctx.state.autoOn then -146 else -98)
 		end
 	end)
 end

@@ -64,4 +64,6 @@ Presse.flatten(Config, toy)
 assert(toy.flat and near(toy.v, 0.75), "crêpe : quatre fois moins")
 assert(Presse.duration(Config, 99) < Presse.duration(Config, 0), "la vitesse raccourcit la pression")
 
+assert(near(Presse.reach(Config, 1), 1) and near(Presse.reach(Config, 3), 0.45), "chance d'aller au bout")
+
 print("Presse OK")

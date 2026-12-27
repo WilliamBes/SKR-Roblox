@@ -23,6 +23,41 @@ local function publish(player: Player, data: any)
 	player:SetAttribute("Aura", data.capsules.aura)
 end
 
+-- Après un pass coupé ou une remise à zéro : range les familiers en trop et montre ce qui reste
+function CapsuleService.fit(player: Player, data: any)
+	Tirages.fit(Config, data, Tirages.slots(Config, BonusService.get(player).passes))
+	publish(player, data)
+	Session.changed(player)
+end
+
+-- Un tirage : l'objet rangé et ce que le joueur doit voir. nil : plus de ticket.
+local function draw(player: Player, data: any): any
+	local entry = BonusService.get(player)
+	local start = Tirages.spend(Config, data, entry.restricted)
+	if not start then
+		return nil
+	end
+	local key, steps = Tirages.roll(Config, start, function()
+		return random:NextNumber()
+	end)
+	local cash = 0
+	if data.capsules.owned[key] == Config.Capsules.maxLevel then
+		-- Un tirage donne toujours quelque chose
+		cash = math.max(100, Economie.income(Config, data, entry) * 60 * Config.Capsules.maxedMinutes)
+		data.money += cash
+	end
+	local new = Tirages.add(Config, data, key, Tirages.slots(Config, entry.passes))
+	local item = Tirages.item(Config, key) :: Tirages.Item
+	StatsService.event(player, "CapsuleRoll", item.rarity)
+	if item.rarity >= ANNOUNCE then
+		-- Après l'animation, pour ne pas gâcher la surprise
+		task.delay(Config.Capsules.spin * (steps + 1) + Config.Capsules.luckShow * steps + 0.5, function()
+			Session.broadcast("capsuleWin", player.DisplayName, key, item.rarity)
+		end)
+	end
+	return { key = key, steps = steps, start = start, new = new, level = data.capsules.owned[key], cash = cash }
+end
+
 function CapsuleService.init()
 	Session.onJoin(function(player, data)
 		-- Un objet retiré du jeu ne doit pas rester porté
@@ -36,38 +71,27 @@ function CapsuleService.init()
 	Session.onLeave(function(player)
 		last[player] = nil
 	end)
-	Session.onAction("roll", function(player, data)
+	-- several : Config.Capsules.multi capsules d'un coup, autant qu'il reste de tickets
+	Session.onAction("roll", function(player, data, several)
 		if os.clock() - (last[player] or 0) < GAP then
 			return
 		end
-		local entry = BonusService.get(player)
-		local start = Tirages.spend(Config, data, entry.restricted)
-		if not start then
+		local list = {}
+		for _ = 1, if several == true then Config.Capsules.multi else 1 do
+			local result = draw(player, data)
+			if not result then
+				break
+			end
+			table.insert(list, result)
+		end
+		if #list == 0 then
 			return
 		end
 		last[player] = os.clock()
-		local key, steps = Tirages.roll(Config, start, function()
-			return random:NextNumber()
-		end)
-		local cash = 0
-		if data.capsules.owned[key] == Config.Capsules.maxLevel then
-			-- Un tirage donne toujours quelque chose
-			cash = math.max(100, Economie.income(Config, data, entry) * 60 * Config.Capsules.maxedMinutes)
-			data.money += cash
-		end
-		local new = Tirages.add(Config, data, key, Tirages.slots(Config, entry.passes))
-		local item = Tirages.item(Config, key) :: Tirages.Item
 		publish(player, data)
-		Session.send(player, "rolled", { key = key, steps = steps, start = start, new = new, level = data.capsules.owned[key], cash = cash })
+		Session.send(player, "rolled", list)
 		TutorialService.advance(player, data, "roll")
 		Session.changed(player)
-		StatsService.event(player, "CapsuleRoll", item.rarity)
-		if item.rarity >= ANNOUNCE then
-			-- Après l'animation, pour ne pas gâcher la surprise
-			task.delay(Config.Capsules.spin * (steps + 1) + 0.5, function()
-				Session.broadcast("capsuleWin", player.DisplayName, key, item.rarity)
-			end)
-		end
 	end)
 	Session.onAction("wear", function(player, data, key)
 		if type(key) == "string" and Tirages.wear(Config, data, key, Tirages.slots(Config, BonusService.get(player).passes)) then
