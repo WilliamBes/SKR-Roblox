@@ -24,7 +24,7 @@ Changelog.upcoming = {
 
 Changelog.entries = {
 	{
-		version = "1.9.0",
+		version = "1.8.1",
 		date = "2026-12-27",
 		features = {
 			"Send us your feedback from the Codes window.",
