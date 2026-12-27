@@ -170,12 +170,13 @@ function Economie.rebirth(config: any, data: any)
 	end
 end
 
--- Argent gagné pendant une absence
+-- Argent gagné pendant une absence. Plafonné : revenir ne doit pas payer un rebirth à soi seul.
 function Economie.offline(config: any, data: any, bonus: Bonus, seconds: number): number
 	if seconds < config.Offline.min then
 		return 0
 	end
-	return Economie.income(config, data, bonus) * math.min(seconds, config.Offline.max) * config.Offline.rate
+	local gain = Economie.income(config, data, bonus) * math.min(seconds, config.Offline.max) * config.Offline.rate
+	return math.min(gain, Economie.rebirthCost(config, data.rebirths) * config.Offline.share)
 end
 
 return Economie
