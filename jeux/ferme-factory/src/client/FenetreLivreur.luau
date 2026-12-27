@@ -43,9 +43,9 @@ local function draw(window: Fenetres.Window, ctx: any): (any) -> ()
 	local cells: { [string]: Cell } = {}
 	for _, item in Config.ItemOrder do
 		local frame = Fenetres.card(face, UDim2.fromOffset(22, 168), UDim2.fromOffset(100, 92))
-		UI.emoji(frame, Config.Items[item].icon, UDim2.fromOffset(32, 30), 44)
-		local change = UI.pill({ Position = UDim2.fromOffset(10, 56), Size = UDim2.new(1, -20, 0, 28), Max = 18, Parent = frame }, "", "go")
-		local word = UI.text({ Position = UDim2.fromOffset(57, 18), Size = UDim2.new(1, -65, 0, 24), Max = 17, TextColor3 = UI.Colors.ink, Text = "", Parent = frame })
+		UI.emoji(frame, Config.Items[item].icon, UDim2.new(0.5, 0, 0, 20), 36)
+		local change = UI.pill({ Position = UDim2.fromOffset(8, 60), Size = UDim2.new(1, -16, 0, 27), Max = 18, Parent = frame }, "", "go")
+		local word = UI.text({ Position = UDim2.fromOffset(5, 38), Size = UDim2.new(1, -10, 0, 21), Max = 17, TextColor3 = UI.Colors.ink, Text = "", Parent = frame })
 		cells[item] = { frame = frame, change = change, word = word }
 	end
 	local last = UI.note({ Position = UDim2.fromOffset(24, 274), Size = UDim2.new(1, -48, 0, 24), Max = 17, TextColor3 = UI.Colors.ink, Text = "", Parent = face })
