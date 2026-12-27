@@ -11,7 +11,11 @@ Changelog.sections = {
 }
 
 -- Pas encore en ligne
-Changelog.upcoming = {}
+Changelog.upcoming = {
+	visuals = {
+		"Advice from other players now pops up big, with their picture, and lights up the button they suggest.",
+	},
+}
 
 Changelog.entries = {
 	{
