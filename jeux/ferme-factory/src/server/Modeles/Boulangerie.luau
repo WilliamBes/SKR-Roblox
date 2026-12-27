@@ -359,7 +359,7 @@ allures[3] = function(m)
 	panier(m.lisse, CF(10.9, 0, -1.6) * tourne(0, 60, 0))
 end
 
--- Grande boulangerie : pierre claire, pilastres dorés, comble bleu à la Mansart et rotonde à la miche géante
+-- Grande boulangerie : pierre claire, pilastres dorés, comble bleu à la Mansart et rotonde au pain géant
 allures[4] = function(m)
 	local floor, top = 6.8, 12
 	local white, gold = clair(C.pierre, 0.42), C.jaune
@@ -392,7 +392,7 @@ allures[4] = function(m)
 	end
 	fournil(m, C.brique, 5.6)
 	local front = faces[1]
-	-- Rotonde au-dessus de la boutique, coiffée d'une miche géante. drum : un pan devant, pas une arête
+	-- Rotonde au-dessus de la boutique, coiffée d'un pain géant. drum : un pan devant, pas une arête
 	local tower = CF(VITRINE + 0.6, 0, 1.2)
 	local drum = tower * tourne(0, 18, 0)
 	m.pierre:tour({ { 3.5, floor + 0.1 }, { 3.5, floor + 0.7 }, { 3.2, floor + 0.8 } }, drum, white, { pans = 10, uni = true })
@@ -410,15 +410,25 @@ allures[4] = function(m)
 		end
 	end
 	m.pierre:tour({ { 3.2, top + 3.2 }, { 3.9, top + 3.5 }, { 3.9, top + 4 }, { 3.4, top + 4.1 } }, drum, white, { pans = 10, uni = true })
-	-- La miche géante, dans sa corbeille d'osier
+	-- Le pain géant, couché le long de la façade sur sa corbeille d'osier. half : la moitié de sa taille
 	local cup = tower * CF(0, top + 4, 0)
 	for i = 0, 15 do
-		m.lisse:pave(V(1.05, 1.5, 0.5), cup * tourne(0, i * 22.5, 0) * CF(0, 0.75, -2.9) * tourne(-14, 0, 0), if i % 2 == 0 then C.boisClair else C.bois, { arete = 0.1, uni = true })
+		m.lisse:pave(V(1.3, 0.9, 0.5), cup * tourne(0, i * 22.5, 0) * CF(0, 0.45, -3) * tourne(-14, 0, 0), if i % 2 == 0 then C.boisClair else C.bois, { arete = 0.1, uni = true })
 	end
-	m.lisse:tour({ { 2.6, 0.2 }, { 3.5, 1.5 }, { 3.7, 2.6 }, { 3.2, 3.8 }, { 1.9, 4.8 }, { 0, 5.2 } }, cup, CROUTE, { pans = 14, uni = true })
+	local half, middle = V(4.6, 2, 2.9), cup * CF(0, 2.1, 0)
+	m.lisse:boule(half * 2, middle, CROUTE, "boule", { finesse = 2 })
+	-- Ses entailles farinées, en biais : chacune suit la croûte, de l'arrière du dessus jusqu'au bas de la face
+	local function crust(x: number, angle: number): Vector3
+		local along = x + angle * 0.55
+		local round = math.sqrt(1 - (along / half.X) ^ 2)
+		return V(along, half.Y * round * math.cos(angle), -half.Z * round * math.sin(angle))
+	end
 	for i = -1, 1 do
-		-- Trois entailles farinées en travers du dessus
-		m.lisse:pave(V(0.5, 0.3, 3.4 - math.abs(i) * 0.8), cup * CF(i * 1.25, 5.02 - math.abs(i) * 0.4, 0) * tourne(0, 14, i * -20), clair(MIE, 0.3), { arete = 0.1, uni = true })
+		for k = -1, 3 do
+			local from, to = crust(i * 2 - 0.3, k * 0.36), crust(i * 2 - 0.3, (k + 1) * 0.36)
+			local out = (from + to) / 2 / (half * half)
+			m.lisse:pave(V(0.62, 0.3, (to - from).Magnitude + 0.12), middle * CFrame.lookAt((from + to) / 2, to, out), clair(MIE, 0.3), { uni = true })
+		end
 	end
 	Batir.porte(m, sur(front, PORTE, 0), 3.1, 5, { couleur = C.bleu, cintre = true, marche = true, vitre = true, cadre = gold })
 	vitrine(m, sur(front, VITRINE, 1.8), 5.6, 3.1, gold)
