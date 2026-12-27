@@ -16,17 +16,23 @@ Changelog.sections = {
 
 -- Pas encore en ligne
 Changelog.upcoming = {
-	features = {
-		"Send us your feedback from the Codes window.",
-	},
-	visuals = {
-		"The What's new list is now sorted into New, Visuals, Balance and Fixes.",
-	},
+	features = {},
+	visuals = {},
 	balance = {},
 	fixes = {},
 }
 
 Changelog.entries = {
+	{
+		version = "1.9.0",
+		date = "2026-12-27",
+		features = {
+			"Send us your feedback from the Codes window.",
+		},
+		visuals = {
+			"The What's new list is now sorted into New, Visuals, Balance and Fixes.",
+		},
+	},
 	{
 		version = "1.8.0",
 		date = "2026-12-08",
