@@ -29,6 +29,7 @@ type Case = {
 	top: CFrame,
 	seed: number,
 	state: number,
+	crop: string?, -- sa culture, rien pour du blé
 	rarity: number,
 	wet: boolean,
 	ripe: number,
@@ -45,6 +46,7 @@ local function read(case: Case)
 	local seen: any = case.tile:GetAttributes()
 	case.stale = false
 	case.state = seen.S or 0
+	case.crop = seen.C
 	case.rarity = seen.R or 1
 	case.wet = seen.W == true
 	case.ripe = seen.T or 0
@@ -96,7 +98,7 @@ local function stretch(case: Case, height: number, from: number?)
 	if not case.parts.plants then
 		return
 	end
-	-- Jamais plus bas que le plant d'avant : le blé ne se tasse pas en grandissant
+	-- Jamais plus bas que le plant d'avant : il ne se tasse pas en grandissant
 	local first = if not from or from == 0 then height * 0.6 else math.min(from / math.max(tallest(case), 0.01), height)
 	for _, part in case.parts.plants do
 		local whole: Vector3 = part:GetAttribute("Entier") or part.Size
@@ -118,7 +120,7 @@ end
 local function draw(folder: Instance, case: Case, stage: number, detail: number, height: number): boolean
 	local ground: string?, crop: string? = nil, nil
 	if stage ~= HIDDEN then
-		ground, crop = Plants.noms(stage, detail, case.seed)
+		ground, crop = Plants.noms(stage, detail, case.seed, case.crop)
 	end
 	local fresh = show(folder, case, "terre", ground)
 	if case.parts.terre and stage >= 0 and (fresh or case.shownWet ~= case.wet) then
@@ -141,14 +143,15 @@ local function draw(folder: Instance, case: Case, stage: number, detail: number,
 end
 
 -- « +1 🌾 » qui s'envole d'une case récoltée, ou le total d'une grande zone, un peu plus gros. Dessiner l'icône coûte cher : une
--- étiquette au bout de son vol attend la prochaine récolte de la même rareté
+-- étiquette au bout de son vol attend la prochaine récolte pareille
 type Pop = { anchor: Part, gui: BillboardGui, count: TextLabel }
-local pops: { [number]: { Pop } } = {}
+local pops: { [string]: { Pop } } = {}
 -- row : la ligne d'un total, en partant du haut. En lignes d'écran, deux totaux ne se couvrent jamais, même de loin ; vers le
 -- bas, ils ne passent pas derrière le nom et le niveau du champ
-local function popHarvest(parent: Instance, position: Vector3, rarity: number, n: number, row: number)
-	local resting = pops[rarity] or {}
-	pops[rarity] = resting
+local function popHarvest(parent: Instance, position: Vector3, item: string, rarity: number, n: number, row: number)
+	local key = item .. rarity
+	local resting = pops[key] or {}
+	pops[key] = resting
 	local pop = table.remove(resting)
 	if not pop then
 		local anchor = Instance.new("Part")
@@ -164,7 +167,7 @@ local function popHarvest(parent: Instance, position: Vector3, rarity: number, n
 		local count = UI.text({ Size = UDim2.fromScale(0.6, 1), Text = "", TextColor3 = color, Parent = gui })
 		local stroke = count:FindFirstChildOfClass("UIStroke") :: UIStroke
 		stroke.Enabled = true -- posé sur le monde, il garde son contour, même dans une couleur foncée
-		UI.emoji(gui, Config.Items.wheat.icon, UDim2.fromScale(0.78, 0.5), 32)
+		UI.emoji(gui, Config.Items[item].icon, UDim2.fromScale(0.78, 0.5), 32)
 		pop = { anchor = anchor, gui = gui, count = count }
 	end
 	pop.gui.Size = if n > 1 then UDim2.fromOffset(120, 44) else UDim2.fromOffset(90, 34)
@@ -180,7 +183,7 @@ local function popHarvest(parent: Instance, position: Vector3, rarity: number, n
 	end)
 end
 
--- L'éclat de la récolte dorée : une gerbe d'étoiles qui jaillit du blé. La même source sert à chaque fois.
+-- L'éclat de la récolte dorée : une gerbe d'étoiles qui jaillit des plants. La même source sert à chaque fois.
 local spark: Part? = nil
 local function sparkle(parent: Instance, position: Vector3)
 	local source = spark
@@ -296,7 +299,7 @@ function Cultures.start(ctx: any)
 		end
 	end)
 
-	ctx.onEvent("harvest", function(labels: { { at: Vector3, rarity: number, n: number, row: number } }, _, golden: number?)
+	ctx.onEvent("harvest", function(labels: { { at: Vector3, item: string, rarity: number, n: number, row: number } }, _, golden: number?)
 		if golden and labels[1] then
 			local middle = Vector3.zero
 			for _, label in labels do
@@ -307,7 +310,7 @@ function Cultures.start(ctx: any)
 		for _, label in labels do
 			-- Les fermiers récoltent aussi quand le joueur est au village : là où les plants ne se voient plus, rien ne s'envole
 			if (label.at - camera.CFrame.Position).Magnitude < FIELD.drawDistance then
-				popHarvest(folder, label.at, label.rarity, label.n, label.row)
+				popHarvest(folder, label.at, label.item, label.rarity, label.n, label.row)
 			end
 		end
 	end)

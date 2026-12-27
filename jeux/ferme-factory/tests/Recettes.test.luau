@@ -16,9 +16,9 @@ local consumed = Recettes.consume(coop, input, function()
 end)
 assert(consumed[2] == 2 and input.wheat[2] == 1, "deux blés rares consommés")
 
-local bakery = Config.Recipes.bakery
+-- Une recette à deux ingrédients
 input = { flour = { 2, 0, 0 }, egg = { 0, 0, 1 } }
-consumed = Recettes.consume(bakery, input, math.random)
+consumed = Recettes.consume({ inputs = { flour = 2, egg = 1 } }, input, math.random)
 assert(consumed[1] == 2 and consumed[3] == 1, "toutes les entrées comptent dans la moyenne")
 
 local count, carry = Recettes.yield(0.25, 0)

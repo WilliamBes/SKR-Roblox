@@ -94,7 +94,7 @@ end
 local function maker(config: any, item: string): string?
 	for source, flow in config.Flows do
 		if flow.item == item then
-			return source
+			return flow.from or source
 		end
 	end
 	return nil

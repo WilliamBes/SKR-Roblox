@@ -87,13 +87,14 @@ Config.Transmission = {
 ----------------------------------------------------------------------------------------------------
 -- Items et marché
 
-Config.ItemOrder = { "wheat", "egg", "flour", "brioche" }
+Config.ItemOrder = { "wheat", "corn", "egg", "flour", "bread" }
 -- price : prix de marché d'un objet commun, en $
 Config.Items = {
 	wheat = { price = 0.10, icon = "🌾", color = { 235, 195, 70 } },
+	corn = { price = 0.22, icon = "🌽", color = { 250, 190, 40 } },
 	egg = { price = 0.40, icon = "🥚", color = { 250, 240, 220 } },
 	flour = { price = 0.42, icon = "🥣", color = { 245, 235, 205 } },
-	brioche = { price = 2.80, icon = "🍞", color = { 215, 135, 55 } },
+	bread = { price = 2.30, icon = "🍞", color = { 205, 140, 75 } },
 }
 
 -- Des écarts assez grands pour que vendre au bon moment rapporte, et un rappel vers le prix normal pour qu'un
@@ -109,6 +110,13 @@ Config.Market = {
 
 Config.StartMoney = 1
 Config.SeedPrice = 0.03
+-- Les cultures du champ, une par parcelle au choix du joueur. seedPrice : prix d'une graine ; level : niveau du champ qui
+-- l'ouvre ; grow : sa pousse, en multiple de celle du blé
+Config.CropOrder = { "wheat", "corn" }
+Config.Crops = {
+	wheat = { seedPrice = Config.SeedPrice, level = 1, grow = 1 },
+	corn = { seedPrice = 0.06, level = 12, grow = 1.6 },
+}
 -- Achat de graines : jusqu'à reveal graines d'un coup, chacune se retourne ; au-delà, on ne montre que le total par rareté
 -- amounts : nombres proposés d'un appui, avant « Max »
 Config.SeedPurchase = { reveal = 50, amounts = { 10, 50, 100 } }
@@ -130,7 +138,7 @@ Config.StartOwned = { "player", "tank", "field" }
 Config.Recipes = {
 	coop = { inputs = { wheat = 2 }, water = 1, output = "egg", seconds = 10 },
 	mill = { inputs = { wheat = 3 }, water = 0, output = "flour", seconds = 4 },
-	bakery = { inputs = { flour = 2, egg = 1 }, water = 1, output = "brioche", seconds = 20 },
+	bakery = { inputs = { flour = 2 }, water = 1, output = "bread", seconds = 20 },
 }
 -- L'employé qui ravitaille chacun
 Config.Keepers = { coop = "keeper", mill = "artisan", bakery = "baker" }
@@ -177,14 +185,16 @@ Config.Storage = {
 }
 
 -- Transporteurs : ce que chaque bâtiment source produit, où cela peut aller (seules les destinations
--- achetées comptent) et les parts de départ. FlowOrder : ordre des sources dans le menu.
-Config.FlowOrder = { "field", "coop", "mill", "bakery" }
+-- achetées comptent) et les parts de départ. from : le bâtiment qui le sort, quand le flux ne porte pas son nom (une autre
+-- culture du champ). FlowOrder : ordre des sources dans le menu.
+Config.FlowOrder = { "field", "corn", "coop", "mill", "bakery" }
 Config.FlowStep = 10 -- points de pourcentage ajoutés ou retirés à chaque appui dans le menu des livraisons
 Config.Flows = {
 	field = { item = "wheat", to = { "coop", "mill", "barn" }, default = { coop = 40, mill = 20, barn = 40 } },
-	coop = { item = "egg", to = { "bakery", "barn" }, default = { bakery = 50, barn = 50 } },
+	corn = { from = "field", item = "corn", to = { "barn" }, default = { barn = 100 } },
+	coop = { item = "egg", to = { "barn" }, default = { barn = 100 } },
 	mill = { item = "flour", to = { "bakery", "barn" }, default = { bakery = 70, barn = 30 } },
-	bakery = { item = "brioche", to = { "barn" }, default = { barn = 100 } },
+	bakery = { item = "bread", to = { "barn" }, default = { barn = 100 } },
 }
 
 Config.CanSteps = 12 -- crans de l'eau qu'on voit baisser dans le seau tenu
@@ -350,7 +360,6 @@ Config.Buttons = {
 	{ key = "courier", category = "employee", price = 140, requires = { owned = { "porter" } } },
 	{ key = "bakery", category = "building", price = 350, requires = { owned = { "mill", "keeper" }, level = { coop = 5, mill = 5 } } },
 	{ key = "beltFlour", category = "conveyor", price = 150, requires = { owned = { "bakery" } } },
-	{ key = "beltEgg", category = "conveyor", price = 150, requires = { owned = { "bakery" } } },
 	{ key = "baker", category = "employee", price = 500, requires = { owned = { "bakery" }, level = { bakery = 5 } } },
 }
 
@@ -489,16 +498,8 @@ Config.Belts = {
 		path = { { -62.2, 8.4 }, { -62.2, 57.5 }, { -64.9, 57.5 }, { -82.3, 57.5, "haut" }, { -89.5, 57.5, "haut" }, { -89.5, 88, "haut" }, { -84, 88, "haut" }, { -66.6, 88 }, { -62.6, 88 } },
 		motors = { 1 },
 	},
-	beltEgg = {
-		from = "coop",
-		to = "bakery",
-		item = "egg",
-		perSecond = 1,
-		path = { { -14.6, 15.7 }, { -14.6, 61.4 }, { -36.8, 61.4 }, { -54.2, 61.4, "haut" }, { -86, 61.4, "haut" }, { -86, 84.4, "haut" }, { -84, 84.4, "haut" }, { -66.6, 84.4 }, { -62.6, 84.4 } },
-		motors = { -1 },
-	},
 }
-Config.BeltOrder = { "beltMill", "beltFlour", "beltEgg" }
+Config.BeltOrder = { "beltMill", "beltFlour" }
 -- Dessin d'un convoyeur. width : largeur du tapis ; low : sa hauteur au ras du sol, assez bas pour l'enjamber ; under : sous
 -- une route ; margin : l'air laissé au-dessus du plus haut véhicule, beam : l'épaisseur du pont sous le tapis ; legs :
 -- jusqu'à cette hauteur il tient sur ses pieds de fer, au-dessus sur des chevalets de bois ; motor : sa hauteur là où un
@@ -1281,7 +1282,7 @@ Config.Farm = {
 			home = { -49.7, 93.5 },
 			feed = { -56.5, 81.4 },
 			collect = { -27.5, 79.4 },
-			from = { flour = { -75.5, 7.4 }, egg = { -22.5, 3.4 }, water = { -29.4, -122.3 } },
+			from = { flour = { -75.5, 7.4 }, water = { -29.4, -122.3 } },
 		},
 	},
 	-- Emplacement de chaque bouton d'achat : assez loin du bâtiment pour que sa clôture ou ses murs ne se
@@ -1300,7 +1301,6 @@ Config.Farm = {
 		baker = { -70, 93.6 },
 		beltMill = { 17, -9 },
 		beltFlour = { -69, 79.5 },
-		beltEgg = { -24, 66.4 },
 	},
 	-- Le garage. at, size : sa dalle, son milieu puis { largeur, profondeur } ; places : le milieu de ses deux places, la 1,
 	-- celle du joueur, près de l'allée, et la 2, celle du livreur ; kiosk : entre les deux, la borne qui les attribue
@@ -1802,7 +1802,7 @@ Config.Chapters = {
 		goals = {
 			{ owned = "bakery", icon = "🍞" },
 			{ owned = "beltFlour", icon = "🥣" },
-			{ owned = "beltEgg", icon = "🥚" },
+			{ counter = "bakery", target = 50 },
 			{ owned = "baker", icon = "👷" },
 		},
 	},

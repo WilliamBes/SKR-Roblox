@@ -4,12 +4,14 @@
 --
 -- data.courier.above : 0 pour tout vendre, sinon le multiple du prix de marché à atteindre (1.1 : +10 %).
 -- Sa charge est gardée dans data.hauling.courier, comme celle des transporteurs : rien ne se perd si le joueur
--- quitte en plein voyage (voir Transport.recover). Au retour, seeds y compte les graines de chaque rareté.
+-- quitte en plein voyage (voir Transport.recover). Au retour, seeds[culture] y compte les graines de chaque rareté.
 local Boutique = require("./Boutique")
 local Garage = require("./Garage")
 local Marche = require("./Marche")
 local Progression = require("./Progression")
 local Rarete = require("./Rarete")
+local Semences = require("./Semences")
+local Transport = require("./Transport")
 local Travail = require("./Travail")
 
 local Livraison = {}
@@ -52,22 +54,28 @@ function Livraison.sells(config: any, data: any, factors: any, item: string): bo
 	return (factors[item] or 1) + 1e-9 >= Livraison.above(data) or Livraison.crowded(config, data)
 end
 
--- Graines qu'il peut acheter : de quoi remplir la réserve, sans prendre l'argent de l'eau quand elle se paie
-function Livraison.order(config: any, data: any): number
-	local price, money = config.SeedPrice, data.money
+-- Graines d'une culture qu'il peut acheter : de quoi remplir sa réserve, sans prendre l'argent de l'eau quand elle se paie.
+-- share : la part de l'argent qu'il y met (tout, sans précision)
+function Livraison.order(config: any, data: any, crop: string, share: number?): number
+	local price, money = Semences.price(config, crop), data.money
 	if Progression.value(config, data, "tank", "drill") <= 0 then
 		-- Une unité d'eau pour chaque graine qui attend une case, et pour chaque graine achetée
 		local cells = Progression.value(config, data, "field", "plots") * config.Field.size ^ 2
 		money -= math.max(0, math.min(Travail.seedCount(data), cells) - data.can) * config.Field.waterPrice
 		price += config.Field.waterPrice
 	end
-	return math.clamp(math.floor((money + 1e-9) / price), 0, Boutique.seedRoom(config, data))
+	return math.clamp(math.floor((money * (share or 1) + 1e-9) / price), 0, Boutique.seedRoom(config, data, crop))
 end
 
 -- Manque-t-il assez de graines pour qu'il parte sans rien à vendre ?
 local function short(config: any, data: any): boolean
 	local worker = config.Workers.courier
-	return Travail.seedCount(data) < Boutique.seedLimit(config, data) * worker.seedsLow and Livraison.order(config, data) >= worker.seedsMin
+	for crop, share in Semences.shares(config, data) do
+		if Travail.seedCount(data, crop) < Boutique.seedLimit(config, data) * worker.seedsLow and Livraison.order(config, data, crop, share) >= worker.seedsMin then
+			return true
+		end
+	end
+	return false
 end
 
 -- Ce qui l'attend : "go" (des caisses à vendre, ou des graines à rapporter), "price" (tout attend un meilleur prix)
@@ -131,17 +139,32 @@ function Livraison.sell(config: any, data: any, factors: any): number
 	return amount
 end
 
--- Au village, après la vente : achète les graines qu'il rapporte. Renvoie leur nombre et leur prix.
+-- Au village, après la vente : achète les graines qu'il rapporte, celles des cultures du champ, l'argent partagé comme les
+-- parcelles. Renvoie leur nombre et leur prix.
 function Livraison.buy(config: any, data: any, random: () -> number): (number, number)
-	local count = Livraison.order(config, data)
-	if count <= 0 then
-		return 0, 0
+	local shares, left = Semences.shares(config, data), 1
+	local seeds, count, paid = {}, 0, 0
+	for _, crop in config.CropOrder do
+		local share = shares[crop]
+		if not share then
+			continue
+		end
+		-- La dernière culture prend tout ce qui reste
+		local n = Livraison.order(config, data, crop, math.min(1, share / left))
+		left = math.max(left - share, 1e-9)
+		if n > 0 then
+			local price = Boutique.bagPrice(config, n, crop)
+			data.money = math.max(0, data.money - price)
+			seeds[crop] = { 0, 0, 0 }
+			for _, rarity in Rarete.openBag(config.SeedOdds, n, random) do
+				seeds[crop][rarity] += 1
+			end
+			count += n
+			paid += price
+		end
 	end
-	local paid = Boutique.bagPrice(config, count)
-	data.money = math.max(0, data.money - paid)
-	local seeds = { 0, 0, 0 }
-	for _, rarity in Rarete.openBag(config.SeedOdds, count, random) do
-		seeds[rarity] += 1
+	if count == 0 then
+		return 0, 0
 	end
 	data.hauling = data.hauling or {}
 	data.hauling[KEY] = { from = "market", to = "field", item = "seed", crates = {}, seeds = seeds }
@@ -155,12 +178,7 @@ function Livraison.deliver(data: any): number
 		return 0
 	end
 	data.hauling[KEY] = nil
-	local count = 0
-	for rarity, n in load.seeds do
-		data.seeds[rarity] += n
-		count += n
-	end
-	return count
+	return Transport.sow(data, load)
 end
 
 return Livraison

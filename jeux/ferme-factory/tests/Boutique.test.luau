@@ -27,31 +27,31 @@ assert(close(Boutique.sell(Config, data, {}), 4.4), "un ami présent : +10 %")
 
 -- Sacs de graines
 data = Donnees.new(Config)
-local seeds = Boutique.buyBag(Config, data, 25, low)
+local seeds = Boutique.buyBag(Config, data, 25, "wheat", low)
 assert(seeds and #seeds == 25 and data.seeds[1] == 25 and close(data.money, 0.25), "25 graines pour 0,75 $")
-assert(select(2, Boutique.buyBag(Config, data, 25, low)) == "money", "pas assez d'argent")
+assert(select(2, Boutique.buyBag(Config, data, 25, "wheat", low)) == "money", "pas assez d'argent")
 for _, count in { 0, -3, 1.5, 0 / 0 } do
-	assert(select(2, Boutique.buyBag(Config, data, count, low)) == "bag", "nombre de graines impossible")
+	assert(select(2, Boutique.buyBag(Config, data, count, "wheat", low)) == "bag", "nombre de graines impossible")
 end
-assert(select(2, Boutique.buyBag(Config, data, math.huge, low)), "infini refusé")
-assert(Boutique.buyBag(Config, data, 7, low), "n'importe quel nombre entier")
-assert(Boutique.seedRoom(Config, data) == Boutique.seedLimit(Config, data) - 32, "place qui reste")
+assert(select(2, Boutique.buyBag(Config, data, math.huge, "wheat", low)), "infini refusé")
+assert(Boutique.buyBag(Config, data, 7, "wheat", low), "n'importe quel nombre entier")
+assert(Boutique.seedRoom(Config, data, "wheat") == Boutique.seedLimit(Config, data) - 32, "place qui reste")
 data.money, data.seeds = 0.31, { 0, 0, 0 }
-assert(Boutique.seedMax(Config, data) == 10 and Boutique.buyBag(Config, data, 10, low), "au plus : ce que l'argent permet")
+assert(Boutique.seedMax(Config, data, "wheat") == 10 and Boutique.buyBag(Config, data, 10, "wheat", low), "au plus : ce que l'argent permet")
 data.money = 100
 data.seeds = { Boutique.seedLimit(Config, data) - 4, 0, 0 }
-assert(Boutique.seedMax(Config, data) == 4, "au plus : la place qui reste")
+assert(Boutique.seedMax(Config, data, "wheat") == 4, "au plus : la place qui reste")
 data.seeds = { Boutique.seedLimit(Config, data) - 4, 0, 0 }
-assert(select(2, Boutique.buyBag(Config, data, 5, low)) == "room", "réserve pleine")
-assert(Boutique.buyBag(Config, data, 1, low), "il reste de la place pour une")
+assert(select(2, Boutique.buyBag(Config, data, 5, "wheat", low)) == "room", "réserve pleine")
+assert(Boutique.buyBag(Config, data, 1, "wheat", low), "il reste de la place pour une")
 data.seeds, data.money = { 0, 0, 0 }, 0.15
-assert(Boutique.buyBag(Config, data, 5, low) and data.money >= 0, "le compte exact suffit")
+assert(Boutique.buyBag(Config, data, 5, "wheat", low) and data.money >= 0, "le compte exact suffit")
 
 -- Les chances du sac sont celles de la spec
 data.seeds, data.money = { 0, 0, 0 }, 1
 local draws = { 0.5, 0.95, 0.999, 0, 0 }
 local index = 0
-Boutique.buyBag(Config, data, 5, function()
+Boutique.buyBag(Config, data, 5, "wheat", function()
 	index += 1
 	return draws[index]
 end)

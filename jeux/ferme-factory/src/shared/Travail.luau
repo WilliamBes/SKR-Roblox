@@ -5,6 +5,7 @@ local Champ = require("./Champ")
 local Garage = require("./Garage")
 local Progression = require("./Progression")
 local Rarete = require("./Rarete")
+local Semences = require("./Semences")
 
 local Travail = {}
 
@@ -65,30 +66,39 @@ function Travail.stock(data: any, building: string): any
 	return stock
 end
 
-function Travail.seedCount(data: any): number
+-- Graines d'une culture, ou de toutes sans précision
+function Travail.seedCount(data: any, crop: string?): number
 	local total = 0
-	for _, n in data.seeds do
+	if not crop then
+		total = Travail.seedCount(data, Semences.FIRST)
+		for other in data.cropSeeds do
+			total += Travail.seedCount(data, other)
+		end
+		return total
+	end
+	for _, n in Semences.stock(data, crop) do
 		total += n
 	end
 	return total
 end
 
 -- Rareté de la prochaine graine plantée : celle choisie par le joueur, sinon la plus rare qui reste
-function Travail.seedRarity(data: any): number?
-	if (data.seeds[data.seedChoice] or 0) > 0 then
+function Travail.seedRarity(data: any, crop: string): number?
+	local seeds = Semences.stock(data, crop)
+	if (seeds[data.seedChoice] or 0) > 0 then
 		return data.seedChoice
 	end
-	for rarity = #data.seeds, 1, -1 do
-		if data.seeds[rarity] > 0 then
+	for rarity = #seeds, 1, -1 do
+		if seeds[rarity] > 0 then
 			return rarity
 		end
 	end
 	return nil
 end
 
--- Le joueur choisit la rareté à planter. La choisir une seconde fois annule : les plus rares repassent d'abord.
-function Travail.chooseSeed(data: any, rarity: number): boolean
-	if (data.seeds[rarity] or 0) <= 0 then
+-- Le joueur choisit la rareté à planter, parmi les graines de cette culture. La choisir une seconde fois annule : les plus rares repassent d'abord.
+function Travail.chooseSeed(data: any, rarity: number, crop: string): boolean
+	if (Semences.stock(data, crop)[rarity] or 0) <= 0 then
 		return false
 	end
 	data.seedChoice = if data.seedChoice == rarity then 0 else rarity
@@ -123,6 +133,7 @@ function Travail.ensurePlots(config: any, data: any)
 			data.plots[p] = Champ.resize(plot, config.Field.size)
 		end
 	end
+	Semences.ensure(data)
 end
 
 -- Les parcelles en service. Les autres attendent telles quelles, si le joueur est revenu à un champ plus petit.
@@ -148,36 +159,41 @@ local function pipe(config: any, data: any, cell: any, now: number): boolean
 	return true
 end
 
--- Range à la sortie du champ ce que donne un plant né d'une graine de rareté seed : un blé, ou deux avec la chance de la
--- branche « yield », s'il y a la place. À n'appeler que s'il en reste pour un. Renvoie la rareté du blé et leur nombre.
-function Travail.reap(config: any, data: any, seed: number, random: () -> number): (number, number)
+-- Range à la sortie du champ ce que donne un plant né d'une graine de rareté seed : un blé ou un maïs, ou deux avec la chance de la
+-- branche « yield », s'il y a la place. À n'appeler que s'il en reste pour un. Renvoie leur rareté et leur nombre.
+function Travail.reap(config: any, data: any, crop: string, seed: number, random: () -> number): (number, number)
 	local consumed = { 0, 0, 0 }
 	consumed[seed] = 1
 	local rarity = Rarete.output(config.Transmission, consumed, random())
 	local luck = Progression.value(config, data, "field", "yield")
-	local n = if luck > 0 and random() < luck and Progression.outputFree(config, data, "field") >= 2 then 2 else 1
-	Caisses.add(Travail.stock(data, "field"), "wheat", rarity, n)
+	local n = if luck > 0 and random() < luck and Progression.outputFree(config, data, "field", crop) >= 2 then 2 else 1
+	Caisses.add(Travail.stock(data, "field"), crop, rarity, n)
 	Progression.addXp(config, data, "field", n)
 	return rarity, n
 end
 
--- Récolte une case mûre dans la sortie du champ. Renvoie la rareté du blé et leur nombre, ou nil s'il n'y a plus de place.
-local function harvest(config: any, data: any, cell: any, now: number, random: () -> number): (number?, number)
-	if Progression.outputFree(config, data, "field") < 1 then
-		return nil, 0
+-- Récolte la case mûre index dans la sortie du champ. Renvoie ce qu'elle a donné, ou nil s'il n'y a plus de place.
+local function harvest(config: any, data: any, cell: any, index: number, now: number, random: () -> number): any
+	local crop = cell.c or Semences.FIRST
+	if Progression.outputFree(config, data, "field", crop) < 1 then
+		return nil
 	end
-	return Travail.reap(config, data, Champ.harvest(cell, now) :: number, random)
+	local rarity, n = Travail.reap(config, data, crop, Champ.harvest(cell, now) :: number, random)
+	return { index = index, item = crop, rarity = rarity, n = n }
 end
 
--- Plante dans une case labourée de la parcelle p. Renvoie false s'il n'y a plus de graines.
+-- Plante dans une case labourée de la parcelle p. Renvoie false s'il n'y a plus de graines de sa culture.
 local function plant(config: any, data: any, p: number, cell: any, now: number): boolean
-	local rarity = Travail.seedRarity(data)
+	local crop = Semences.crop(config, data, p)
+	local seeds = Semences.stock(data, crop)
+	local rarity = Travail.seedRarity(data, crop)
 	if not rarity then
 		return false
 	end
-	Champ.plant(cell, rarity, now, Progression.growSeconds(config, data), config.Field.drySlowdown)
-	data.seeds[rarity] -= 1
-	if data.seedChoice == rarity and data.seeds[rarity] <= 0 then
+	local grow = Progression.growSeconds(config, data) * config.Crops[crop].grow
+	Champ.plant(cell, rarity, now, grow, config.Field.drySlowdown, if crop ~= Semences.FIRST then crop else nil)
+	seeds[rarity] -= 1
+	if data.seedChoice == rarity and seeds[rarity] <= 0 then
 		data.seedChoice = 0 -- plus aucune de celles qu'il voulait
 	end
 	if p <= Travail.piped(config, data) then
@@ -186,7 +202,7 @@ local function plant(config: any, data: any, p: number, cell: any, now: number):
 	return true
 end
 
--- La récolte dorée : par chance, un geste du joueur rapporte times fois plus de blé, de la rareté de chaque case, tant qu'il
+-- La récolte dorée : par chance, un geste du joueur rapporte times fois plus, de la rareté de chaque case, tant qu'il
 -- y a la place. Le hasard se tire par geste : la surprise reste aussi rare avec une grande faucille. Renvoie le total, ou nil.
 local function gild(config: any, data: any, harvests: { any }, random: () -> number): number?
 	local golden = config.Field.golden
@@ -195,9 +211,9 @@ local function gild(config: any, data: any, harvests: { any }, random: () -> num
 	end
 	local total, extra = 0, 0
 	for _, one in harvests do
-		local more = math.clamp(one.n * (golden.times - 1), 0, math.floor(Progression.outputFree(config, data, "field")))
+		local more = math.clamp(one.n * (golden.times - 1), 0, math.floor(Progression.outputFree(config, data, "field", one.item)))
 		if more > 0 then
-			Caisses.add(Travail.stock(data, "field"), "wheat", one.rarity, more)
+			Caisses.add(Travail.stock(data, "field"), one.item, one.rarity, more)
 			one.n += more
 			extra += more
 		end
@@ -211,9 +227,9 @@ local function gild(config: any, data: any, harvests: { any }, random: () -> num
 end
 
 -- Un geste sur la case index de la parcelle p, avec l'outil en main.
--- Renvoie { cells = cases modifiées, harvests = { { index, rarity, n } }, golden = le total d'une récolte dorée,
+-- Renvoie { cells = cases modifiées, harvests = { { index, item, rarity, n } }, golden = le total d'une récolte dorée,
 -- piped = les tuyaux ont arrosé aussitôt,
--- reason = nil, "full" (plus de place pour le blé), "noSeed" ou "noWater" }.
+-- reason = nil, "full" (plus de place pour la récolte), "noSeed" ou "noWater" }.
 function Travail.work(config: any, data: any, tool: string, p: number, index: number, now: number, random: () -> number): any
 	local result: any = { cells = {} :: { number }, harvests = {} :: { any } }
 	local plot = data.plots[p]
@@ -227,12 +243,12 @@ function Travail.work(config: any, data: any, tool: string, p: number, index: nu
 	if action == "harvest" then
 		for _, i in Champ.area(index, size, tools.sickle) do
 			if Champ.isRipe(plot[i], now) then
-				local rarity, n = harvest(config, data, plot[i], now, random)
-				if not rarity then
+				local got = harvest(config, data, plot[i], i, now, random)
+				if not got then
 					result.reason = "full"
 					break
 				end
-				table.insert(result.harvests, { index = i, rarity = rarity, n = n })
+				table.insert(result.harvests, got)
 				table.insert(result.cells, i)
 			end
 		end
@@ -273,14 +289,21 @@ end
 -- arrose s'il y a de l'eau dans le seau du joueur, plante et laboure s'il reste des graines.
 -- current : parcelle où il se trouve ; last : son dernier geste.
 -- Renvoie { p, index, action }, ou nil et ce qui le bloque : "full", "noSeed", "noWater" ou nil
--- (il attend que le blé pousse).
+-- (il attend que ses plants poussent).
 function Travail.farmerTask(config: any, data: any, now: number, current: number?, last: any): (any, string?)
-	local can = {
-		harvest = Progression.outputFree(config, data, "field") >= 1,
-		water = data.can >= 1,
-		plant = Travail.seedCount(data) > 0,
-		piped = Travail.piped(config, data),
-	}
+	-- Chaque culture a ses graines, et sa caisse entamée à la sortie
+	local room, seeded = {}, {}
+	for _, crop in config.CropOrder do
+		room[crop] = Progression.outputFree(config, data, "field", crop) >= 1
+		seeded[crop] = Travail.seedCount(data, crop) > 0
+	end
+	local function refuses(cell: any, p: number, action: string): boolean
+		if action == "harvest" then
+			return not room[cell.c or Semences.FIRST]
+		end
+		return action ~= "water" and not seeded[Semences.crop(config, data, p)]
+	end
+	local can = { harvest = true, water = data.can >= 1, plant = true, refuses = refuses, piped = Travail.piped(config, data) }
 	-- Un geste large demande des rangs préparés d'avance : il travaille par bandes de la plus grande largeur
 	local band = 1
 	for action in config.Workers.farmer.zones do
@@ -295,11 +318,11 @@ function Travail.farmerTask(config: any, data: any, now: number, current: number
 	local lacks = { full = false, noWater = false, noSeed = false }
 	for number, plot in plots do
 		for _, cell in plot do
-			if not can.harvest and Champ.isRipe(cell, now) then
+			if Champ.isRipe(cell, now) and refuses(cell, number, "harvest") then
 				lacks.full = true
 			elseif number > can.piped and not can.water and Champ.needsWater(cell, now) then
 				lacks.noWater = true
-			elseif not can.plant and cell.s ~= Champ.PLANTED then
+			elseif cell.s ~= Champ.PLANTED and refuses(cell, number, "plant") then
 				lacks.noSeed = true
 			end
 		end
@@ -325,7 +348,7 @@ end
 
 -- Le fermier fait le geste choisi, avec sa propre largeur de travail (branches farmer…) et non celle des
 -- outils du joueur. L'eau vient du seau du joueur.
--- Renvoie { cells = cases modifiées, harvests = { { index, rarity, n } }, piped = les tuyaux ont arrosé aussitôt,
+-- Renvoie { cells = cases modifiées, harvests = { { index, item, rarity, n } }, piped = les tuyaux ont arrosé aussitôt,
 -- reason = ce qui l'a arrêté ou nil }.
 function Travail.farmerWork(config: any, data: any, task: any, now: number, random: () -> number): any
 	local result: any = { cells = {} :: { number }, harvests = {} :: { any } }
@@ -337,12 +360,12 @@ function Travail.farmerWork(config: any, data: any, task: any, now: number, rand
 		local cell = plot[i]
 		local done = false
 		if task.action == "harvest" and Champ.isRipe(cell, now) then
-			local rarity, n = harvest(config, data, cell, now, random)
-			if not rarity then
+			local got = harvest(config, data, cell, i, now, random)
+			if not got then
 				result.reason = "full"
 				break
 			end
-			table.insert(result.harvests, { index = i, rarity = rarity, n = n })
+			table.insert(result.harvests, got)
 			done = true
 		elseif task.action == "plant" and cell.s == Champ.TILLED then
 			if not plant(config, data, task.p, cell, now) then
@@ -543,16 +566,22 @@ function Travail.load(config: any, data: any): boolean
 	return true
 end
 
+-- Un article, ou plusieurs
+export type Articles = string | { string }
+local function among(items: Articles, item: string): boolean
+	return if type(items) == "table" then table.find(items, item) ~= nil else items == item
+end
+
 -- Repose une caisse portée à la sortie du bâtiment qui l'a produite, autant qu'il y a de place : la dernière, ou celle de rang i.
--- item : ce que ce bâtiment produit.
-function Travail.putBack(config: any, data: any, building: string, item: string, i: number?): boolean
+-- item : ce que ce bâtiment produit, un article ou une liste.
+function Travail.putBack(config: any, data: any, building: string, item: Articles, i: number?): boolean
 	local at = i or #data.carried
 	local crate = data.carried[at]
-	if not crate or crate.item ~= item then
+	if not crate or not among(item, crate.item) then
 		return false
 	end
 	local stock = Travail.stock(data, building)
-	local room = Caisses.room(stock, item, crate.rarity, Progression.crateSize(config, data, building), Progression.value(config, data, building, "output"))
+	local room = Caisses.room(stock, crate.item, crate.rarity, Progression.crateSize(config, data, building), Progression.value(config, data, building, "output"))
 	local n = math.min(crate.n, room)
 	if n <= 0 then
 		return false
@@ -566,7 +595,7 @@ function Travail.putBack(config: any, data: any, building: string, item: string,
 end
 
 -- Repose toutes les caisses portées que ce bâtiment a produites, tant qu'il y a de la place. Renvoie vrai si quelque chose a bougé.
-function Travail.putAll(config: any, data: any, building: string, item: string): boolean
+function Travail.putAll(config: any, data: any, building: string, item: Articles): boolean
 	local moved = false
 	for i = #data.carried, 1, -1 do
 		moved = Travail.putBack(config, data, building, item, i) or moved
@@ -575,9 +604,9 @@ function Travail.putAll(config: any, data: any, building: string, item: string):
 end
 
 -- Le joueur porte-t-il quelque chose de cet article ? (sans item : quoi que ce soit)
-function Travail.holds(data: any, item: string?): boolean
+function Travail.holds(data: any, item: Articles?): boolean
 	for _, crate in data.carried do
-		if not item or crate.item == item then
+		if not item or among(item, crate.item) then
 			return true
 		end
 	end
@@ -586,7 +615,7 @@ end
 
 -- Ce que propose l'invite devant les caisses d'un bâtiment qui produit item : "take", en prendre ; plus de place, "topup",
 -- compléter celles que l'on porte ; sinon "putback", reposer celles qui viennent d'ici
-function Travail.offer(config: any, data: any, building: string, item: string): string
+function Travail.offer(config: any, data: any, building: string, item: Articles): string
 	if #data.carried < Progression.carrySlots(config, data) then
 		return "take"
 	end
@@ -600,13 +629,13 @@ function Travail.offer(config: any, data: any, building: string, item: string): 
 end
 
 -- Peut-on aussi y reposer ce que l'on porte, en gardant la touche ? Pas quand un appui bref le fait déjà
-function Travail.returnable(config: any, data: any, building: string, item: string): boolean
+function Travail.returnable(config: any, data: any, building: string, item: Articles): boolean
 	return Travail.holds(data, item) and Travail.offer(config, data, building, item) ~= "putback"
 end
 
 -- Le joueur répond à cette invite. wanted : la caisse la plus proche de lui. Renvoie ce qu'il a fait, ou nil et pourquoi :
 -- "hands" (les mains prises), "full" (plus de place pour reposer) ou "empty" (rien à prendre).
-function Travail.answer(config: any, data: any, building: string, item: string, wanted: any?): (string?, string?)
+function Travail.answer(config: any, data: any, building: string, item: Articles, wanted: any?): (string?, string?)
 	local offer = Travail.offer(config, data, building, item)
 	if offer == "topup" then
 		Travail.topUp(data, building)

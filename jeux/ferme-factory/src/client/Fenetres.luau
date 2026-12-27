@@ -176,6 +176,14 @@ local function fit(gui: ScreenGui, width: number, height: number): number
 	return math.clamp(math.min((screen.X - MARGIN) / width, (screen.Y - MARGIN) / height), 1, ZOOM_MAX)
 end
 
+-- Réduction d'une fenêtre collée au côté, si elle dépasse la hauteur de l'écran (téléphone couché). Jamais agrandie : elle
+-- laisse voir le jeu.
+local function shrink(gui: ScreenGui, height: number): number
+	local base = gui:FindFirstChildOfClass("UIScale")
+	local scale = if base then base.Scale else 1
+	return math.min(1, (gui.AbsoluteSize.Y / scale - MARGIN) / height)
+end
+
 function Fenetres.new(ctx: any)
 	local gui: ScreenGui = ctx.gui
 	-- Voile, plus grand que l'écran car l'UIScale du ScreenGui le réduit aussi
@@ -250,7 +258,7 @@ function Fenetres.new(ctx: any)
 		local face = UI.make("Frame", { Name = "Contenu", Position = UDim2.fromOffset(0, HEADER), Size = UDim2.new(1, 0, 1, -HEADER), BackgroundTransparency = 1, ZIndex = 3, Parent = body })
 		frame:GetPropertyChangedSignal("Visible"):Connect(function()
 			if frame.Visible then
-				local zoom = if side then 1 else fit(gui, frame.Size.X.Offset, frame.Size.Y.Offset)
+				local zoom = if side then shrink(gui, frame.Size.Y.Offset) else fit(gui, frame.Size.X.Offset, frame.Size.Y.Offset)
 				scale.Scale = 0.85 * zoom
 				TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = zoom }):Play()
 			end

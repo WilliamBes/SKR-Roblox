@@ -46,12 +46,12 @@ data.seeds = saved
 
 -- Les plus rares d'abord, sauf si le joueur en choisit d'autres
 data.seeds = { 5, 1, 0 }
-assert(Travail.seedRarity(data) == 2, "les plus rares d'abord")
-assert(Travail.chooseSeed(data, 1) and Travail.seedRarity(data) == 1, "le joueur choisit les communes")
-assert(Travail.chooseSeed(data, 1) and data.seedChoice == 0 and Travail.seedRarity(data) == 2, "les choisir encore : choix automatique")
-assert(Travail.chooseSeed(data, 2) and not Travail.chooseSeed(data, 3), "choisir une rareté qu'on a")
+assert(Travail.seedRarity(data, "wheat") == 2, "les plus rares d'abord")
+assert(Travail.chooseSeed(data, 1, "wheat") and Travail.seedRarity(data, "wheat") == 1, "le joueur choisit les communes")
+assert(Travail.chooseSeed(data, 1, "wheat") and data.seedChoice == 0 and Travail.seedRarity(data, "wheat") == 2, "les choisir encore : choix automatique")
+assert(Travail.chooseSeed(data, 2, "wheat") and not Travail.chooseSeed(data, 3, "wheat"), "choisir une rareté qu'on a")
 work("seed", 3, 0)
-assert(data.plots[1][3].r == 2 and data.seedChoice == 0 and Travail.seedRarity(data) == 1, "la rareté choisie épuisée : choix automatique")
+assert(data.plots[1][3].r == 2 and data.seedChoice == 0 and Travail.seedRarity(data, "wheat") == 1, "la rareté choisie épuisée : choix automatique")
 
 -- Sortie pleine : la case mûre reste plantée
 data.output.field = { wheat = { 600, 0, 0 } }
@@ -400,14 +400,14 @@ end
 do
 	local ferme = Donnees.new(Config)
 	local capacity = Progression.outputFree(Config, ferme, "field")
-	assert(select(2, Travail.reap(Config, ferme, 1, low)) == 1, "sans l'amélioration, un seul")
+	assert(select(2, Travail.reap(Config, ferme, "wheat", 1, low)) == 1, "sans l'amélioration, un seul")
 	ferme.upgrades.field = { yield = 10 }
-	assert(select(2, Travail.reap(Config, ferme, 1, low)) == 2 and ferme.output.field.wheat[1] == 3 and ferme.xp.field == 3, "deux, et un XP chacun")
-	assert(select(2, Travail.reap(Config, ferme, 1, function()
+	assert(select(2, Travail.reap(Config, ferme, "wheat", 1, low)) == 2 and ferme.output.field.wheat[1] == 3 and ferme.xp.field == 3, "deux, et un XP chacun")
+	assert(select(2, Travail.reap(Config, ferme, "wheat", 1, function()
 		return 0.51
 	end)) == 1, "pas de chance")
 	ferme.output.field = { wheat = { capacity - 1, 0, 0 } }
-	assert(select(2, Travail.reap(Config, ferme, 1, low)) == 1 and Progression.outputFree(Config, ferme, "field") == 0, "une seule place : un seul")
+	assert(select(2, Travail.reap(Config, ferme, "wheat", 1, low)) == 1 and Progression.outputFree(Config, ferme, "field") == 0, "une seule place : un seul")
 end
 
 -- L'outil vient tout seul en main

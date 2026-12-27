@@ -13,7 +13,7 @@ end
 -- Passes
 local data, plain = new(), new()
 Achats.setPasses(data, { sales = true, seeds = true, staff = true })
-local factors = { wheat = 1, egg = 1, flour = 1, brioche = 1 }
+local factors = { wheat = 1, egg = 1, flour = 1, bread = 1 }
 for _, farm in { data, plain } do
 	farm.carried = { { item = "wheat", rarity = 1, n = 10, cap = 10 } }
 end

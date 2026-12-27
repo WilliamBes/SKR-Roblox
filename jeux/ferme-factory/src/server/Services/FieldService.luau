@@ -8,6 +8,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Marche = require(ReplicatedStorage.Shared.Marche)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local Progression = require(ReplicatedStorage.Shared.Progression)
+local Semences = require(ReplicatedStorage.Shared.Semences)
 local Travail = require(ReplicatedStorage.Shared.Travail)
 local Modeles = script.Parent.Parent.Modeles
 local Bloc = require(Modeles.Bloc)
@@ -42,6 +43,7 @@ end
 
 local function paint(part: Part, cell: any)
 	part:SetAttribute("S", cell.s)
+	part:SetAttribute("C", cell.c) -- sa culture, rien pour du blé
 	part:SetAttribute("R", cell.r or 0)
 	part:SetAttribute("T", cell.t or 0)
 	part:SetAttribute("W", cell.w == true)
@@ -85,10 +87,17 @@ local function showOutput(farm: PlotService.Farm, data: any)
 	Rayonnage.show(field.store, data, list)
 	if data then
 		local stock = Travail.stock(data, "field")
-		local wheat = { icon = Config.Items.wheat.icon, n = 1, text = tostring(math.floor(Caisses.count(stock))), rarities = Caisses.rarities(stock, "wheat") }
-		Rayonnage.count(field.store, { wheat }, Caisses.crates(stock, Progression.crateSize(Config, data, "field")), Progression.value(Config, data, "field", "output"))
-		field.store.prompt:SetAttribute("TextKey", "prompt_" .. Travail.offer(Config, data, "field", "wheat"))
-		Appui.proposer(field.store.prompt, if Travail.returnable(Config, data, "field", "wheat") then "prompt_putback" else nil)
+		local held = {}
+		for _, crop in Config.CropOrder do
+			local n = math.floor(Caisses.count(stock, crop))
+			-- Les autres cultures seulement quand il y en a
+			if crop == Semences.FIRST or n >= 1 then
+				table.insert(held, { icon = Config.Items[crop].icon, n = 1, text = tostring(n), rarities = Caisses.rarities(stock, crop) })
+			end
+		end
+		Rayonnage.count(field.store, held, Caisses.crates(stock, Progression.crateSize(Config, data, "field")), Progression.value(Config, data, "field", "output"))
+		field.store.prompt:SetAttribute("TextKey", "prompt_" .. Travail.offer(Config, data, "field", Config.CropOrder))
+		Appui.proposer(field.store.prompt, if Travail.returnable(Config, data, "field", Config.CropOrder) then "prompt_putback" else nil)
 	else
 		Bloc.signItems(field.store.pad, {})
 		Appui.proposer(field.store.prompt, nil)
@@ -219,7 +228,7 @@ local function build(farm: PlotService.Farm)
 			return
 		end
 		local wanted, slot = Rayonnage.nearest(store, player)
-		local did, why = Travail.answer(Config, data, "field", "wheat", wanted)
+		local did, why = Travail.answer(Config, data, "field", Config.CropOrder, wanted)
 		if not did then
 			Session.hint(player, if why == "hands" then "hint_handsFull" elseif why == "full" then "hint_storageFull" else "hint_empty")
 			return
@@ -231,7 +240,7 @@ local function build(farm: PlotService.Farm)
 		local data = atOwnPrompt(player, farm, take)
 		if not data then
 			return
-		elseif Travail.putAll(Config, data, "field", "wheat") then
+		elseif Travail.putAll(Config, data, "field", Config.CropOrder) then
 			done(player, data)
 		else
 			Session.hint(player, "hint_storageFull")
@@ -248,7 +257,7 @@ local function pour(player: Player, tiles: { Part }, cells: { number })
 	Session.send(player, "pour", (low + high) / 2, high - low, #cells)
 end
 
--- Montre au joueur ce qu'un geste a récolté sur la parcelle p : un « +1 » (ou « +2 ») par case, ou un seul total par rareté, au milieu,
+-- Montre au joueur ce qu'un geste a récolté sur la parcelle p : un « +1 » (ou « +2 ») par case, ou un seul total par culture et par rareté, au milieu,
 -- pour une grande zone. golden : le total d'une récolte dorée. row : sa ligne, les totaux se lisant en colonne, le plus rare en haut. Chaque appareil le dessine
 -- (voir client/Cultures). byHand : récolté par le joueur lui-même, et non par son fermier (voir client/Sons)
 function FieldService.reaped(player: Player, farm: PlotService.Farm, p: number, harvests: { any }, byHand: boolean?, golden: number?)
@@ -259,19 +268,24 @@ function FieldService.reaped(player: Player, farm: PlotService.Farm, p: number, 
 	local labels = {}
 	if #harvests <= Config.Field.labels then
 		for _, harvest in harvests do
-			table.insert(labels, { at = tiles[harvest.index].Position, rarity = harvest.rarity, n = harvest.n, row = 0 })
+			table.insert(labels, { at = tiles[harvest.index].Position, item = harvest.item, rarity = harvest.rarity, n = harvest.n, row = 0 })
 		end
 	else
 		local low, high = tiles[harvests[1].index].Position, tiles[harvests[1].index].Position
-		local counts: { number } = {}
+		local counts: { [string]: { number } } = {}
 		for _, harvest in harvests do
 			local at = tiles[harvest.index].Position
 			low, high = low:Min(at), high:Max(at)
-			counts[harvest.rarity] = (counts[harvest.rarity] or 0) + harvest.n
+			local got = counts[harvest.item] or {}
+			counts[harvest.item] = got
+			got[harvest.rarity] = (got[harvest.rarity] or 0) + harvest.n
 		end
 		for rarity = #Config.Rarities, 1, -1 do
-			if counts[rarity] then
-				table.insert(labels, { at = (low + high) / 2, rarity = rarity, n = counts[rarity], row = #labels })
+			for _, crop in Config.CropOrder do
+				local n = counts[crop] and counts[crop][rarity]
+				if n then
+					table.insert(labels, { at = (low + high) / 2, item = crop, rarity = rarity, n = n, row = #labels })
+				end
 			end
 		end
 	end
@@ -393,8 +407,14 @@ function FieldService.init()
 		end
 	end)
 	Session.onAction("work", work)
-	Session.onAction("seed", function(player, data, rarity)
-		if type(rarity) == "number" and Travail.chooseSeed(data, rarity) then
+	-- Le joueur choisit la rareté à planter, puis la culture d'une parcelle
+	Session.onAction("seed", function(player, data, rarity, crop)
+		if type(rarity) == "number" and Semences.open(Config, data, crop) and Travail.chooseSeed(data, rarity, crop) then
+			Session.changed(player)
+		end
+	end)
+	Session.onAction("crop", function(player, data, p, crop)
+		if Semences.choose(Config, data, p, crop) then
 			Session.changed(player)
 		end
 	end)

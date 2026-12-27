@@ -120,7 +120,7 @@ Recompenses.boost(guest, "xp", 60)
 assert(Recompenses.factor(Config, guest, "xp") == 2 * Config.Boosts.xp.factor, "avec le boost du joueur")
 Achats.setPasses(guest, { sales = true })
 assert(Progression.saleFactor(Config, guest) == 3 * Config.Passes.sales.factor, "avec le bonus permanent")
-local factors = { wheat = 1, egg = 1, flour = 1, brioche = 1 }
+local factors = { wheat = 1, egg = 1, flour = 1, bread = 1 }
 for _, farm in { guest, plain } do
 	farm.carried = { { item = "wheat", rarity = 1, n = 10, cap = 10 } }
 end

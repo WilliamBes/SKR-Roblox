@@ -26,8 +26,15 @@ local GREEN = { stalk = LEAF, leaf = LEAF_LIGHT, dark = C.feuille:Lerp(C.ble, 0.
 local TURNING = { stalk = C.feuille:Lerp(C.ble, 0.35), leaf = C.feuille:Lerp(C.ble, 0.3), dark = C.feuille:Lerp(C.ble, 0.6), light = C.feuille:Lerp(C.ble, 0.75), tip = C.feuille:Lerp(C.ble, 0.8) }
 local RIPE = { stalk = Palette.sombre(C.ble, 0.12), leaf = C.paille, dark = C.ble, light = Palette.clair(C.ble, 0.2), tip = Palette.clair(C.ble, 0.4) }
 
+-- Le maïs : tige, longues feuilles, l'épi dans ses spathes et l'aigrette au sommet
+local COB = Color3.fromRGB(250, 190, 40)
+local MAIS_GREEN = { stalk = Palette.sombre(C.feuille, 0.08), leaf = LEAF, light = LEAF_LIGHT, husk = LEAF_LIGHT, tassel = SPROUT }
+local MAIS_TURNING = { stalk = C.feuille, leaf = LEAF_LIGHT, light = C.feuille:Lerp(C.ble, 0.2), husk = SPROUT, tassel = C.feuille:Lerp(C.ble, 0.6) }
+local MAIS_RIPE = { stalk = C.feuille:Lerp(C.ble, 0.3), leaf = C.feuille:Lerp(C.ble, 0.25), light = C.feuille:Lerp(C.ble, 0.45), husk = C.feuille:Lerp(C.paille, 0.5), tassel = C.paille }
+
 -- Places des tiges dans une case, en studs depuis son centre
 local SPOTS = { { -1.5, -1.4 }, { 0.1, -1.6 }, { 1.5, -1.25 }, { -0.75, 0.05 }, { 0.95, 0.1 }, { -1.5, 1.45 }, { 0.55, 1.5 }, { 1.7, 0.95 } }
+local MAIS_SPOTS = { { -1.35, -1.4 }, { 0.65, -1.4 }, { -0.35, 0 }, { 1.45, 0.05 }, { -1.3, 1.4 }, { 0.75, 1.4 } }
 local FURROWS = { -1.4, 0, 1.4 }
 local GRAINS = { V(0.34, 0.34, 0.28), V(0.3, 0.34, 0.24), V(0.24, 0.34, 0.22) } -- rangs d'un épi, évasés vers le haut
 local MATERIALS: { [string]: Enum.Material } = { terre = Enum.Material.Ground, lisse = Enum.Material.SmoothPlastic, lumiere = Enum.Material.Neon }
@@ -113,12 +120,67 @@ local function plant(m: any, base: CFrame, stage: number, detail: number, random
 	end
 end
 
+-- L'épi de maïs, cf à son pied : ses spathes, vertes et fermées, s'ouvrent sur les grains quand il est mûr
+local function epiMais(m: any, cf: CFrame, detail: number, tones: any, ripe: boolean)
+	local far = detail == 0
+	if ripe then
+		local pans = if far then 4 elseif detail == 2 then 8 else 6
+		m.lisse:tour({ { 0.13, 0.1 }, { 0.19, 0.36, COB }, { 0.17, 0.78, Palette.clair(COB, 0.2) }, { 0, 1.06 } }, cf, Palette.sombre(COB, 0.12), { pans = pans, ouvert = true })
+		if detail == 2 then
+			-- Les rangs de grains
+			for i = 0, 2 do
+				m.lisse:tour({ { 0.17, 0 }, { 0.215, 0.05 }, { 0.17, 0.1 } }, cf * CF(0, 0.42 + i * 0.16, 0), Palette.clair(COB, 0.1), { pans = 8, ouvert = true })
+			end
+		end
+	end
+	m.lisse:tour({ { 0.09, 0 }, { 0.22, 0.26 }, { if ripe then 0.24 else 0.19, 0.5 }, { if ripe then 0.27 else 0, if ripe then 0.56 else 1 } }, cf, tones.husk, { pans = if far then 4 else 5, ouvert = true })
+	if not far then
+		-- Ses soies, ou les spathes qui s'écartent
+		for i = 0, 2 do
+			m.lisse:feuille(if ripe then 0.62 else 0.34, if ripe then 0.2 else 0.07, if ripe then 0.55 else 0.3, cf * CFrame.Angles(0, i * 2.1, 0) * CF(if ripe then 0.16 else 0, if ripe then 0.36 else 0.94, 0), if ripe then tones.husk else DRY, { courbe = 0.7, simple = detail == 1 })
+		end
+	end
+end
+
+local function mais(m: any, base: CFrame, stage: number, detail: number, random: Random)
+	local yaw = random:NextNumber(0, 6.28)
+	local far = detail == 0
+	local tones = if stage == 5 then MAIS_RIPE elseif stage == 4 then MAIS_TURNING else MAIS_GREEN
+	local function leaf(turn: number, height: number, lean: number, length: number, width: number, color: Color3)
+		m.lisse:feuille(length, width, lean, base * CF(0, height, 0) * CFrame.Angles(0, yaw + turn, 0), color, { simple = far, courbe = 1 })
+	end
+	if stage == 1 then
+		leaf(0, 0, 0.25, 0.9, 0.22, LEAF_LIGHT)
+		leaf(math.pi, 0, 0.35, 0.8, 0.2, SPROUT)
+	elseif stage == 2 then
+		for i = 0, if far then 2 else 3 do
+			leaf(i * math.pi + i * 0.35, i * 0.14, 0.45 - i * 0.1, 1.75 - i * 0.15, 0.32, if i % 2 == 0 then LEAF else LEAF_LIGHT)
+		end
+	else
+		local height = random:NextNumber(2.9, 3.4) - (if stage == 5 then 0 elseif stage == 4 then 0.15 else 0.6)
+		m.lisse:cylindre(height, 0.22, base * CF(0, height / 2, 0), tones.stalk, if far then 3 else 5, { ouvert = true })
+		-- Les feuilles montent de part et d'autre, de plus en plus courtes
+		local count = if far then 3 elseif detail == 1 then 5 else 6
+		for i = 0, count - 1 do
+			local up = i / (count - 1)
+			leaf(i * math.pi + i * 0.25, height * (0.14 + up * 0.68), 0.55 - up * 0.2, 1.65 - up * 0.65, 0.34 - up * 0.08, if i % 2 == 0 then tones.leaf else tones.light)
+		end
+		if stage > 3 then
+			epiMais(m, base * CFrame.Angles(0, yaw + 1.4, 0) * CF(0.1, height * 0.44, 0) * CFrame.Angles(0, 0, -0.38), detail, tones, stage == 5)
+		end
+		-- L'aigrette
+		for i = 0, if far then 1 else 4 do
+			leaf(i * (if far then 3.1 else 1.26), height - 0.05, if i == 0 then 0.05 else 0.4, if i == 0 then 0.8 else 0.6, 0.1, tones.tassel)
+		end
+	end
+end
+
 -- Un tirage par plant : de loin comme de près, chacun reste à sa place
-local function plants(m: any, stage: number, detail: number, variant: number)
-	for i, spot in SPOTS do
+local function plants(m: any, spots: { { number } }, pousse: (any, CFrame, number, number, Random) -> (), stage: number, detail: number, variant: number)
+	for i, spot in spots do
 		local random = Random.new(variant * 100 + i)
 		local x, z = spot[1] + random:NextNumber(-0.25, 0.25), spot[2] + random:NextNumber(-0.25, 0.25)
-		plant(m, CF(x, 0, z) * CFrame.Angles(random:NextNumber(-0.12, 0.12), 0, random:NextNumber(-0.12, 0.12)), stage, detail, random)
+		pousse(m, CF(x, 0, z) * CFrame.Angles(random:NextNumber(-0.12, 0.12), 0, random:NextNumber(-0.12, 0.12)), stage, detail, random)
 	end
 end
 
@@ -151,33 +213,42 @@ for variant = 0, VARIANTS - 1 do
 	for stage = 1, 5 do
 		for detail = 0, if stage > 2 then 2 else 1 do
 			MOULDS[`plants{stage}{detail}{variant}`] = function(m)
-				plants(m, stage, detail, variant)
+				plants(m, SPOTS, plant, stage, detail, variant)
+			end
+			MOULDS[`mais{stage}{detail}{variant}`] = function(m)
+				plants(m, MAIS_SPOTS, mais, stage, detail, variant)
 			end
 		end
 	end
 end
 
--- Noms des pièces d'une case, préparés d'avance : les choisir ne coûte rien. [variant][stage][detail]
-local GROUND: { { [number]: string } }, CROPS: { { { [number]: string } } } = {}, {}
+-- Noms des pièces d'une case, préparés d'avance : les choisir ne coûte rien. [variant][stage][detail], après la culture pour
+-- les plants
+local GROUND: { { [number]: string } } = {}
+local CROPS: { [string]: { { { [number]: string } } } } = { wheat = {}, corn = {} }
+local PREFIX = { wheat = "plants", corn = "mais" }
 local ROUGH: { string } = {}
 for variant = 0, VARIANTS - 1 do
-	local crops = {}
-	for stage = 1, 5 do
-		local near = `plants{stage}1{variant}`
-		crops[stage] = { [0] = `plants{stage}0{variant}`, [1] = near, [2] = if stage > 2 then `plants{stage}2{variant}` else near }
+	for crop, prefix in PREFIX do
+		local names = {}
+		for stage = 1, 5 do
+			local near = `{prefix}{stage}1{variant}`
+			names[stage] = { [0] = `{prefix}{stage}0{variant}`, [1] = near, [2] = if stage > 2 then `{prefix}{stage}2{variant}` else near }
+		end
+		CROPS[crop][variant + 1] = names
 	end
 	ROUGH[variant + 1] = "friche" .. variant
 	GROUND[variant + 1] = { [0] = "sillons0", [1] = "sillons1" .. variant, [2] = "sillons1" .. variant }
-	CROPS[variant + 1] = crops
 end
 
--- La terre et les plants d'une case. stage : -1 terre brute (nue de loin), 0 sillons, 1 à 5 pousse. seed : son numéro
-function Plants.noms(stage: number, detail: number, seed: number): (string?, string?)
+-- La terre et les plants d'une case. stage : -1 terre brute (nue de loin), 0 sillons, 1 à 5 pousse. seed : son numéro ; crop : sa
+-- culture, rien pour du blé
+function Plants.noms(stage: number, detail: number, seed: number, crop: string?): (string?, string?)
 	local variant = seed // 2 % VARIANTS + 1
 	if stage < 0 then
 		return if detail > 0 then ROUGH[variant] else nil, nil
 	end
-	return GROUND[variant][detail], if stage > 0 then CROPS[variant][stage][detail] else nil
+	return GROUND[variant][detail], if stage > 0 then CROPS[crop or "wheat"][variant][stage][detail] else nil
 end
 
 local templates: { [string]: { BasePart } } = {}

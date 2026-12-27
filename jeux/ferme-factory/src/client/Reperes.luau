@@ -6,6 +6,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Garage = require(ReplicatedStorage.Shared.Garage)
 local Marche = require(ReplicatedStorage.Shared.Marche)
 local Progression = require(ReplicatedStorage.Shared.Progression)
+local Semences = require(ReplicatedStorage.Shared.Semences)
 local Flottant = require(script.Parent.Flottant)
 local Panneaux = require(script.Parent.Panneaux)
 local UI = require(script.Parent.Composants)
@@ -117,8 +118,10 @@ function Reperes.start(ctx: any)
 	end)
 
 	ctx.onEvent("levelUp", function(building: string, reached: number)
+		-- Une nouvelle culture vaut mieux que des améliorations
+		local crop = if building == "field" then Semences.opened(Config, reached - 1, reached) else nil
 		local opened = if ctx.state then Progression.unlocked(Config, ctx.state, building, reached) else 0
-		ctx.banner(Config.BuildingIcons[building], ctx.tr("msg_levelUp", { ctx.tr("name_" .. building), reached }), if opened > 0 then ctx.tr("level_unlocked", { opened }) else nil)
+		ctx.banner(Config.BuildingIcons[building], ctx.tr("msg_levelUp", { ctx.tr("name_" .. building), reached }), if crop then ctx.tr("crop_new", { ctx.tr("item_" .. crop) }) elseif opened > 0 then ctx.tr("level_unlocked", { opened }) else nil)
 		-- Le niveau du personnage ouvre aussi la vente de véhicules
 		if building == "player" and ctx.state then
 			for _, kind in Garage.unlocked(Config, ctx.state, reached) do

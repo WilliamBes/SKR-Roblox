@@ -56,7 +56,7 @@ local function draw(window: Fenetres.Window, ctx: any): (any) -> ()
 		local frame = Fenetres.card(list, UDim2.fromOffset(10, 2), UDim2.new(1, -26, 0, 0))
 		local head = UI.make("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), Size = UDim2.fromOffset(124, 80), BackgroundTransparency = 1, ZIndex = 2, Parent = frame })
 		UI.emoji(head, Config.Items[Config.Flows[source].item].icon, UDim2.new(0.5, 0, 0, 27), 48)
-		UI.text({ Position = UDim2.fromOffset(0, 55), Size = UDim2.new(1, 0, 0, 23), Max = 17, TextColor3 = UI.Colors.ink, Text = ctx.tr("name_" .. source), Parent = head })
+		UI.text({ Position = UDim2.fromOffset(0, 55), Size = UDim2.new(1, 0, 0, 23), Max = 17, TextColor3 = UI.Colors.ink, Text = ctx.tr(if Config.Flows[source].from then "item_" .. Config.Flows[source].item else "name_" .. source), Parent = head })
 		local rows = {}
 		for _, dest in Config.Flows[source].to do
 			rows[dest] = row(frame, source, dest)
@@ -76,7 +76,7 @@ local function draw(window: Fenetres.Window, ctx: any): (any) -> ()
 			local card = cards[source]
 			local shares = Transport.shares(Config, state, source)
 			local order = Transport.destinations(Config, state, source)
-			card.frame.Visible = state.owned[source] == true and #order > 0
+			card.frame.Visible = Transport.active(Config, state, source) and #order > 0
 			if not card.frame.Visible then
 				continue
 			end

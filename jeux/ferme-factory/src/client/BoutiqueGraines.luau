@@ -1,5 +1,5 @@
 -- La boutique de l'étal de graines, sur le côté pour laisser voir le jeu : combien de graines acheter (boutons,
--- nombres tout prêts ou curseur, de 1 à la place qui reste) et les chances de chaque rareté. Puis l'ouverture :
+-- nombres tout prêts ou curseur, de 1 à la place qui reste), de quelle culture, et les chances de chaque rareté. Puis l'ouverture :
 -- chaque graine se retourne et montre sa rareté ; un gros achat montre le total par rareté. De là, on peut
 -- racheter le même nombre d'un appui.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,6 +8,7 @@ local TweenService = game:GetService("TweenService")
 local Boutique = require(ReplicatedStorage.Shared.Boutique)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Marche = require(ReplicatedStorage.Shared.Marche)
+local Semences = require(ReplicatedStorage.Shared.Semences)
 local Travail = require(ReplicatedStorage.Shared.Travail)
 local Fenetres = require(script.Parent.Fenetres)
 local UI = require(script.Parent.Composants)
@@ -15,16 +16,23 @@ local UI = require(script.Parent.Composants)
 local BoutiqueGraines = {}
 
 local usual = Config.SeedPurchase.amounts[1] -- quantité proposée à l'ouverture : la dernière achetée
+local crop = Semences.FIRST -- la culture dont on achète les graines : la dernière choisie
 
-local WIDTH, HEIGHT = 376, 500
+local WIDTH, HEIGHT = 376, 552
+local TABS = 52 -- place des cultures, en haut
 local INNER = WIDTH - 44
 local GRID = Vector2.new(616, 236) -- place des graines dans la fenêtre d'ouverture
 local LEAVE = Config.PromptReach / 2 -- studs : plus loin de l'étal, la boutique se ferme
 
+-- Le dessin de ses graines : une pousse pour le blé, l'article pour les autres cultures
+local function bagIcon(): string
+	return if crop == Semences.FIRST then "🌱" else Config.Items[crop].icon
+end
+
 -- Un bouton qui achète count graines : son prix, ou ce qui l'empêche
 local function setBuy(ctx: any, action: Fenetres.Action, count: number, words: string)
-	local block = Boutique.bagBlock(Config, ctx.state, count)
-	local price = Marche.money(Boutique.bagPrice(Config, count))
+	local block = Boutique.bagBlock(Config, ctx.state, count, crop)
+	local price = Marche.money(Boutique.bagPrice(Config, count, crop))
 	if block == "room" then
 		action.set(ctx.tr("flows_full"), "off", UI.Colors.poor)
 	elseif block then
@@ -36,7 +44,21 @@ end
 
 -- Dessine la boutique. Renvoie de quoi choisir un nombre de graines, et de quoi s'accorder à l'état du joueur
 local function drawShop(shop: Fenetres.Window, ctx: any): ((number) -> (), (any) -> ())
-	local area = UI.make("Frame", { Position = UDim2.fromOffset(22, 14), Size = UDim2.new(1, -44, 1, -20), BackgroundTransparency = 1, Parent = shop.face })
+	-- Une culture par onglet : celles que le champ n'a pas encore ouvertes montrent le niveau demandé
+	local tabs: { [string]: { button: TextButton, label: TextLabel } } = {}
+	local update: (any) -> ()
+	local span = (INNER + 8) / #Config.CropOrder
+	for i, kind in Config.CropOrder do
+		local button, face = UI.bubbleButton({ Name = "Culture_" .. kind, Position = UDim2.fromOffset(22 + (i - 1) * span, 12), Size = UDim2.fromOffset(span - 8, 44), ZIndex = 3, Parent = shop.face }, "card", 14, function()
+			if ctx.state and Semences.open(Config, ctx.state, kind) then
+				crop = kind
+				update(ctx.state)
+			end
+		end)
+		UI.emoji(face, Config.Items[kind].icon, UDim2.new(0, 26, 0.5, 0), 32)
+		tabs[kind] = { button = button, label = UI.text({ Position = UDim2.new(0, 46, 0.2, 0), Size = UDim2.new(1, -54, 0.6, 0), Max = 18, Text = "", Tone = "card", Parent = face }) }
+	end
+	local area = UI.make("Frame", { Position = UDim2.fromOffset(22, 14 + TABS), Size = UDim2.new(1, -44, 1, -20 - TABS), BackgroundTransparency = 1, Parent = shop.face })
 
 	----------------------------------------------------------------------------------------------------
 	-- La réserve et le nombre de graines
@@ -95,7 +117,7 @@ local function drawShop(shop: Fenetres.Window, ctx: any): ((number) -> (), (any)
 	slider.frame.Name = "CurseurGraines"
 	buy = Fenetres.action(area, UDim2.fromOffset(0, 222), UDim2.new(1, 0, 0, 54), "go", function()
 		usual = wanted
-		ctx.send("buyBag", wanted)
+		ctx.send("buyBag", wanted, crop)
 	end, 24)
 	buy.button.Name = "Acheter"
 
@@ -109,11 +131,21 @@ local function drawShop(shop: Fenetres.Window, ctx: any): ((number) -> (), (any)
 		UI.text({ Position = UDim2.new(1, -52, 0, y + 3), Size = UDim2.fromOffset(52, 20), Max = 16, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = UI.Colors.ink, Text = Config.SeedOdds[rarity] .. "%", Parent = area })
 	end
 
-	return choose, function(state)
-		local held, limit = Travail.seedCount(state), Boutique.seedLimit(Config, state)
+	update = function(state)
+		if not Semences.open(Config, state, crop) then
+			crop = Semences.FIRST -- le joueur a recommencé à zéro
+		end
+		for kind, tab in tabs do
+			local open = Semences.open(Config, state, kind)
+			local tone = if kind == crop then "sel" elseif open then "card" else "off"
+			tab.label.Text = if open then ctx.tr("item_" .. kind) else ctx.tr("ui_needLevel", { ctx.tr("name_field"), Config.Crops[kind].level })
+			UI.recolor(tab.button, tone)
+			UI.paint(tab.label, UI.onTone(tone))
+		end
+		local held, limit = Travail.seedCount(state, crop), Boutique.seedLimit(Config, state)
 		stock.Text = held .. " / " .. limit
 		reserve.set(held / limit)
-		local now = Boutique.seedMax(Config, state)
+		local now = Boutique.seedMax(Config, state, crop)
 		if now ~= most then
 			most = now
 			choose(wanted)
@@ -121,6 +153,7 @@ local function drawShop(shop: Fenetres.Window, ctx: any): ((number) -> (), (any)
 			show()
 		end
 	end
+	return choose, update
 end
 
 -- Dessine l'ouverture. Renvoie de quoi montrer un achat (seeds : la rareté de chaque graine, ou nil pour un gros achat),
@@ -130,7 +163,7 @@ local function drawPack(pack: Fenetres.Window, ctx: any, back: () -> ()): (({ nu
 	local summary = UI.note({ Position = UDim2.new(0, 24, 1, -76), Size = UDim2.fromOffset(222, 50), Max = 17, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Parent = pack.face })
 	local bought = 1 -- graines du dernier achat
 	local again = Fenetres.action(pack.face, UDim2.new(1, -392, 1, -78), UDim2.fromOffset(242, 52), "go", function()
-		ctx.send("buyBag", bought)
+		ctx.send("buyBag", bought, crop)
 	end)
 	again.button.Name = "Racheter"
 	local ok = Fenetres.action(pack.face, UDim2.new(1, -138, 1, -78), UDim2.fromOffset(116, 52), "info", back)
@@ -149,7 +182,7 @@ local function drawPack(pack: Fenetres.Window, ctx: any, back: () -> ()): (({ nu
 		task.wait(0.1)
 		local info = Config.Rarities[rarity]
 		UI.recolor(flipped, info.tone)
-		UI.setEmoji(icon, "🌱")
+		UI.setEmoji(icon, bagIcon())
 		local face = flipped:FindFirstChild("Face") :: Frame
 		if rarity == #Config.Rarities then
 			local ring = face:FindFirstChildOfClass("UIStroke") :: UIStroke
@@ -211,7 +244,7 @@ local function drawPack(pack: Fenetres.Window, ctx: any, back: () -> ()): (({ nu
 				Parent = grid,
 			})
 			local face = UI.surface(total, info.tone, 22)
-			UI.emoji(face, "🌱", UDim2.new(0.5, 0, 0, 60), 80)
+			UI.emoji(face, bagIcon(), UDim2.new(0.5, 0, 0, 60), 80)
 			UI.text({ Position = UDim2.fromOffset(8, 108), Size = UDim2.new(1, -16, 0, 48), Max = 42, Text = "+" .. totals[rarity], Tone = info.tone, Parent = face })
 			UI.text({ Position = UDim2.fromOffset(8, 164), Size = UDim2.new(1, -16, 0, 28), Max = 23, Text = ctx.tr("rarity_" .. info.key), Tone = info.tone, Parent = face })
 			local pop = UI.make("UIScale", { Scale = 0, Parent = total })
@@ -257,7 +290,8 @@ function BoutiqueGraines.start(ctx: any)
 		show, update = drawPack(window, ctx, openShop)
 		return update
 	end)
-	ctx.onEvent("bag", function(totals: { number }, seeds: { number }?)
+	ctx.onEvent("bag", function(kind: string, totals: { number }, seeds: { number }?)
+		crop = kind
 		fenetres.openHere(pack, LEAVE)
 		show(totals, seeds)
 	end)

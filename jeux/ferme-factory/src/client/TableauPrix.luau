@@ -38,16 +38,17 @@ local function build(ctx: any, screen: BasePart): { [string]: Cell }
 	labels.board_title = UI.text({ Position = UDim2.fromOffset(0, 7), Size = UDim2.new(1, 0, 0, 36), Max = 34, Parent = gui })
 	local cells: { [string]: Cell } = {}
 	local height = (screen.Size.Y * PIXELS - TITLE - GAP) / #Config.ItemOrder - GAP
+	local tall = math.min(56, height - 6) -- les pastilles tiennent dans leur ligne, même avec beaucoup de produits
 	for i, item in Config.ItemOrder do
 		local place = { Position = UDim2.fromOffset(14, TITLE + (i - 1) * (height + GAP)), Size = UDim2.new(1, -28, 0, height) }
 		UI.make("Frame", { Position = place.Position, Size = place.Size, BackgroundColor3 = UI.Colors.cream, Parent = back }, { UI.corner(16) })
 		local frame = UI.make("Frame", { Position = place.Position, Size = place.Size, BackgroundTransparency = 1, Parent = gui }, { UI.corner(16), UI.stroke(UI.Colors.line, 2) })
-		UI.emoji(frame, Config.Items[item].icon, UDim2.new(0, 40, 0.5, 0), 60)
+		UI.emoji(frame, Config.Items[item].icon, UDim2.new(0, 40, 0.5, 0), math.min(60, height))
 		labels["item_" .. item] = UI.text({ Position = UDim2.new(0, 76, 0.5, -16), Size = UDim2.fromOffset(110, 32), Max = 26, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Parent = frame })
 		local chart = UI.make("Frame", { Position = UDim2.new(0, 192, 0.5, -CHART.Y / 2), Size = UDim2.fromOffset(CHART.X, CHART.Y), BackgroundTransparency = 1, Parent = frame })
 		-- Le prix et son écart, en grand : on les lit du milieu de la place
-		local price = UI.pill({ Position = UDim2.new(0, 324, 0.5, -28), Size = UDim2.fromOffset(158, 56), Max = 40, Parent = frame }, "", "dark", UI.Colors.cash)
-		local change = UI.pill({ Position = UDim2.new(0, 490, 0.5, -24), Size = UDim2.fromOffset(130, 48), Max = 30, Parent = frame }, "", "go")
+		local price = UI.pill({ Position = UDim2.new(0, 324, 0.5, -tall / 2), Size = UDim2.fromOffset(158, tall), Max = 40, Parent = frame }, "", "dark", UI.Colors.cash)
+		local change = UI.pill({ Position = UDim2.new(0, 490, 0.5, 4 - tall / 2), Size = UDim2.fromOffset(130, tall - 8), Max = 30, Parent = frame }, "", "go")
 		cells[item] = { price = price, change = change, chart = chart }
 	end
 	local function write()

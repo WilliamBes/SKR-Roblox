@@ -4,6 +4,7 @@
 local Atelier = require("./Atelier")
 local Convoyeurs = require("./Convoyeurs")
 local Progression = require("./Progression")
+local Semences = require("./Semences")
 local Transport = require("./Transport")
 local Travail = require("./Travail")
 
@@ -22,28 +23,48 @@ local function count(made: any, item: string, n: number)
 	end
 end
 
--- Le fermier plante puis récolte au plus cells cases. Chaque plant boit une unité d'eau : celle du réservoir, puis
--- celle du seau. Renvoie le blé récolté, et ce qui l'arrête : "full", "noWater", "noSeed" ou nil.
-local function farm(config: any, data: any, cells: number, random: () -> number): (number, string?)
-	local done = 0 -- blés récoltés : une case en donne parfois deux
+-- La parcelle où le fermier peut planter à son tour, en partant de turn : il passe celles dont la culture n'a plus de
+-- graines, ou plus de place à la sortie. Renvoie la parcelle, ou nil et ce qui les bloque toutes.
+local function place(config: any, data: any, turn: number, plots: number): (number?, string?)
+	local why = "noSeed"
+	for i = 0, plots - 1 do
+		local p = (turn + i - 1) % plots + 1
+		local crop = Semences.crop(config, data, p)
+		if Progression.outputFree(config, data, "field", crop) < 1 then
+			why = "full"
+		elseif Travail.seedRarity(data, crop) then
+			return p, nil
+		end
+	end
+	return nil, why
+end
+
+-- Le fermier plante puis récolte au plus cells cases, une parcelle après l'autre. Chaque plant boit une unité d'eau : celle
+-- du réservoir, puis celle du seau. made : ce qui est récolté s'y ajoute. Renvoie le nombre de récoltes, et ce qui l'arrête :
+-- "full", "noWater", "noSeed" ou nil.
+local function farm(config: any, data: any, cells: number, made: any, random: () -> number): (number, string?)
+	local plots = Progression.value(config, data, "field", "plots")
+	local done, turn = 0, 1
 	for _ = 1, cells do
-		if Progression.outputFree(config, data, "field") < 1 then
-			return done, "full"
+		local p, why = place(config, data, turn, plots)
+		if not p then
+			return done, why
 		elseif data.tankWater < 1 and data.can < 1 then
 			return done, "noWater"
 		end
-		local seed = Travail.seedRarity(data)
-		if not seed then
-			return done, "noSeed"
-		end
-		data.seeds[seed] -= 1
+		turn = p + 1
+		local crop = Semences.crop(config, data, p)
+		local seed = Travail.seedRarity(data, crop) :: number
+		Semences.stock(data, crop)[seed] -= 1
 		if data.tankWater >= 1 then
 			data.tankWater -= 1
 		else
 			data.can -= 1
 		end
 		Progression.addXp(config, data, "tank", 1)
-		done += select(2, Travail.reap(config, data, seed, random))
+		local _, n = Travail.reap(config, data, crop, seed, random) -- une case en donne parfois deux
+		count(made, crop, n)
+		done += n
 	end
 	return done, nil
 end
@@ -80,16 +101,15 @@ function HorsLigne.run(config: any, data: any, seconds: number, random: () -> nu
 		local moved = false
 
 		if data.owned.farmer then
-			local tiles, cycle = Progression.farmCycle(config, data)
+			local tiles, cycle = Progression.farmCycle(config, data, Semences.slowness(config, data))
 			plants += tiles / cycle * step
 			local wanted = math.floor(plants)
-			local harvested, why = farm(config, data, wanted, random)
+			local harvested, why = farm(config, data, wanted, made, random)
 			plants -= wanted
 			if why then
 				plants = 0 -- à l'arrêt, rien ne s'accumule
 			end
 			farmerStop = why
-			count(made, "wheat", harvested)
 			moved = moved or harvested > 0
 		end
 

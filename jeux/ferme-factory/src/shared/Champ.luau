@@ -1,5 +1,6 @@
 -- Cases d'une parcelle. Module pur : l'heure est toujours donnée par l'appelant.
--- Une case : { s = état, r = rareté de la graine, t = heure de maturité, w = arrosée, g = secondes de sa pousse entière, arrosée }.
+-- Une case : { s = état, r = rareté de la graine, t = heure de maturité, w = arrosée, g = secondes de sa pousse entière, arrosée,
+-- c = sa culture, rien pour du blé }.
 local Champ = {}
 
 Champ.DIRT = 0
@@ -58,12 +59,13 @@ function Champ.hoe(cell: any): boolean
 end
 
 -- Une graine plantée pousse au ralenti tant qu'elle n'est pas arrosée
-function Champ.plant(cell: any, rarity: number, now: number, growSeconds: number, drySlowdown: number): boolean
+function Champ.plant(cell: any, rarity: number, now: number, growSeconds: number, drySlowdown: number, crop: string?): boolean
 	if cell.s ~= Champ.TILLED then
 		return false
 	end
 	cell.s = Champ.PLANTED
 	cell.r = rarity
+	cell.c = crop
 	cell.w = false
 	cell.g = growSeconds
 	cell.t = Champ.ripeAt(growSeconds * drySlowdown, now)
@@ -117,7 +119,7 @@ function Champ.harvest(cell: any, now: number): number?
 	end
 	local rarity = cell.r
 	cell.s = Champ.DIRT
-	cell.r, cell.t, cell.w, cell.g = nil, nil, nil, nil
+	cell.r, cell.t, cell.w, cell.g, cell.c = nil, nil, nil, nil, nil
 	return rarity
 end
 
@@ -190,6 +192,7 @@ end
 -- Prochain travail du fermier : récolter, arroser, planter puis labourer.
 -- can : { harvest, water, plant }, ce que la ferme permet en ce moment, et piped : parcelles que les tuyaux
 -- arrosent, de la première à celle-ci (aucune par défaut). Il n'a rien à y arroser.
+-- can.refuses(case, parcelle, geste) : ce qu'il ne peut pas faire là, bien qu'il le puisse ailleurs (aucun par défaut).
 -- current : parcelle où il se trouve. Il y finit ce qu'il peut faire avant d'en changer.
 -- last : son dernier geste { p, index, action }. Il le continue jusqu'au bout du rang avant d'en changer.
 -- band : rangs travaillés ensemble, quand un geste couvre plusieurs cases (1 par défaut).
@@ -203,7 +206,7 @@ function Champ.nextTask(plots: { { any } }, now: number, can: any, current: numb
 		{ name = "hoe", allowed = can.plant },
 	}
 	local function waits(cell: any, p: number, action: string): boolean
-		return (action ~= "water" or p > piped) and Champ.wants(cell, action, now)
+		return (action ~= "water" or p > piped) and Champ.wants(cell, action, now) and not (can.refuses and can.refuses(cell, p, action))
 	end
 	if last and plots[last.p] then
 		for _, task in tasks do

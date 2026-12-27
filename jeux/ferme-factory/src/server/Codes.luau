@@ -2,6 +2,6 @@
 -- dans le jeu. Récompense : voir shared/Recompenses. Pour arrêter un code, le retirer d'ici.
 return {
 	WELCOME = { seeds = { 40, 8, 1 } },
-	BRIOCHE = { money = 5, boost = { "xp", 600 } },
+	BREAD = { money = 5, boost = { "xp", 600 } },
 	WINDMILL = { boost = { "production", 600 } },
 } :: { [string]: any }

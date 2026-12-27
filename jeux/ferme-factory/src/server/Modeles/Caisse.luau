@@ -1,4 +1,4 @@
--- Les caisses : une cagette d'où dépassent les épis ou les brioches, une boîte à œufs ouverte, un sac de farine sur sa
+-- Les caisses : une cagette d'où dépassent les épis, le maïs ou les pains, une boîte à œufs ouverte, un sac de farine sur sa
 -- palette. Le bois clair, le bois sombre, l'acier ou l'or disent leur contenance ; le liseré, la rareté ; l'étiquette porte
 -- le logo de l'article et le nombre. La récolte apparaît à mesure qu'elles se remplissent (voir shared/Cagette).
 -- Chaque caisse est moulée une fois en blanc, puis teintée : elle ne compte qu'une dizaine de pièces.
@@ -98,7 +98,7 @@ local function etiquette(m: any, item: string, cf: CFrame, wide: number, leger: 
 end
 
 ----------------------------------------------------------------------------------------------------
--- La cagette du blé et des brioches
+-- La cagette du blé, du maïs et du pain
 
 local BAC = { W / 2 - 0.02, -D / 2 + 0.02, D / 2 - 0.02 }
 
@@ -149,16 +149,24 @@ local function gerbe(m: any)
 	end
 end
 
--- Une brioche à tête, sortie de son moule cannelé
+-- Un épi de maïs couché le long de Z, ses spathes vers l'arrière
+local MAIS = Color3.fromRGB(250, 190, 40)
+local SPATHE = C.feuille:Lerp(C.paille, 0.3)
+local function mais(m: any, cf: CFrame, k: number)
+	local along = cf * tourne(-90, 0, 0)
+	m.lisse:tour({ { 0.17 * k, -0.45 * k }, { 0.21 * k, -0.15 * k, MAIS }, { 0.18 * k, 0.3 * k, clair(MAIS, 0.25) }, { 0, 0.62 * k } }, along, sombre(MAIS, 0.1), { pans = 7, uni = true, ouvert = true })
+	m.lisse:tour({ { 0.07 * k, -0.72 * k }, { 0.23 * k, -0.42 * k, clair(SPATHE, 0.12) }, { 0.25 * k, -0.12 * k } }, along, SPATHE, { pans = 6, uni = true, ouvert = true })
+end
+
+-- Une miche de pain : croûte dorée, et ses entailles farinées en croix
 local CROUTE = C.orange:Lerp(C.bois, 0.6)
-local DOREE = C.orange:Lerp(C.paille, 0.35)
-local function brioche(m: any, cf: CFrame, k: number)
-	local shine = clair(DOREE, 0.25)
-	-- Les cannelures du pied : un pan sur deux en retrait
-	for turn = 0, 1 do
-		m.lisse:tour({ { (0.23 - turn * 0.02) * k, 0 }, { (0.37 - turn * 0.025) * k, 0.27 * k } }, cf * tourne(0, turn * 22.5, 0), if turn == 0 then sombre(CROUTE, 0.2) else CROUTE, { pans = 8, uni = true, ouvert = true })
+local DOREE = C.orange:Lerp(C.bois, 0.3)
+local ENTAILLE = C.paille:Lerp(C.creme, 0.6)
+local function pain(m: any, cf: CFrame, k: number)
+	m.lisse:tour({ { 0.27 * k, 0 }, { 0.4 * k, 0.14 * k, CROUTE }, { 0.41 * k, 0.3 * k, DOREE }, { 0.27 * k, 0.5 * k, DOREE }, { 0, 0.58 * k } }, cf, CROUTE, { pans = 8, uni = true, ouvert = true })
+	for i = 0, 1 do
+		m.lisse:pave(V(0.5, 0.06, 0.09) * k, cf * CF(0, 0.55 * k, 0) * tourne(0, i * 90 + 20, 0), ENTAILLE, { uni = true })
 	end
-	m.lisse:tour({ { 0.37 * k, 0.27 * k, DOREE }, { 0.35 * k, 0.4 * k, shine }, { 0.2 * k, 0.5 * k, CROUTE }, { 0.17 * k, 0.52 * k, DOREE }, { 0.22 * k, 0.62 * k, DOREE }, { 0.16 * k, 0.75 * k, shine }, { 0, 0.8 * k } }, cf, DOREE, { pans = 8, uni = true, ouvert = true })
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -342,13 +350,38 @@ for i, spot in { { -0.52, -0.36, 0 }, { 0.52, 0.36, 180 }, { 0.5, -0.38, 0 }, { 
 	ARTICLES.wheat.pieces[i] = { key = "gerbe", cf = CF(spot[1], RIM, spot[2]) * tourne(0, spot[3], 0), make = gerbe }
 end
 
-ARTICLES.brioche = {
-	base = cagette("brioche", C.creme),
+ARTICLES.corn = {
+	base = cagette("corn", SPATHE),
+	pieces = {},
+	plein = function(m)
+		for i = 0, 5 do
+			local at = CF((i % 3 - 1) * 0.66, RIM + 0.02, (i // 3 - 0.5) * 0.74) * tourne(-90 - 12, 0, i * 24 - 60)
+			m.lisse:tour({ { 0.2, -0.4, SPATHE }, { 0.23, -0.05, MAIS }, { 0.17, 0.3, clair(MAIS, 0.25) }, { 0, 0.52 } }, at, SPATHE, { pans = 5, uni = true, ouvert = true })
+		end
+	end,
+	compte = { W / 2 + 0.09, -D / 2 - 0.09, D / 2 + 0.09 },
+	haut = 0.59,
+}
+-- Quatre épis au fond de la cagette, puis trois par-dessus
+for i = 1, 7 do
+	local low = i <= 4
+	local x = if low then (i - 2.5) * 0.48 else (i - 6) * 0.5
+	ARTICLES.corn.pieces[i] = {
+		key = "mais",
+		cf = CF(x, RIM + (if low then 0 else 0.24), if i % 2 == 0 then 0.06 else -0.06) * tourne(0, (i % 2) * 180 + (i * 7 % 5) * 5 - 10, 0),
+		make = function(m)
+			mais(m, CFrame.identity, 1)
+		end,
+	}
+end
+
+ARTICLES.bread = {
+	base = cagette("bread", C.creme),
 	pieces = {},
 	plein = function(m)
 		for i = 0, 5 do
 			local at = CF((i % 3 - 1) * 0.68, RIM - 0.14, (i // 3 - 0.5) * 0.8) * tourne(0, i * 25, 0)
-			m.lisse:tour({ { 0.26, 0, CROUTE }, { 0.32, 0.26, DOREE }, { 0.2, 0.42, DOREE }, { 0.17, 0.56, clair(DOREE, 0.25) }, { 0, 0.66 } }, at, CROUTE, { pans = 6, uni = true, ouvert = true })
+			m.lisse:tour({ { 0.27, 0, CROUTE }, { 0.35, 0.24, DOREE }, { 0.24, 0.44, clair(DOREE, 0.15) }, { 0, 0.54 } }, at, CROUTE, { pans = 6, uni = true, ouvert = true })
 		end
 	end,
 	compte = { W / 2 + 0.09, -D / 2 - 0.09, D / 2 + 0.09 },
@@ -356,11 +389,11 @@ ARTICLES.brioche = {
 }
 for i = 1, 6 do
 	local x, z = ((i - 1) % 3 - 1) * 0.67, ((i - 1) // 3 - 0.5) * 0.78
-	ARTICLES.brioche.pieces[i] = {
-		key = "brioche",
+	ARTICLES.bread.pieces[i] = {
+		key = "pain",
 		cf = CF(x, RIM - 0.14, z) * tourne(0, i * 36, 0),
 		make = function(m)
-			brioche(m, CFrame.identity, 0.86)
+			pain(m, CFrame.identity, 0.86)
 		end,
 	}
 end

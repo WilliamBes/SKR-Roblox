@@ -41,7 +41,7 @@ assert(math.abs(fast / slow - Config.Vehicles.quad.speed / Config.Vehicles.bike.
 data.garage.now.courier = ""
 
 -- Rien au stockage, puis tout à vendre : les caisses qui rapportent le plus d'abord
-local normal = { wheat = 1, egg = 1, flour = 1, brioche = 1 }
+local normal = { wheat = 1, egg = 1, flour = 1, bread = 1 }
 data.seeds = { 100, 0, 0 } -- assez de graines : il ne part que pour vendre
 assert(Livraison.waiting(Config, data, normal) == "empty" and #Livraison.load(Config, data, normal) == 0, "rien à vendre")
 local slots = Livraison.slots(Config, data)
@@ -92,9 +92,9 @@ assert(Livraison.sell(Config, data, normal) == 0 and data.sales == 3, "rien vend
 local count, paid = Livraison.buy(Config, data, low)
 assert(count == Boutique.seedLimit(Config, data) - 10 and math.abs(data.money - (5 - paid)) < 1e-9, "de quoi remplir la réserve, payé")
 assert(data.money >= count * Config.Field.waterPrice, "il garde l'argent de l'eau de ces graines")
-assert(Livraison.order(Config, data) == 0, "rien de plus tant que les graines sont en route")
+assert(Livraison.order(Config, data, "wheat") == 0, "rien de plus tant que les graines sont en route")
 assert(Livraison.deliver(data) == count and Travail.seedCount(data) == 10 + count and next(data.hauling) == nil, "rangées au retour")
 data.seeds, data.money = { 10, 0, 0 }, 0.2
-assert(Livraison.order(Config, data) < Config.Workers.courier.seedsMin and Livraison.waiting(Config, data, normal) == "empty", "trop peu d'argent : il ne part pas pour si peu")
+assert(Livraison.order(Config, data, "wheat") < Config.Workers.courier.seedsMin and Livraison.waiting(Config, data, normal) == "empty", "trop peu d'argent : il ne part pas pour si peu")
 
 print("Livraison OK")
