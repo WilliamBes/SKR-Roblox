@@ -82,6 +82,8 @@ Règles relues le 27 décembre 2026 ([Ads Manager](https://create.roblox.com/doc
 
 Réglages : objectif **All plays** (le bon pour comparer des images), public **All Players** sans autre filtre, budget de 5 € par jour, 10 jours. L'objectif, le public et le type de budget ne changent plus après la publication.
 
+Paiement : par **carte**, pas en Robux. Un crédit publicitaire (1 $ de publicité) coûte 263 R$ (≈ 3 €) ([annonce de Roblox, septembre 2025](https://devforum.roblox.com/t/3929106)) : 50 € de Robux achetés ne donnent qu'environ 16 $ de publicité, et la conversion est définitive. Les Robux ne valent le coup que s'ils ont été gagnés avec le jeu. La carte demande d'avoir 18 ans.
+
 Roblox montre les images à parts égales et permet d'en couper une à tout moment. Avec 25 images d'un coup, chacune n'aurait que 2 € : trop peu pour les départager. D'où trois temps :
 
 | Jours | Images actives | Ensuite |
@@ -94,9 +96,9 @@ Comparer le coût par partie et le taux de clic. Attendre au moins 48 h avant de
 
 Les images 2, 3, 4, 11, 13, 17, 18, 19, 20, 22, 23 et 24 restent en réserve, par exemple pour une mise à jour. Les joueurs venus d'une publicité ne comptent pas dans le classement de l'Accueil.
 
-## Logo : propositions
+## Logo
 
-Huit propositions en 512 × 512 dans `assets/roblox/logos/` (A à H). L'icône en place reste `icone.png` tant qu'aucune n'est choisie.
+Logo B choisi le 27 décembre 2026 : la grenouille moitié intacte, moitié écrasée (`assets/roblox/icone.png`). Envoyé le jour même, en attente du contrôle de Roblox. Les autres propositions et l'ancienne icône restent dans `assets/roblox/logos/`.
 
 ## Genre
 
