@@ -76,11 +76,11 @@ Vidéo de la page : 30 s, 1920 × 1080, filmée dans le jeu, avec ses sons et sa
 
 ## Campagne de publicité : 50 € sur 10 jours
 
-Règles relues le 27 décembre 2026 ([Ads Manager](https://create.roblox.com/docs/production/promotion/ads-manager)). Campagne publiée le 27 décembre 2026 avec l'accord du propriétaire du compte : 53 $ au total (environ 49,50 €), du 27 décembre à 17 h 30 au 5 janvier 2027 à 23 h 59.
+Règles relues le 27 décembre 2026 ([Ads Manager](https://create.roblox.com/docs/production/promotion/ads-manager)). Campagne publiée le 27 décembre 2026 avec l'accord du propriétaire du compte : 5,30 $ par jour (environ 5 €) pendant 10 jours, du 27 décembre à 17 h 30 au 5 janvier 2027 à 23 h 59.
 
 25 images : les cinq `miniature-*.png` (n° 1 à 5) et les vingt de `assets/roblox/pub/` (n° 6 à 25), en 1920 × 1080, moins de 3 Mo, sans texte important en bas (le nombre de joueurs peut le couvrir).
 
-Réglages : objectif **All plays** (le bon pour comparer des images), public **All Players** sans autre filtre, budget total (**Lifetime Budget**) de 53 $ sur 10 jours, sans la vidéo de la page. L'objectif, le public et le type de budget ne changent plus après la publication.
+Réglages : objectif **All plays** (le bon pour comparer des images), public **All Players** sans autre filtre, budget quotidien (**Daily Budget**) de 5,30 $, sans la vidéo de la page. Une première campagne à budget total de 53 $ reste suspendue dans la liste, sans dépense : ne pas la rallumer. L'objectif, le public et le type de budget ne changent plus après la publication.
 
 Paiement : par **carte**, pas en Robux. Un crédit publicitaire (1 $ de publicité) coûte 263 R$ (≈ 3 €) ([annonce de Roblox, septembre 2025](https://devforum.roblox.com/t/3929106)) : 50 € de Robux achetés ne donnent qu'environ 16 $ de publicité, et la conversion est définitive. Les Robux ne valent le coup que s'ils ont été gagnés avec le jeu. La carte demande d'avoir 18 ans.
 
