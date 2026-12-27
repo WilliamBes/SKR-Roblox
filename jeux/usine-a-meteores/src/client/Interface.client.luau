@@ -10,7 +10,6 @@ local Debris = game:GetService("Debris")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Commun.Format)
-local Liens = require(ReplicatedStorage.Commun.Liens)
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 
 local T = require(ReplicatedStorage.Shared.T)
@@ -667,9 +666,8 @@ task.spawn(function()
 end)
 
 -- Codes
--- Avec un lien Discord (Liens.discord), la fenêtre est plus haute : champ à copier sous le bouton
-local hasDiscord = Liens.discord ~= ""
-local codes = fenetres.create(tr("ui_codes"), 420, if hasDiscord then 300 else 210, UI.Colors.orange)
+-- La fenêtre des codes porte aussi l'envoi d'un avis (fenêtre de Roblox, envoyé au créateur)
+local codes = fenetres.create(tr("ui_codes"), 420, 300, UI.Colors.orange)
 local codeBox = make("TextBox", {
 	Position = UDim2.fromOffset(20, 50),
 	Size = UDim2.new(1, -40, 0, 56),
@@ -683,31 +681,25 @@ local codeBox = make("TextBox", {
 	ZIndex = 2,
 	Parent = codes.face,
 }, { corner(16), stroke(UI.Colors.dark, 3) })
-local redeem = Fenetres.action(codes.face, if hasDiscord then UDim2.fromOffset(20, 116) else UDim2.new(0, 20, 1, -80), UDim2.new(1, -40, 0, 56), UI.Colors.green, function()
+local redeem = Fenetres.action(codes.face, UDim2.fromOffset(20, 116), UDim2.new(1, -40, 0, 56), UI.Colors.green, function()
 	if codeBox.Text ~= "" then
 		remotes.Action:FireServer("code", codeBox.Text)
 		codeBox.Text = ""
 	end
 end)
 redeem.set(tr("ui_redeem"), UI.Colors.green)
-if hasDiscord then
-	UI.text({ Position = UDim2.fromOffset(20, 188), Size = UDim2.new(1, -40, 0, 30), Text = tr("ui_discord_text"), TextWrapped = true, Parent = codes.face })
-	-- Lecture seule : le joueur sélectionne le lien pour le copier (Roblox ne sait pas ouvrir de lien)
-	make("TextBox", {
-		Name = "LienDiscord",
-		Position = UDim2.fromOffset(20, 224),
-		Size = UDim2.new(1, -40, 0, 48),
-		BackgroundColor3 = UI.Colors.chip,
-		TextColor3 = UI.Colors.cash,
-		Font = Enum.Font.FredokaOne,
-		TextScaled = true,
-		TextEditable = false,
-		ClearTextOnFocus = false,
-		Text = Liens.discord,
-		ZIndex = 2,
-		Parent = codes.face,
-	}, { corner(16), stroke(UI.Colors.dark, 3) })
-end
+-- Roblox interdit d'écrire un lien (Discord…) dans le jeu : on renvoie vers la page du jeu
+UI.text({ Position = UDim2.fromOffset(20, 184), Size = UDim2.new(1, -40, 0, 36), Text = tr("community_links"), TextWrapped = true, Parent = codes.face })
+local feedback = Fenetres.action(codes.face, UDim2.fromOffset(20, 228), UDim2.new(1, -40, 0, 48), UI.Colors.purple, function()
+	fenetres.toggle(codes)
+	local ok = pcall(function()
+		SocialService:PromptFeedbackSubmissionAsync({ FeedbackType = Enum.FeedbackType.Feedback })
+	end)
+	if not ok then
+		toast(tr("hint_noFeedback"), "info")
+	end
+end)
+feedback.set(tr("ui_feedback"), UI.Colors.purple)
 side.small(1, tr("ui_codes"), UI.Colors.orange, function()
 	fenetres.toggle(codes)
 end)
