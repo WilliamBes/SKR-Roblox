@@ -18,7 +18,12 @@ function Vue.start(ctx: any)
 			on = false
 			current = nil
 			camera.CameraType = Enum.CameraType.Custom
+			ctx.zoom(false)
 		end
+	end
+	-- La caméra est-elle posée devant la presse ? Sinon le joueur se promène.
+	function ctx.atPress(): boolean
+		return on
 	end
 	function ctx.pressView()
 		if ctx.player:GetAttribute("Stand") then

@@ -119,6 +119,14 @@ function DuelService.kept(player: Player, toy: any)
 	end
 end
 
+-- Le joueur arrête là (remise à zéro) : le duel se finit sur les jouets déjà gardés
+function DuelService.stop(player: Player)
+	asks[player] = nil
+	if matches[player] then
+		finish(matches[player])
+	end
+end
+
 function DuelService.init()
 	Session.onAction("duelAsk", function(player, data, id)
 		local other = type(id) == "number" and Players:GetPlayerByUserId(id)

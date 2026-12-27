@@ -10,7 +10,7 @@ Presser des blocs surprise, garder le jouet ou presser encore. Fonctionnalités 
 - `src/shared/Carte.luau` : où se trouve chaque chose (stands, presses, place centrale).
 - `src/server/Services/Session.luau` : sauvegarde, messages, boucle. Les autres services s'y branchent (`onAction`, `onJoin`, `onState`).
 - `src/server/Decor/` : le décor de la carte. `src/server/Place.luau` : machine à capsules, classements et plaques.
-- `src/shared/Tirages.luau` et `src/server/Services/CapsuleService.luau` : familiers et auras (chances, tickets, bonus). `src/client/Capsules.luau` : leur interface.
+- `src/shared/Tirages.luau` et `src/server/Services/CapsuleService.luau` : familiers et auras (chances, tickets, bonus). `src/client/Capsules.luau` : leur interface. `src/client/Ouverture.luau` : l'animation des capsules (une ou trois).
 - `src/client/Contexte.luau` : ce que les modules d'interface partagent (`ctx.state`, `ctx.send`, `ctx.tr`, `ctx.sound`).
 - `src/client/Vue.luau` : caméra devant la presse, rendue au joueur dès qu'il marche.
 - `src/client/ModeleJouet.luau` et `Dessins/` : les 45 jouets (le neuvième de chaque famille est le secret). `Pate.luau` : ce qui les fait se déformer et s'aplatir.

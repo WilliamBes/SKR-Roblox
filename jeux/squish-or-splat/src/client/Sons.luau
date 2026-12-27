@@ -1,4 +1,4 @@
--- Les sons : effets et musique. Chaque famille a son groupe, coupé par les réglages.
+-- Les sons : effets et musique. Chaque famille (Config.SoundChannels) a son groupe, dont le joueur règle le volume.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 
@@ -45,10 +45,13 @@ local function playMusic(target: SoundGroup)
 end
 
 function Sons.start(ctx: any)
-	local groups = { music = group("Musique"), effects = group("Effets") }
+	local groups: { [string]: SoundGroup } = {}
+	for _, channel in Config.SoundChannels do
+		groups[channel] = group("Sons_" .. channel)
+	end
 	ctx.onSettings(function(settings)
 		for channel, target in groups do
-			target.Volume = if ctx.settingsReady and settings[channel] then 1 else 0
+			target.Volume = if ctx.settingsReady then settings[channel] else 0
 		end
 	end)
 	local sounds: { [string]: Sound } = {}
@@ -67,7 +70,7 @@ function Sons.start(ctx: any)
 			sound.Name = name
 			sound.SoundId = info.id
 			sound.Volume = info.volume
-			sound.SoundGroup = groups.effects
+			sound.SoundGroup = groups[info.channel]
 			sound.Parent = SoundService
 			sounds[name] = sound
 		end
@@ -80,7 +83,7 @@ function Sons.start(ctx: any)
 		sound.Name = name
 		sound.SoundId = info.id
 		sound.Volume = info.volume
-		sound.SoundGroup = groups.effects
+		sound.SoundGroup = groups[info.channel]
 		sound.Parent = SoundService
 		sounds[name] = sound
 	end

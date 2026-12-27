@@ -82,4 +82,9 @@ function Carte.pad(angle: number): CFrame
 	return CFrame.lookAt(at, Vector3.zero) + Vector3.new(0, Carte.FLOOR, 0)
 end
 
+-- Bouton au sol qui ajoute une place à l'étagère
+function Carte.upgrade(slot: number): CFrame
+	return Carte.stand(slot) * CFrame.new(Config.Pads.upgrade[1], 0, Config.Pads.upgrade[2])
+end
+
 return Carte

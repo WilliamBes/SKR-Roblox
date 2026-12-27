@@ -272,13 +272,20 @@ local function auto(player: Player, data: any)
 	end
 end
 
--- Rebirth : tout recommence, y compris les blocs
+-- Coupe la presse automatique
+function PressService.stopAuto(player: Player)
+	autoOn[player] = nil
+end
+
+-- Rebirth ou remise à zéro : tout recommence, y compris les blocs
 function PressService.restart(player: Player, data: any)
 	local round = rounds[player]
 	if round then
 		round.token += 1
+		round.streak = 0
 		publishShelf(player, data)
 		StandService.publish(player, { rebirths = data.rebirths })
+		StandService.refresh(player)
 		deal(player, data)
 	end
 end

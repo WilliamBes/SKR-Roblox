@@ -60,6 +60,22 @@ Ce jeu propose des achats facultatifs, dont des objets aléatoires. Les chances 
 
 Les 13 autres langues : [PUBLICATION-LANGUES.md](PUBLICATION-LANGUES.md).
 
+## Miniatures et vidéo
+
+État vérifié le 27 décembre 2026 : quatre miniatures sont sur la fiche du jeu, mais **la liste « Home Page » est vide**. Il y faut 2 à 5 miniatures actives pour que Roblox en propose sur l'Accueil et choisisse la meilleure pour chaque joueur.
+
+| Image (`assets/roblox/`) | Texte alternatif |
+| --- | --- |
+| `miniature-1-presse.png` | A giant press squishes a frog toy, between a happy cat toy and a flattened toaster |
+| `miniature-5-splat.png` (nouvelle) | A cat toy under the press, then the same toy flat as a pancake |
+| `miniature-2-stand.png` (refaite) | The press comes down on a cosmic bunny toy, in front of shelves full of toys |
+| `miniature-3-capsules.png` | A crowd of pets in front of the capsule machine |
+| `miniature-4-jouets.png` (refaite) | Twelve of the 40 toys to collect |
+
+Vidéo de la page : 30 s, 1920 × 1080, filmée dans le jeu, avec ses sons et sa musique. Règles de Roblox : 3 envois par mois, contrôle avant affichage, jeu réel seulement, pas de voix, pas de paroles, pas de promesse ni de mot comme « free », peu de texte. La version verticale (23 s, sans musique) sert aux clips courts hors de Roblox. Les deux fichiers sont hors du dépôt, trop lourds.
+
+Publicité : seules les images servent, 16:9. Les cinq miniatures suffisent. Objectif « All plays » pour comparer les images. Les joueurs venus d'une publicité ne comptent pas dans le classement de l'Accueil.
+
 ## Genre
 
 *Simulation* → *Incremental Simulator* : presser, gagner, améliorer, recommencer plus fort. ([Liste des genres](https://create.roblox.com/docs/production/publishing/experience-genres), relue le 24 décembre 2026.) En place depuis ce jour, modifiable à nouveau le 23 janvier 2027.

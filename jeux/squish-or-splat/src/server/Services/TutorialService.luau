@@ -50,6 +50,11 @@ local function calm(): boolean
 	return (workspace:GetAttribute("GiantHp") or 0) == 0 and left > Config.Trial.calm
 end
 
+-- Le guide reprend depuis le début (remise à zéro)
+function TutorialService.restart(player: Player, data: any)
+	go(player, data, ORDER[1])
+end
+
 function TutorialService.init()
 	Session.onJoin(function(player, data)
 		-- Reprise au milieu d'un jouet : ces étapes supposent un jouet sous la presse

@@ -22,16 +22,16 @@ Réglages de la place, une fois : 6 joueurs par serveur, « Studio Access to API
 - Un jouet secret par famille, 0,1 % à la première pression, annoncé à tout le serveur. Il ne s'achète pas et sa chance ne change jamais.
 - Jouet de la semaine : le même pour tout le monde, il change tout seul chaque vendredi à minuit UTC. 1 chance sur 150 par bloc neuf, garanti au plus tard au 250e bloc de la semaine, sans qu'aucun achat n'y change rien. Il trône sur un socle de la place, et la collection a sa page pour les huit premiers, qui reviennent à tour de rôle (dates : `Config.Weekly`).
 - Étagères : chaque jouet porte une étiquette avec ce qu'il rapporte par seconde, bonus compris. Les grands jouets sont réduits pour tenir entre deux planches.
-- Trois améliorations (puissance, vitesse, étagère de 40 places au plus). À partir d'un certain niveau, la suite s'ouvre avec les rebirths.
+- Trois améliorations (puissance, vitesse, étagère de 40 places au plus). L'étagère s'agrandit en marchant sur le bouton vert du stand ; chaque place pas encore achetée est fermée par une petite porte à cadenas, qui s'ouvre à l'achat. À partir d'un certain niveau, la suite s'ouvre avec les rebirths.
 - Cinq rebirths, chacun avec une nouvelle presse et une nouvelle famille. Deux familles sont ouvertes dès le départ, et la fenêtre du rebirth montre les jouets de la prochaine. Simulation d'un joueur parfait : premier rebirth vers 5 minutes, sept rebirths en 2 h 15 environ sans aucun achat.
-- Machine à capsules sur la place centrale : 11 familiers et 8 auras, qui augmentent l'argent gagné. Un ticket gratuit toutes les 25 pressions. Un tirage sur « Luck » relance avec deux fois plus de chance, jusqu'à cinq fois de suite. Un doublon fait monter de niveau, puis donne de l'argent.
+- Machine à capsules sur la place centrale : 11 familiers et 8 auras, qui augmentent l'argent gagné. Un ticket gratuit toutes les 25 pressions. Un tirage sur « Luck » relance avec deux fois plus de chance, jusqu'à cinq fois de suite, et chaque « Luck » reste affiché sur le côté. Bouton x3 pour ouvrir trois capsules d'un coup. Un doublon fait monter de niveau, puis donne de l'argent.
 - Trois classements de tous les serveurs sur la place : rebirths, collection, crêpes.
 - Duel de presses : deux joueurs pressent en même temps pendant 45 secondes, le meilleur jouet gardé gagne un bonus et une couronne. Personne ne perd rien.
 - À plusieurs : bloc géant toutes les 10 minutes pour tout le serveur (compte à rebours, puis bouton pour y aller), presse à joueurs qui aplatit 10 secondes, vote KEEP ou PRESS devant la presse des autres (sans effet sur les chances), échange de crêpes, bonus de 10 % par ami.
 - Retour : récompense quotidienne sur 7 jours, cinq cadeaux de temps de jeu par jour, un jouet du jour à trouver, gains hors ligne, invitation d'amis.
-- Boutique : 7 passes et 7 achats, offres dans l'interface, plaques au sol sur la place, devant la machine et sur chaque stand, offre pour récupérer un jouet perdu, essai gratuit de 2 minutes de la presse automatique. Chances affichées avant tout achat qui touche au hasard.
+- Boutique : 7 passes et 7 achats, offres dans l'interface, plaques au sol sur la place, devant la machine et sur chaque stand, offre pour récupérer un jouet perdu, essai gratuit de 2 minutes de la presse automatique. Un passe acheté peut être coupé puis rallumé. Chances affichées avant tout achat qui touche au hasard.
 - Tutoriel guidé d'une minute environ, avec un premier tirage gratuit, puis visite de la boutique vers 5 minutes, jamais pendant le bloc géant.
-- Interface pour ordinateur et téléphone, 15 langues, réglages (musique, sons, secousses, langue), nouveautés.
+- Interface pour ordinateur et téléphone, 15 langues, réglages (volume de la musique, de la presse, des récompenses et des boutons, secousses coupées au départ, langue, remise à zéro de la progression en deux confirmations), nouveautés.
 - Statistiques : entonnoir du tutoriel, économie, événements.
 
 ## Images
@@ -42,10 +42,11 @@ Réglages de la place, une fois : 6 joueurs par serveur, « Studio Access to API
 ## Reste à faire avant la mise en ligne
 
 - Contrôler dans Studio le jouet de la semaine, écrit sans Studio : la fête quand il sort (action de test `testWeekly`), le socle et son panneau sur la place, sa page de collection et la fenêtre « Odds », sur ordinateur et téléphone.
-- Valider les textes de la page ([PUBLICATION.md](PUBLICATION.md)), puis les copier après avoir publié cette version.
+- Activer les miniatures de l'Accueil et envoyer la vidéo de la page ([PUBLICATION.md](PUBLICATION.md)).
+- Faire jouer cinq personnes sans aide, dont une sur téléphone.
 - Tester un achat avec un autre compte que celui du créateur.
-- Remplir le questionnaire de contenu en déclarant les tirages aléatoires payants, puis rendre le jeu public.
+- Passer les nouveautés en version 1.0.0, publier, puis rendre le jeu public.
 
-Déjà fait le 23 décembre 2026 : 7 passes et 7 achats en vente, place privée publiée (placeId 98339530932371, universeId 10793577528), description, 6 joueurs par serveur, icône et 4 miniatures, sauvegarde testée.
+Déjà fait le 23 décembre 2026 : 7 passes et 7 achats en vente, place privée publiée (placeId 98339530932371, universeId 10793577528), description, 6 joueurs par serveur, icône et 4 miniatures, sauvegarde testée. Depuis : questionnaire de contenu rempli (note Mild), page traduite sauf en portugais.
 
 Suivi complet : [CHECKLIST.md](CHECKLIST.md).

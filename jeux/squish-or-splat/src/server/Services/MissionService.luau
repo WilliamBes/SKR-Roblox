@@ -53,12 +53,15 @@ function MissionService.kept(player: Player, data: any, toy: any)
 	end
 end
 
+-- Missions, jouet du jour et jouet de la semaine d'un joueur qui arrive ou qui repart de zéro
+function MissionService.prepare(player: Player, data: any)
+	Missions.fill(Config, data, rng)
+	refresh(data)
+	refreshWeek(player, data)
+end
+
 function MissionService.init()
-	Session.onJoin(function(player, data)
-		Missions.fill(Config, data, rng)
-		refresh(data)
-		refreshWeek(player, data)
-	end)
+	Session.onJoin(MissionService.prepare)
 	Session.onTick(1, function(dt)
 		for player, data in Session.all() do
 			refresh(data)

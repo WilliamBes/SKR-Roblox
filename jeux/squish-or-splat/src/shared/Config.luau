@@ -114,6 +114,7 @@ Config.Upgrades = {
 	shelf = { cost = 45, growth = 2.35, max = 24, gate = { 9, 3 } }, -- une place de plus par niveau
 }
 Config.UpgradeOrder = { "power", "speed", "shelf" }
+Config.UpgradeButtons = { "power", "speed" } -- à l'écran ; l'étagère s'améliore en marchant sur un bouton (Pads.upgrade)
 Config.ShelfStart = 6
 Config.ShelfMax = 40 -- places dessinées sur les étagères
 
@@ -234,11 +235,13 @@ Config.Capsules = {
 	daily = 1,
 	slots = 3, -- familiers portés en même temps
 	bonus = { 0.03, 0.05, 0.08, 0.13, 0.22, 0.38, 0.65, 1.20 }, -- gains en plus, par rareté
+	multi = 3, -- capsules ouvertes en même temps avec le deuxième bouton
 	auraFactor = 0.6, -- une aura rapporte un peu moins qu'un familier
 	perLevel = 0.25, -- par doublon, jusqu'au niveau maximal
 	maxLevel = 5,
 	reach = 26, -- distance à la machine pour tirer
 	spin = 1.9, -- secondes d'animation par tirage
+	luckShow = 1.1, -- secondes pendant lesquelles un « Luck » reste au centre avant d'aller sur le côté
 	maxedMinutes = 6, -- un doublon déjà au niveau maximal devient des minutes de gains
 	-- name : nom propre inventé, jamais traduit, comme ceux des jouets
 	items = {
@@ -275,7 +278,10 @@ Config.Pads = {
 	radius = 3.4,
 	-- Sur le bord de la place : article et angle ; dans le stand du joueur et devant la machine : article, x et z
 	plaza = { { "vip", 60 }, { "giant", 120 }, { "money", 240 }, { "toy", 300 } },
-	stand = { { "auto", 19, -14 }, { "fast", 19, -6 }, { "luck", -19, -6 }, { "shelf", -19, -14 } },
+	stand = { { "auto", 19, -16.1 }, { "fast", 19, -8.3 }, { "luck", -19, -6 }, { "shelf", -19, -14 } },
+	upgrade = { 15.2, -0.8 }, -- dans le stand : bouton qui ajoute une place à l'étagère (x et z)
+	upgradeHold = 0.55, -- secondes sur le bouton pour chaque place achetée
+	upgradeReach = 9, -- distance au bouton que le serveur accepte
 	machine = { { "rolls3", 13, -8 }, { "rolls10", 16.5, 3 }, { "boost", -13, -8 }, { "pets", -16.5, 3 } },
 }
 Config.SaveOffer = { rarity = 2, seconds = 12 } -- rachat d'un jouet raté : à partir de cette rareté, et durée de l'offre
@@ -309,25 +315,29 @@ Config.Tutorial = { roll = 50, giveUp = 90 }
 Config.Trial = { seconds = 120, after = 300, calm = 40 } -- essai gratuit de la presse automatique, proposé après 300 s de jeu, et jamais à moins de 40 s d'un bloc géant
 
 ----------------------------------------------------------------------------------------------------
--- Sons. gap : délai minimal entre deux fois le même
+-- Sons. gap : délai minimal entre deux fois le même ; channel : le volume réglable dont il dépend (voir Settings)
+Config.SoundChannels = { "music", "press", "rewards", "clicks" }
 Config.Sounds = {
-	click = { id = "rbxassetid://106984966606682", volume = 0.3, pitch = 1.35, gap = 0.05 },
-	select = { id = "rbxassetid://106984966606682", volume = 0.45, pitch = 1, gap = 0.05 },
-	level = { id = "rbxassetid://9045111746", volume = 0.55, pitch = 1, gap = 0.2 },
-	keep = { id = "rbxassetid://130378474223829", volume = 0.45, pitch = 1, gap = 0.1 },
-	good = { id = "rbxassetid://138309872562566", volume = 0.4, pitch = 1, gap = 0.2 },
-	bad = { id = "rbxassetid://91501650514390", volume = 0.3, pitch = 1, gap = 0.2 },
-	coin = { id = "rbxassetid://130378474223829", volume = 0.14, pitch = 1.5, gap = 0.08 },
-	slam = { id = "rbxassetid://9116488438", volume = 0.8, pitch = 1, gap = 0.05 },
-	splat = { id = "rbxassetid://9114615466", volume = 0.9, pitch = 1, gap = 0.05 },
-	hit = { id = "rbxassetid://106984966606682", volume = 0.6, pitch = 0.7, gap = 0.06 },
+	click = { id = "rbxassetid://106984966606682", volume = 0.3, pitch = 1.35, gap = 0.05, channel = "clicks" },
+	select = { id = "rbxassetid://106984966606682", volume = 0.45, pitch = 1, gap = 0.05, channel = "clicks" },
+	upgrade = { id = "rbxassetid://130378474223829", volume = 0.1, pitch = 1.2, gap = 0.08, channel = "clicks" }, -- à chaque amélioration : discret
+	level = { id = "rbxassetid://9045111746", volume = 0.55, pitch = 1, gap = 0.2, channel = "rewards" },
+	keep = { id = "rbxassetid://130378474223829", volume = 0.45, pitch = 1, gap = 0.1, channel = "rewards" },
+	good = { id = "rbxassetid://138309872562566", volume = 0.4, pitch = 1, gap = 0.2, channel = "rewards" },
+	bad = { id = "rbxassetid://91501650514390", volume = 0.3, pitch = 1, gap = 0.2, channel = "rewards" },
+	coin = { id = "rbxassetid://130378474223829", volume = 0.14, pitch = 1.5, gap = 0.08, channel = "rewards" },
+	slam = { id = "rbxassetid://9116488438", volume = 0.8, pitch = 1, gap = 0.05, channel = "press" },
+	splat = { id = "rbxassetid://9114615466", volume = 0.9, pitch = 1, gap = 0.05, channel = "press" },
+	hit = { id = "rbxassetid://106984966606682", volume = 0.6, pitch = 0.7, gap = 0.06, channel = "press" },
 }
 Config.Music = { volume = 0.16, tracks = { 1842185278, 1835450912, 1839387341, 1846689630 } }
 
 -- Planche des icônes de l'interface (assets/icones.png, dessinée par outils/icones.js)
 Config.IconSheet = "rbxassetid://92402126749039" -- planche assets/icones.png envoyée sur Roblox
 
-Config.Settings = { music = true, effects = true, shake = true, language = "" }
+-- Volumes de 0 à 1
+Config.Settings = { music = 1, press = 1, rewards = 1, clicks = 1, shake = false, language = "" }
+Config.ResetCooldown = 10 -- secondes entre deux remises à zéro d'un joueur
 Config.Languages = {
 	{ "en", "English" }, { "fr", "Français" }, { "es", "Español" }, { "pt", "Português" }, { "de", "Deutsch" },
 	{ "it", "Italiano" }, { "ru", "Русский" }, { "tr", "Türkçe" }, { "id", "Indonesia" }, { "pl", "Polski" },

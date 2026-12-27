@@ -110,6 +110,15 @@ function Presse.odds(config: any, press: number, rarity: number, kind: string?, 
 	return math.min(config.Press.maxOdds, base)
 end
 
+-- Chance de réussir toutes les pressions jusqu'à la n-ième, sur un bloc et un jouet ordinaires
+function Presse.reach(config: any, press: number, lucky: boolean?): number
+	local total = 1
+	for n = 2, press do
+		total *= Presse.odds(config, n, 1, nil, lucky) or 0
+	end
+	return total
+end
+
 function Presse.first(config: any, power: number, block: Block, rng: () -> number): Toy
 	local secret = config.Secret
 	if rng() < secret.chance then
