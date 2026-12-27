@@ -70,7 +70,7 @@ La section « Recommended for You » de l'Accueil utilise surtout ces signaux.
 
 ## 4. Monétisation et conformité
 
-- [ ] Passes et developer products créés, ID dans `Config`, achats testés. En vente depuis le 23 décembre 2026. Numéros, noms et prix des 14 articles contrôlés le 27 décembre 2026, reste à tester un achat.
+- [ ] Passes et developer products créés, ID dans `Config`, achats testés. En vente depuis le 23 décembre 2026. Numéros, noms et prix des 14 articles contrôlés le 27 décembre 2026. Achat simulé de 3 tirages dans Studio le même jour : donné une seule fois et sauvegardé.
 - [x] Liste des **tirages aléatoires payants** faite. Elle comprend tout tirage payé en Robux ou avec une monnaie achetable en Robux (œufs, roues, coffres), et tout bonus payant qui modifie les chances.
 - [x] Tous les résultats et leurs chances en % (total 100 %) sont visibles avant l'achat, derrière un bouton portant un mot (une icône « i » seule ne suffit pas).
 - [x] Les chances affichées changent quand un bonus payant est actif.
@@ -117,13 +117,13 @@ Une revue accélérée existe (50 000 R$, ≈ 575 €). Elle ne dispense d'aucun
 ## 7. Avant d'ouvrir
 
 - [ ] Cinq personnes jouent sans aide. Observer la première minute, puis les trois premières.
-- [ ] Un achat de chaque type testé.
+- [ ] Un achat de chaque type testé. Achat consommable essayé dans Studio ; celui d'un passe ne peut pas l'être avec le compte créateur, qui les possède tous.
 - [ ] Sauvegarde et téléphone retestés sur la version publiée.
 
 ## 8. Lancement
 
 - [ ] Premiers joueurs de 16 ans et plus : amis, communauté (groupe Roblox, Discord), clips courts.
-- [ ] Petite campagne *Sponsored* pour mesurer le coût d'un joueur. Paiement par carte (18 ans et plus) ou en crédits publicitaires achetés en Robux (13 ans et plus).
+- [x] Petite campagne *Sponsored* pour mesurer le coût d'un joueur, prévue du 28 décembre 2026 au 6 janvier 2027 ([PUBLICATION.md](PUBLICATION.md)). Paiement par carte (18 ans et plus) ou en crédits publicitaires achetés en Robux (13 ans et plus).
 - [ ] Événement de lancement avec inscription.
 
 ## 9. Chaque semaine

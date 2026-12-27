@@ -76,11 +76,11 @@ Vidéo de la page : 30 s, 1920 × 1080, filmée dans le jeu, avec ses sons et sa
 
 ## Campagne de publicité : 50 € sur 10 jours
 
-Règles relues le 27 décembre 2026 ([Ads Manager](https://create.roblox.com/docs/production/promotion/ads-manager)). Rien n'est lancé : c'est le propriétaire du compte qui paie et qui publie la campagne, une fois le jeu public.
+Règles relues le 27 décembre 2026 ([Ads Manager](https://create.roblox.com/docs/production/promotion/ads-manager)). Campagne publiée le 27 décembre 2026 avec l'accord du propriétaire du compte : 53 $ au total (environ 49,50 €), du 28 décembre à 18 h au 6 janvier 2027 à 23 h 59.
 
 25 images : les cinq `miniature-*.png` (n° 1 à 5) et les vingt de `assets/roblox/pub/` (n° 6 à 25), en 1920 × 1080, moins de 3 Mo, sans texte important en bas (le nombre de joueurs peut le couvrir).
 
-Réglages : objectif **All plays** (le bon pour comparer des images), public **All Players** sans autre filtre, budget de 5 € par jour, 10 jours. L'objectif, le public et le type de budget ne changent plus après la publication.
+Réglages : objectif **All plays** (le bon pour comparer des images), public **All Players** sans autre filtre, budget total (**Lifetime Budget**) de 53 $ sur 10 jours, sans la vidéo de la page. L'objectif, le public et le type de budget ne changent plus après la publication.
 
 Paiement : par **carte**, pas en Robux. Un crédit publicitaire (1 $ de publicité) coûte 263 R$ (≈ 3 €) ([annonce de Roblox, septembre 2025](https://devforum.roblox.com/t/3929106)) : 50 € de Robux achetés ne donnent qu'environ 16 $ de publicité, et la conversion est définitive. Les Robux ne valent le coup que s'ils ont été gagnés avec le jeu. La carte demande d'avoir 18 ans.
 
@@ -88,13 +88,13 @@ Roblox montre les images à parts égales et permet d'en couper une à tout mome
 
 | Jours | Images actives | Ensuite |
 | --- | --- | --- |
-| 1 à 4 (20 €) | 1, 5, 6, 8, 9, 10, 14, 16 : l'écrasement et le choix | couper les cinq moins bonnes |
-| 5 à 7 (15 €) | les trois meilleures, plus 7, 12, 15, 21 et 25 | garder les trois meilleures |
+| 1 à 4 (20 €) | 1, 4, 7, 11, 13, 14, 19, 22 : choisies par William | couper les cinq moins bonnes |
+| 5 à 7 (15 €) | les trois meilleures, plus 5, 8, 9, 10 et 16 | garder les trois meilleures |
 | 8 à 10 (15 €) | les trois gagnantes | les mettre sur l'Accueil |
 
 Comparer le coût par partie et le taux de clic. Attendre au moins 48 h avant de juger : les chiffres arrivent en retard, et le premier jour sert de réglage à Roblox. Regarder aussi la durée des parties : une image qui attire des joueurs qui partent aussitôt n'est pas bonne.
 
-Les images 2, 3, 4, 11, 13, 17, 18, 19, 20, 22, 23 et 24 restent en réserve, par exemple pour une mise à jour. Les joueurs venus d'une publicité ne comptent pas dans le classement de l'Accueil.
+Les images 2, 3, 6, 12, 15, 17, 18, 20, 21, 23, 24 et 25 restent en réserve, par exemple pour une mise à jour. Les joueurs venus d'une publicité ne comptent pas dans le classement de l'Accueil.
 
 ## Logo
 
