@@ -470,6 +470,47 @@ function objets.dairy(m)
 end
 
 ----------------------------------------------------------------------------------------------------
+-- La pâtisserie : une rotonde éventrée, son toit pointu tombé à côté, et l'enseigne au gâteau dans les herbes
+
+function objets.pastry(m)
+	local at, radius = CF(0, 0, 4), 7.4
+	m.lisse:tour({ { radius, 0 }, { radius, 0.22 }, { 0, 0.24 } }, at * tourne(0, 15, 0), sombre(C.pierre, 0.16), { pans = 12, uni = true })
+	-- Les pans du mur, de plus en plus bas vers la porte ; le premier est ouvert
+	local wide = 2 * radius * math.tan(math.pi / 12)
+	local tall = { 0, 1.6, 2.4, 3.6, 4.6, 5.2, 4.2, 5, 3.4, 2.8, 1.8, 1.1 }
+	for i = 1, 11 do
+		local high = tall[i + 1]
+		mur(m, at * tourne(0, i * 30, 0) * CF(0, 0, -radius + 0.4), wide - 0.1, 0.9, { high, high * 0.8, (high + tall[(i + 1) % 12 + 1]) / 2 }, PIERRES, 0.62, i + 30)
+		if i % 2 == 1 then
+			poteau(m, at * tourne(0, i * 30 + 15, 0) * CF(0, 0.2, -radius + 0.5) * tourne(i % 3 * 3 - 3, 0, i % 4 * 3 - 4), high + 1.6, 0.6, i)
+		end
+	end
+	-- Ce qui reste de la charpente, au fond
+	for i, turn in { 120, 150, 180, 210 } do
+		local spot = at * tourne(0, turn, 0)
+		m.bois:tube({ spot * V(0, tall[turn // 30 + 1] - 0.4, -radius + 0.5), spot * V(0, 7.4 + i % 2 * 0.9, -3.4) }, 0.44, BOIS[i % 3 + 1], { pans = 4, uni = true })
+	end
+	-- Le cornet du toit, couché devant à droite, ses bardeaux roses passés
+	local faded = C.rose:Lerp(C.vieuxBois, 0.55)
+	local cone = CF(7.6, 1.5, -6) * tourne(0, 28, 0) * tourne(0, 0, 97)
+	for i = 0, 3 do
+		m.lisse:tour({ { 2.9 - i * 0.68, i * 1.25 }, { 2.3 - i * 0.68 + (if i == 3 then -0.2 else 0), (i + 1) * 1.25 } }, cone * tourne(0, i * 8, 0), if i % 2 == 0 then faded else sombre(faded, 0.12), { pans = 9, force = 0.4 })
+	end
+	-- L'enseigne : un vieux gâteau de bois, penché contre une pierre
+	local sign = CF(-5.4, 0.9, -6.6) * tourne(0, 20, 0) * tourne(-24, 0, -9)
+	m.bois:pave(V(2.8, 0.95, 0.3), sign, faded, { arete = 0.07, uni = true })
+	m.bois:pave(V(1.8, 0.8, 0.3), sign * CF(0.1, 0.88, 0), sombre(C.creme, 0.22), { arete = 0.07, uni = true })
+	m.lisse:boule(V(0.6, 0.6, 0.6), sign * CF(0.1, 1.6, 0), sombre(C.rouge, 0.3), "boule", { finesse = 0 })
+	-- Une cuve cabossée
+	m.lisse:tour({ { 0.4, 0 }, { 0.75, 0.6 }, { 0.85, 1.1 }, { 0.74, 1.1 }, { 0.6, 0.6 }, { 0, 0.3 } }, CF(-1.6, 0.6, -6.8) * tourne(-64, 30, 0), sombre(C.acier, 0.2), { pans = 9, uni = true })
+	planche(m, CF(1.8, 0.3, -5.6) * tourne(2, 40, 0), 4.4, 0.8, 1)
+	planche(m, CF(-9, 0.3, -1.8) * tourne(0, -60, 3), 3.6, 0.7, 3)
+	eboulis(m, { { 1.6, -4.4, 0.8 }, { -2.8, -4.2, 0.7 }, { 4, -3.6, 0.9 }, { -7.6, -3, 0.9 }, { 8.6, 0.4, 0.7 }, { 1, 3, 0.8 }, { -3.4, 6, 0.7 } }, PIERRES, 1.6)
+	mousses(m, { { -5.6, 3.2, 8.4, 1.4 }, { 5.2, 4, 9, 1.3 } })
+	herbes(m, { { -8.8, 1, 1.5 }, { 9, 5, 1.6 }, { -3.8, -8, 1.2 }, { 3.2, -8.4, 1.3 }, { 0.4, 12.4, 1.6 }, { -7, 10, 1.4 }, { 2.6, 5, 1.3 } }, 7)
+end
+
+----------------------------------------------------------------------------------------------------
 -- La grange : portiques de charpente brisée encore dressés sur leur soubassement, un vantail par terre
 
 -- Portique à deux pentes. cf : au sol, au milieu ; parts : ce qui tient encore, { poteau gauche, droit, bas de pente gauche,
@@ -663,6 +704,7 @@ local MASSES: { [string]: { { number } } } = {
 	bakery = { { 0, 6, 24.4, 14, 16.4 } },
 	barn = { { 0, 0, 23, 14, 20 } },
 	dairy = { { 0, 2.6, 17.4, 9, 11.4 } },
+	pastry = { { 0, 4, 14.5, 6, 14.5 } },
 }
 
 -- Ruine d'un bâtiment pas encore racheté. base : au sol, au centre du bâtiment, façade vers -Z
@@ -687,6 +729,6 @@ function Ruines.friche(parent: Instance, center: CFrame, seed: number): Model
 	return model
 end
 
-Ruines.ORDRE = { "tank", "coop", "mill", "bakery", "dairy", "barn" }
+Ruines.ORDRE = { "tank", "coop", "mill", "bakery", "dairy", "pastry", "barn" }
 
 return Ruines

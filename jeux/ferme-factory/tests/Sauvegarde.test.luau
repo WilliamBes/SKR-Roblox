@@ -22,9 +22,18 @@ for _ = 1, 2 do
 end
 
 -- Le chapitre de l'étable s'est glissé en huitième : qui l'avait dépassé garde ses chapitres faits, une seule fois
-for before, after in { [6] = 6, [7] = 7, [8] = 9, [11] = 12 } do
+for before, after in { [6] = 6, [7] = 7, [8] = 10, [11] = 13 } do
 	local player: any = Donnees.new(Config)
 	player.chapters, player.trees = before, 1
+	for _ = 1, 2 do
+		Donnees.migrate(Config, player)
+		assert(player.chapters == after, "chapitre " .. before)
+	end
+end
+-- Puis celui de la pâtisserie, en neuvième
+for before, after in { [8] = 8, [9] = 10, [12] = 13 } do
+	local player: any = Donnees.new(Config)
+	player.chapters, player.trees = before, 2
 	for _ = 1, 2 do
 		Donnees.migrate(Config, player)
 		assert(player.chapters == after, "chapitre " .. before)

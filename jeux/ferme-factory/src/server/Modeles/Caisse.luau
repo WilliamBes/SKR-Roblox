@@ -428,6 +428,41 @@ for i = 1, 6 do
 	}
 end
 
+-- Petit gâteau rond : génoise, nappage rose qui déborde, crème et cerise. cf : à son pied
+local function gateau(m: any, cf: CFrame, pans: number, simple: boolean, glaze: Color3)
+	local sponge = C.paille:Lerp(C.creme, 0.45)
+	m.lisse:tour({ { 0.29, 0, sponge }, { 0.31, 0.2, sponge }, { 0.34, 0.22 }, { 0.34, 0.3 }, { 0.27, 0.38 }, { 0, 0.4 } }, cf, glaze, { pans = pans, uni = simple, ouvert = simple })
+	m.lisse:boule(V(0.17, 0.17, 0.17), cf * CF(0, 0.48, 0), C.rouge, "boule", { finesse = 0 })
+	if not simple then
+		for i = 0, 4 do
+			m.lisse:losange(V(0.13, 0.14, 0.13), cf * tourne(0, i * 72, 0) * CF(0, 0.41, -0.2), clair(C.creme, 0.75), { uni = true })
+			m.lisse:pave(V(0.1, 0.14 + (i % 2) * 0.05, 0.05), cf * tourne(0, i * 72 + 30, 0) * CF(0, 0.2, -0.32), glaze, { uni = true })
+		end
+	end
+end
+local NAPPAGES = { clair(C.rose, 0.45), clair(C.creme, 0.5) }
+
+ARTICLES.cake = {
+	base = cagette("cake", C.rose),
+	pieces = {},
+	plein = function(m)
+		for i = 0, 5 do
+			gateau(m, CF((i % 3 - 1) * 0.68, RIM - 0.14, (i // 3 - 0.5) * 0.78), 6, true, NAPPAGES[i % 2 + 1])
+		end
+	end,
+	compte = { W / 2 + 0.09, -D / 2 - 0.09, D / 2 + 0.09 },
+	haut = 0.59,
+}
+for i = 1, 6 do
+	ARTICLES.cake.pieces[i] = {
+		key = "gateau" .. i % 2,
+		cf = CF(((i - 1) % 3 - 1) * 0.68, RIM - 0.14, ((i - 1) // 3 - 0.5) * 0.78) * tourne(0, i * 50, 0),
+		make = function(m)
+			gateau(m, CFrame.identity, 10, false, NAPPAGES[(i - 1) % 2 + 1])
+		end,
+	}
+end
+
 ARTICLES.egg = {
 	base = boite,
 	pieces = {},

@@ -28,7 +28,7 @@ local BITS = 9 -- ce qui vole pendant un geste : gouttes, graines, brins
 local CALM = 90 -- studs : plus loin, un employé ne bouge qu'une image sur deux, sans que cela se voie
 local WIDE = 12 -- un employé, ce qu'il porte ou conduit, et son ombre
 local SWAP = 12 -- studs : le livreur qui change de véhicule au garage se retrouve aussitôt dans l'autre
-local STATUS = { noSeed = "🌱", noWheat = "🌾", noFlour = "🥣", noEgg = "🥚", noCorn = "🌽", full = "📦", noWater = "seau", price = "💰" } -- ce qui l'arrête, en bulle
+local STATUS = { noSeed = "🌱", noWheat = "🌾", noFlour = "🥣", noEgg = "🥚", noCorn = "🌽", noMilk = "🥛", full = "📦", noWater = "seau", price = "💰" } -- ce qui l'arrête, en bulle
 -- La bulle : son côté, sa hauteur au-dessus de l'employé, la distance où elle apparaît et celle où elle commence à rétrécir
 local BUBBLE, ABOVE, BUBBLE_REACH, BUBBLE_FULL = 40, 5.6, 150, 45
 -- L'outil de chaque geste ; "" : les mains libres. Seul le fermier garde sa houe au repos.

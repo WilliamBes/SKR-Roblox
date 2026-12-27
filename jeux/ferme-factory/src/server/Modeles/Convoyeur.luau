@@ -594,12 +594,12 @@ function Convoyeur.tasseau(parent: Instance): Model
 	return model
 end
 
--- La pelouse là où un tunnel n'est pas encore creusé
-function Convoyeur.bouchons(parent: Instance, base: CFrame): Model
+-- La pelouse là où les tunnels d'un convoyeur ne sont pas encore creusés
+function Convoyeur.bouchons(parent: Instance, base: CFrame, key: string): Model
 	local model = Bloc.model(parent, "Bouchons")
 	local green, tone = clair(C.herbe, 0.07), Voirie.LISIERE
 	local color = Color3.new(green.R * tone, green.G * tone, green.B * tone * 0.98)
-	for _, hole in Convoyeurs.trous(Config) do
+	for _, hole in Convoyeurs.trous(Config, key) do
 		Bloc.ghost(Bloc.part(model, V(hole[2] - hole[1], 0.1, hole[4] - hole[3]), base * CF((hole[1] + hole[2]) / 2, SOL - 0.05, (hole[3] + hole[4]) / 2), color))
 	end
 	return model

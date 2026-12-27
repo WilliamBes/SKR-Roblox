@@ -21,7 +21,7 @@ function Donnees.new(config: any): any
 		xp = {} :: { [string]: number }, -- XP de chaque bâtiment
 		upgrades = {}, -- upgrades[bâtiment][branche] = rang acheté
 		picked = {}, -- picked[bâtiment][branche] = rang plus bas que le joueur a remis en service (voir Progression.pick)
-		trees = 0, -- 1 : ses rangs comptent les étapes d'aujourd'hui ; 2 : ses chapitres aussi (voir Donnees.migrate, qui le met à jour)
+		trees = 0, -- 1 : ses rangs comptent les étapes d'aujourd'hui ; 2 et 3 : ses chapitres aussi (voir Donnees.migrate, qui le met à jour)
 		seeds = { 0, 0, 0 }, -- graines de blé par rareté
 		cropSeeds = { corn = { 0, 0, 0 } }, -- graines des autres cultures (voir Semences)
 		crops = {}, -- crops[parcelle] = ce qu'on y plante
@@ -171,9 +171,13 @@ function Donnees.migrate(config: any, data: any)
 	if (data.trees or 0) < 2 and (data.chapters or 0) >= 8 then
 		data.chapters += 1
 	end
+	-- Pareil pour celui de la pâtisserie, au neuvième rang
+	if (data.trees or 0) < 3 and (data.chapters or 0) >= 9 then
+		data.chapters += 1
+	end
 	-- Une seule fois : ses rangs dans les branches allongées
 	local trees = data.trees or 0
-	data.trees = 2
+	data.trees = 3
 	if trees < 1 then
 		for building, steps in STEPS do
 			local ranks = data.upgrades[building] or {}

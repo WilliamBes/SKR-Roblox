@@ -31,7 +31,7 @@ export type Tenue = {
 	scarf: Color3?, -- foulard ; sans lui, un col de chemise
 	vest: Color3?, -- gilet ouvert
 	shawl: Color3?, -- châle sur les épaules
-	hat: string?, -- "straw" sauf mention contraire, "flowers", "cap", "beret" ou "none"
+	hat: string?, -- "straw" sauf mention contraire, "flowers", "cap", "beret", "toque" ou "none"
 	band: Color3?, -- ruban du chapeau, ou couleur de la casquette et du béret
 	hair: Color3?,
 	hairdo: string?, -- "short" sauf mention contraire, "bun", "pigtails" ou "long"
@@ -52,6 +52,7 @@ Tenues.employes = {
 	artisan = { shirt = C.creme, band = C.boisSombre, scarf = C.orange, moustache = true, patch = true, gloves = true },
 	baker = { shirt = C.rose, band = C.rouge, scarf = C.creme, patch = true, gloves = true },
 	milker = { shirt = C.violet, band = C.creme, scarf = C.jaune, patch = true, gloves = true },
+	confectioner = { shirt = C.creme, motif = "dots", accent = C.rouge, cloth = clair(C.rose, 0.15), hat = "toque", band = C.turquoise, scarf = C.turquoise },
 	courier = { shirt = C.turquoise, band = C.orange, scarf = C.creme, hat = "cap", patch = true, gloves = true },
 } :: { [string]: Tenue }
 
@@ -306,6 +307,19 @@ local function beret(l: any, s: Tenue)
 	l:cylindre(0.2, 0.12, cap * at(0, 0.64, 0), sombre(color, 0.2), 6, { uni = true })
 end
 
+-- Toque de pâtissier : un bandeau, et la coiffe bouffante en quatre lobes
+local function toque(l: any, s: Tenue)
+	local hat = TETE * at(0, 0.98, 0.06) * CFrame.Angles(math.rad(6), 0, 0)
+	local white = clair(C.creme, 0.75)
+	bloc(l, 2, 0.34, 1.94, hat, s.band or C.turquoise, 0.08)
+	bloc(l, 1.86, 0.62, 1.8, hat * at(0, 0.42, 0), white, 0.1, { 1.04, 1.04 })
+	for i = 0, 3 do
+		local spot = CFrame.Angles(0, math.rad(i * 90 + 45), 0) * CF(0, 1.02, -0.52)
+		l:boule(V(1.34, 0.94, 1.34), hat * spot, if i % 2 == 0 then white else sombre(white, 0.05))
+	end
+	l:boule(V(1.2, 0.8, 1.2), hat * at(0, 1.34, 0), white)
+end
+
 local function cheveux(l: any, s: Tenue)
 	local head, hair = TETE, s.hair or C.cheveux
 	local hairdo = s.hairdo or "short"
@@ -370,6 +384,8 @@ local function tete(l: any, s: Tenue)
 		casquette(l, s)
 	elseif hat == "beret" then
 		beret(l, s)
+	elseif hat == "toque" then
+		toque(l, s)
 	end
 end
 

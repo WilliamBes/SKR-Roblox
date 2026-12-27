@@ -68,11 +68,16 @@ for _, key in Config.BeltOrder do
 			end
 		end
 	end
-	assert(crossed.chemin, key .. " passe au-dessus d'un chemin")
+	-- Le lait reste derrière les bâtiments
+	assert(crossed.chemin == (key ~= "beltMilk" or nil), key .. " traverse un chemin")
 	assert(crossed.route == (key == "beltMill" or nil), "seul le blé traverse l'allée")
 	-- Ses ponts tiennent debout, sans appui dans un chemin
 	local appuis = Convoyeurs.appuis(Config, key)
-	assert(#appuis >= 3, key .. " : des appuis")
+	local raised = false
+	for distance = 0, trace.length do
+		raised = raised or Convoyeurs.lieu(trace, distance)[2] > look.legs + 1
+	end
+	assert(#appuis >= (if raised then 1 else 0) and (raised or #appuis == 0), key .. " : des appuis")
 	for _, spot in appuis do
 		for _, sol in Plan.ferme(Config, true) do
 			assert(string.sub(sol.genre, 1, 4) == "cour" or not Plan.dans(sol, spot.x, spot.z, 0.5), key .. " : appui dans : " .. sol.genre)
@@ -80,7 +85,61 @@ for _, key in Config.BeltOrder do
 	end
 	assert(#Convoyeurs.moteurs(Config, key) == #Config.Belts[key].motors, key .. " : un moteur par montée")
 end
-assert(#Convoyeurs.trous(Config) == 2, "une tranchée de chaque côté de l'allée")
+assert(#Convoyeurs.trous(Config, "beltMill") == 2, "une tranchée de chaque côté de l'allée")
+assert(#Convoyeurs.trous(Config) == 6 and #Convoyeurs.trous(Config, "beltMilk") == 0, "deux par tunnel")
+
+-- Deux tapis ne se touchent pas, sauf la dérivation à son départ
+for i, key in Config.BeltOrder do
+	for j = i + 1, #Config.BeltOrder do
+		local other = Config.BeltOrder[j]
+		local a, b = Convoyeurs.trace(Config, key), Convoyeurs.trace(Config, other)
+		for from = 0, a.length, 0.5 do
+			for to = if other == "beltBranch" and key == "beltFlour" then 3 else 0, b.length, 0.5 do
+				local p, q = Convoyeurs.lieu(a, from), Convoyeurs.lieu(b, to)
+				assert(math.abs(p[2] - q[2]) > 2.5 or (p[1] - q[1]) ^ 2 + (p[3] - q[3]) ^ 2 > (look.width + 0.7) ^ 2, `{key} dans {other} ({p[1]}, {p[3]})`)
+			end
+		end
+	end
+end
+
+-- La farine se partage : abondante, chacun à son débit ; rare, selon les parts du joueur, et personne n'en manque tout à fait
+local shared = Donnees.new(Config)
+for _, name in { "mill", "bakery", "pastry", "dairy", "barn", "beltFlour", "beltBranch" } do
+	shared.owned[name] = true
+end
+local function run(seconds: number, perSecond: number): (number, number)
+	shared.input, shared.progress = {}, {}
+	for _ = 1, seconds do
+		Caisses.add(shared.output.mill, "flour", 1, perSecond)
+		Convoyeurs.move(Config, shared, "beltFlour", 1)
+		Convoyeurs.move(Config, shared, "beltBranch", 1)
+	end
+	return Caisses.count(shared.input.bakery or {}, "flour"), Caisses.count(shared.input.pastry or {}, "flour")
+end
+shared.output.mill = { flour = { 5000, 0, 0 } }
+local bread, cake = run(60, 0)
+assert(bread == 60 and cake == 60, "abondante : chacun son débit")
+shared.output.mill = { flour = { 0, 0, 0 } }
+bread, cake = run(90, 1)
+assert(math.abs(bread - 90 * 45 / 70) <= 3 and math.abs(cake - 90 * 25 / 70) <= 3, `rare : selon les parts ({bread}, {cake})`)
+shared.flows = { mill = { bakery = 0, pastry = 100, barn = 0 } }
+shared.output.mill = { flour = { 0, 0, 0 } }
+bread, cake = run(90, 1)
+assert(bread >= 90 * Config.BeltShare.least - 3 and cake > bread, "la boulangerie garde son quart")
+shared.owned.beltBranch = nil
+shared.output.mill = { flour = { 0, 0, 0 } }
+bread, cake = run(60, 1)
+assert(bread == 60 and cake == 0, "sans dérivation : tout à la boulangerie")
+shared.owned.beltBranch = true
+shared.output.mill = { flour = { 0, 0, 0 } }
+shared.input = { bakery = { flour = { 100, 0, 0 } } }
+shared.progress = {}
+for _ = 1, 30 do
+	Caisses.add(shared.output.mill, "flour", 1, 1)
+	Convoyeurs.move(Config, shared, "beltFlour", 1)
+	Convoyeurs.move(Config, shared, "beltBranch", 1)
+end
+assert(Caisses.count(shared.input.pastry, "flour") >= 29, "la boulangerie pleine laisse tout à l'autre")
 
 -- Aucun employé à pied ne se cogne dans un convoyeur
 local zones = {}
@@ -121,6 +180,18 @@ for _, paved in { true, false } do
 	for i, home in farm.porter.homes do
 		walk(`porteur {i} rentre`, paved, farm.porter.drop.barn, home)
 	end
+end
+
+-- Une réserve qui déborde (le joueur en a remis une plus petite) : le tapis attend, l'autre continue
+do
+	local pleine = Donnees.new(Config)
+	for _, key in { "mill", "bakery", "pastry", "beltFlour", "beltBranch" } do
+		pleine.owned[key] = true
+	end
+	pleine.output.mill = { flour = { 50, 0, 0 } }
+	pleine.input.pastry = { flour = { 5000, 0, 0 } }
+	assert(Convoyeurs.move(Config, pleine, "beltBranch", 1) == 0 and pleine.output.mill.flour[1] == 50, "réserve trop pleine : rien ne bouge")
+	assert(Convoyeurs.move(Config, pleine, "beltFlour", 1) > 0, "la boulangerie est servie")
 end
 
 print("Convoyeurs OK")

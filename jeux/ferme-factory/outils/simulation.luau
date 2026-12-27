@@ -11,6 +11,7 @@ local Achats = require("../src/shared/Achats")
 local Bienfaits = require("../src/shared/Bienfaits")
 local Chapitres = require("../src/shared/Chapitres")
 local Config = require("../src/shared/Config")
+local Convoyeurs = require("../src/shared/Convoyeurs")
 local Donnees = require("../src/shared/Donnees")
 local Garage = require("../src/shared/Garage")
 local Livraison = require("../src/shared/Livraison")
@@ -85,12 +86,12 @@ local function value(building: string, key: string): number
 end
 
 -- out : ce qui attend à chaque sortie, un nom par produit : le champ en a deux, « field » pour le blé et « corn » pour le maïs
-local out = { field = 0, corn = 0, coop = 0, mill = 0, bakery = 0, dairy = 0 }
-local inp = { coop = { wheat = 0 }, mill = { wheat = 0 }, bakery = { flour = 0 }, dairy = { corn = 0 } }
-local shelf = { wheat = 0, corn = 0, egg = 0, flour = 0, bread = 0, milk = 0 }
-local water = { coop = 0, mill = 0, bakery = 0, dairy = 0 }
-local PRODUCT = { field = "wheat", corn = "corn", coop = "egg", mill = "flour", bakery = "bread", dairy = "milk" }
-local WORKSHOPS = { "coop", "mill", "bakery", "dairy" }
+local out = { field = 0, corn = 0, coop = 0, mill = 0, bakery = 0, dairy = 0, pastry = 0 }
+local inp = { coop = { wheat = 0 }, mill = { wheat = 0 }, bakery = { flour = 0 }, dairy = { corn = 0 }, pastry = { flour = 0, egg = 0, milk = 0 } }
+local shelf = { wheat = 0, corn = 0, egg = 0, flour = 0, bread = 0, milk = 0, cake = 0 }
+local water = { coop = 0, mill = 0, bakery = 0, dairy = 0, pastry = 0 }
+local PRODUCT = { field = "wheat", corn = "corn", coop = "egg", mill = "flour", bakery = "bread", dairy = "milk", pastry = "cake" }
+local WORKSHOPS = { "coop", "mill", "bakery", "dairy", "pastry" }
 local EMPLOYEE = Config.Keepers
 -- Le bâtiment d'une sortie
 local function owner(source: string): string
@@ -178,7 +179,16 @@ end
 -- Production automatique. Le joueur moyen tient son seau plein pour le fermier : l'eau est payée à chaque plant.
 
 local farmerCarry = 0
-local batchCarry = { coop = 0, mill = 0, bakery = 0, dairy = 0 }
+local batchCarry = { coop = 0, mill = 0, bakery = 0, dairy = 0, pastry = 0 }
+
+-- La boulangerie et la pâtisserie se partagent la farine : quand elle manque, la boulangerie, servie la première, laisse sa
+-- part à l'autre
+local function slice(building: string, item: string, waiting: number): number
+	if item ~= "flour" or building ~= "bakery" or not data.owned.pastry or waiting > Config.BeltShare.plenty or inp.pastry.flour >= value("pastry", "input") - 1 then
+		return waiting
+	end
+	return waiting * Convoyeurs.part(Config, data, "beltFlour", "beltBranch")
+end
 
 local function automation()
 	if data.owned.farmer then
@@ -226,10 +236,11 @@ local function automation()
 		end
 	end
 	-- Convoyeurs
-	for key, belt in Config.Belts do
+	for _, key in Config.BeltOrder do
+		local belt = Config.Belts[key]
 		if data.owned[key] and data.owned[belt.to] then
 			local room = value(belt.to, "input") - inp[belt.to][belt.item]
-			local n = math.max(0, math.min(belt.perSecond, out[belt.from], room))
+			local n = math.max(0, math.min(belt.perSecond, slice(belt.to, belt.item, out[belt.from]), room))
 			out[belt.from] -= n
 			inp[belt.to][belt.item] += n
 		end
@@ -247,12 +258,16 @@ local function carriers()
 			-- L'employé apporte une caisse par course, plus vite avec ses soins
 			local worker = Config.Workers[EMPLOYEE[building]]
 			local employee = if data.owned[EMPLOYEE[building]] then SIZE * Progression.staffSpeed(Config, data, building, "worker") / worker.tripSeconds else 0
+			local kinds = 0 -- il partage ses courses entre tous ses ingrédients
+			for _ in Config.Recipes[building].inputs do
+				kinds += 1
+			end
 			for item in Config.Recipes[building].inputs do
 				local room = value(building, "input") - inp[building][item]
-				local speed = perSecond + employee
+				local speed = (perSecond + employee) / kinds
 				for from, product in PRODUCT do
 					if product == item and speed > 0 and room > 0 then
-						local n = math.min(speed, room, out[from])
+						local n = math.min(speed, room, slice(building, item, out[from]))
 						out[from] -= n
 						inp[building][item] += n
 						room -= n
@@ -321,7 +336,7 @@ local function takeFromStock(item: string, n: number)
 	end
 end
 
-local ITEMS = { "bread", "milk", "flour", "egg", "corn", "wheat" }
+local ITEMS = { "cake", "bread", "milk", "flour", "egg", "corn", "wheat" }
 
 -- Vend jusqu'à slots caisses, les plus chères d'abord
 local function sell(slots: number): number
@@ -547,7 +562,7 @@ local LIMIT = if COMPLET then 24 * 3600 else 12 * 3600
 
 -- Reste-t-il une amélioration ou un véhicule à acheter ?
 local function done(): boolean
-	if not data.owned.milker then
+	if not data.owned.confectioner then
 		return false
 	elseif not COMPLET then
 		return true
@@ -635,7 +650,7 @@ for _, report in reports do
 	table.insert(line, string.format("%s=%.1f", clock(report[1]), report[2]))
 end
 print("  " .. table.concat(line, "  "))
-print(string.format("Fin à %s, %s", clock(time), if done() then (if COMPLET then "tout est acheté" else "vacher engagé") else "PAS terminé"))
+print(string.format("Fin à %s, %s", clock(time), if done() then (if COMPLET then "tout est acheté" else "pâtissier engagé") else "PAS terminé"))
 local levels = {}
 for _, building in Config.TreeOrder do
 	table.insert(levels, building .. " " .. Progression.buildingLevel(Config, data, building))
