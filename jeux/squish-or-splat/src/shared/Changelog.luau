@@ -11,7 +11,9 @@ Changelog.sections = {
 }
 
 -- Pas encore en ligne
-Changelog.upcoming = {}
+Changelog.upcoming = {
+	features = { "Send us your feedback from Settings." },
+}
 
 Changelog.entries = {
 	{
