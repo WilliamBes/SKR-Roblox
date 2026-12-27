@@ -16,7 +16,9 @@ Changelog.sections = {
 
 -- Pas encore en ligne
 Changelog.upcoming = {
-	features = {},
+	features = {
+		"Send us your feedback from the Codes window.",
+	},
 	visuals = {
 		"The What's new list is now sorted into New, Visuals, Balance and Fixes.",
 	},
