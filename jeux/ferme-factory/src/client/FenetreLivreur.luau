@@ -38,14 +38,14 @@ local function draw(window: Fenetres.Window, ctx: any): (any) -> ()
 		rules[above].button.Name = "Regle" .. i
 	end
 
-	-- Les prix du moment, et s'il vend ou attend
+	-- Les prix du moment, et s'il vend ou attend. L'écart prend toute la largeur : il se lit même avec beaucoup de produits
 	line("courier_now", 138)
 	local cells: { [string]: Cell } = {}
 	for _, item in Config.ItemOrder do
 		local frame = Fenetres.card(face, UDim2.fromOffset(22, 168), UDim2.fromOffset(100, 92))
-		UI.emoji(frame, Config.Items[item].icon, UDim2.fromOffset(40, 46), 52)
-		local change = UI.pill({ Position = UDim2.fromOffset(74, 14), Size = UDim2.new(1, -86, 0, 30), Max = 18, Parent = frame }, "", "go")
-		local word = UI.text({ Position = UDim2.fromOffset(74, 52), Size = UDim2.new(1, -86, 0, 24), Max = 17, TextColor3 = UI.Colors.ink, Text = "", Parent = frame })
+		UI.emoji(frame, Config.Items[item].icon, UDim2.fromOffset(32, 30), 44)
+		local change = UI.pill({ Position = UDim2.fromOffset(10, 56), Size = UDim2.new(1, -20, 0, 28), Max = 18, Parent = frame }, "", "go")
+		local word = UI.text({ Position = UDim2.fromOffset(57, 18), Size = UDim2.new(1, -65, 0, 24), Max = 17, TextColor3 = UI.Colors.ink, Text = "", Parent = frame })
 		cells[item] = { frame = frame, change = change, word = word }
 	end
 	local last = UI.note({ Position = UDim2.fromOffset(24, 274), Size = UDim2.new(1, -48, 0, 24), Max = 17, TextColor3 = UI.Colors.ink, Text = "", Parent = face })
