@@ -62,7 +62,7 @@ Les 13 autres langues : [PUBLICATION-LANGUES.md](PUBLICATION-LANGUES.md).
 
 ## Miniatures et vidéo
 
-État vérifié le 27 décembre 2026 : quatre miniatures sont sur la fiche du jeu, mais **la liste « Home Page » est vide**. Il y faut 2 à 5 miniatures actives pour que Roblox en propose sur l'Accueil et choisisse la meilleure pour chaque joueur.
+État au 27 décembre 2026 : les miniatures 1, 5, 8, 9 et 10 sont actives sur l'Accueil, acceptées par Roblox. Il montre à chaque joueur celle qui lui plaît le plus. Attendre 7 jours avant d'en changer. Les résultats ne sont fiables qu'au-delà de 1 000 joueurs par jour. La fiche du jeu garde ses quatre images. La vidéo est envoyée, en examen.
 
 | Image (`assets/roblox/`) | Texte alternatif |
 | --- | --- |

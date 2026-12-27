@@ -70,7 +70,7 @@ La section « Recommended for You » de l'Accueil utilise surtout ces signaux.
 
 ## 4. Monétisation et conformité
 
-- [ ] Passes et developer products créés, ID dans `Config`, achats testés. En vente depuis le 23 décembre 2026, reste à tester un achat.
+- [ ] Passes et developer products créés, ID dans `Config`, achats testés. En vente depuis le 23 décembre 2026. Numéros, noms et prix des 14 articles contrôlés le 27 décembre 2026, reste à tester un achat.
 - [x] Liste des **tirages aléatoires payants** faite. Elle comprend tout tirage payé en Robux ou avec une monnaie achetable en Robux (œufs, roues, coffres), et tout bonus payant qui modifie les chances.
 - [x] Tous les résultats et leurs chances en % (total 100 %) sont visibles avant l'achat, derrière un bouton portant un mot (une icône « i » seule ne suffit pas).
 - [x] Les chances affichées changent quand un bonus payant est actif.
@@ -82,7 +82,7 @@ La section « Recommended for You » de l'Accueil utilise surtout ces signaux.
 
 - [x] Icône personnalisée (512×512).
 - [x] Miniature personnalisée (1920×1080). **Sans elle, aucune impression sur l'Accueil.**
-- [ ] Plusieurs miniatures pour que Roblox les personnalise par joueur, toutes fidèles au jeu. Cinq sont prêtes, mais la liste « Home Page » est vide : y activer 2 à 5 images.
+- [x] Plusieurs miniatures pour que Roblox les personnalise par joueur, toutes fidèles au jeu. Cinq actives sur l'Accueil depuis le 27 décembre 2026.
 - [ ] Vidéo de la page envoyée et acceptée par Roblox. Envoyée le 27 décembre 2026, en examen.
 - [x] Titre clair, sans mots répétés ni excès d'emojis.
 - [x] Description : la première phrase résume le jeu, les mots-clés utiles n'y sont pas répétés.
