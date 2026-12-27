@@ -176,11 +176,11 @@ local function mais(m: any, base: CFrame, stage: number, detail: number, random:
 end
 
 -- Un tirage par plant : de loin comme de près, chacun reste à sa place
-local function plants(m: any, spots: { { number } }, plant: (any, CFrame, number, number, Random) -> (), stage: number, detail: number, variant: number)
+local function plants(m: any, spots: { { number } }, pousse: (any, CFrame, number, number, Random) -> (), stage: number, detail: number, variant: number)
 	for i, spot in spots do
 		local random = Random.new(variant * 100 + i)
 		local x, z = spot[1] + random:NextNumber(-0.25, 0.25), spot[2] + random:NextNumber(-0.25, 0.25)
-		plant(m, CF(x, 0, z) * CFrame.Angles(random:NextNumber(-0.12, 0.12), 0, random:NextNumber(-0.12, 0.12)), stage, detail, random)
+		pousse(m, CF(x, 0, z) * CFrame.Angles(random:NextNumber(-0.12, 0.12), 0, random:NextNumber(-0.12, 0.12)), stage, detail, random)
 	end
 end
 
