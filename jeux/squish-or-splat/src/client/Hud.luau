@@ -80,14 +80,14 @@ function Hud.start(ctx: any)
 	local rebirthTitle = UI.text({ Position = UDim2.fromOffset(58, 6), Size = UDim2.new(1, -66, 0, 25), Max = 21, TextXAlignment = Enum.TextXAlignment.Left, Tone = "purple", Parent = rebirthFace })
 	local gauge = UI.bar(rebirthFace, UDim2.fromOffset(58, 36), UDim2.new(1, -72, 0, 15), "sel", true)
 
-	-- Menu, à gauche
-	local menu = UI.make("Frame", { Name = "Menu", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.5, -30), Size = UDim2.fromOffset(170, 330), BackgroundTransparency = 1, Parent = ctx.gui })
-	local count = 0
+	-- Menu, à gauche. Sur ordinateur, un peu plus bas : les missions tiennent au-dessus
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	local menu = UI.make("Frame", { Name = "Menu", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.5, if touch then -30 else 14), Size = UDim2.fromOffset(170, 330), BackgroundTransparency = 1, Parent = ctx.gui })
+	local count = 0
 	function ctx.addButton(name: string, icon: string, key: string, tone: string, onClick: () -> ()): TextButton
 		local x, y = count % 2, count // 2
-		if touch and y == 3 then
-			x, y = 2 + x, 2 -- au téléphone, la quatrième ligne tomberait sous le joystick
+		if touch and y >= 3 then
+			x, y = 2 + x, 5 - y -- au téléphone, une quatrième ligne tomberait sous le joystick : la suite va à droite
 		end
 		count += 1
 		local button, _, label = UI.tile({ Name = name, Position = UDim2.fromOffset(x * 86, y * 84), Size = UDim2.fromOffset(78, 74), Parent = menu }, icon, ctx.tr(key), tone, onClick)

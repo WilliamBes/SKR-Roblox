@@ -29,10 +29,10 @@ function Carte.spawn(slot: number): CFrame
 	return CFrame.lookAt(at, Vector3.new(press.X, at.Y, press.Z))
 end
 
--- Place n (1 à 40) sur les deux étagères, de chaque côté de la presse : 4 rangées de 5 par étagère.
+-- Place n (1 à 50) sur les deux étagères, de chaque côté de la presse : 5 rangées de 5 par étagère.
 -- Les premières places sont les plus proches de la presse, à hauteur des yeux.
 Carte.SHELF_STEP = 4 -- hauteur entre deux planches
-local ROWS = { 2, 1, 3, 4 }
+local ROWS = { 2, 1, 3, 4, 5 }
 Carte.SHELF_ROWS = #ROWS
 function Carte.shelf(slot: number, index: number): CFrame
 	local i = index - 1
@@ -80,6 +80,21 @@ function Carte.pad(angle: number): CFrame
 	local a = math.rad(angle)
 	local at = Vector3.new(math.sin(a), 0, math.cos(a)) * Config.Map.pads
 	return CFrame.lookAt(at, Vector3.zero) + Vector3.new(0, Carte.FLOOR, 0)
+end
+
+-- Boutique de blocs, tournée vers la place : elle occupe une des trouées entre les stands
+function Carte.blockShop(): CFrame
+	local a = math.rad(Config.BlockShop.angle)
+	return CFrame.lookAt(Vector3.new(math.sin(a), 0, math.cos(a)) * Config.BlockShop.distance, Vector3.zero)
+end
+
+-- Dessus du socle n, en arc de chaque côté du comptoir
+function Carte.blockStand(index: number): CFrame
+	local shop = Config.BlockShop
+	local side = if index % 2 == 1 then -1 else 1
+	local row = (index - 1) // 2
+	local a = math.rad(shop.first + row * shop.step) * side
+	return Carte.blockShop() * CFrame.new(math.sin(a) * shop.arc, shop.height + row * shop.rise, -math.cos(a) * shop.arc)
 end
 
 -- Bouton au sol qui ajoute une place à l'étagère

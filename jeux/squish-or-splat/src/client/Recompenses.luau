@@ -1,4 +1,4 @@
--- Récompense du jour (série de 7 jours) et gains de l'absence.
+-- Récompense du jour (série de 7 jours), cadeaux de temps joué et gains de l'absence.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Format = require(ReplicatedStorage.Commun.Format)
@@ -12,37 +12,65 @@ local Vitrine = require(script.Parent.Vitrine)
 local Recompenses = {}
 
 function Recompenses.start(ctx: any)
-	local window = ctx.fenetres.create("Quotidien", ctx.tr("daily_title"), "gift", 640, 580, "orange")
+	local window = ctx.fenetres.create("Quotidien", ctx.tr("daily_title"), "gift", 640, 628, "orange")
+	-- « x3 Jumbo »
+	local function blocks(reward: any): string
+		return (if (reward.count or 1) > 1 then "x" .. reward.count .. " " else "") .. ctx.tr("block_" .. reward.block)
+	end
 	local cards = {}
+	local explained = {}
+	local blockLabels = {}
 	for i, reward in Config.Daily do
 		local x, y = (i - 1) % 4, (i - 1) // 4
 		local last = i == #Config.Daily
 		local holder = UI.make("Frame", { Position = UDim2.fromOffset(20 + x * 152, 14 + y * 134), Size = UDim2.fromOffset(if last then 296 else 144, 122), BackgroundTransparency = 1, Parent = window.face })
 		local face = UI.surface(holder, "card", 16)
 		UI.text({ Position = UDim2.fromOffset(4, 6), Size = UDim2.new(1, -8, 0, 24), Max = 19, Text = ctx.tr("daily_day", { i }), Tone = "card", Parent = face })
-		UI.icon(face, if reward.block then Config.Blocks[reward.block].icon elseif last then "gift" else "cash", UDim2.fromOffset(if last then 148 else 72, 58), 46)
+		if reward.block then
+			UI.icon(face, Config.Blocks[reward.block].icon, UDim2.fromOffset(if last then 98 else 32, 58), 46)
+			local label = UI.text({ Position = UDim2.fromOffset(if last then 126 else 58, 44), Size = UDim2.fromOffset(if last then 150 else 82, 28), Max = 23, TextXAlignment = Enum.TextXAlignment.Left, Tone = "card", Parent = face })
+			table.insert(blockLabels, { label = label, reward = reward })
+			-- Ce que donne chaque bloc offert, écrit une fois sous les cases
+			if not table.find(explained, reward.block) then
+				table.insert(explained, reward.block)
+				local note = UI.note({ Position = UDim2.fromOffset(20, 280 + (#explained - 1) * 23), Size = UDim2.fromOffset(600, 22), Max = 15, TextColor3 = UI.Colors.ink, Parent = window.face })
+				table.insert(blockLabels, { label = note, block = reward.block })
+			end
+		else
+			UI.icon(face, "cash", UDim2.fromOffset(72, 58), 46)
+		end
 		local amount = UI.text({ Position = UDim2.fromOffset(4, 88), Size = UDim2.new(1, -8, 0, 26), Max = 21, Tone = "card", Parent = face })
 		cards[i] = { holder = holder, amount = amount }
 	end
-	local claim = Fenetres.action(window.face, UDim2.fromOffset(170, 288), UDim2.fromOffset(300, 56), "go", function()
+	local claim = Fenetres.action(window.face, UDim2.fromOffset(170, 334), UDim2.fromOffset(300, 56), "go", function()
 		ctx.send("daily")
 	end, 30)
 	claim.button.Name = "Prendre"
 
 	-- Cadeaux de temps joué
-	UI.text({ Position = UDim2.fromOffset(20, 358), Size = UDim2.fromOffset(400, 24), Max = 20, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Text = ctx.tr("gift_title"), Parent = window.face })
+	UI.text({ Position = UDim2.fromOffset(20, 404), Size = UDim2.fromOffset(400, 24), Max = 20, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Text = ctx.tr("gift_title"), Parent = window.face })
 	local gifts = {}
 	for i, gift in Config.Gifts do
-		local button, face = UI.bubbleButton({ Name = "Cadeau" .. i, Position = UDim2.fromOffset(20 + (i - 1) * 81, 386), Size = UDim2.fromOffset(75, 112), Parent = window.face }, "card", 14, function()
+		local button, face = UI.bubbleButton({ Name = "Cadeau" .. i, Position = UDim2.fromOffset(20 + (i - 1) * 81, 432), Size = UDim2.fromOffset(75, 112), Parent = window.face }, "card", 14, function()
 			ctx.send("gift")
 		end)
 		UI.icon(face, if gift.block then Config.Blocks[gift.block].icon else "capsule", UDim2.new(0.5, 0, 0, 34), 46)
-		UI.text({ Position = UDim2.fromOffset(4, 58), Size = UDim2.new(1, -8, 0, 20), Max = 17, TextColor3 = UI.Colors.ink, Text = if gift.tickets then "x" .. gift.tickets else ctx.tr("block_" .. gift.block), Parent = face })
+		local content = UI.text({ Position = UDim2.fromOffset(4, 58), Size = UDim2.new(1, -8, 0, 20), Max = 17, TextColor3 = UI.Colors.ink, Text = if gift.tickets then "x" .. gift.tickets else "", Parent = face })
+		if gift.block then
+			table.insert(blockLabels, { label = content, reward = gift })
+		end
 		local left = UI.text({ Position = UDim2.fromOffset(4, 80), Size = UDim2.new(1, -8, 0, 24), Max = 18, TextColor3 = UI.Colors.ink, Parent = face })
 		gifts[i] = { button = button, left = left, gift = gift }
 	end
+	local function writeBlocks()
+		for _, entry in blockLabels do
+			entry.label.Text = if entry.reward then blocks(entry.reward) else ctx.tr("gift_block", { ctx.tr("block_" .. entry.block), ctx.tr("block_" .. entry.block .. "_info") })
+		end
+	end
+	writeBlocks()
+	ctx.onLanguage(writeBlocks)
 	-- Le jouet du jour à trouver soi-même
-	local hunt = Fenetres.card(window.face, UDim2.fromOffset(432, 356), UDim2.fromOffset(188, 146))
+	local hunt = Fenetres.card(window.face, UDim2.fromOffset(432, 402), UDim2.fromOffset(188, 146))
 	UI.text({ Position = UDim2.fromOffset(6, 4), Size = UDim2.new(1, -12, 0, 22), Max = 19, TextColor3 = UI.Colors.ink, Text = ctx.tr("hunt_title"), Parent = hunt })
 	local huntView = UI.make("Frame", { Position = UDim2.fromOffset(52, 24), Size = UDim2.fromOffset(84, 76), BackgroundTransparency = 1, Parent = hunt })
 	local huntName = UI.text({ Position = UDim2.fromOffset(6, 100), Size = UDim2.new(1, -12, 0, 20), Max = 17, TextColor3 = UI.Colors.ink, Parent = hunt })
@@ -69,7 +97,7 @@ function Recompenses.start(ctx: any)
 	end
 	ctx.onEvent("gift", function(gift: any)
 		ctx.sound("level")
-		ctx.message(if gift.tickets then ctx.tr("msg_ticket", { gift.tickets }) else "+ " .. ctx.tr("block_" .. gift.block), "good")
+		ctx.message(if gift.tickets then ctx.tr("msg_ticket", { gift.tickets }) else "+ " .. blocks(gift), "good")
 	end)
 
 	local button, dot
@@ -97,9 +125,9 @@ function Recompenses.start(ctx: any)
 	end)
 	dot = UI.dot(button)
 	ctx.onState(draw)
-	ctx.onEvent("daily", function(_, amount: number, block: string?)
+	ctx.onEvent("daily", function(slot: number, amount: number)
 		ctx.sound("level")
-		ctx.message("+" .. ctx.money(amount) .. (if block then "  + " .. ctx.tr("block_" .. block) else ""), "good")
+		ctx.message("+" .. ctx.money(amount) .. (if Config.Daily[slot].block then "  + " .. blocks(Config.Daily[slot]) else ""), "good")
 	end)
 
 	-- De retour : ce que l'étagère a rapporté

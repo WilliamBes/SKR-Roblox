@@ -1,16 +1,18 @@
--- Toujours un petit but à l'écran : les trois missions courtes, et l'annonce du bloc géant avec un bouton pour y aller.
+-- Toujours un petit but à l'écran : les trois missions courtes, celle de l'étagère, et l'annonce du bloc géant avec un bouton pour y aller.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Format = require(ReplicatedStorage.Commun.Format)
 local Carte = require(ReplicatedStorage.Shared.Carte)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Etagere = require(ReplicatedStorage.Shared.Etagere)
 local Missions = require(ReplicatedStorage.Shared.Missions)
 local UI = require(script.Parent.Composants)
 
 local Objectifs = {}
 
 local ROW = 34
-local TALL = 814 -- hauteur de l'interface, à l'échelle 1, à partir de laquelle les missions tiennent entre l'argent et le menu
+local SHELF_ROW = 46 -- la mission d'étagère : sa récompense, puis ce qu'il faut faire
+local TALL = 828 -- hauteur de l'interface, à l'échelle 1, à partir de laquelle les missions tiennent entre l'argent et le menu
 
 function Objectifs.start(ctx: any)
 	local holder = UI.make("Frame", { Name = "Missions", BackgroundTransparency = 1, Visible = false, Parent = ctx.gui })
@@ -29,12 +31,27 @@ function Objectifs.start(ctx: any)
 		rows[i] = { button = button, bar = bar, text = text, count = count, scale = UI.make("UIScale", { Parent = button }), ready = false }
 	end
 
+	-- La mission d'étagère : une place de plus, pour toujours
+	local shelf, shelfFace = UI.bubbleButton({ Name = "MissionEtagere", Position = UDim2.fromOffset(0, Config.Missions.count * (ROW + 4)), Size = UDim2.new(1, 0, 0, SHELF_ROW), Parent = holder }, "purple", 11, function()
+		local mission, done = Etagere.current(Config, ctx.state)
+		if mission and done >= mission.goal then
+			ctx.send("shelfMission")
+		end
+	end)
+	local shelfBar = UI.make("Frame", { Name = "Avance", Size = UDim2.fromScale(0, 1), BackgroundColor3 = UI.Tones.go[2], BackgroundTransparency = 0.55, BorderSizePixel = 0, Parent = shelfFace }, { UI.corner(10) })
+	local shelfGain = UI.text({ Position = UDim2.fromOffset(9, 4), Size = UDim2.new(1, -44, 0, 18), Max = 16, TextColor3 = UI.Colors.cash, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5, Parent = shelfFace })
+	local shelfText = UI.text({ Position = UDim2.fromOffset(9, 22), Size = UDim2.new(1, -112, 0, 19), Max = 17, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5, Parent = shelfFace })
+	local shelfCount = UI.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -34, 0, 22), Size = UDim2.fromOffset(66, 19), Max = 17, TextColor3 = UI.Colors.cash, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 5, Parent = shelfFace })
+	UI.icon(shelfFace, "teddy", UDim2.new(1, -18, 0, SHELF_ROW / 2 - 2), 30, 5)
+	local shelfScale = UI.make("UIScale", { Parent = shelf })
+	local shelfReady = false
+
 	-- Sous l'argent sur un grand écran, à côté sur un téléphone ou une tablette
 	local under = true
 	local function place()
 		under = ctx.gui.AbsoluteSize.Y / ctx.scale.Scale >= TALL
 		holder.Position = if under then UDim2.fromOffset(14, 98) else UDim2.fromOffset(272, 8)
-		holder.Size = UDim2.fromOffset(if under then 250 else 208, (ROW + 4) * Config.Missions.count)
+		holder.Size = UDim2.fromOffset(if under then 250 else 208, (ROW + 4) * Config.Missions.count + SHELF_ROW)
 		local friends = ctx.friendsPill
 		if friends then
 			friends.Position = if under then UDim2.fromOffset(258, 4) else UDim2.fromOffset(4, 90)
@@ -54,6 +71,21 @@ function Objectifs.start(ctx: any)
 	ctx.onState(function(state)
 		if not state.missions then
 			return
+		end
+		local goal, done = Etagere.current(Config, state)
+		shelf.Visible = goal ~= nil
+		if goal then
+			local ready = done >= goal.goal
+			shelfGain.Text = ctx.tr("shelf_gain")
+			shelfText.Text = if ready then ctx.tr("daily_claim") .. "!" else ctx.tr("shelf_" .. goal.key)
+			shelfCount.Text = if ready then "✓" else done .. "/" .. goal.goal
+			shelfBar.Size = UDim2.fromScale(done / goal.goal, 1)
+			shelfBar.Visible = not ready
+			UI.recolor(shelf, if ready then "go" else "purple")
+			if ready and not shelfReady then
+				ctx.sound("good", 1.25)
+			end
+			shelfReady = ready
 		end
 		for i, row in rows do
 			local mission = state.missions.list[i]
@@ -114,6 +146,7 @@ function Objectifs.start(ctx: any)
 			for _, row in rows do
 				row.scale.Scale = if row.ready then wave else 1
 			end
+			shelfScale.Scale = if shelfReady then wave else 1
 			local alive = (workspace:GetAttribute("GiantHp") or 0) > 0
 			local left = (workspace:GetAttribute("GiantAt") or 0) - workspace:GetServerTimeNow()
 			local root = ctx.player.Character and ctx.player.Character.PrimaryPart

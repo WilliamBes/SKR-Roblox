@@ -36,7 +36,7 @@ function Economie.income(config: any, data: any, bonus: Bonus): number
 end
 
 function Economie.slots(config: any, data: any, bonus: Bonus): number
-	local slots = config.ShelfStart + data.upgrades.shelf
+	local slots = config.ShelfStart + data.upgrades.shelf + data.shelfMissions
 	if bonus.passes.shelf then
 		slots += config.Passes.shelf.slots
 	end

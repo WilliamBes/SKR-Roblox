@@ -37,6 +37,12 @@ function BonusService.lucky(player: Player): boolean
 	return entry.passes.luck == true and not entry.restricted
 end
 
+-- Passes qui ouvrent des blocs. Un bloc vendu contient un tirage : aucun pour un joueur que Roblox restreint.
+function BonusService.blocks(player: Player): { [string]: boolean }
+	local entry = BonusService.get(player)
+	return if entry.restricted then {} else entry.passes
+end
+
 -- Presse automatique : le pass, ou l'essai gratuit
 function BonusService.auto(player: Player, data: any): boolean
 	return BonusService.has(player, "auto") or data.trial > 0

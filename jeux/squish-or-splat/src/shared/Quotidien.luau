@@ -25,6 +25,13 @@ function Quotidien.amount(config: any, slot: number, income: number): number
 	return math.max(reward.floor, math.floor(income * reward.minutes * 60))
 end
 
+-- Ajoute les blocs offerts d'une récompense, servis un par tour
+local function giveBlocks(data: any, reward: any)
+	for _ = 1, if reward.block then reward.count or 1 else 0 do
+		table.insert(data.gifts, reward.block)
+	end
+end
+
 -- Prend la récompense : renvoie la case et l'argent, ou nil si elle est déjà prise
 function Quotidien.claim(config: any, data: any, time: number, income: number): (number?, number?)
 	if not Quotidien.available(data, time) then
@@ -38,10 +45,7 @@ function Quotidien.claim(config: any, data: any, time: number, income: number): 
 	data.daily.streak += 1
 	local amount = Quotidien.amount(config, slot, income)
 	data.money += amount
-	local block = config.Daily[slot].block
-	if block then
-		table.insert(data.gifts, block)
-	end
+	giveBlocks(data, config.Daily[slot])
 	return slot, amount
 end
 
@@ -73,9 +77,7 @@ function Quotidien.takeGift(config: any, data: any): any
 	if gift.tickets then
 		data.capsules.tickets += gift.tickets
 	end
-	if gift.block then
-		table.insert(data.gifts, gift.block)
-	end
+	giveBlocks(data, gift)
 	return gift
 end
 

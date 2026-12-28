@@ -109,8 +109,15 @@ function PanneauPresse.start(ctx: any)
 
 	-- Chances de chaque rareté, avec le mot en toutes lettres
 	local oddsButton = Fenetres.action(choose, UDim2.fromOffset(394, 116), UDim2.fromOffset(76, 62), "info", function()
-		ctx.openOdds()
+		-- Celles du bloc choisi
+		local block = ctx.state and ctx.state.blocks[selected]
+		ctx.openOdds(block and block.kind)
 	end, 20)
+	-- À quoi sert chaque bloc
+	local help, helpFace = UI.bubbleButton({ Name = "AideBlocs", Position = UDim2.fromOffset(WIDTH + 6, 18), Size = UDim2.fromOffset(62, 58), Parent = choose }, "mint", 16, function()
+		ctx.openBlocks()
+	end)
+	UI.icon(helpFace, "question", UDim2.fromScale(0.5, 0.5), 44)
 
 	------------------------------------------------------------------------------------------------
 	-- Garder ou presser encore
@@ -138,7 +145,7 @@ function PanneauPresse.start(ctx: any)
 	ctx.keepButton, ctx.againButton = keep, again
 	-- La chance améliorée se propose ici, et mène à la fenêtre des chances avant tout achat
 	local luck, luckFace = UI.bubbleButton({ Name = "Chance", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 0, -8), Size = UDim2.fromOffset(150, 40), Parent = decide }, "mint", 13, function()
-		ctx.openOdds()
+		ctx.openOdds(ctx.state and ctx.state.block and ctx.state.block.kind)
 	end)
 	UI.leading(UI.text({ Position = UDim2.new(0, 6, 0.12, 0), Size = UDim2.new(1, -12, 0.76, 0), Max = 20, Text = "+" .. percent(Config.Press.luckBonus), Tone = "mint", Parent = luckFace }), "clover", 32)
 	-- Garder ce jouet ferait une fusion, ou en rapproche
@@ -298,6 +305,7 @@ function PanneauPresse.start(ctx: any)
 		luck.Visible = ctx.canBuy("luck") and state.tutorial == 0
 		oddsButton.set(ctx.tr("ui_odds"), "info")
 		auto.Visible = state.tutorial == 0 or state.tutorial > 5
+		help.Visible = auto.Visible
 		UI.recolor(auto, if state.autoAllowed then "go" else "info")
 		-- Pendant l'essai gratuit, le temps qui reste prend la place de la question
 		autoText.Text = if state.passes.auto then ctx.tr("auto_target") else ctx.tr("auto_left", { math.ceil(state.trial) })

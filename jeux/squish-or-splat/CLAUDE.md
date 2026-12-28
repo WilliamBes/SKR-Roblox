@@ -6,7 +6,9 @@ Presser des blocs surprise, garder le jouet ou presser encore. Fonctionnalités 
 
 - `src/shared/Config.luau` : TOUS les réglages (chances, prix, rebirths, carte, sons). Sans API Roblox : couleurs en `{ r, g, b }`.
 - `src/shared/Lang.luau` : textes, 15 langues. Ne pas le lire en entier : agent `traducteur`.
-- `src/shared/{Presse,Economie,Collection,Echange,Quotidien,Semaine,Achats,Missions,Duel}.luau` : logique pure, testée dans `tests/` et utilisée par la simulation.
+- `src/shared/{Presse,Economie,Collection,Echange,Quotidien,Semaine,Achats,Missions,Duel,Blocs,Etagere}.luau` : logique pure, testée dans `tests/` et utilisée par la simulation.
+- Blocs : effets et prix dans `Config.Blocks`, règles dans `src/shared/Blocs.luau`, boutique dans `src/client/BoutiqueBlocs.luau`, dessin dans `src/client/ModeleBloc.luau`, magasin sur la carte dans `Config.BlockShop`, `Decor/Attractions` (bâtiment) et `src/client/MagasinBlocs.luau` (blocs exposés), textes `block_<genre>`, `_note` (carte) et `_info` (boutique).
+- Missions d'étagère : `Config.ShelfMissions`, règles dans `src/shared/Etagere.luau`. Places dessinées : `Config.ShelfMax` et `Carte.shelf` vont ensemble.
 - `src/shared/Carte.luau` : où se trouve chaque chose (stands, presses, place centrale).
 - `src/server/Services/Session.luau` : sauvegarde, messages, boucle. Les autres services s'y branchent (`onAction`, `onJoin`, `onState`).
 - `src/server/Decor/` : le décor de la carte. `src/server/Place.luau` : machine à capsules, classements et plaques.
@@ -21,11 +23,11 @@ Presser des blocs surprise, garder le jouet ou presser encore. Fonctionnalités 
 ## Règles
 
 - Le tirage se fait sur le serveur avant l'animation. Le client ne montre que le résultat.
-- Les blocs sont gratuits. L'argent du jeu n'est jamais vendu en Robux, sinon tous les tirages deviennent payants aux yeux de Roblox.
+- Presser un bloc est gratuit. Deux blocs se débloquent par un pass (choix de William) : un bloc contient un tirage, donc `random = true`, chances du bloc affichées avant l'achat, absent pour un joueur restreint (`BonusService.blocks`). L'argent du jeu n'est jamais vendu en Robux, sinon tous les tirages deviennent payants aux yeux de Roblox.
 - Tirage aléatoire payant (tout ce qui change les chances ou donne un tirage) : `random = true` dans `Config`, chances exactes affichées avant l'achat, caché aux joueurs restreints (`PolicyService`).
 - Échange : crêpes seulement, double validation, caché quand `IsPaidItemTradingAllowed` est faux.
 - Un ticket de capsule ne vient jamais d'un achat en Robux détourné (rebirth acheté, bloc géant offert) : il deviendrait un tirage payant sans chances affichées.
-- Jauge de crêpes, séries, missions et jouet du jour : seulement en jouant. Un jouet acheté ou récupéré ne compte pas (`MissionService.kept` n'est appelé que par la presse).
+- Jauge de crêpes, séries, missions courtes et jouet du jour : seulement en jouant. Un jouet acheté ou récupéré ne compte pas (`MissionService.kept` n'est appelé que par la presse).
 - Jouet secret (`Config.Secret`) : seulement à la presse, chance affichée, jamais modifiée par un achat. `Config.MaxRarity` borne tout le reste.
 - Jouet de la semaine (`Config.Weekly`) : même règle que le secret, chance et garantie affichées, rien d'acheté n'y touche.
 - Récompenses de famille et duels : les jouets achetés ne comptent pas (`data.bought`, `DuelService.kept` n'est appelé que par la presse).
