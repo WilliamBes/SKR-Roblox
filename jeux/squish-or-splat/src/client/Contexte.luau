@@ -8,6 +8,8 @@ local T = require(ReplicatedStorage.Shared.T)
 
 local Contexte = {}
 
+local SMALL = 1000 -- largeur d'écran sous laquelle la liste des joueurs de Roblox est cachée
+
 function Contexte.new()
 	local player = Players.LocalPlayer
 	local camera = workspace.CurrentCamera
@@ -40,6 +42,10 @@ function Contexte.new()
 		scale = scale,
 		state = nil :: any,
 	}
+
+	function ctx.smallScreen(): boolean
+		return camera.ViewportSize.X < SMALL
+	end
 
 	-- Réglages du joueur : ceux de sa sauvegarde à l'arrivée, puis il les change lui-même
 	local settings = table.clone(Config.Settings)

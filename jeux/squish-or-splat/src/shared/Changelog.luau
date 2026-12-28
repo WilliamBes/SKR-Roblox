@@ -11,7 +11,12 @@ Changelog.sections = {
 }
 
 -- Pas encore en ligne
-Changelog.upcoming = {}
+Changelog.upcoming = {
+	features = {
+		"A new button at the top right hides the screen buttons.",
+		"On phones, a player list shows everyone's rebirths and toys.",
+	},
+}
 
 Changelog.entries = {
 	{

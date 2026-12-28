@@ -13,7 +13,6 @@ local Hud = {}
 
 local ICONS = { power = "power", speed = "bolt" }
 local TONES = { power = "pink", speed = "orange" }
-local SMALL = 1000 -- largeur d'écran sous laquelle la liste des joueurs de Roblox est cachée
 
 -- Petite pastille d'achat Robux, cachée si le joueur a déjà le pass ou ne peut pas l'acheter
 function Hud.offer(ctx: any, parent: GuiObject, key: string, position: UDim2, size: UDim2, text: string, zIndex: number?, icon: string?): TextButton
@@ -100,7 +99,7 @@ function Hud.start(ctx: any)
 
 	local function players()
 		if not ctx.fenetres.any() then
-			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, workspace.CurrentCamera.ViewportSize.X >= SMALL)
+			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, not ctx.smallScreen())
 		end
 	end
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(players)

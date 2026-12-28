@@ -105,7 +105,8 @@ function Fenetres.new(gui: ScreenGui)
 
 	-- La liste des joueurs de Roblox passe devant tout : cachée tant qu'une fenêtre est ouverte
 	local function showPlayers(visible: boolean)
-		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, visible)
+		-- Sur téléphone elle reste cachée : le jeu a la sienne (Affichage)
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, visible and workspace.CurrentCamera.ViewportSize.X >= 1000)
 	end
 
 	local function close()
