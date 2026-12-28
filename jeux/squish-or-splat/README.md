@@ -47,12 +47,12 @@ Réglages de la place, une fois : 6 joueurs par serveur, « Studio Access to API
 
 ## En ligne
 
-Public depuis le 27 décembre 2026 (16 ans et plus). Version 1.0.3 en ligne depuis le 28 décembre 2026.
+Public depuis le 27 décembre 2026 (16 ans et plus). Version 1.1.0 en ligne depuis le 28 décembre 2026 (version 22 de la place).
 
 Reste à faire :
 
 - Contrôler dans Studio le jouet de la semaine, écrit sans Studio : la fête quand il sort (action de test `testWeekly`), le socle et son panneau sur la place, sa page de collection et la fenêtre « Odds », sur ordinateur et téléphone.
 
-Déjà fait le 23 décembre 2026 : 7 passes et 7 achats en vente, place privée publiée (placeId 98339530932371, universeId 10793577528), description, 6 joueurs par serveur, icône et 4 miniatures, sauvegarde testée. Depuis : questionnaire de contenu rempli (note Mild), page traduite sauf en portugais.
+Déjà fait le 23 décembre 2026 : 7 passes et 7 achats en vente (9 passes depuis le 28, avec les blocs Royal et Galaxy), place privée publiée (placeId 98339530932371, universeId 10793577528), description, 6 joueurs par serveur, icône et 4 miniatures, sauvegarde testée. Depuis : questionnaire de contenu rempli (note Mild), page traduite sauf en portugais.
 
 Suivi complet : [CHECKLIST.md](CHECKLIST.md).
