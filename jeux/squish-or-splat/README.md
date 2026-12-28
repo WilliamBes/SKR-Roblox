@@ -32,6 +32,7 @@ Réglages de la place, une fois : 6 joueurs par serveur, « Studio Access to API
 - Boutique : 7 passes et 7 achats, offres dans l'interface, plaques au sol sur la place, devant la machine et sur chaque stand, offre pour récupérer un jouet perdu, essai gratuit de 2 minutes de la presse automatique. Un passe acheté peut être coupé puis rallumé. Chances affichées avant tout achat qui touche au hasard.
 - Tutoriel guidé d'une minute environ, avec un premier tirage gratuit, puis visite de la boutique vers 5 minutes, jamais pendant le bloc géant.
 - Interface pour ordinateur et téléphone, 15 langues, réglages (volume de la musique, de la presse, des récompenses et des boutons, secousses coupées au départ, langue, remise à zéro de la progression en deux confirmations), nouveautés, envoi d'un avis au créateur (fenêtre de Roblox) et renvoi vers les liens de la page du jeu.
+- En haut à droite, un bouton masque les boutons de l’écran (sauf pendant le guide des débutants). Sur téléphone, un second bouton ouvre la liste des joueurs avec leurs rebirths et leurs jouets.
 - Statistiques : entonnoir du tutoriel, économie, événements.
 
 ## Images
