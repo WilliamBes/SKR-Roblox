@@ -174,13 +174,13 @@ Config.Missions = {
 	tickets = 1,
 	growth = 0.2,
 	pool = {
-		{ key = "press", goal = 15, max = 100 },
-		{ key = "upgrade", goal = 3, max = 6 },
-		{ key = "rare", goal = 2, max = 10, rarity = 3 },
-		{ key = "epic", goal = 1, max = 5, rarity = 4 },
-		{ key = "streak", goal = 3, max = 6 },
-		{ key = "splat", goal = 3, max = 12 },
-		{ key = "variant", goal = 1, max = 4 },
+		{ key = "press", goal = 60, max = 400 },
+		{ key = "upgrade", goal = 12, max = 24 },
+		{ key = "rare", goal = 8, max = 40, rarity = 3 },
+		{ key = "epic", goal = 4, max = 20, rarity = 4 },
+		{ key = "streak", goal = 8, max = 12 },
+		{ key = "splat", goal = 12, max = 48 },
+		{ key = "variant", goal = 4, max = 16 },
 	},
 }
 
@@ -231,7 +231,7 @@ Config.Capsules = {
 	luckFrom = 3, -- la chance agit à partir de cette rareté
 	boostLuck = 3, -- chance de départ avec la potion achetée
 	start = 2, -- tickets offerts à l'arrivée
-	presses = 25, -- pressions pour gagner un ticket
+	presses = 50, -- pressions pour gagner un ticket
 	rebirth = 3, -- tickets gagnés par rebirth, bloc géant et récompense du jour
 	giant = 1,
 	daily = 1,
