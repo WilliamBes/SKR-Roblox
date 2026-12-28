@@ -42,7 +42,7 @@ Réglages de la place, une fois : 6 joueurs par serveur, « Studio Access to API
 
 ## En ligne
 
-Public depuis le 27 décembre 2026 (16 ans et plus). Version 1.0.2 en ligne depuis le même jour, version 20 de la place.
+Public depuis le 27 décembre 2026 (16 ans et plus). Version 1.0.3 en ligne depuis le 28 décembre 2026.
 
 Reste à faire :
 
