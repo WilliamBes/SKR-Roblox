@@ -112,6 +112,8 @@ Roblox a donné 82 % des affichages à la 14, la seule avec un personnage Roblox
 
 D'où huit images de plus dans `assets/roblox/pub/` (n° 26 à 33), toutes avec un vrai personnage Roblox (Bacon ou noob) en action : quatre éléments au plus, couleurs opposées, fond simple, lisibles en 200 × 112. À essayer d'abord : 26, 27, 31, 32 et 33, avec la 14 comme repère. En réserve : 28, 29 et 30.
 
+Changement fait le 28 décembre 2026 vers 14 h 30, avec l'accord de William. Actives : 11, 14, 26, 27, 31, 32 et 33. Coupées, sans être retirées : 1, 4, 7, 13, 19 et 22. Budget (5,30 $ par jour) et dates inchangés. Roblox prévient que ce genre de modification peut faire repartir la phase d'apprentissage de 24 h : ne pas comparer les images avant le 30 décembre.
+
 ## Logo
 
 Logo B choisi le 27 décembre 2026 : la grenouille moitié intacte, moitié écrasée (`assets/roblox/icone.png`). Envoyé le jour même, en attente du contrôle de Roblox. Les autres propositions et l'ancienne icône restent dans `assets/roblox/logos/`.
