@@ -11,13 +11,16 @@ Changelog.sections = {
 }
 
 -- Pas encore en ligne
-Changelog.upcoming = {
-	visuals = {
-		"Advice from other players now pops up big, with their picture, and lights up the button they suggest.",
-	},
-}
+Changelog.upcoming = {}
 
 Changelog.entries = {
+	{
+		version = "1.0.3",
+		date = "2026-12-28",
+		visuals = {
+			"Advice from other players now pops up big, with their picture, and lights up the button they suggest.",
+		},
+	},
 	{
 		version = "1.0.2",
 		date = "2026-12-27",
