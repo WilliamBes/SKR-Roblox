@@ -14,6 +14,7 @@ function Donnees.new(config: any): any
 		gifts = {}, -- blocs offerts à venir
 		myBlocks = { owned = {}, off = {} }, -- blocs débloqués et blocs coupés, voir Blocs
 		shelfMissions = 0, -- missions d'étagère payées, voir Etagere
+		hearts = 0, -- cœurs reçus sur son stand, voir Coeurs
 		tutorial = 1,
 		playtime = 0,
 		trial = 0, -- secondes d'essai restantes de la presse automatique

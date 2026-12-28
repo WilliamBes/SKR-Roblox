@@ -1,4 +1,4 @@
--- Réglages : volumes, secousses, langue, remise à zéro, et les nouveautés du jeu et l'envoi d'un avis. Bouton d'invitation d'amis.
+-- Réglages : volumes, secousses, slime, langue, remise à zéro, et les nouveautés du jeu et l'envoi d'un avis. Bouton d'invitation d'amis.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SocialService = game:GetService("SocialService")
 
@@ -125,9 +125,15 @@ function Reglages.start(ctx: any)
 		ctx.setSetting("shake", not ctx.settings.shake)
 	end, 20)
 	shake.button.Name = "Secousses"
+	local slimeCard = Fenetres.card(window.face, UDim2.fromOffset(18, 266), UDim2.fromOffset(340, 48))
+	local slimeLabel = UI.text({ Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(220, 28), Max = 20, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Parent = slimeCard })
+	local slime = Fenetres.action(slimeCard, UDim2.fromOffset(242, 5), UDim2.fromOffset(90, 36), "go", function()
+		ctx.setSetting("slime", not ctx.settings.slime)
+	end, 20)
+	slime.button.Name = "Slime"
 	local reset = Fenetres.action(window.face, UDim2.fromOffset(18, 458), UDim2.fromOffset(340, 44), "red", openReset, 21)
 	reset.button.Name = "RemiseAZero"
-	local langs = Fenetres.scroll(window.face, UDim2.fromOffset(18, 268), UDim2.fromOffset(340, 180))
+	local langs = Fenetres.scroll(window.face, UDim2.fromOffset(18, 322), UDim2.fromOffset(340, 128))
 	local languages = {}
 	for i, language in Config.Languages do
 		languages[language[1]] = Fenetres.action(langs, UDim2.fromOffset((i - 1) % 2 * 156 + 2, (i - 1) // 2 * 48 + 3), UDim2.fromOffset(148, 40), "card", function()
@@ -188,6 +194,8 @@ function Reglages.start(ctx: any)
 		end
 		shakeLabel.Text = ctx.tr("set_shake")
 		shake.set(ctx.tr(if settings.shake then "ui_on" else "ui_off"), if settings.shake then "go" else "off")
+		slimeLabel.Text = ctx.tr("set_slime")
+		slime.set(ctx.tr(if settings.slime then "ui_on" else "ui_off"), if settings.slime then "go" else "off")
 		reset.set(ctx.tr("reset_button"), "red")
 		send.set(ctx.tr("ui_feedback"), "go")
 		community.Text = ctx.tr("community_links")
