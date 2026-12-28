@@ -53,7 +53,6 @@ Config.Press = {
 	-- Chances de réussite des 2e, 3e et 4e pressions (la 1re donne toujours un jouet)
 	odds = { 1, 0.75, 0.60, 0.45 },
 	maxPresses = 4,
-	jellyBonus = 0.10, -- bloc gelée : chances en plus à chaque pression
 	luckBonus = 0.10, -- pass « chance améliorée »
 	maxOdds = 0.95,
 	gauge = 5, -- crêpes pour remplir la jauge : la pression risquée suivante est alors garantie
@@ -94,17 +93,28 @@ Config.Fusion = { count = 3, bonus = 1.25, next = { none = "big", big = "gold", 
 -- Série : réussites risquées d'affilée. Chacune lâche seconds × longueur (max au plus) de gain du jouet.
 Config.Streak = { seconds = 3, max = 10, pitch = 0.07 }
 
--- Les blocs. weight : fréquence des trois ordinaires (toujours les trois, dans un ordre mélangé) ;
--- special : chance qu'un des trois soit remplacé.
+-- Les blocs. Chaque tour en propose trois différents parmi les ordinaires allumés du joueur (voir Blocs).
+-- Effets : pop (argent à l'ouverture ×), odds (chance en plus à chaque pression risquée), value (gain du jouet ×),
+-- rarity (raretés en plus au départ), variant (version rare garantie), variants (chance de version rare ×),
+-- sure (premières pressions risquées garanties), copies (jouets identiques reçus).
+-- unlock : rebirths et argent du jeu pour le débloquer, une fois pour toutes ; pass : vendu en Robux (voir Passes) ;
+-- special : chance qu'un des trois soit remplacé. best : poids en plus de ces effets dans le choix automatique.
 Config.Blocks = {
-	bubble = { icon = "coins", color = { 70, 200, 255 }, pop = 4 }, -- éclate avec quatre fois plus d'argent
-	jelly = { icon = "clover", color = { 120, 235, 90 } }, -- pressions plus sûres
-	rich = { icon = "gem", color = { 255, 95, 190 }, value = 1.5 }, -- le jouet rapporte plus
-	jumbo = { icon = "up", color = { 255, 140, 40 }, rarity = 1, special = 0.09 }, -- commence une rareté plus haut
-	golden = { icon = "crown", color = { 255, 205, 40 }, value = 3, special = 0.035 }, -- rapporte trois fois plus
+	bubble = { icon = "coins", color = { 70, 200, 255 }, pop = 4 },
+	jelly = { icon = "clover", color = { 120, 235, 90 }, odds = 0.10 },
+	rich = { icon = "gem", color = { 255, 95, 190 }, value = 1.5 },
+	twin = { icon = "friends", color = { 255, 120, 90 }, copies = 2, best = 1.7, unlock = { rebirths = 1, cost = 25e6 } },
+	prism = { icon = "star", color = { 200, 150, 255 }, variants = 3, best = 1.6, unlock = { rebirths = 2, cost = 500e6 } },
+	iron = { icon = "lock", color = { 150, 165, 190 }, sure = 1, best = 1.45, unlock = { rebirths = 3, cost = 10e9 } },
+	meteor = { icon = "moon", color = { 225, 75, 45 }, rarity = 2, odds = -0.15, best = 0.8, unlock = { rebirths = 4, cost = 170e9 } },
+	royal = { icon = "trophy", color = { 120, 60, 220 }, value = 2.5, pass = "royal" },
+	galaxy = { icon = "aura", color = { 50, 60, 170 }, rarity = 1, value = 1.5, pass = "galaxy" },
+	jumbo = { icon = "up", color = { 255, 140, 40 }, rarity = 1, variant = "big", special = 0.09 },
+	golden = { icon = "crown", color = { 255, 205, 40 }, rarity = 1, variant = "gold", special = 0.035 },
 	party = { icon = "party", color = { 170, 90, 255 }, value = 2, rarity = 1, special = 0.05 }, -- samedi et dimanche seulement
 }
-Config.BlockOrder = { "bubble", "jelly", "rich" }
+Config.BlockOrder = { "bubble", "jelly", "rich", "twin", "prism", "iron", "meteor", "royal", "galaxy" }
+Config.BlockMin = 3 -- blocs ordinaires que le joueur garde toujours allumés
 Config.SpecialOrder = { "golden", "party", "jumbo" } -- le plus rare d'abord
 
 ----------------------------------------------------------------------------------------------------
@@ -117,13 +127,26 @@ Config.Upgrades = {
 Config.UpgradeOrder = { "power", "speed", "shelf" }
 Config.UpgradeButtons = { "power", "speed" } -- à l'écran ; l'étagère s'améliore en marchant sur un bouton (Pads.upgrade)
 Config.ShelfStart = 6
-Config.ShelfMax = 40 -- places dessinées sur les étagères
+Config.ShelfMax = 50 -- places dessinées sur les étagères (Carte.shelf)
+-- Missions d'étagère, dans l'ordre : une place de plus pour toujours chacune. key : compteur suivi (voir Etagere)
+Config.ShelfMissions = {
+	{ key = "presses", goal = 120 },
+	{ key = "fusions", goal = 5 },
+	{ key = "giants", goal = 3 },
+	{ key = "seen", goal = 25 },
+	{ key = "rebirths", goal = 2 },
+	{ key = "splats", goal = 120 },
+	{ key = "fusions", goal = 50 },
+	{ key = "seen", goal = 50 },
+	{ key = "presses", goal = 3000 },
+	{ key = "rebirths", goal = 6 },
+}
 
 ----------------------------------------------------------------------------------------------------
 -- Rebirth : remet à zéro l'argent, la presse et l'étagère
 Config.Rebirth = {
 	cost = 6000000,
-	growth = { 25, 20, 20, 17, 14 }, -- multiplie le prix à chaque rebirth ; le dernier se répète
+	growth = { 25, 20, 21, 19, 20, 19 }, -- multiplie le prix à chaque rebirth ; le dernier se répète
 	bonus = 0.75, -- gains en plus par rebirth
 	start = 0, -- argent de départ après un rebirth
 }
@@ -145,23 +168,23 @@ Config.Friends = { bonus = 0.10, tries = 3, retryDelay = 5 }
 -- share : une absence rapporte au plus cette part du prix du prochain rebirth
 Config.Offline = { rate = 0.5, max = 6 * 3600, min = 120, share = 0.25 }
 
--- Série quotidienne : minutes de gains (au moins floor), et parfois un bloc spécial offert
+-- Série quotidienne : minutes de gains (au moins floor), et parfois des blocs spéciaux offerts (count, un par tour)
 Config.Daily = {
 	{ minutes = 3, floor = 200 },
 	{ minutes = 5, floor = 500 },
-	{ minutes = 5, floor = 500, block = "jumbo" },
+	{ minutes = 5, floor = 500, block = "jumbo", count = 3 },
 	{ minutes = 8, floor = 1000 },
-	{ minutes = 10, floor = 1500, block = "jumbo" },
+	{ minutes = 10, floor = 1500, block = "jumbo", count = 5 },
 	{ minutes = 12, floor = 2000 },
-	{ minutes = 20, floor = 5000, block = "golden" },
+	{ minutes = 20, floor = 5000, block = "golden", count = 5 },
 }
 
 -- Cadeaux selon le temps joué dans la journée (at : minutes), et jouet du jour à trouver soi-même
 Config.Gifts = {
 	{ at = 5, tickets = 1 },
-	{ at = 15, block = "jumbo" },
+	{ at = 15, block = "jumbo", count = 2 },
 	{ at = 30, tickets = 2 },
-	{ at = 50, block = "golden" },
+	{ at = 50, block = "golden", count = 2 },
 	{ at = 80, tickets = 3 },
 }
 Config.Hunt = { rarity = 5, tickets = 3 }
@@ -279,7 +302,7 @@ Config.Pads = {
 	hold = 0.7,
 	radius = 3.4,
 	-- Sur le bord de la place : article et angle ; dans le stand du joueur et devant la machine : article, x et z
-	plaza = { { "vip", 60 }, { "giant", 120 }, { "money", 240 }, { "toy", 300 } },
+	plaza = { { "vip", 60 }, { "giant", 120 }, { "money", 229 }, { "toy", 300 } },
 	stand = { { "auto", 19, -16.1 }, { "fast", 19, -8.3 }, { "luck", -19, -6 }, { "shelf", -19, -14 } },
 	upgrade = { 15.2, -0.8 }, -- dans le stand : bouton qui ajoute une place à l'étagère (x et z)
 	upgradeHold = 0.55, -- secondes sur le bouton pour chaque place achetée
@@ -299,6 +322,9 @@ Config.Passes = {
 	luck = { id = 2132323357, price = 149, icon = "clover", tone = "mint", random = true },
 	vip = { id = 2130613833, price = 399, icon = "crown", tone = "sel", factor = 1.5 },
 	pets = { id = 2128237787, price = 149, icon = "pet", tone = "purple", slots = 2 },
+	-- Blocs vendus en Robux : un bloc contient un tirage, donc random. Dans la boutique de blocs, pas dans PassOrder.
+	royal = { id = 0, price = 149, icon = "trophy", tone = "purple", random = true, block = "royal" },
+	galaxy = { id = 0, price = 249, icon = "aura", tone = "info", random = true, block = "galaxy" },
 }
 Config.PassOrder = { "vip", "auto", "money", "luck", "fast", "shelf", "pets" }
 Config.Products = {
@@ -371,6 +397,21 @@ Config.Map = {
 		{ 170, 105, 255 },
 		{ 255, 130, 60 },
 	},
+}
+-- La boutique de blocs sur la carte : angle et distance au centre ; socles en arc (nombre, rayon, premier angle, écart, hauteur du
+-- premier, et ce que gagne chaque socle suivant pour que les étiquettes ne se cachent pas)
+Config.BlockShop = {
+	angle = 240,
+	distance = 65,
+	count = 6,
+	arc = 11,
+	first = 36,
+	step = 24,
+	height = 2.2,
+	rise = 2.7,
+	pad = -7.4, -- plaque qui ouvre la fenêtre, devant le comptoir
+	sign = { 0, 11.2, -5.6 }, -- milieu de l'enseigne
+	roof = 17.4, -- hauteur du bloc géant
 }
 Config.LodDistance = 75 -- au-delà, les jouets des autres stands sont simplifiés
 

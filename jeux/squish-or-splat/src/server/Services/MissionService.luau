@@ -1,15 +1,17 @@
--- Les missions courtes, les récompenses de famille, les cadeaux de temps joué, le jouet du jour à trouver et le changement
--- du jouet de la semaine. Règles dans shared/Missions, shared/Quotidien et shared/Semaine.
+-- Les missions courtes, les missions d'étagère, les récompenses de famille, les cadeaux de temps joué, le jouet du jour à trouver et le changement
+-- du jouet de la semaine. Règles dans shared/Missions, shared/Etagere, shared/Quotidien et shared/Semaine.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Collection = require(ReplicatedStorage.Shared.Collection)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Etagere = require(ReplicatedStorage.Shared.Etagere)
 local Jouets = require(ReplicatedStorage.Shared.Jouets)
 local Missions = require(ReplicatedStorage.Shared.Missions)
 local Presse = require(ReplicatedStorage.Shared.Presse)
 local Quotidien = require(ReplicatedStorage.Shared.Quotidien)
 local Semaine = require(ReplicatedStorage.Shared.Semaine)
 local Session = require(script.Parent.Session)
+local StandService = require(script.Parent.StandService)
 local StatsService = require(script.Parent.StatsService)
 
 local MissionService = {}
@@ -74,6 +76,15 @@ function MissionService.init()
 		if tickets then
 			Session.notify(player, "msg_ticket", { tickets }, "good")
 			StatsService.event(player, "MissionClaimed", data.missions.done)
+			Session.changed(player)
+		end
+	end)
+	-- Une place d'étagère de plus, pour toujours : sa porte s'ouvre tout de suite
+	Session.onAction("shelfMission", function(player, data)
+		if Etagere.claim(Config, data) then
+			Session.notify(player, "shelf_claimed", nil, "good")
+			StatsService.event(player, "ShelfMission", data.shelfMissions)
+			StandService.refresh(player)
 			Session.changed(player)
 		end
 	end)

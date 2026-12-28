@@ -126,7 +126,7 @@ function ProgressService.init()
 		local slot, amount = Quotidien.claim(Config, data, os.time(), income(player, data))
 		if slot then
 			data.capsules.tickets += Config.Capsules.daily
-			Session.send(player, "daily", slot, amount, Config.Daily[slot].block)
+			Session.send(player, "daily", slot, amount)
 			Session.changed(player)
 		end
 	end)

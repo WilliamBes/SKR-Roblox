@@ -78,7 +78,7 @@ end
 local function deal(player: Player, data: any)
 	local round = rounds[player]
 	round.step = "blocks"
-	round.blocks = Presse.offer(Config, data, os.time(), rng)
+	round.blocks = Presse.offer(Config, data, os.time(), rng, BonusService.blocks(player))
 	round.block = nil
 	round.toy = nil
 	round.press = 0
@@ -93,6 +93,7 @@ local function publishShelf(player: Player, data: any)
 end
 
 -- Donne un jouet fini : étagère, fusion, collection, argent. Sert aussi au bloc géant et au jouet du jour.
+-- from : d'où il vient s'il ne sort pas de la presse ("giant", "shop"), ou "copy" pour le double d'un jouet déjà donné.
 -- bought : il vient d'un achat en Robux. Renvoie le jouet né d'une fusion, nil sans fusion.
 function PressService.give(player: Player, data: any, toy: any, from: string?, bought: boolean?): any
 	local bonus = BonusService.get(player)
@@ -119,7 +120,7 @@ function PressService.give(player: Player, data: any, toy: any, from: string?, b
 	if toy.r == Config.Secret.rarity then
 		Session.broadcast("secret", player.UserId, player.DisplayName, toy.f)
 		StatsService.event(player, "SecretToy", toy.f)
-	elseif toy.r >= ANNOUNCE and not toy.flat then
+	elseif toy.r >= ANNOUNCE and not toy.flat and from ~= "copy" then
 		if toy.r == Config.Weekly.rarity then
 			StatsService.event(player, "WeeklyToy", toy.f)
 		end
@@ -138,11 +139,13 @@ local function keep(player: Player, data: any)
 	round.step = "busy"
 	round.token += 1
 	local token = round.token
-	local fused = PressService.give(player, data, toy)
-	MissionService.kept(player, data, toy)
-	if fused and fused.s then
-		MissionService.progress(player, data, "variant", 1)
+	for copy = 1, Presse.copies(Config, toy) do
+		local fused = PressService.give(player, data, table.clone(toy), if copy > 1 then "copy" else nil)
+		if fused and fused.s then
+			MissionService.progress(player, data, "variant", 1)
+		end
 	end
+	MissionService.kept(player, data, toy)
 	DuelService.kept(player, toy)
 	StandService.publish(player, { toy = false, choice = false })
 	TutorialService.advance(player, data, "keep")
@@ -193,14 +196,18 @@ local function press(player: Player, data: any)
 		cash = round.toy.v * Config.Press.pop * (Config.Blocks[block.kind].pop or 1) * multiplier(player, data)
 		data.money += cash
 	elseif rng() < odds then
-		if odds >= 1 and Presse.safe(Config, data) and not TutorialService.freePress(data) then
+		-- Garantie par le bloc lui-même : ni la jauge ni la série ne bougent
+		local given = Presse.odds(Config, number, round.toy.r, (round.block :: Presse.Block).kind) == 1
+		if odds >= 1 and Presse.safe(Config, data) and not given and not TutorialService.freePress(data) then
 			data.gauge = 0
 		end
 		Presse.up(Config, round.toy)
 		special = Presse.variant(Config, round.toy, rng)
-		round.streak += 1
-		MissionService.progress(player, data, "streak", round.streak)
-		cash = round.toy.v * Presse.streakSeconds(Config, round.streak) * multiplier(player, data)
+		if not given then
+			round.streak += 1
+			MissionService.progress(player, data, "streak", round.streak)
+		end
+		cash = round.toy.v * Presse.streakSeconds(Config, math.max(1, round.streak)) * multiplier(player, data)
 		data.money += cash
 	else
 		data.lost = { f = round.toy.f, r = round.toy.r, v = round.toy.v, s = round.toy.s }
@@ -302,7 +309,9 @@ function PressService.init()
 		local round = rounds[player]
 		-- Un jouet encore sous la presse n'est pas perdu
 		if round and round.toy and round.step == "choice" then
-			Economie.place(Config, data, BonusService.get(player), round.toy)
+			for _ = 1, Presse.copies(Config, round.toy) do
+				Economie.place(Config, data, BonusService.get(player), table.clone(round.toy))
+			end
 			Collection.discover(data, round.toy.f, round.toy.r, round.toy.flat)
 			if round.toy.flat then
 				Collection.addPancake(data, round.toy.f, round.toy.r, 1)

@@ -1,5 +1,5 @@
 -- Plaques au sol : rester un instant dessus agit. Celle de l'étagère achète une place de plus avec l'argent du jeu, tant
--- qu'on y reste. Les autres ouvrent la fenêtre d'achat de Roblox.
+-- qu'on y reste, celle de la boutique de blocs ouvre sa fenêtre. Les autres ouvrent la fenêtre d'achat de Roblox.
 -- Un article lié à un tirage ouvre d'abord ses chances. Une plaque disparaît quand le joueur ne peut plus l'acheter.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -62,6 +62,7 @@ local function build(modelName: string, toneName: string, iconName: string, at: 
 		model = model,
 		fill = fill,
 		icon = icon,
+		gui = gui,
 		time = 0,
 		ready = true,
 	}
@@ -127,6 +128,22 @@ function Plaques.start(ctx: any)
 	for _, spec in Config.Pads.machine do
 		add(spec[1], Carte.capsules() * CFrame.new(spec[2], 0, spec[3]))
 	end
+	-- La boutique de blocs : sa plaque ouvre la fenêtre des blocs
+	local shop: any = build("Plaque_blocs", "mint", "question", Carte.blockShop() * CFrame.new(0, 0.6, Config.BlockShop.pad), true)
+	shop.shown = function(): boolean
+		return ctx.state.tutorial == 0
+	end
+	shop.usable = function(): boolean
+		return true
+	end
+	shop.act = function()
+		ctx.sound("select")
+		ctx.openBlocks()
+	end
+	-- L'enseigne du bâtiment suffit : au-dessus de la plaque, tout cacherait le vendeur
+	shop.gui.Enabled = false
+	shop.write = function() end
+	table.insert(pads, shop)
 	-- Celles du stand attendent de savoir où il est
 	local mine: any = nil
 	local function refresh()

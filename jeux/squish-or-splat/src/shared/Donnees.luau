@@ -11,7 +11,9 @@ function Donnees.new(config: any): any
 		bought = {}, -- découvertes venues d'un achat, voir Collection
 		sets = {}, -- récompenses de famille déjà prises
 		pancakes = {},
-		gifts = {}, -- blocs spéciaux à venir
+		gifts = {}, -- blocs offerts à venir
+		myBlocks = { owned = {}, off = {} }, -- blocs débloqués et blocs coupés, voir Blocs
+		shelfMissions = 0, -- missions d'étagère payées, voir Etagere
 		tutorial = 1,
 		playtime = 0,
 		trial = 0, -- secondes d'essai restantes de la presse automatique

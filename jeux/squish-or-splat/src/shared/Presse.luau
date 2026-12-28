@@ -1,5 +1,7 @@
 -- Les blocs, les tirages et les chances de la presse. Module pur : config = Config, data = sauvegarde,
 -- rng = fonction qui renvoie un nombre de 0 à 1 (exclu).
+local Blocs = require("./Blocs")
+
 local Presse = {}
 
 export type Block = { kind: string, family: number }
@@ -52,13 +54,29 @@ function Presse.weekend(time: number): boolean
 	return day == 0 or day == 6
 end
 
--- Trois blocs différents. data.gifts : blocs spéciaux offerts, servis en premier.
-function Presse.offer(config: any, data: any, time: number, rng: () -> number): { Block }
+-- Chance qu'un tour contienne ce bloc spécial (le plus rare passe d'abord)
+function Presse.specialChance(config: any, kind: string, time: number): number
+	local left = 1
+	for _, other in config.SpecialOrder do
+		local chance = if other ~= "party" or Presse.weekend(time) then config.Blocks[other].special else 0
+		if other == kind then
+			return left * chance
+		end
+		left *= 1 - chance
+	end
+	return 0
+end
+
+-- Trois blocs différents parmi ceux du joueur. data.gifts : blocs offerts, servis en premier. passes : voir Blocs.
+function Presse.offer(config: any, data: any, time: number, rng: () -> number, passes: { [string]: boolean }?): { Block }
 	local families = Presse.families(config, data)
-	local kinds = table.clone(config.BlockOrder)
+	local kinds = Blocs.pool(config, data, passes)
 	for i = #kinds, 2, -1 do
 		local j = 1 + math.floor(rng() * i)
 		kinds[i], kinds[j] = kinds[j], kinds[i]
+	end
+	while #kinds > 3 do
+		table.remove(kinds)
 	end
 	local special = nil
 	if data.gifts[1] then
@@ -71,7 +89,7 @@ function Presse.offer(config: any, data: any, time: number, rng: () -> number): 
 			end
 		end
 	end
-	if special then
+	if special and not table.find(kinds, special) then
 		kinds[1 + math.floor(rng() * #kinds)] = special
 	end
 	local blocks = {}
@@ -98,11 +116,12 @@ function Presse.odds(config: any, press: number, rarity: number, kind: string?, 
 	if not base or press > config.Press.maxPresses or rarity >= config.MaxRarity then
 		return nil
 	end
-	if press == 1 then
+	local block = kind and config.Blocks[kind]
+	if press == 1 or (block and press <= 1 + (block.sure or 0)) then
 		return 1
 	end
-	if kind == "jelly" then
-		base += config.Press.jellyBonus
+	if block then
+		base += block.odds or 0
 	end
 	if lucky then
 		base += config.Press.luckBonus
@@ -133,22 +152,41 @@ function Presse.up(config: any, toy: Toy)
 	toy.v *= config.Press.rarityFactor
 end
 
--- Une pression réussie peut rendre le jouet énorme, doré ou arc-en-ciel. Renvoie true si c'est arrivé.
+-- Une pression réussie peut rendre le jouet énorme, doré ou arc-en-ciel. Certains blocs en ont plus de chances, ou
+-- garantissent au moins une version. Renvoie true si c'est arrivé.
 function Presse.variant(config: any, toy: Toy, rng: () -> number): boolean
 	if toy.s or toy.r > config.MaxRarity then
 		return false
 	end
+	local block = toy.k and config.Blocks[toy.k] or {}
 	local left = rng()
 	for _, key in config.VariantOrder do
 		local info = config.Variants[key]
-		left -= info.chance
-		if left < 0 then
+		left -= info.chance * (block.variants or 1)
+		if left < 0 or key == block.variant then
 			toy.s = key
 			toy.v *= info.value
 			return true
 		end
 	end
 	return false
+end
+
+-- Chance d'obtenir chaque version rare à une pression, pour un bloc donné
+function Presse.variantChances(config: any, kind: string?): { [string]: number }
+	local block = kind and config.Blocks[kind] or {}
+	local list, left = {}, 1
+	for _, key in config.VariantOrder do
+		list[key] = if left <= 0 then 0 elseif key == block.variant then left else config.Variants[key].chance * (block.variants or 1)
+		left -= list[key]
+	end
+	return list
+end
+
+-- Jouets identiques que donne un jouet gardé. Un seul pour une crêpe, le jouet secret et celui de la semaine.
+function Presse.copies(config: any, toy: Toy): number
+	local block = toy.k and config.Blocks[toy.k]
+	return if block and not toy.flat and toy.r <= config.MaxRarity then block.copies or 1 else 1
 end
 
 -- La jauge se remplit à chaque crêpe ; pleine, elle garantit la pression risquée suivante
@@ -182,7 +220,8 @@ function Presse.best(config: any, blocks: { Block }): number
 	local best, score = 1, -1
 	for i, block in blocks do
 		local info = config.Blocks[block.kind]
-		local value = (info.value or 1) * config.Press.rarityFactor ^ (info.rarity or 0)
+		local variant = if info.variant then config.Variants[info.variant].value else 1
+		local value = (info.value or 1) * variant * config.Press.rarityFactor ^ (info.rarity or 0) * (info.best or 1)
 		if value > score then
 			best, score = i, value
 		end

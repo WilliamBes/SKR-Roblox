@@ -56,6 +56,7 @@ for _, key in Config.UpgradeOrder do
 	assert(Economie.lock(Config, data, key) == nil and Economie.cost(Config, data, key) == nil, key .. " : maximum")
 end
 data.upgrades.shelf = Config.Upgrades.shelf.max
+data.shelfMissions = #Config.ShelfMissions
 assert(Economie.slots(Config, data, { passes = { shelf = true }, friends = 0 }) == Config.ShelfMax, "toutes les places dessinées servent")
 
 -- Familles : un jouet acheté ne compte pas tant que la presse ne l'a pas donné

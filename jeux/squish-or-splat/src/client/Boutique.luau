@@ -94,6 +94,7 @@ function Boutique.start(ctx: any)
 	local odds = ctx.fenetres.create("Chances", ctx.tr("odds_title"), "dice", 640, 580, "mint")
 	local oddsBody = UI.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = odds.face })
 	local oddsKey = ""
+	local oddsKind: string? = nil -- bloc dont on montre les chances ; nil : un bloc ordinaire
 	-- Le jouet secret : une chance fixe, tirée avant toutes les autres
 	local function secretOdds(): string
 		return string.format("%g%%", Config.Secret.chance * 100)
@@ -103,15 +104,19 @@ function Boutique.start(ctx: any)
 		if not state or not odds.frame.Visible then
 			return
 		end
-		local buyable = ctx.canBuy("luck")
-		local key = state.upgrades.power .. tostring(state.lucky) .. tostring(buyable) .. ctx.locale() .. (prices.luck or 0)
+		local kind = oddsKind
+		-- Ce qui s'achète ici : le bloc montré s'il se vend, sinon la chance améliorée
+		local pass = kind and Config.Blocks[kind].pass
+		local selling = if pass and ctx.canBuy(pass) then pass else "luck"
+		local buyable = ctx.canBuy(selling)
+		local key = state.upgrades.power .. tostring(state.lucky) .. tostring(buyable) .. ctx.locale() .. (prices[selling] or 0) .. selling .. (kind or "")
 		if key == oddsKey then
 			return
 		end
 		oddsKey = key
 		oddsBody:ClearAllChildren()
-		UI.text({ Position = UDim2.fromOffset(20, 8), Size = UDim2.fromOffset(290, 26), Max = 21, TextColor3 = UI.Colors.ink, Text = ctx.tr("odds_first"), Parent = oddsBody })
-		local chances = Presse.baseChances(Config, state.upgrades.power)
+		UI.text({ Position = UDim2.fromOffset(20, 8), Size = UDim2.fromOffset(290, 26), Max = 21, TextColor3 = UI.Colors.ink, Text = (if kind then ctx.tr("block_" .. kind) .. " · " else "") .. ctx.tr("odds_first"), Parent = oddsBody })
+		local chances = Presse.baseChances(Config, state.upgrades.power, kind)
 		for i = 1, Config.Secret.rarity do
 			local rarity = Config.Rarities[i]
 			local y = 36 + (i - 1) * 31
@@ -123,9 +128,10 @@ function Boutique.start(ctx: any)
 		UI.note({ Position = UDim2.fromOffset(20, 318), Size = UDim2.fromOffset(290, 34), Max = 15, TextWrapped = true, Text = ctx.tr("odds_power"), Parent = oddsBody })
 		-- Versions rares et jauge
 		local special = {}
+		local variants = Presse.variantChances(Config, kind)
 		for _, name in Config.VariantOrder do
 			local info = Config.Variants[name]
-			table.insert(special, ctx.tr("var_" .. name) .. " " .. string.format("%g%%", math.floor(info.chance * 1000 + 0.5) / 10) .. " (x" .. info.value .. ")")
+			table.insert(special, ctx.tr("var_" .. name) .. " " .. string.format("%g%%", math.floor(variants[name] * 1000 + 0.5) / 10) .. " (x" .. info.value .. ")")
 		end
 		UI.note({ Position = UDim2.fromOffset(20, 353), Size = UDim2.fromOffset(290, 48), Max = 15, TextWrapped = true, Text = ctx.tr("odds_variant") .. " " .. table.concat(special, ", "), Parent = oddsBody })
 		UI.note({ Position = UDim2.fromOffset(20, 402), Size = UDim2.fromOffset(290, 34), Max = 15, TextWrapped = true, Text = ctx.tr("odds_safe", { Config.Press.gauge }), Parent = oddsBody })
@@ -134,7 +140,7 @@ function Boutique.start(ctx: any)
 
 		UI.text({ Position = UDim2.fromOffset(330, 8), Size = UDim2.fromOffset(290, 26), Max = 21, TextColor3 = UI.Colors.ink, Text = ctx.tr("odds_again"), Parent = oddsBody })
 		-- Sans et avec la chance améliorée, côte à côte
-		local columns = if buyable or state.lucky then { false, true } else { false }
+		local columns = if ctx.canBuy("luck") or state.lucky then { false, true } else { false }
 		for c, lucky in columns do
 			UI.text({ Position = UDim2.fromOffset(386 + (c - 1) * 118, 38), Size = UDim2.fromOffset(112, 24), Max = 17, TextColor3 = UI.Colors.soft, Text = if lucky then "+" .. percent(Config.Press.luckBonus) else ctx.tr("odds_normal"), Parent = oddsBody })
 		end
@@ -143,26 +149,28 @@ function Boutique.start(ctx: any)
 			local row = Fenetres.card(oddsBody, UDim2.fromOffset(330, y), UDim2.fromOffset(290, 68))
 			UI.text({ Position = UDim2.fromOffset(4, 18), Size = UDim2.fromOffset(50, 32), Max = 28, TextColor3 = UI.Colors.ink, Text = "#" .. n, Parent = row })
 			for c, lucky in columns do
-				local chance = Presse.odds(Config, n, 1, nil, lucky) :: number
+				local chance = Presse.odds(Config, n, 1, kind, lucky) :: number
 				local x = 56 + (c - 1) * 118
 				local mine = lucky == state.lucky
 				UI.pill({ Position = UDim2.fromOffset(x, 7), Size = UDim2.fromOffset(110, 25), Parent = row }, "x2  " .. percent(chance), if mine then "go" else "off")
 				UI.pill({ Position = UDim2.fromOffset(x, 36), Size = UDim2.fromOffset(110, 25), Parent = row }, ctx.tr("splat") .. " " .. percent(1 - chance), if mine then "red" else "off")
 			end
 		end
-		UI.note({ Position = UDim2.fromOffset(330, 290), Size = UDim2.fromOffset(290, 60), Max = 15, TextWrapped = true, Text = ctx.tr("odds_jelly", { percent(Config.Press.jellyBonus), percent(Config.Press.maxOdds) }), Parent = oddsBody })
+		UI.note({ Position = UDim2.fromOffset(330, 290), Size = UDim2.fromOffset(290, 60), Max = 15, TextWrapped = true, Text = ctx.tr("odds_jelly", { percent(Config.Blocks.jelly.odds), percent(Config.Press.maxOdds) }), Parent = oddsBody })
 		if buyable then
 			local buy = Fenetres.action(oddsBody, UDim2.fromOffset(330, 362), UDim2.fromOffset(290, 62), "mint", function()
-				ctx.buy("luck")
+				ctx.buy(selling)
 			end, 25)
-			buy.set(ctx.tr("shop_luck") .. "  " .. ctx.price("luck"), "mint")
-			UI.leading(buy.label, "clover", 44)
+			buy.set(ctx.tr(if selling == "luck" then "shop_luck" else "block_" .. kind) .. "  " .. ctx.price(selling), "mint")
+			UI.leading(buy.label, Config.Passes[selling].icon, 44)
 			buy.button.Name = "AcheterChance"
-			UI.note({ Position = UDim2.fromOffset(330, 432), Size = UDim2.fromOffset(290, 24), Max = 15, Text = ctx.tr("odds_forever"), Parent = oddsBody })
+			UI.note({ Position = UDim2.fromOffset(330, 432), Size = UDim2.fromOffset(290, 24), Max = 15, Text = ctx.tr(if selling == "luck" then "odds_forever" else "auto_forever"), Parent = oddsBody })
 		end
 	end
-	function ctx.openOdds()
+	-- kind : bloc dont on veut les chances
+	function ctx.openOdds(kind: string?)
 		ctx.fenetres.open(odds)
+		oddsKind = kind
 		oddsKey = ""
 		drawOdds()
 	end

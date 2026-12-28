@@ -1,5 +1,9 @@
 -- Les quatre trouées entre les stands (60, 120, 240 et 300 degrés) : fontaine de slime, machine à pince,
--- kiosque à donuts et distributeur de boules. Les trouées 0 et 180 restent libres pour les classements et le roll.
+-- boutique de blocs (Config.BlockShop) et distributeur de boules. Les trouées 0 et 180 restent libres pour les classements et le roll.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Carte = require(ReplicatedStorage.Shared.Carte)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Pieces = require(script.Parent.Pieces)
 
 local Attractions = {}
@@ -188,76 +192,115 @@ local function donut(k: any, radius: number, offset: CFrame, icing: Color3, rand
 end
 Attractions.donut = donut
 
-local function kiosk(parent: Instance, cf: CFrame)
-	local k = Pieces.new(parent, "KiosqueDonuts", cf)
-	local random = Random.new(21)
-	local wood, cream, pink = hex("b8743f"), hex("fff0dc"), hex("ff7ac0")
-	solid(k:cyl(0.6, 27, CFrame.new(0, 0.2, 0), hex("ffd9a8")))
-	k:cyl(0.6, 25, CFrame.new(0, 0.26, 0), hex("fff0dc"))
-	solid(k:box(Vector3.new(16, 4, 9), CFrame.new(0, 2.4, 2), pink))
-	for i = -3, 3 do
-		k:box(Vector3.new(1.1, 3.6, 0.3), CFrame.new(i * 2.25, 2.4, -2.6), WHITE)
+-- La boutique de blocs : comptoir, vendeur et étagères de petits cubes. Les blocs des socles, l'enseigne et le bloc du toit
+-- sont dessinés par chaque client (client/MagasinBlocs).
+local function cube(k: any, size: number, offset: CFrame, color: Color3)
+	k:box(Vector3.one * size, offset * CFrame.new(0, size / 2, 0), color)
+	k:box(Vector3.new(0.78, 0.78, 1.06) * size, offset * CFrame.new(0, size / 2, 0), color:Lerp(WHITE, 0.3))
+	-- Point d'interrogation
+	local front = offset * CFrame.new(0, size / 2, -size * 0.55)
+	for _, p in { { -0.13, 0.18 }, { 0, 0.26 }, { 0.13, 0.17 }, { 0.06, 0.04 }, { 0, -0.07 }, { 0, -0.24 } } do
+		k:ball(size * 0.15, front * CFrame.new(p[1] * size, p[2] * size, 0), WHITE)
 	end
-	solid(k:box(Vector3.new(17.4, 0.7, 11), CFrame.new(0, 4.7, 1.6), cream))
-	solid(k:box(Vector3.new(16, 8, 0.8), CFrame.new(0, 9, 6), cream))
-	for _, side in { -1, 1 } do
-		k:cyl(9, 0.8, CFrame.new(side * 7.6, 9, -2.8), WHITE)
-		k:cyl(9, 0.8, CFrame.new(side * 7.6, 9, 5.6), WHITE)
-		for i = 0, 3 do
-			k:cyl(0.8, 0.95, CFrame.new(side * 7.6, 6 + i * 2.2, -2.8), pink)
-		end
+end
+
+local function blockShop(parent: Instance)
+	local k = Pieces.new(parent, "BoutiqueBlocs", Carte.blockShop())
+	local mint, deep, cream, gold, violet = hex("3fe0bd"), hex("078a73"), hex("fff6e6"), hex("ffd43b"), hex("8b45ff")
+	-- Estrade, bordée de perles lumineuses
+	solid(k:cyl(0.6, 28, CFrame.new(0, 0.2, 0), deep))
+	k:cyl(0.6, 26.4, CFrame.new(0, 0.26, 0), hex("d9fff5"))
+	for i = 1, 28 do
+		local a = i / 28 * 2 * math.pi
+		k:ball(0.7, CFrame.new(math.sin(a) * 13.6, 0.6, math.cos(a) * 13.6), if i % 2 == 0 then gold else hex("ff8fd0"), NEON)
 	end
-	-- Étagère du fond : donuts, gobelets et pots
-	for row = 0, 1 do
-		k:box(Vector3.new(14, 0.4, 2), CFrame.new(0, 7 + row * 2.6, 4.7), wood)
-		for i = -3, 3 do
-			local at = CFrame.new(i * 1.9, 7.2 + row * 2.6, 4.5)
-			if (i + row) % 2 == 0 then
-				k:cyl(1.5, 1, at * CFrame.new(0, 0.75, 0), CANDY[(i + 3) % 6 + 1])
-				k:cyl(0.25, 1.2, at * CFrame.new(0, 1.55, 0), WHITE)
-				k:cyl(1, 0.2, at * CFrame.new(0.15, 2, 0), hex("ff3d5e"))
-			else
-				k:ring(0.5, 0.45, 8, at * CFrame.new(0, 0.7, 0) * CFrame.Angles(math.pi / 2, 0, 0), { CANDY[(i + 4) % 6 + 1] })
+	-- Damier devant le comptoir
+	for x = -2, 2 do
+		for z = 0, 3 do
+			if (x + z) % 2 == 0 then
+				k:box(Vector3.new(2, 0.1, 2), CFrame.new(x * 2, 0.58, -4.6 - z * 2), hex("9df5e0"))
 			end
 		end
 	end
-	-- Comptoir : cloche à gâteau, donuts empilés, caisse
-	k:cyl(0.3, 3.6, CFrame.new(-5, 5.3, -1.4), WHITE)
-	donut(k, 0.95, CFrame.new(-5, 5.8, -1.4), hex("ff5fb0"), random)
-	k:ball(Vector3.new(3.6, 3, 3.6), CFrame.new(-5, 6, -1.4), hex("d8f7ff"), GLASS).Transparency = 0.75
-	for i = 0, 2 do
-		k:ring(0.75, 0.75, 9, CFrame.new(-0.6 + i * 0.1, 5.4 + i * 0.7, -1.6), { CANDY[i * 2 + 1] })
-	end
-	k:box(Vector3.new(2.8, 1.6, 2), CFrame.new(5, 5.8, -0.6), hex("38d8ff"))
-	k:box(Vector3.new(2.4, 1.4, 0.3), CFrame.new(5, 7.1, -0.2) * CFrame.Angles(math.rad(-18), 0, 0), INK)
-	k:box(Vector3.new(2, 1, 0.3), CFrame.new(5, 7.1, -0.27) * CFrame.Angles(math.rad(-18), 0, 0), hex("8ae63c"), NEON)
-	-- Auvent rayé
+	-- Comptoir bombé
+	solid(k:box(Vector3.new(11, 3.4, 3), CFrame.new(0, 2.1, -1.6), mint))
 	for i = -4, 4 do
-		local color = if i % 2 == 0 then hex("ff4f9a") else WHITE
-		Pieces.shadow(k:box(Vector3.new(2.06, 0.5, 9), CFrame.new(i * 2, 13.4, -1.6) * CFrame.Angles(math.rad(-20), 0, 0), color))
-		k:cyl(0.5, 2.06, CFrame.new(i * 2, 11.6, -5.8) * CFrame.Angles(math.pi / 2, 0, 0), color)
-		Pieces.shadow(k:box(Vector3.new(2.06, 0.5, 5), CFrame.new(i * 2, 14.4, 4.4) * CFrame.Angles(math.rad(14), 0, 0), color))
+		k:cyl(3.2, 1.1, CFrame.new(i * 1.24, 2.1, -3.05), if i % 2 == 0 then WHITE else mint)
 	end
-	-- Donut géant sur le toit
-	k:cyl(2, 2, CFrame.new(0, 15.2, 1), wood)
-	donut(k, 4.6, CFrame.new(0, 21.4, 1) * CFrame.Angles(math.rad(-90), 0, 0), hex("ff5fb0"), random)
-	k:face(1, CFrame.new(0, 17.4, -1.7), hex("ffb0d8"))
-	-- Tabourets et tables
-	for i = -2, 2 do
-		local at = CFrame.new(i * 3.2, 0.5, -5.4)
-		solid(k:cyl(2.4, 0.6, at * CFrame.new(0, 1.2, 0), WHITE))
-		solid(k:cyl(0.7, 2.1, at * CFrame.new(0, 2.6, 0), CANDY[i + 3]))
-		k:cyl(0.3, 1.6, at * CFrame.new(0, 0.15, 0), INK)
-	end
+	solid(k:box(Vector3.new(12, 0.6, 4.2), CFrame.new(0, 4, -1.7), cream))
+	k:box(Vector3.new(12.2, 0.24, 4.4), CFrame.new(0, 3.72, -1.7), gold)
+	-- Mur du fond et poteaux en sucre d'orge
+	solid(k:box(Vector3.new(13, 11, 0.8), CFrame.new(0, 6, 5.6), violet))
+	k:box(Vector3.new(12, 10, 0.3), CFrame.new(0, 6, 5.1), hex("a873ff"))
 	for _, side in { -1, 1 } do
-		local at = k:at(CFrame.new(side * 10.4, 0.5, -3))
-		solid(at:cyl(3, 0.7, CFrame.new(0, 1.5, 0), WHITE))
-		solid(at:cyl(0.5, 4.6, CFrame.new(0, 3.1, 0), cream))
-		at:cyl(7, 0.4, CFrame.new(0, 6.5, 0), WHITE)
-		at:cone(1.8, 7.4, 0.8, 5, CFrame.new(0, 8.6, 0), { if side == 1 then hex("38d8ff") else hex("ffd43b"), WHITE })
-		at:ball(0.9, CFrame.new(0, 10.6, 0), hex("ff3d5e"))
-		at:ring(0.6, 0.6, 8, CFrame.new(1.1, 3.6, 0.6), { hex("ff5fb0") })
-		at:cyl(1.3, 0.8, CFrame.new(-1, 4, -0.6), hex("38d8ff"))
+		solid(k:box(Vector3.new(0.8, 11, 4), CFrame.new(side * 6.4, 6, 3.8), violet))
+		for _, z in { -4, 5.8 } do
+			for i = 0, 7 do
+				k:cyl(1.42, 0.95, CFrame.new(side * 6.6, 1.2 + i * 1.4, z), if i % 2 == 0 then WHITE else hex("ff4f9a"))
+			end
+			k:ball(1.5, CFrame.new(side * 6.6, 0.9, z), gold)
+		end
+	end
+	-- Étagères du fond : petits cubes surprise
+	for row = 0, 2 do
+		k:box(Vector3.new(11.6, 0.35, 2), CFrame.new(0, 3.4 + row * 2.5, 4.1), cream)
+		k:box(Vector3.new(11.6, 0.16, 0.2), CFrame.new(0, 3.4 + row * 2.5, 3.05), gold)
+		for i = -2, 2 do
+			cube(k, 1.55, CFrame.new(i * 2.2, 3.58 + row * 2.5, 4.1) * CFrame.Angles(0, math.rad((i * 37 + row * 23) % 24 - 12), 0), CANDY[(i + 2 + row * 2) % 6 + 1])
+		end
+	end
+	-- Le vendeur : un bloc en casquette, qui dépasse du comptoir
+	k:box(Vector3.new(3.4, 3.4, 2.8), CFrame.new(-1.6, 5.4, 1), hex("ff8fd0"))
+	k:box(Vector3.new(3, 3, 3.1), CFrame.new(-1.6, 5.4, 1), hex("ffb8e2"))
+	k:face(0.62, CFrame.new(-1.6, 5.5, -0.62), hex("ff5fa8"))
+	k:cyl(0.9, 3.2, CFrame.new(-1.6, 7.4, 1), deep)
+	k:ball(Vector3.new(3, 1.4, 3), CFrame.new(-1.6, 7.8, 1), mint)
+	k:box(Vector3.new(2.8, 0.25, 1.4), CFrame.new(-1.6, 7.1, -0.9) * CFrame.Angles(math.rad(-10), 0, 0), deep)
+	k:ball(0.6, CFrame.new(-1.6, 8.5, 1), gold)
+	for _, side in { -1, 1 } do
+		k:ball(1.1, CFrame.new(-1.6 + side * 2.1, 4.7, -0.6), hex("ffb8e2"))
+	end
+	-- Sur le comptoir : caisse, sonnette et cube à emporter
+	k:box(Vector3.new(2.4, 1.3, 1.8), CFrame.new(3.8, 4.95, -1.6), hex("38d8ff"))
+	k:box(Vector3.new(2, 1.3, 0.3), CFrame.new(3.8, 6, -1.2) * CFrame.Angles(math.rad(-18), 0, 0), INK)
+	k:box(Vector3.new(1.6, 0.9, 0.3), CFrame.new(3.8, 6, -1.28) * CFrame.Angles(math.rad(-18), 0, 0), hex("8ae63c"), NEON)
+	k:cyl(0.2, 1.3, CFrame.new(1.5, 4.4, -2.6), INK)
+	k:ball(Vector3.new(1.1, 0.8, 1.1), CFrame.new(1.5, 4.6, -2.6), gold)
+	k:ball(0.25, CFrame.new(1.5, 5.1, -2.6), WHITE)
+	cube(k, 1.4, CFrame.new(-4.6, 4.3, -2) * CFrame.Angles(0, 0.35, 0), hex("ff8a3c"))
+	-- Auvent rayé, à festons
+	for i = -4, 4 do
+		local color = if i % 2 == 0 then mint else WHITE
+		Pieces.shadow(k:box(Vector3.new(1.72, 0.5, 11.4), CFrame.new(i * 1.7, 13, 0.4) * CFrame.Angles(math.rad(-9), 0, 0), color))
+		k:cyl(0.5, 1.72, CFrame.new(i * 1.7, 11.9, -5.1) * CFrame.Angles(math.pi / 2, 0, 0), color)
+	end
+	-- Panneau de l'enseigne, bordé d'ampoules
+	local sign = Config.BlockShop.sign
+	local board = CFrame.new(sign[1], sign[2], sign[3])
+	Pieces.shadow(k:box(Vector3.new(13, 3.6, 0.7), board * CFrame.new(0, 0, 0.45), gold))
+	k:box(Vector3.new(12.2, 2.8, 0.3), board * CFrame.new(0, 0, 0.18), hex("2b1650"))
+	for i = 0, 10 do
+		for _, y in { -1.6, 1.6 } do
+			k:ball(0.42, board * CFrame.new(-6 + i * 1.2, y, 0.05), hex("fff2a8"), NEON)
+		end
+	end
+	-- Socle du bloc géant
+	k:cyl(1, 6, CFrame.new(0, 14.4, 1), violet)
+	k:cyl(1, 4.8, CFrame.new(0, 15.2, 1), gold)
+	-- Socles des blocs à débloquer
+	for i = 1, Config.BlockShop.count do
+		local at = Carte.blockStand(i)
+		local o = Pieces.new(k.model, "Socle" .. i, at)
+		local height = at.Position.Y
+		local color = CANDY[i % 6 + 1]
+		solid(o:cyl(height - 0.5, 3, CFrame.new(0, -height / 2 + 0.05, 0), WHITE))
+		for s = 0, 7 do
+			local a = s / 8 * 2 * math.pi
+			o:cyl(height - 0.8, 0.5, CFrame.new(math.sin(a) * 1.5, -height / 2, math.cos(a) * 1.5), color)
+		end
+		solid(o:cyl(0.5, 4.2, CFrame.new(0, 0.55 - height, 0), color))
+		solid(o:cyl(0.4, 4, CFrame.new(0, -0.2, 0), color))
+		o:ring(1.95, 0.35, 14, CFrame.new(0, 0, 0), { gold })
 	end
 end
 
@@ -310,10 +353,11 @@ end
 function Attractions.build(root: Instance)
 	local folder = Instance.new("Folder")
 	folder.Name = "Attractions"
-	for degrees, build in { [60] = fountain, [120] = claw, [240] = kiosk, [300] = gumball } do
+	for degrees, build in { [60] = fountain, [120] = claw, [300] = gumball } do
 		local a = math.rad(degrees)
 		build(folder, CFrame.lookAt(Vector3.new(math.sin(a), 0, math.cos(a)) * 65, Vector3.zero))
 	end
+	blockShop(folder)
 	folder.Parent = root
 end
 

@@ -1,9 +1,11 @@
 -- Un joueur moyen, sans achat ni ami, avec les familiers gagnés en jouant, les missions, les cadeaux et le jouet du jour : il choisit au mieux, presse encore tant que c'est rentable,
 -- achète ce qui se rembourse le plus vite et fait son rebirth dès qu'il le peut.
+local Blocs = require("../src/shared/Blocs")
 local Collection = require("../src/shared/Collection")
 local Config = require("../src/shared/Config")
 local Donnees = require("../src/shared/Donnees")
 local Economie = require("../src/shared/Economie")
+local Etagere = require("../src/shared/Etagere")
 local Missions = require("../src/shared/Missions")
 local Presse = require("../src/shared/Presse")
 local Quotidien = require("../src/shared/Quotidien")
@@ -41,11 +43,13 @@ local function rebirths(seed: number, goal: number, passes: { [string]: boolean 
 		end
 	end
 	while #times < goal and time < 40 * 3600 do
-		local blocks = Presse.offer(Config, data, 0, rng)
+		local blocks = Presse.offer(Config, data, 0, rng, passes)
 		local block = blocks[Presse.best(Config, blocks)]
 		local press = Presse.duration(Config, data.upgrades.speed, passes.fast)
 		wait(REACTION + press)
 		presses += 1
+		data.stats.presses += 1
+		data.stats.giants = time // (Config.Giant.every + Config.Giant.duration)
 		Tirages.progress(Config, data)
 		Missions.progress(Config, data, "press", 1)
 		local toy: any = Presse.first(Config, data.upgrades.power, block, rng)
@@ -60,6 +64,7 @@ local function rebirths(seed: number, goal: number, passes: { [string]: boolean 
 		local n = 2
 		while true do
 			local odds = Presse.odds(Config, n, toy.r, block.kind, passes.luck)
+			local given = odds == 1 -- garantie par le bloc : ni la jauge ni la série ne bougent
 			if odds and Presse.safe(Config, data) then
 				odds = 1
 			end
@@ -69,7 +74,8 @@ local function rebirths(seed: number, goal: number, passes: { [string]: boolean 
 			wait(REACTION + press)
 			Tirages.progress(Config, data)
 			Missions.progress(Config, data, "press", 1)
-			if odds == 1 then
+			data.stats.presses += 1
+			if odds == 1 and not given then
 				data.gauge = 0
 			end
 			if rng() < odds then
@@ -77,12 +83,13 @@ local function rebirths(seed: number, goal: number, passes: { [string]: boolean 
 				if Presse.variant(Config, toy, rng) then
 					Missions.progress(Config, data, "variant", 1)
 				end
-				streak += 1
+				streak += if given then 0 else 1
 				Missions.progress(Config, data, "streak", streak)
-				data.money += toy.v * Presse.streakSeconds(Config, streak) * Economie.multiplier(Config, data, bonus)
+				data.money += toy.v * Presse.streakSeconds(Config, math.max(1, streak)) * Economie.multiplier(Config, data, bonus)
 			else
 				Presse.fill(Config, data)
 				streak = 0
+				data.stats.splats += 1
 				Missions.progress(Config, data, "splat", 1)
 				Presse.flatten(Config, toy)
 				Collection.discover(data, toy.f, toy.r, true)
@@ -105,13 +112,17 @@ local function rebirths(seed: number, goal: number, passes: { [string]: boolean 
 		if toy.r == Config.Secret.rarity then
 			secrets += 1
 		end
-		local _, old, fused = Economie.place(Config, data, bonus, toy)
-		if fused then
-			fusions += 1
+		for _ = 1, Presse.copies(Config, toy) do
+			local _, old, fused = Economie.place(Config, data, bonus, table.clone(toy))
+			if fused then
+				fusions += 1
+				data.stats.fusions += 1
+			end
+			if old then
+				data.money += old.v * Config.Press.recycle * Economie.multiplier(Config, data, bonus)
+			end
 		end
-		if old then
-			data.money += old.v * Config.Press.recycle * Economie.multiplier(Config, data, bonus)
-		end
+		Etagere.claim(Config, data)
 		wait(Config.Press.slide)
 		local cost = Economie.rebirthCost(Config, data.rebirths)
 		if data.money >= cost then
@@ -124,6 +135,9 @@ local function rebirths(seed: number, goal: number, passes: { [string]: boolean 
 		end
 		if data.capsules.tickets >= 3 then
 			capsules()
+		end
+		for _, kind in Config.BlockOrder do
+			Blocs.unlock(Config, data, kind)
 		end
 		-- Achats : le moins cher d'abord, sauf si le rebirth est tout proche
 		while data.money < cost * 0.5 do
@@ -185,4 +199,4 @@ local function report(label: string, passes: { [string]: boolean })
 end
 
 report("Sans achat", {})
-report("Tous les passes", { money = true, fast = true, shelf = true, luck = true, vip = true, pets = true })
+report("Tous les passes", { money = true, fast = true, shelf = true, luck = true, vip = true, pets = true, royal = true, galaxy = true })
