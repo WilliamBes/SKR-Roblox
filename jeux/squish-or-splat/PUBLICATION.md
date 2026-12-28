@@ -96,6 +96,22 @@ Comparer le coût par partie et le taux de clic. Attendre au moins 48 h avant de
 
 Les images 2, 3, 6, 12, 15, 17, 18, 20, 21, 23, 24 et 25 restent en réserve, par exemple pour une mise à jour. Les joueurs venus d'une publicité ne comptent pas dans le classement de l'Accueil.
 
+### Premiers chiffres et deuxième série (28 décembre 2026, 14 h)
+
+Moins d'un jour de campagne, encore en « Apprentissage » : 17 697 affichages, 297 clics (1,7 %), 67 parties, 3,91 $ (0,058 $ par partie). Les parties peuvent arriver avec 48 h de retard.
+
+| Image | Affichages | Clics | Taux de clics |
+| --- | --- | --- | --- |
+| 14 (noob sous la presse) | 14 569 | 258 | 1,8 % |
+| 11 (avant, après) | 1 718 | 29 | 1,7 % |
+| 7 (commun, divin) | 297 | 3 | 1 % |
+| 4 (40 jouets) | 332 | 3 | 0,9 % |
+| 1, 13, 19, 22 | 184 à 216 chacune | 1 chacune | 0,5 % |
+
+Roblox a donné 82 % des affichages à la 14, la seule avec un personnage Roblox. Les six images sous 350 affichages n'ont pas assez de vues pour être jugées seules.
+
+D'où huit images de plus dans `assets/roblox/pub/` (n° 26 à 33), toutes avec un vrai personnage Roblox (Bacon ou noob) en action : quatre éléments au plus, couleurs opposées, fond simple, lisibles en 200 × 112. À essayer d'abord : 26, 27, 31, 32 et 33, avec la 14 comme repère. En réserve : 28, 29 et 30.
+
 ## Logo
 
 Logo B choisi le 27 décembre 2026 : la grenouille moitié intacte, moitié écrasée (`assets/roblox/icone.png`). Envoyé le jour même, en attente du contrôle de Roblox. Les autres propositions et l'ancienne icône restent dans `assets/roblox/logos/`.
