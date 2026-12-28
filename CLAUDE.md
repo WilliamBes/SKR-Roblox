@@ -38,7 +38,7 @@ Chaque jeu a un `src/shared/Changelog.luau`, affiché dans Réglages > Nouveaut�
 
 Pendant le travail :
 
-- Une branche qui change quelque chose pour le joueur ajoute ses notes dans `Changelog.upcoming`, sans numéro ni date. Rubriques : `features` (nouveautés), `visuals` (visuels), `balance` (équilibrage), `fixes` (corrections).
+- Une branche qui change quelque chose pour le joueur ajoute ses notes dans `Changelog.upcoming`, sans numéro ni date. Toute note est rangée dans une rubrique, jamais en vrac : `features` (nouveautés), `fixes` (corrections), `visuals` (visuels), `balance` (équilibrage), `other` (autres : ce qui change pour le joueur sans entrer ailleurs). La même règle vaut pour un résumé de mise à jour écrit hors du jeu (page Roblox, annonce).
 - Notes courtes, en anglais, qui parlent au joueur. Jamais de changement interne ou technique : une telle branche n'ajoute rien.
 - Corriger une nouveauté pas encore en ligne : ajuster sa note, ne rien ajouter dans `fixes`.
 - Les notes ne passent pas par `Lang` (exception voulue : pas de traduction en 15 langues à chaque version).
@@ -47,7 +47,7 @@ Pendant le travail :
 
 - D'abord, faire ce que demande la section « Avant de publier » de `jeux/<jeu>/CLAUDE.md`, s'il y en a une, et relire la checklist du jeu.
 - Sur une branche `chore/<jeu>-version-X.Y.Z`, déplacer le contenu de `upcoming` dans une nouvelle entrée en tête de `entries`, avec le numéro et la date du jour, puis vider `upcoming`. Fusionner les notes qui parlent de la même chose.
-- Numéro : au moins une nouveauté → mineure (`1.2.0` → `1.3.0`). Seulement des corrections, visuels ou réglages → correctif (`1.2.0` → `1.2.1`). Gros jalon ou refonte → majeure. Première publication : `1.0.0`.
+- Numéro : au moins une nouveauté → mineure (`1.2.0` → `1.3.0`). Seulement des corrections, visuels, réglages ou autres → correctif (`1.2.0` → `1.2.1`). Gros jalon ou refonte → majeure. Première publication : `1.0.0`.
 
 ## Vérifier
 

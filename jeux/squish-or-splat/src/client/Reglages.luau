@@ -151,7 +151,11 @@ function Reglages.start(ctx: any)
 	for _, entry in Changelog.entries do
 		line("v" .. entry.version, 28, 22, true)
 		for _, section in Changelog.sections do
-			for _, note in entry[section.key] or {} do
+			local notes: { string } = entry[section.key] or {}
+			if #notes > 0 then
+				line(section.title, 22, 17, true)
+			end
+			for _, note in notes do
 				line("• " .. note, 38, 14)
 			end
 		end

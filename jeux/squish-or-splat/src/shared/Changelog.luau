@@ -8,10 +8,15 @@ Changelog.sections = {
 	{ key = "visuals", title = "Visuals" },
 	{ key = "balance", title = "Balance" },
 	{ key = "fixes", title = "Fixes" },
+	{ key = "other", title = "Other" },
 }
 
 -- Pas encore en ligne
-Changelog.upcoming = {}
+Changelog.upcoming = {
+	visuals = {
+		"The What's new list now shows a title for each category.",
+	},
+}
 
 Changelog.entries = {
 	{
