@@ -92,6 +92,11 @@ function StandService.init()
 			return
 		end
 		player:SetAttribute("Stand", slot)
+		-- Les stands déjà là. Envoyés d'ici et non à la demande de l'écran : elle arrivait avant la fin du chargement
+		-- de la sauvegarde, et le nouveau venu ne voyait jamais les blocs ni les jouets des autres.
+		for other, view in views do
+			Session.send(player, "stand", other, view)
+		end
 		views[slot] = {}
 		StandService.publish(player, {
 			owner = player.UserId,
@@ -114,12 +119,6 @@ function StandService.init()
 			owners[slot] = nil
 			views[slot] = nil
 			Session.broadcast("stand", slot, { owner = 0 })
-		end
-	end)
-	-- Un joueur qui vient d'ouvrir son écran demande tous les stands
-	Session.onAction("stands", function(player)
-		for slot, view in views do
-			Session.send(player, "stand", slot, view)
 		end
 	end)
 	Session.onAction("home", function(player)

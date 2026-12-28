@@ -12,6 +12,12 @@ Changelog.sections = {
 
 -- Pas encore en ligne
 Changelog.upcoming = {
+	balance = {
+		"Pets and auras are harder to get: missions ask for more, and pressing gives tickets half as often.",
+	},
+	fixes = {
+		"You can now see the blocks and toys of players who joined before you.",
+	},
 	features = {
 		"A new button at the top right hides the screen buttons.",
 		"On phones, a player list shows everyone's rebirths and toys.",
