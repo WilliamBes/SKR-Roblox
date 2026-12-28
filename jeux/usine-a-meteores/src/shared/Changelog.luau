@@ -12,6 +12,7 @@ Changelog.sections = {
 	{ key = "visuals", title = "Visuals" },
 	{ key = "balance", title = "Balance" },
 	{ key = "fixes", title = "Fixes" },
+	{ key = "other", title = "Other" },
 }
 
 -- Pas encore en ligne
@@ -20,6 +21,7 @@ Changelog.upcoming = {
 	visuals = {},
 	balance = {},
 	fixes = {},
+	other = {},
 }
 
 Changelog.entries = {
