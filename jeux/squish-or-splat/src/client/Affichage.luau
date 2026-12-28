@@ -9,6 +9,7 @@ local Affichage = {}
 
 local SIDE = 66 -- assez grand pour le doigt, même réduit sur téléphone
 local ROW = 48
+local ROBLOX_LIST = 340 -- largeur prise par la liste des joueurs de Roblox sur grand écran
 local COLUMNS = { { stat = "Rebirths", icon = "rebirth", x = 282 }, { stat = "Toys", icon = "teddy", x = 392 } }
 
 -- Pendant que le guide parle, tout reste affiché : il montre des boutons
@@ -96,6 +97,10 @@ function Affichage.start(ctx: any)
 			plus.Visible = ctx.hidden
 			dot.Visible = ctx.hidden and waiting()
 			players.Visible = ctx.smallScreen()
+			-- Sur grand écran, à gauche de la liste de Roblox, qui passe devant tout
+			local scale = ctx.gui:FindFirstChildOfClass("UIScale")
+			local margin = if ctx.smallScreen() then 14 else math.ceil(ROBLOX_LIST / (if scale then scale.Scale else 1))
+			toggle.Position = UDim2.new(1, -margin, 0, 8)
 			if window.frame.Visible and os.clock() - last > 1 then
 				last = os.clock()
 				fill()
