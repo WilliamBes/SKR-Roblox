@@ -48,7 +48,7 @@ function Objectifs.start(ctx: any)
 	local function show()
 		local state = ctx.state
 		local guide, duel = ctx.gui:FindFirstChild("Guide"), ctx.gui:FindFirstChild("Duel")
-		holder.Visible = state ~= nil and state.missions ~= nil and (state.tutorial == 0 or state.tutorial > 5) and (under or not ((guide and guide.Visible) or (duel and duel.Visible)))
+		holder.Visible = not ctx.hidden and state ~= nil and state.missions ~= nil and (state.tutorial == 0 or state.tutorial > 5) and (under or not ((guide and guide.Visible) or (duel and duel.Visible)))
 	end
 
 	ctx.onState(function(state)

@@ -12,6 +12,10 @@ Changelog.sections = {
 
 -- Pas encore en ligne
 Changelog.upcoming = {
+	features = {
+		"A new button at the top right hides the screen buttons.",
+		"On phones, a player list shows everyone's rebirths and toys.",
+	},
 	visuals = {
 		"Advice from other players now pops up big, with their picture, and lights up the button they suggest.",
 	},
