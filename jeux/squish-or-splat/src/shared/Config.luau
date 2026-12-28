@@ -341,8 +341,8 @@ Config.Passes = {
 	vip = { id = 2130613833, price = 399, icon = "crown", tone = "sel", factor = 1.5 },
 	pets = { id = 2128237787, price = 149, icon = "pet", tone = "purple", slots = 2 },
 	-- Blocs vendus en Robux : un bloc contient un tirage, donc random. Dans la boutique de blocs, pas dans PassOrder.
-	royal = { id = 0, price = 149, icon = "trophy", tone = "purple", random = true, block = "royal" },
-	galaxy = { id = 0, price = 249, icon = "aura", tone = "info", random = true, block = "galaxy" },
+	royal = { id = 2134584699, price = 149, icon = "trophy", tone = "purple", random = true, block = "royal" },
+	galaxy = { id = 2134660512, price = 249, icon = "aura", tone = "info", random = true, block = "galaxy" },
 }
 Config.PassOrder = { "vip", "auto", "money", "luck", "fast", "shelf", "pets" }
 Config.Products = {

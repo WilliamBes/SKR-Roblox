@@ -36,6 +36,8 @@ const ITEMS = {
 	"pass-fast": ["bolt", "orange", "x2"],
 	"pass-shelf": ["teddy", "purple", "+10"],
 	"pass-pets": ["pet", "purple", "+2"],
+	"pass-royal": ["trophy", "purple", "ROYAL"],
+	"pass-galaxy": ["moon", "info", "GALAXY"],
 	"achat-toy": ["star", "sel", "TODAY"],
 	"achat-giant": ["gift", "pink", "GIANT"],
 	"achat-rebirth": ["rebirth", "red", "NOW"],
