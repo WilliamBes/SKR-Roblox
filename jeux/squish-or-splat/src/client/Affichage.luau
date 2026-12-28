@@ -7,7 +7,7 @@ local Fenetres = require(script.Parent.Fenetres)
 
 local Affichage = {}
 
-local SIDE = 52
+local SIDE = 66 -- assez grand pour le doigt, même réduit sur téléphone
 local ROW = 48
 local COLUMNS = { { stat = "Rebirths", icon = "rebirth", x = 282 }, { stat = "Toys", icon = "teddy", x = 392 } }
 
