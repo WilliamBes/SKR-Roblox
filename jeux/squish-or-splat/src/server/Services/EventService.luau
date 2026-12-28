@@ -77,25 +77,32 @@ function EventService.order(name: string)
 	Session.broadcast("giantGift", name)
 end
 
--- Aplatit un personnage pendant quelques secondes
-local function flatten(player: Player)
+-- Aplatit un personnage pendant quelques secondes. Renvoie false s'il l'est déjà ou n'a pas de personnage.
+-- done : appelé quand il se relève, sauf si la presse à joueurs l'a repris entre-temps.
+function EventService.flatten(player: Player, seconds: number, done: (() -> ())?): boolean
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not character or not humanoid then
-		return
+	if not character or not humanoid or humanoid.Health <= 0 then
+		return false
 	end
-	local untilTime = os.clock() + Config.Crush.seconds
+	local untilTime = os.clock() + seconds
+	if (flattened[player] or 0) >= untilTime then
+		return false
+	end
 	flattened[player] = untilTime
 	character:SetAttribute("Flat", true)
-	Session.notify(player, "msg_flat", { Config.Crush.seconds })
-	task.delay(Config.Crush.seconds, function()
+	task.delay(seconds, function()
 		if flattened[player] == untilTime then
 			flattened[player] = nil
 			if character.Parent then
 				character:SetAttribute("Flat", nil)
+				if done then
+					done()
+				end
 			end
 		end
 	end)
+	return true
 end
 
 local function crush()
@@ -109,7 +116,9 @@ local function crush()
 	for player in Session.all() do
 		local position = Session.position(player)
 		if position and (Vector3.new(position.X, center.Y, position.Z) - center).Magnitude <= Config.Crush.radius then
-			flatten(player)
+			if EventService.flatten(player, Config.Crush.seconds) then
+				Session.notify(player, "msg_flat", { Config.Crush.seconds })
+			end
 		end
 	end
 	task.wait(Config.Crush.cooldown)

@@ -9,6 +9,8 @@ Presser des blocs surprise, garder le jouet ou presser encore. Fonctionnalités 
 - `src/shared/{Presse,Economie,Collection,Echange,Quotidien,Semaine,Achats,Missions,Duel,Blocs,Etagere}.luau` : logique pure, testée dans `tests/` et utilisée par la simulation.
 - Blocs : effets et prix dans `Config.Blocks`, règles dans `src/shared/Blocs.luau`, boutique dans `src/client/BoutiqueBlocs.luau`, dessin dans `src/client/ModeleBloc.luau`, magasin sur la carte dans `Config.BlockShop`, `Decor/Attractions` (bâtiment) et `src/client/MagasinBlocs.luau` (blocs exposés), textes `block_<genre>`, `_note` (carte) et `_info` (boutique).
 - Missions d'étagère : `Config.ShelfMissions`, règles dans `src/shared/Etagere.luau`. Places dessinées : `Config.ShelfMax` et `Carte.shelf` vont ensemble.
+- Bataille de slime : `Config.Slime`, visée dans `src/shared/Slime.luau`, `SlimeService` (décide) et `src/client/BatailleSlime.luau` (dessine). L'attribut « Slime » d'un joueur dit s'il peut être touché.
+- Cœurs et couronne : `src/shared/Coeurs.luau`, `HeartService`, `src/client/Coeurs.luau`. Seul le total reçu est sauvegardé, jamais qui a aimé qui.
 - `src/shared/Carte.luau` : où se trouve chaque chose (stands, presses, place centrale).
 - `src/server/Services/Session.luau` : sauvegarde, messages, boucle. Les autres services s'y branchent (`onAction`, `onJoin`, `onState`).
 - `src/server/Decor/` : le décor de la carte. `src/server/Place.luau` : machine à capsules, classements et plaques.

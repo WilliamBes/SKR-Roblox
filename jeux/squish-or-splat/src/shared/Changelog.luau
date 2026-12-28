@@ -18,6 +18,8 @@ Changelog.upcoming = {
 		"Visit the block shop on the map: every block is on display with its price.",
 		"New blocks to unlock with rebirths and cash: Twin gives you 2 toys, Prism finds more special toys, Iron makes your second press safe, and Meteor starts 2 rarities higher.",
 		"Shelf missions: 10 goals, each one adds a shelf spot you keep forever. Shelves now hold up to 50 toys.",
+		"Slime fights: throw slime at other players in the plaza. They go flat for 2 seconds, then bounce back up! You are safe at your own stand, and you can turn it off in Settings.",
+		"Love a stand? Give it a heart! The most loved stand on the server wears a crown, and so does its owner.",
 	},
 	balance = {
 		"Jumbo blocks now always give a Huge toy, and Golden blocks a Gold toy, both 1 rarity higher.",

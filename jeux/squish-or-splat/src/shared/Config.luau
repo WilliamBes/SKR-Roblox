@@ -234,6 +234,24 @@ Config.Giant = {
 	rarity = 1, -- crans de rareté en plus
 	value = 2,
 }
+-- Bataille de slime (voir shared/Slime)
+Config.Slime = {
+	cooldown = 1.5, -- secondes entre deux lancers
+	reach = 55, -- distance à laquelle on peut viser quelqu'un
+	cone = 0.6, -- cosinus de l'angle de visée : environ 53° de chaque côté du regard
+	free = 26, -- longueur du lancer quand personne n'est visé
+	speed = 55, -- studs par seconde
+	flight = { 0.35, 1 }, -- durée du vol, au moins et au plus
+	lead = 24, -- vitesse au plus prise en compte pour viser devant quelqu'un qui court
+	radius = 4.5, -- éclaboussure
+	height = 9, -- écart de hauteur au-delà duquel elle ne touche pas
+	flat = 2, -- secondes en crêpe
+	shield = 5, -- secondes sans pouvoir être touché à nouveau, à partir du coup
+	bounce = 75, -- vitesse du rebond vers le haut
+	home = 28, -- à cette distance de son propre stand, on est protégé
+}
+-- Cœurs sur les stands : distance à laquelle on peut en mettre un
+Config.Hearts = { reach = 32 }
 Config.Crush = { cooldown = 5, fall = 0.35, seconds = 10, radius = 8, windup = 1.2 }
 
 ----------------------------------------------------------------------------------------------------
@@ -364,7 +382,7 @@ Config.Music = { volume = 0.16, tracks = { 1842185278, 1835450912, 1839387341, 1
 Config.IconSheet = "rbxassetid://92402126749039" -- planche assets/icones.png envoyée sur Roblox
 
 -- Volumes de 0 à 1
-Config.Settings = { music = 1, press = 1, rewards = 1, clicks = 1, shake = false, language = "" }
+Config.Settings = { music = 1, press = 1, rewards = 1, clicks = 1, shake = false, slime = true, language = "" }
 Config.ResetCooldown = 10 -- secondes entre deux remises à zéro d'un joueur
 Config.Languages = {
 	{ "en", "English" }, { "fr", "Français" }, { "es", "Español" }, { "pt", "Português" }, { "de", "Deutsch" },
