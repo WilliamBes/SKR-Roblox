@@ -11,23 +11,22 @@ Changelog.sections = {
 }
 
 -- Pas encore en ligne
-Changelog.upcoming = {
-	balance = {
-		"Pets and auras are harder to get: missions ask for more, and pressing gives tickets half as often.",
-	},
-	fixes = {
-		"You can now see the blocks and toys of players who joined before you.",
-	},
-	features = {
-		"A new button at the top right hides the screen buttons.",
-		"On phones, a player list shows everyone's rebirths and toys.",
-	},
-}
+Changelog.upcoming = {}
 
 Changelog.entries = {
 	{
 		version = "1.0.3",
 		date = "2026-12-28",
+		balance = {
+			"Pets and auras are harder to get: missions ask for more, and pressing gives tickets half as often.",
+		},
+		fixes = {
+			"You can now see the blocks and toys of players who joined before you.",
+		},
+		features = {
+			"A new button at the top right hides the screen buttons.",
+			"On phones, a player list shows everyone's rebirths and toys.",
+		},
 		visuals = {
 			"Advice from other players now pops up big, with their picture, and lights up the button they suggest.",
 		},
