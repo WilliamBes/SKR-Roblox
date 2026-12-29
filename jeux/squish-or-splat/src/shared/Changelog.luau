@@ -12,19 +12,22 @@ Changelog.sections = {
 }
 
 -- Pas encore en ligne
-Changelog.upcoming = {
-	visuals = {
-		"Your first press upgrade now has one big button, right in the middle of the screen.",
-	},
-	fixes = {
-		"The beginner guide no longer gets stuck if you skip your first upgrade.",
-	},
-	balance = {
-		"New players risk their very first toy right away: the first extra press always works, then it's up to you.",
-	},
-}
+Changelog.upcoming = {}
 
 Changelog.entries = {
+	{
+		version = "1.1.1",
+		date = "2026-12-29",
+		visuals = {
+			"Your first press upgrade now has one big button, right in the middle of the screen.",
+		},
+		fixes = {
+			"The beginner guide no longer gets stuck if you skip your first upgrade.",
+		},
+		balance = {
+			"New players risk their very first toy right away: the first extra press always works, then it's up to you.",
+		},
+	},
 	{
 		version = "1.1.0",
 		date = "2026-12-28",
