@@ -14,6 +14,17 @@ function Tutoriel.start(ctx: any)
 	UI.icon(inner, "hand", UDim2.fromScale(0.5, 0.5), 66, 60)
 	TweenService:Create(inner, TweenInfo.new(0.42, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut, -1, true), { Position = UDim2.fromOffset(0, 18) }):Play()
 
+	local function shown(object: GuiObject): boolean
+		local node: Instance? = object
+		while node and node:IsA("GuiObject") do
+			if not (node :: GuiObject).Visible then
+				return false
+			end
+			node = node.Parent
+		end
+		return node ~= nil
+	end
+
 	-- Bouton à montrer à chaque étape
 	local function target(state: any): GuiObject?
 		local step = state.tutorial
@@ -22,7 +33,7 @@ function Tutoriel.start(ctx: any)
 		elseif step == 2 then
 			return ctx.keepButton
 		elseif step == 3 then
-			return ctx.upgradeButtons.power
+			return if shown(ctx.firstUpgrade) then ctx.firstUpgrade else ctx.upgradeButtons.power
 		elseif step == 5 then
 			return ctx.againButton
 		elseif step == 9 then
@@ -34,17 +45,6 @@ function Tutoriel.start(ctx: any)
 			return if trial and trial.Parent then trial else ctx.shopButton
 		end
 		return nil
-	end
-
-	local function shown(object: GuiObject): boolean
-		local node: Instance? = object
-		while node and node:IsA("GuiObject") do
-			if not (node :: GuiObject).Visible then
-				return false
-			end
-			node = node.Parent
-		end
-		return node ~= nil
 	end
 
 	task.spawn(function()

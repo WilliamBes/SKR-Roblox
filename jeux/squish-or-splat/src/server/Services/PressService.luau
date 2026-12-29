@@ -66,11 +66,11 @@ local function nextOdds(player: Player, data: any, round: Round): number?
 	if not round.toy or round.toy.flat then
 		return nil
 	end
+	local odds = Presse.odds(Config, round.press + 1, round.toy.r, round.block and round.block.kind, BonusService.lucky(player))
 	-- Première pression risquée du tutoriel : vraiment garantie, et affichée comme telle
-	if TutorialService.freePress(data) and round.press == 1 then
+	if odds and TutorialService.freePress(data) and round.press == 1 then
 		return 1
 	end
-	local odds = Presse.odds(Config, round.press + 1, round.toy.r, round.block and round.block.kind, BonusService.lucky(player))
 	-- Jauge pleine : la prochaine pression risquée est garantie
 	return if odds and round.press >= 1 and Presse.safe(Config, data) then 1 else odds
 end
