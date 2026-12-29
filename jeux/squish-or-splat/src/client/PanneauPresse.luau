@@ -107,6 +107,16 @@ function PanneauPresse.start(ctx: any)
 	local bigLabel = UI.text({ Position = UDim2.fromOffset(12, 9), Size = UDim2.new(1, -24, 1, -18), Max = 48, Text = ctx.tr("ui_press"), Tone = "red", Parent = bigFace })
 	ctx.pressButton = big
 
+	-- La toute première amélioration : un seul gros bouton, à la place des blocs et de « Presser »
+	local function upgradeNow()
+		once("upgrade", "power")
+	end
+	local first, firstFace = UI.bubbleButton({ Name = "PremiereAmelioration", Position = UDim2.fromOffset(20, 66), Size = UDim2.fromOffset(WIDTH - 40, 116), Visible = false, Parent = root }, "pink", 26, upgradeNow)
+	UI.icon(firstFace, "power", UDim2.fromOffset(58, 55), 80)
+	local firstTitle = UI.text({ Position = UDim2.fromOffset(108, 10), Size = UDim2.new(1, -122, 0, 50), Max = 24, TextXAlignment = Enum.TextXAlignment.Left, Tone = "pink", Parent = firstFace })
+	local firstPrice = UI.text({ Position = UDim2.fromOffset(108, 60), Size = UDim2.new(1, -122, 0, 40), Max = 36, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = UI.Colors.cash, Parent = firstFace })
+	ctx.firstUpgrade = first
+
 	-- Chances de chaque rareté, avec le mot en toutes lettres
 	local oddsButton = Fenetres.action(choose, UDim2.fromOffset(394, 116), UDim2.fromOffset(76, 62), "info", function()
 		-- Celles du bloc choisi
@@ -206,7 +216,8 @@ function PanneauPresse.start(ctx: any)
 			return
 		end
 		root.Visible = near and not state.autoOn
-		choose.Visible = state.step == "blocks"
+		first.Visible = state.step == "blocks" and state.tutorial == 3
+		choose.Visible = state.step == "blocks" and not first.Visible
 		decide.Visible = state.step == "choice" and state.toy ~= nil and state.odds ~= nil
 		autoBar.Visible = state.autoOn
 		home.button.Visible = not near and not state.autoOn and voting == nil
@@ -293,11 +304,7 @@ function PanneauPresse.start(ctx: any)
 			fusion.set(ctx.tr("fusion") .. (if twins + 1 >= Config.Fusion.count then "!" else " " .. twins + 1 .. "/" .. Config.Fusion.count), if twins + 1 >= Config.Fusion.count then "go" else "sel")
 			keepNote.Text = "+" .. ctx.money(gain) .. "/s"
 			againNote.Text = "x2  " .. percent(state.odds)
-			-- La toute première fois, il n'y a qu'un bouton : garder
-			local first = state.tutorial == 2
-			again.Visible = not first
-			track.Visible = not first
-			keep.Size = UDim2.fromOffset(if first then WIDTH else 212, 88)
+			-- La toute première fois, il n'y a qu'un bouton : presser encore
 			keep.Visible = state.tutorial ~= 5
 			again.Position = UDim2.fromOffset(if state.tutorial == 5 then 0 else 222, 96)
 			again.Size = UDim2.fromOffset(if state.tutorial == 5 then WIDTH else 248, 88)
@@ -320,6 +327,8 @@ function PanneauPresse.start(ctx: any)
 		voteKeep.set(ctx.tr("ui_keep"), "go")
 		votePress.set(ctx.tr("ui_press"), "orange")
 		bigLabel.Text = ctx.tr("ui_press")
+		firstTitle.Text = ctx.tr("tuto_3")
+		firstPrice.Text = ctx.money(Economie.cost(Config, state, "power") or 0)
 		refresh()
 	end)
 
@@ -404,9 +413,11 @@ function PanneauPresse.start(ctx: any)
 		end
 	end)
 
-	-- Le gros bouton respire
-	local pulse = UI.make("UIScale", { Parent = big })
-	TweenService:Create(pulse, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.05 }):Play()
+	-- Les gros boutons respirent
+	for _, button in { big, first } do
+		local pulse = UI.make("UIScale", { Parent = button })
+		TweenService:Create(pulse, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.05 }):Play()
+	end
 
 	-- Clavier : 1, 2, 3 choisissent, E presse ou presse encore, F garde
 	UserInputService.InputBegan:Connect(function(input, processed)
@@ -420,6 +431,8 @@ function PanneauPresse.start(ctx: any)
 		elseif key == Enum.KeyCode.E then
 			if choose.Visible then
 				pressNow()
+			elseif first.Visible then
+				upgradeNow()
 			elseif decide.Visible and again.Visible then
 				once("again")
 			end

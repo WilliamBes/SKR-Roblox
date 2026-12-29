@@ -357,7 +357,7 @@ Config.Products = {
 Config.ProductOrder = { "toy", "giant", "rebirth" } -- ceux de la boutique ; les autres se proposent au bon moment
 Config.DailyToy = { rarity = 6, value = 2 } -- jouet du jour : rareté fixe, affiché avant l'achat
 -- Tutoriel : secondes de jeu avant de montrer les tirages gratuits, et durée avant d'abandonner une étape ignorée
-Config.Tutorial = { roll = 50, giveUp = 90 }
+Config.Tutorial = { roll = 50, giveUp = 90, upgrade = 12 } -- secondes : 1er tirage, abandon d'une étape ignorée, abandon de la 1re amélioration
 Config.Trial = { seconds = 120, after = 300, calm = 40 } -- essai gratuit de la presse automatique, proposé après 300 s de jeu, et jamais à moins de 40 s d'un bloc géant
 
 ----------------------------------------------------------------------------------------------------
