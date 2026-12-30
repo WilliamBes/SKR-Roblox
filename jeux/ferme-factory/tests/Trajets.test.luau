@@ -175,4 +175,13 @@ assert(trip.a > 100 and trip.sol > 5, "de l'asphalte, puis les pavés de la plac
 assert(paces(Trajets.livreur(Config, false, "load", "sell", Trajets.arret(Config, 1), "truck")).a < trip.a, "moins d'asphalte quand l'allée est en terre")
 assert(paces(Trajets.marche(Config, true, farm.porter.take.field, farm.porter.drop.barn)).a == nil, "à pied, pas de bonus")
 
+-- Le fermier passe à côté des panneaux de graine, sans autre détour
+local signe = Plan.panneauGraine(Config, 3)
+local tout = { { signe[1] + 1, -100 }, { signe[1] + 1, -75 }, { signe[1] + 1, -30 } }
+local evite = Trajets.contourner(Config, tout)
+assert(#evite == 4 and evite[1] == tout[1] and evite[4] == tout[3] and evite[2] == tout[2], "un seul détour, au bon endroit")
+assert(near(evite[3][2], signe[2]) and near(math.abs(evite[3][1] - signe[1]), farm.seedSign.size[1] / 2 + 1) and evite[3][1] > signe[1], "du côté le plus court")
+local libre = { { 40, -100 }, { 40, -75 }, { 40, -30 } }
+assert(#Trajets.contourner(Config, libre) == 3, "rien à éviter")
+
 print("Trajets OK")

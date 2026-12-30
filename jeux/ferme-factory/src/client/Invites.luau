@@ -17,6 +17,7 @@ local WHITE = Color3.new(1, 1, 1)
 local ICONS = {
 	prompt_sell = "💰",
 	prompt_seeds = "🌱",
+	prompt_crop = "🌱",
 	prompt_upgrade = "⭐",
 	prompt_feed = "🌾",
 	prompt_feed_mill = "🌾",

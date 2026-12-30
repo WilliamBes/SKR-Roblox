@@ -54,12 +54,13 @@ local function standAt(farm: PlotService.Farm, first: Part, last: Part): CFrame
 end
 
 -- D'une parcelle à l'autre : il remonte le rang jusqu'à l'allée de terre qui sépare les deux, la suit, puis entre dans
--- l'autre. À travers champ s'il reste sur la même rangée. L'herbe d'une parcelle est à la hauteur de ses cases.
-local function change(farm: PlotService.Farm, data: any, from: CFrame, to: CFrame, a: number, b: number): { Trajets.Point }
+-- l'autre. À travers champ s'il reste sur la même rangée, ou s'il arrive tout juste (a est nil). Il passe à côté des panneaux de
+-- graine. L'herbe d'une parcelle est à la hauteur de ses cases.
+local function change(farm: PlotService.Farm, data: any, from: CFrame, to: CFrame, a: number?, b: number): { Trajets.Point }
 	local start, finish = farm.cf:PointToObjectSpace(from.Position), farm.cf:PointToObjectSpace(to.Position)
-	local rowA, rowB = Config.Farm.parcels[a], Config.Farm.parcels[b]
+	local rowA, rowB = if a then Config.Farm.parcels[a] else nil, Config.Farm.parcels[b]
 	local corners = { { start.X, start.Z } }
-	if rowA[2] ~= rowB[2] then
+	if rowA and rowA[2] ~= rowB[2] then
 		local lane = Config.Farm.paths[1]
 		for _, z in Config.Farm.paths do
 			if (z - rowA[2]) * (z - rowB[2]) < 0 then
@@ -68,11 +69,11 @@ local function change(farm: PlotService.Farm, data: any, from: CFrame, to: CFram
 		end
 		table.insert(corners, { start.X, lane })
 		table.insert(corners, { finish.X, lane })
-	else
+	elseif rowA then
 		table.insert(corners, { finish.X, start.Z })
 	end
 	table.insert(corners, { finish.X, finish.Z })
-	return Trajets.libre(Config, Progression.lanePaved(Config, data), corners, start.Y)
+	return Trajets.libre(Config, Progression.lanePaved(Config, data), Trajets.contourner(Config, corners), finish.Y)
 end
 
 local function appear(farm: PlotService.Farm): Farmer
@@ -143,9 +144,7 @@ local function step(player: Player, data: any, farm: PlotService.Farm, farmer: F
 	if nextTask.p ~= farmer.parcel then
 		local from = farmer.anchor:GetAttribute("Goal") :: CFrame
 		travel = (goal.Position - from.Position).Magnitude / Config.Workers.farmer.runSpeed
-		if farmer.parcel then
-			points = change(farm, data, from, goal, farmer.parcel, nextTask.p)
-		end
+		points = change(farm, data, from, goal, farmer.parcel, nextTask.p)
 		farmer.parcel = nextTask.p
 	end
 	farmer.task = nextTask

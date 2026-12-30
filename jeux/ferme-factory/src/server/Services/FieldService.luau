@@ -7,6 +7,7 @@ local Champ = require(ReplicatedStorage.Shared.Champ)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Marche = require(ReplicatedStorage.Shared.Marche)
 local Palette = require(ReplicatedStorage.Shared.Palette)
+local Plan = require(ReplicatedStorage.Shared.Plan)
 local Progression = require(ReplicatedStorage.Shared.Progression)
 local Semences = require(ReplicatedStorage.Shared.Semences)
 local Travail = require(ReplicatedStorage.Shared.Travail)
@@ -14,6 +15,7 @@ local Modeles = script.Parent.Parent.Modeles
 local Bloc = require(Modeles.Bloc)
 local Decor = require(Modeles.Decor)
 local Marquage = require(Modeles.Marquage)
+local PanneauGraine = require(Modeles.PanneauGraine)
 local Rayonnage = require(Modeles.Rayonnage)
 local Appui = require(script.Parent.Appui)
 local CarryService = require(script.Parent.CarryService)
@@ -29,6 +31,7 @@ local C = Palette.couleurs
 type Field = {
 	folder: Folder,
 	tiles: { [number]: { Part } },
+	signs: { [number]: Part }, -- le panneau de graine de chaque parcelle
 	fill: Part,
 	bucket: ProximityPrompt, -- celle du seau, au réservoir
 	store: Rayonnage.Rayonnage,
@@ -51,6 +54,21 @@ local function paint(part: Part, cell: any)
 	part.Color = if cell.s == Champ.DIRT then Palette.sols.brute elseif cell.w then Palette.sols.mouillee else Palette.sols.seche
 end
 
+-- Le joueur appuie devant le panneau d'une parcelle : la fenêtre où changer sa graine s'ouvre (voir client/PanneauxGraines)
+local function buildSign(farm: PlotService.Farm, model: Model, p: number): Part
+	local look = Config.Farm.seedSign
+	local board = PanneauGraine.build(model, PlotService.at(farm, Plan.panneauGraine(Config, p)) * CFrame.Angles(0, math.rad(look[3]), 0))
+	local press = Bloc.prompt(board, "prompt_crop", "Graine")
+	press.MaxActivationDistance = look.reach
+	press:SetAttribute("FarmOnly", true)
+	press.Triggered:Connect(function(player)
+		if farm.owner == player and Session.near(player, board.Position, Config.PromptReach) then
+			Session.send(player, "cropSign", p)
+		end
+	end)
+	return board
+end
+
 local function buildParcel(farm: PlotService.Farm, field: Field, p: number): { Part }
 	local model = Bloc.model(field.folder, "Parcelle" .. p)
 	local size = Config.Field.size
@@ -62,6 +80,7 @@ local function buildParcel(farm: PlotService.Farm, field: Field, p: number): { P
 	soil.Name = "Terre"
 	soil.CastShadow = false
 	Decor.fieldBorder(model, PlotService.at(farm, spot), width)
+	field.signs[p] = buildSign(farm, model, p)
 	for index = 1, size * size do
 		local x = (index - 1) % size
 		local z = (index - 1) // size
@@ -143,6 +162,14 @@ local function refreshPlants(farm: PlotService.Farm, data: any, now: number)
 	end
 end
 
+-- Ce que dit le panneau de chaque parcelle : la culture, la qualité qui sera semée et combien il en reste
+local function showSigns(farm: PlotService.Farm, data: any)
+	for p, board in fields[farm.index].signs do
+		local crop = Semences.crop(Config, data, p)
+		PanneauGraine.montrer(board, crop, Travail.seedRarity(data, crop) or 0, Travail.seedCount(data, crop))
+	end
+end
+
 local function draw(farm: PlotService.Farm, data: any)
 	local field = fields[farm.index]
 	local count = 0
@@ -163,7 +190,11 @@ local function draw(farm: PlotService.Farm, data: any)
 		elseif tiles then
 			(tiles[1].Parent :: Instance):Destroy()
 			field.tiles[p] = nil
+			field.signs[p] = nil
 		end
+	end
+	if data then
+		showSigns(farm, data)
 	end
 	showOutput(farm, data)
 	showTank(farm, data)
@@ -185,7 +216,7 @@ local function build(farm: PlotService.Farm)
 	local water, fill = Marquage.zone(zones, PlotService.at(farm, buildings.tank.fill), Config.Farm.zone, "sign_water", "prompt_fill")
 	local store = Rayonnage.zone(zones, PlotService.outputCFrame(farm, "field"), "field", "sign_harvest")
 	local take = store.prompt
-	fields[farm.index] = { folder = folder, tiles = {}, fill = water, bucket = fill, store = store }
+	fields[farm.index] = { folder = folder, tiles = {}, signs = {}, fill = water, bucket = fill, store = store }
 
 	-- whole : en achetant l'eau gratuite qui manque
 	local function draught(player: Player, whole: boolean)
@@ -384,6 +415,7 @@ function FieldService.init()
 			if farm then
 				Travail.pump(Config, data, seconds)
 				showTank(farm, data)
+				showSigns(farm, data)
 			end
 		end
 	end)
@@ -407,15 +439,22 @@ function FieldService.init()
 		end
 	end)
 	Session.onAction("work", work)
+	local function chosen(player: Player, data: any)
+		local farm = PlotService.get(player)
+		if farm then
+			showSigns(farm, data)
+		end
+		Session.changed(player)
+	end
 	-- Le joueur choisit la rareté à planter, puis la culture d'une parcelle
 	Session.onAction("seed", function(player, data, rarity, crop)
 		if type(rarity) == "number" and Semences.open(Config, data, crop) and Travail.chooseSeed(data, rarity, crop) then
-			Session.changed(player)
+			chosen(player, data)
 		end
 	end)
 	Session.onAction("crop", function(player, data, p, crop)
 		if Semences.choose(Config, data, p, crop) then
-			Session.changed(player)
+			chosen(player, data)
 		end
 	end)
 end

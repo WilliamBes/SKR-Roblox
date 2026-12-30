@@ -62,6 +62,13 @@ function Prairie.free(config: any, x: number, z: number, radius: number, enTerre
 			return false
 		end
 	end
+	-- Le panneau de graine devant chacune
+	for p in farm.parcels do
+		local spot, size = Plan.panneauGraine(config, p), farm.seedSign.size
+		if box(spot[1], spot[2], size[1] / 2, size[2] / 2) then
+			return false
+		end
+	end
 	for _, building in farm.buildings do
 		if box(building.panel[1], building.panel[2], 6, 5) then
 			return false
