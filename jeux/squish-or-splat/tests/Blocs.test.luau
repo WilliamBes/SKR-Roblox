@@ -131,4 +131,20 @@ assert(data.shelfMissions == #Config.ShelfMissions and Etagere.current(Config, d
 Economie.rebirth(Config, data)
 assert(Economie.slots(Config, data, bonus) == Config.ShelfStart + #Config.ShelfMissions, "gardées après un rebirth")
 
+-- Le bloc proposé est celui que le joueur regarde. Socles placés comme dans Carte.blockStand, place vers -z.
+local shop = Config.BlockShop
+local places = {}
+for i = 1, shop.count do
+	local a = math.rad(shop.first + (i - 1) // 2 * shop.step) * (if i % 2 == 1 then -1 else 1)
+	places[i] = { x = math.sin(a) * shop.arc, z = -math.cos(a) * shop.arc }
+end
+for i, place in places do
+	-- Devant lui côté place, puis devant lui en venant de l'extérieur de la boutique
+	assert(Blocs.facing(places, place.x, place.z - 4, { x = 0, z = 1 }, shop.near, shop.turn) == i, "socle regardé " .. i)
+	local ux, uz = place.x / shop.arc, place.z / shop.arc
+	assert(Blocs.facing(places, place.x + ux * 4, place.z + uz * 4, { x = -ux, z = -uz }, shop.near, shop.turn) == i, "socle depuis le bord " .. i)
+end
+assert(Blocs.facing(places, 0, shop.pad, { x = 0, z = 1 }, shop.near, shop.turn) == nil, "rien sur la plaque")
+assert(Blocs.facing(places, 0, -30, { x = 0, z = 1 }, shop.near, shop.turn) == nil, "rien de loin")
+
 print("Blocs OK")

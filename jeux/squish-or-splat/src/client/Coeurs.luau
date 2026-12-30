@@ -169,7 +169,7 @@ function Coeurs.start(ctx: any)
 	local function closest(): number?
 		local root = ctx.player.Character and ctx.player.Character.PrimaryPart
 		local hearted = ctx.state and ctx.state.hearted
-		if not root or not hearted then
+		if not root or not hearted or ctx.atBlockShop() then
 			return nil
 		end
 		local best: number?, distance = nil, Config.Hearts.reach

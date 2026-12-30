@@ -1,5 +1,6 @@
 -- La boutique de blocs sur la carte : les blocs à débloquer sur leurs socles, avec leur nom et leur prix, l'enseigne et le
--- bloc géant du toit, qui tournent. Marcher sur la plaque devant le comptoir ouvre la fenêtre (client/Plaques).
+-- bloc géant du toit, qui tournent. Le bloc choisi par le joueur saute sur son socle : client/Comptoir permet de l'acheter.
+-- Marcher sur la plaque devant le comptoir ouvre la fenêtre (client/Plaques).
 -- Le bâtiment et les socles sont construits par le serveur (Decor/Attractions).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -7,7 +8,9 @@ local RunService = game:GetService("RunService")
 local Blocs = require(ReplicatedStorage.Shared.Blocs)
 local Carte = require(ReplicatedStorage.Shared.Carte)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Comptoir = require(script.Parent.Comptoir)
 local UI = require(script.Parent.Composants)
+local Effets = require(script.Parent.Effets)
 local ModeleBloc = require(script.Parent.ModeleBloc)
 
 local MagasinBlocs = {}
@@ -50,9 +53,11 @@ function MagasinBlocs.start(ctx: any)
 	local stands: { any } = {}
 	for i = 1, Config.BlockShop.count do
 		local at = Carte.blockStand(i)
-		local gui = UI.make("BillboardGui", { Size = UDim2.fromScale(5, 1.9), LightInfluence = 0, MaxDistance = 70, Parent = anchor(at * CFrame.new(0, 5.5, 0), display) })
+		local host = anchor(at * CFrame.new(0, 5.5, 0), display)
+		local gui = UI.make("BillboardGui", { Size = UDim2.fromScale(5, 1.9), LightInfluence = 0, MaxDistance = 70, Parent = host })
 		stands[i] = {
 			at = at,
+			host = host,
 			kind = "",
 			name = UI.text({ Size = UDim2.fromScale(1, 0.55), Parent = gui }),
 			price = UI.text({ Position = UDim2.fromScale(0, 0.55), Size = UDim2.fromScale(1, 0.45), Parent = gui }),
@@ -115,6 +120,16 @@ function MagasinBlocs.start(ctx: any)
 	ctx.onLanguage(refresh)
 	ctx.onPrices(refresh)
 
+	local chosen = Comptoir.start(ctx, stands)
+	ctx.onEvent("blockUnlocked", function(kind: string)
+		for _, stand in stands do
+			if stand.kind == kind then
+				Effets.confetti((stand.at * CFrame.new(0, 3, 0)).Position, 30)
+			end
+		end
+	end)
+
+	local raised: any = nil -- socle dont le bloc saute
 	local spin = Config.BlockShop.roof
 	roof:pose(base * CFrame.new(0, spin, 1), ROOF_SCALE, 1, 1, 1)
 	RunService.Heartbeat:Connect(function()
@@ -126,6 +141,17 @@ function MagasinBlocs.start(ctx: any)
 		if near then
 			local clock = os.clock()
 			roof:pose(base * CFrame.new(0, spin + math.sin(clock * 1.4) * 0.35, 1) * CFrame.Angles(0, math.sin(clock * 0.6) * 0.7, 0), ROOF_SCALE, 1, 1, 1)
+			local index = chosen()
+			local stand = if index then stands[index] else nil
+			if raised and raised ~= stand and raised.pate then
+				raised.pate:pose(raised.at, SCALE, 1, 1, 1)
+			end
+			raised = stand
+			if stand and stand.pate then
+				local jump = math.abs(math.sin(clock * 3.2))
+				local squash = 1 + 0.1 * (1 - jump)
+				stand.pate:pose(stand.at * CFrame.new(0, jump * 0.6, 0) * CFrame.Angles(0, math.sin(clock * 1.6) * 0.35, 0), SCALE * 1.12, squash, 1 / squash, squash)
+			end
 		end
 	end)
 end

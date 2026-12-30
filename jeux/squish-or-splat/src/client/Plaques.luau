@@ -140,9 +140,14 @@ function Plaques.start(ctx: any)
 		ctx.sound("select")
 		ctx.openBlocks()
 	end
-	-- L'enseigne du bâtiment suffit : au-dessus de la plaque, tout cacherait le vendeur
-	shop.gui.Enabled = false
-	shop.write = function() end
+	-- Un seul mot, au ras du comptoir : plus haut, il cacherait le vendeur
+	shop.icon.Visible = false
+	shop.price.Visible = false
+	shop.gui.StudsOffset = Vector3.new(0, -1.6, 0)
+	shop.write = function()
+		shop.name.Text = ctx.tr("ui_allBlocks")
+	end
+	shop.write()
 	table.insert(pads, shop)
 	-- Celles du stand attendent de savoir où il est
 	local mine: any = nil
