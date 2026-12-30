@@ -18,6 +18,7 @@ Changelog.upcoming = {
 	},
 	visuals = {
 		"A button now opens the full block list as soon as you reach the block shop.",
+		"New phone layout: big Menu, Quests and Upgrade buttons, and nothing in the middle of the screen anymore.",
 	},
 }
 

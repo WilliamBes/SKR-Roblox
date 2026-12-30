@@ -37,7 +37,8 @@ Réglages de la place, une fois : 6 joueurs par serveur, « Studio Access to API
 - Boutique : 9 passes (dont les 2 blocs, pas encore créés sur Roblox) et 7 achats, offres dans l'interface, plaques au sol sur la place, devant la machine et sur chaque stand, offre pour récupérer un jouet perdu, essai gratuit de 2 minutes de la presse automatique. Un passe acheté peut être coupé puis rallumé. Chances affichées avant tout achat qui touche au hasard.
 - Tutoriel guidé d'une minute environ : le premier jouet se presse deux fois (la deuxième réussit toujours), puis le joueur choisit de le garder ou de risquer encore. La première amélioration a un gros bouton au centre, et le guide continue tout seul si le joueur l'ignore. Vient ensuite un premier tirage gratuit, puis visite de la boutique vers 5 minutes, jamais pendant le bloc géant.
 - Interface pour ordinateur et téléphone, 15 langues, réglages (volume de la musique, de la presse, des récompenses et des boutons, secousses coupées au départ, batailles de slime, langue, remise à zéro de la progression en deux confirmations), nouveautés, envoi d'un avis au créateur (fenêtre de Roblox) et renvoi vers les liens de la page du jeu.
-- En haut à droite, un bouton masque les boutons de l’écran (sauf pendant le guide des débutants). Sur téléphone, un second bouton ouvre la liste des joueurs avec leurs rebirths et leurs jouets.
+- Sur ordinateur et tablette, un bouton en haut à droite masque les boutons de l’écran (sauf pendant le guide des débutants).
+- Sur téléphone, l’argent est dans la barre du haut et trois gros boutons ouvrent chacun un panneau, un seul à la fois : Menu (toutes les fenêtres, dont la liste des joueurs avec leurs rebirths et leurs jouets), Quêtes et Améliorer. Une pastille rouge compte ce qui attend derrière chaque bouton. Rien ne reste au milieu de l’écran.
 - Statistiques : entonnoir du tutoriel, économie, événements.
 
 ## Images

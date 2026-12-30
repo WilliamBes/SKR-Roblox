@@ -102,6 +102,7 @@ function Fenetres.new(gui: ScreenGui)
 	})
 
 	local current: Window? = nil
+	local openListeners: { () -> () } = {}
 
 	-- La liste des joueurs de Roblox passe devant tout : cachée tant qu'une fenêtre est ouverte
 	local function showPlayers(visible: boolean)
@@ -184,6 +185,9 @@ function Fenetres.new(gui: ScreenGui)
 		shade.Visible = not window.side
 		showPlayers(false)
 		window.frame.Visible = true
+		for _, fn in openListeners do
+			fn()
+		end
 	end
 
 	-- Fenêtre dont l'appelant dessine tout le contenu (l'arbre d'améliorations, en plein écran)
@@ -209,6 +213,10 @@ function Fenetres.new(gui: ScreenGui)
 		open = open,
 		toggle = toggle,
 		close = close,
+		-- fn() chaque fois qu'une fenêtre s'ouvre
+		onOpen = function(fn: () -> ())
+			table.insert(openListeners, fn)
+		end,
 		isOpen = function(window: Window): boolean
 			return current == window
 		end,
