@@ -1349,7 +1349,7 @@ Config.Farm = {
 	parcels = { { 34, -112 }, { 80, -112 }, { 34, -38 }, { 80, -38 }, { 34, 36 }, { 80, 36 } },
 	-- Le panneau devant chaque parcelle, qui dit ce qu'on y plante : { x, z } depuis son centre, et de combien de degrés il se
 	-- tourne vers l'allée. size : { largeur, profondeur } au sol, une fois tourné ; reach : à cette distance on peut l'utiliser
-	seedSign = { -8, -25.2, 22, size = { 6.4, 3.4 }, reach = 8 },
+	seedSign = { -8, -25.2, 22, size = { 6.4, 3.4 }, reach = 6.5 },
 	-- at : centre ; turn : orientation en degrés (0 = façade vers la route) ; scale : place qu'il prend, en multiple d'un
 	-- bâtiment de 12 studs de côté (sa façade ne dépasse pas 8 × scale devant le centre : voir tests/Zones) ;
 	-- input, output : zones de chargement et de déchargement ; outputTurn : orientation de la sortie, dont

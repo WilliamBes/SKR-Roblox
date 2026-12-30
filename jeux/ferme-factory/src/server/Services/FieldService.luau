@@ -162,11 +162,12 @@ local function refreshPlants(farm: PlotService.Farm, data: any, now: number)
 	end
 end
 
--- Ce que dit le panneau de chaque parcelle : la culture, la qualité qui sera semée et combien il en reste
+-- Ce que dit le panneau de chaque parcelle : la culture, la qualité qui sera semée et combien il reste de graines de celle-ci
 local function showSigns(farm: PlotService.Farm, data: any)
 	for p, board in fields[farm.index].signs do
 		local crop = Semences.crop(Config, data, p)
-		PanneauGraine.montrer(board, crop, Travail.seedRarity(data, crop) or 0, Travail.seedCount(data, crop))
+		local rarity = Travail.seedRarity(data, crop) or 0
+		PanneauGraine.montrer(board, crop, rarity, Semences.stock(data, crop)[rarity] or 0)
 	end
 end
 

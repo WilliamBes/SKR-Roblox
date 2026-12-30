@@ -84,8 +84,12 @@ for p in farm.parcels do
 			clear(key, { (zone[1] + zone[2]) / 2, (zone[3] + zone[4]) / 2 }, (zone[2] - zone[1]) / 2, (zone[4] - zone[3]) / 2)
 		end
 	end
-	-- De la première rangée de cases, l'invite du panneau ne gêne pas le travail
-	assert(farm.parcels[p][2] - (Config.Field.size - 1) * farm.tile / 2 - spot[2] >= farm.seedSign.reach - 1, "panneau de graine trop près des cases")
+	-- Depuis le milieu d'une case, on est trop loin pour que l'invite du panneau s'affiche
+	local first = -(Config.Field.size - 1) / 2
+	for column = 0, Config.Field.size - 1 do
+		local x, z = farm.parcels[p][1] + (first + column) * farm.tile - spot[1], farm.parcels[p][2] + first * farm.tile - spot[2]
+		assert(math.sqrt(x * x + z * z) > farm.seedSign.reach, "panneau de graine trop près des cases")
+	end
 end
 
 -- Les abords du champ : entre les parcelles et la clôture, hors des chemins, sans se toucher

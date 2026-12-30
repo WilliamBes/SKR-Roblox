@@ -85,7 +85,7 @@ function PanneauGraine.build(parent: Instance, cf: CFrame): Part
 	return board
 end
 
--- Accorde le panneau à ce qu'on plante. rarity : la qualité semée, 0 sans graine ; count : combien il en reste
+-- Accorde le panneau à ce qu'on plante. rarity : la qualité semée, 0 sans graine ; count : combien il en reste de cette qualité
 function PanneauGraine.montrer(board: Part, crop: string, rarity: number, count: number)
 	if board:GetAttribute("Crop") ~= crop then
 		local model = board.Parent :: Model
