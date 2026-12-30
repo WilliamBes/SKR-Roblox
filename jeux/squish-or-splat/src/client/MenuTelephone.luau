@@ -214,6 +214,7 @@ function MenuTelephone.start(ctx: any)
 			move(ctx.menuFrame, phone.menu, UDim2.fromOffset(PANEL.margin, PANEL.margin))
 			move(ctx.upgradeColumn, phone.upgrades, UDim2.new())
 			doors.Menu.button.Visible, doors.Ameliorer.button.Visible = small, small
+			doors.Quetes.button.Visible = small and ctx.missionsFrame ~= nil and ctx.missionsFrame.Visible
 			arrange()
 			refresh()
 		end)
