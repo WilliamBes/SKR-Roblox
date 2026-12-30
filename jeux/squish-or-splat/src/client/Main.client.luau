@@ -20,6 +20,7 @@ local Geant = require(script.Parent.Geant)
 local Hebdo = require(script.Parent.Hebdo)
 local Hud = require(script.Parent.Hud)
 local MagasinBlocs = require(script.Parent.MagasinBlocs)
+local MenuTelephone = require(script.Parent.MenuTelephone)
 local Messages = require(script.Parent.Messages)
 local Objectifs = require(script.Parent.Objectifs)
 local PanneauPresse = require(script.Parent.PanneauPresse)
@@ -40,6 +41,7 @@ end
 
 Sons.start(ctx)
 Effets.start(ctx)
+MenuTelephone.start(ctx) -- avant tous ceux qui rangent quelque chose dans ses panneaux
 Messages.start(ctx)
 Hud.start(ctx)
 -- Boutons du menu, dans l'ordre
@@ -58,6 +60,7 @@ PanneauPresse.start(ctx)
 Geant.start(ctx)
 Objectifs.start(ctx)
 Affichage.start(ctx)
+ctx.phone.ready()
 Plaques.start(ctx)
 Classements.start(ctx)
 Hebdo.start(ctx)

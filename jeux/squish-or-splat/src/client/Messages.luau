@@ -18,8 +18,9 @@ function Messages.start(ctx: any)
 	-- Les messages passent sous la bulle du guide ou le tableau du duel quand ils sont là
 	task.spawn(function()
 		local guide, duel = ctx.gui:WaitForChild("Guide"), ctx.gui:WaitForChild("Duel")
+		local spot = ctx.phone.top(holder)
 		local function place()
-			holder.Position = UDim2.new(0.5, 0, 0, if duel.Visible then 100 elseif guide.Visible then 70 else 6)
+			spot.setY(if duel.Visible then 100 elseif guide.Visible then 70 else 6)
 		end
 		guide:GetPropertyChangedSignal("Visible"):Connect(place)
 		duel:GetPropertyChangedSignal("Visible"):Connect(place)

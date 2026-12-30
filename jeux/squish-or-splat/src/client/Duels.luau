@@ -53,6 +53,7 @@ function Duels.start(ctx: any)
 	------------------------------------------------------------------------------------------------
 	-- Défi reçu : une carte qui n'interrompt pas le jeu
 	local ask = UI.make("Frame", { Name = "Defi", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 60), Size = UDim2.fromOffset(400, 112), BackgroundTransparency = 1, Visible = false, ZIndex = 36, Parent = ctx.gui })
+	ctx.phone.top(ask)
 	local askFace = UI.surface(ask, "orange", 20)
 	local askText = UI.text({ Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -28, 0, 38), Max = 24, Parent = askFace })
 	local asker: number? = nil
@@ -83,6 +84,7 @@ function Duels.start(ctx: any)
 	------------------------------------------------------------------------------------------------
 	-- Pendant le duel : le meilleur jouet de chacun, et le temps qui reste
 	local board = UI.make("Frame", { Name = "Duel", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.fromOffset(560, 90), BackgroundTransparency = 1, Visible = false, ZIndex = 14, Parent = ctx.gui })
+	ctx.phone.top(board)
 	local face = UI.surface(board, "dark", 20)
 	local function column(right: boolean)
 		local x = if right then 1 else 0

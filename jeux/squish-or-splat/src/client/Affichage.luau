@@ -1,5 +1,5 @@
--- En haut à droite : un bouton qui masque les boutons de l'écran, et sur téléphone la liste des joueurs
--- (celle de Roblox n'y a pas la place).
+-- En haut à droite : un bouton qui masque les boutons de l'écran. Sur téléphone ils sont déjà rangés (MenuTelephone) :
+-- il disparaît, et le menu ouvre la liste des joueurs (celle de Roblox n'y a pas la place).
 local Players = game:GetService("Players")
 
 local UI = require(script.Parent.Composants)
@@ -19,8 +19,8 @@ local function guided(state: any): boolean
 end
 
 function Affichage.start(ctx: any)
-	local menu = ctx.gui:WaitForChild("Menu") :: Frame
-	local upgrades = ctx.gui:WaitForChild("Ameliorations") :: Frame
+	local menu = ctx.menuFrame :: Frame
+	local upgrades = ctx.upgradeColumn :: Frame
 	local hidden = false
 
 	local toggle, face = UI.bubbleButton({ Name = "Masquer", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 8), Size = UDim2.fromOffset(SIDE, SIDE), Parent = ctx.gui }, "info", 16, function()
@@ -63,11 +63,14 @@ function Affichage.start(ctx: any)
 		list.CanvasSize = UDim2.fromOffset(0, #everyone * ROW + 4)
 	end
 
-	local players, playersFace = UI.bubbleButton({ Name = "ListeJoueurs", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24 - SIDE, 0, 8), Size = UDim2.fromOffset(SIDE, SIDE), Parent = ctx.gui }, "purple", 16, function()
+	-- Ajouté en dernier : sur grand écran, où il est caché, il ne décale aucun bouton du menu
+	local players = ctx.addButton("ListeJoueurs", "friends", "ui_players", "info", function()
 		ctx.fenetres.toggle(window)
 		fill()
 	end)
-	UI.icon(playersFace, "friends", UDim2.fromScale(0.5, 0.5), 40)
+	ctx.onScreen(function(small)
+		players.Visible = small
+	end)
 
 	-- Quelque chose attend derrière les boutons masqués : un rappel sur le bouton qui les ramène
 	local function waiting(): boolean
@@ -89,17 +92,17 @@ function Affichage.start(ctx: any)
 		local last = 0
 		while true do
 			local forced = guided(ctx.state)
-			ctx.hidden = hidden and not forced
+			local small = ctx.smallScreen()
+			ctx.hidden = hidden and not forced and not small
 			menu.Visible = not ctx.hidden
 			upgrades.Visible = not ctx.hidden
-			toggle.Visible = not forced
+			toggle.Visible = not forced and not small
 			minus.Visible = not ctx.hidden
 			plus.Visible = ctx.hidden
 			dot.Visible = ctx.hidden and waiting()
-			players.Visible = ctx.smallScreen()
 			-- Sur grand écran, à gauche de la liste de Roblox, qui passe devant tout
 			local scale = ctx.gui:FindFirstChildOfClass("UIScale")
-			local margin = if ctx.smallScreen() then 14 else math.ceil(ROBLOX_LIST / (if scale then scale.Scale else 1))
+			local margin = math.ceil(ROBLOX_LIST / (if scale then scale.Scale else 1))
 			toggle.Position = UDim2.new(1, -margin, 0, 8)
 			if window.frame.Visible and os.clock() - last > 1 then
 				last = os.clock()

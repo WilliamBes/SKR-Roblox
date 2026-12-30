@@ -204,9 +204,10 @@ local GLYPHS: { [string]: { { number } } } = {
 	right = { { 9, 5, 16, 12, 9, 19 } },
 	check = { { 4, 13, 9.5, 18.5, 20, 6.5 } },
 	arrow = { { 3, 12, 20, 12 }, { 13, 5, 20, 12, 13, 19 } },
+	menu = { { 3, 5, 21, 5 }, { 3, 12, 21, 12 }, { 3, 19, 21, 19 } },
 }
 
--- Signe centré sur position : plus, minus, cross, left, right, check, arrow ou lock
+-- Signe centré sur position : plus, minus, cross, left, right, check, arrow, menu ou lock
 function Composants.glyph(parent: GuiObject, kind: string, position: UDim2, size: number, color: Color3, zIndex: number?): Frame
 	local holder = make("Frame", {
 		Name = "Signe",
@@ -391,6 +392,25 @@ function Composants.dot(button: GuiObject): Frame
 		ZIndex = 5,
 		Parent = button,
 	}, { Composants.corner(9), Composants.stroke(WHITE, 2.5) })
+end
+
+-- Pastille de rappel avec un nombre, qui dépasse du coin d'un bouton. set(nombre) : cachée à zéro
+function Composants.counter(button: GuiObject): (number) -> ()
+	local frame = make("Frame", {
+		Name = "Nombre",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 9, 0, -10),
+		BackgroundColor3 = Tones.red[2],
+		Visible = false,
+		ZIndex = 8,
+		Parent = button,
+	}, { make("UICorner", { CornerRadius = UDim.new(0.5, 0) }), Composants.stroke(WHITE, 2.5) })
+	local label = Composants.text({ Position = UDim2.new(0, 3, 0.14, 0), Size = UDim2.new(1, -6, 0.74, 0), Max = 20, Outline = Tones.red[4], Parent = frame })
+	return function(count: number)
+		frame.Visible = count > 0
+		frame.Size = UDim2.fromOffset(if count > 9 then 38 else 30, 30)
+		label.Text = tostring(math.min(count, 99))
+	end
 end
 
 export type Pill = { frame: Frame, label: TextLabel, set: (string, string?, Color3?) -> () }

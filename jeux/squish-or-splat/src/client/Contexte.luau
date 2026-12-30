@@ -33,6 +33,18 @@ function Contexte.new()
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
 	rescale()
 
+	-- La place libre dans la barre du haut, à droite des boutons de Roblox : l'argent s'y met sur téléphone
+	local bar = Instance.new("ScreenGui")
+	bar.Name = "Barre"
+	bar.ResetOnSpawn = false
+	bar.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	bar.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
+	bar.DisplayOrder = gui.DisplayOrder - 1 -- sous le voile des fenêtres
+	bar.Parent = gui.Parent
+	local barScale = Instance.new("UIScale")
+	barScale.Scale = scale.Scale
+	barScale.Parent = bar
+
 	local stateListeners: { (any) -> () } = {}
 	local eventListeners: { [string]: { (...any) -> () } } = {}
 
@@ -40,11 +52,38 @@ function Contexte.new()
 		player = player,
 		gui = gui,
 		scale = scale,
+		bar = bar,
 		state = nil :: any,
 	}
 
 	function ctx.smallScreen(): boolean
 		return camera.ViewportSize.X < SMALL
+	end
+
+	-- fn(petit écran ?) tout de suite, puis chaque fois que la taille de l'écran ou de la barre du haut change
+	local screenListeners: { (boolean) -> () } = {}
+	local waiting = false
+	local function resized()
+		if waiting then
+			return
+		end
+		waiting = true
+		-- Échelle et tailles changent l'une après l'autre : une seule mise en place, quand tout est à jour
+		task.defer(function()
+			waiting = false
+			barScale.Scale = scale.Scale
+			for _, fn in screenListeners do
+				fn(ctx.smallScreen())
+			end
+		end)
+	end
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(resized)
+	scale:GetPropertyChangedSignal("Scale"):Connect(resized)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resized)
+	bar:GetPropertyChangedSignal("AbsoluteSize"):Connect(resized)
+	function ctx.onScreen(fn: (boolean) -> ())
+		table.insert(screenListeners, fn)
+		fn(ctx.smallScreen())
 	end
 
 	-- Réglages du joueur : ceux de sa sauvegarde à l'arrivée, puis il les change lui-même
