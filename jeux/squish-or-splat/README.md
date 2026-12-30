@@ -14,7 +14,7 @@ Réglages de la place, une fois : 6 joueurs par serveur, « Studio Access to API
 
 - La boucle : trois blocs au choix, jusqu'à quatre pressions (100, 75, 60 puis 45 %). Une réussite monte d'une rareté et double le gain. Un échec donne une crêpe, qui rapporte quatre fois moins, et remplit une jauge : après cinq crêpes, la prochaine pression risquée ne peut plus rater.
 - Boutique de blocs : une fenêtre explique chaque bloc, avec ses chances. Gelée, Riche et Bulle au départ ; Jumeau, Prisme, Fer et Météore se débloquent avec 1, 2, 3 et 4 rebirths et de l'argent du jeu, pour toujours ; Royal et Galaxie en Robux. Le joueur allume ceux qu'il veut voir passer, trois au moins. Blocs surprise : Jumbo (jouet géant à coup sûr, une rareté de plus), Golden (jouet doré, une rareté de plus) et Party (le week-end).
-- La boutique de blocs existe aussi sur la carte, au bord de la place : les blocs à débloquer y sont exposés avec leur prix, et marcher sur la plaque devant le comptoir ouvre la fenêtre.
+- La boutique de blocs existe aussi sur la carte, au bord de la place : les blocs à débloquer y sont exposés avec leur prix, et un bouton ouvre la liste complète dès qu’on y entre (ou la plaque devant le comptoir). Devant un bloc, ou en le touchant, une barre montre ce qu’il fait, ses chances et son prix, et permet de l’acheter tout de suite.
 - Versions rares, tirées à la première pression : géante (x2), dorée (x3), arc-en-ciel (x8). Leurs chances sont dans la fenêtre « Odds ».
 - Séries : garder des jouets d'affilée sans rater donne un bonus d'argent et un son qui monte.
 - Toujours un petit but à l'écran : trois missions courtes, payées en tirages gratuits.

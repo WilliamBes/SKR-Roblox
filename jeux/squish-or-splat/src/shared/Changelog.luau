@@ -12,7 +12,14 @@ Changelog.sections = {
 }
 
 -- Pas encore en ligne
-Changelog.upcoming = {}
+Changelog.upcoming = {
+	features = {
+		"Buy a block right where you see it: walk up to it in the block shop, or tap it, and a bar shows what it does, its odds and its price.",
+	},
+	visuals = {
+		"A button now opens the full block list as soon as you reach the block shop.",
+	},
+}
 
 Changelog.entries = {
 	{

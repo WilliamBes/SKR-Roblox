@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Blocs = require(ReplicatedStorage.Shared.Blocs)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Presse = require(ReplicatedStorage.Shared.Presse)
+local AchatBloc = require(script.Parent.AchatBloc)
 local Cadrage = require(script.Parent.Cadrage)
 local UI = require(script.Parent.Composants)
 local Fenetres = require(script.Parent.Fenetres)
@@ -46,9 +47,7 @@ function BoutiqueBlocs.start(ctx: any)
 	local scroll = Fenetres.scroll(window.face, UDim2.fromOffset(16, 10), UDim2.fromOffset(WIDTH - 28, HEIGHT - 62 - 18))
 	local shown = ""
 
-	local function passes(state: any): { [string]: boolean }
-		return if state.restricted then {} else state.passes
-	end
+	local passes = AchatBloc.passes
 
 	local function base(kind: string, x: number, y: number): Frame
 		local color = UI.rgb(Config.Blocks[kind].color)
@@ -72,49 +71,31 @@ function BoutiqueBlocs.start(ctx: any)
 
 	-- Déjà à lui : ses chances, et de quoi le couper
 	local function mine(kind: string, x: number, y: number)
-		local state = ctx.state
+		local offer = AchatBloc.offer(ctx, kind) :: AchatBloc.Offer
 		local box = base(kind, x, y)
 		oddsButton(box, kind, LEFT, 118)
-		local on = Blocs.isOn(Config, state, kind, passes(state))
-		local switch = Fenetres.action(box, UDim2.fromOffset(LEFT + 128, 104), UDim2.fromOffset(118, 40), "go", function()
-			if on and #Blocs.pool(Config, ctx.state, passes(ctx.state)) <= Config.BlockMin then
-				ctx.message(ctx.tr("blocks_min", { Config.BlockMin }), "bad")
-				ctx.sound("bad")
-				return
-			end
-			ctx.send("blockToggle", kind)
-		end, 21)
-		switch.set(ctx.tr(if on then "ui_on" else "ui_off"), if on then "go" else "off")
+		local switch = Fenetres.action(box, UDim2.fromOffset(LEFT + 128, 104), UDim2.fromOffset(118, 40), "go", offer.act, 21)
+		switch.set(offer.text, offer.tone)
 		switch.button.Name = "Activer_" .. kind
 	end
 
 	-- À débloquer : rebirths et argent du jeu, ou Robux
 	local function locked(kind: string, x: number, y: number)
-		local state, info = ctx.state, Config.Blocks[kind]
+		local info = Config.Blocks[kind]
+		local offer = AchatBloc.offer(ctx, kind) :: AchatBloc.Offer
 		local box = base(kind, x, y)
 		if info.pass then
 			-- Un bloc contient un tirage : ses chances exactes, avant l'achat
-			local buy = Fenetres.action(box, UDim2.fromOffset(LEFT, 104), UDim2.fromOffset(128, 40), "sel", function()
-				ctx.buy(info.pass)
-			end, 24)
-			buy.set(ctx.price(info.pass), "sel")
+			local buy = Fenetres.action(box, UDim2.fromOffset(LEFT, 104), UDim2.fromOffset(128, 40), "sel", offer.act, 24)
+			buy.set(offer.text, offer.tone)
 			buy.button.Name = "Acheter_" .. info.pass
 			oddsButton(box, kind, LEFT + 136, 110)
 			return
 		end
-		local price = Blocs.price(Config, state, kind)
-		local rich = price ~= nil and state.money >= price
-		local get = Fenetres.action(box, UDim2.fromOffset(LEFT, 104), UDim2.fromOffset(INNER, 40), "go", function()
-			if rich then
-				ctx.send("blockUnlock", kind)
-			elseif not price then
-				ctx.openRebirth()
-			else
-				ctx.sound("bad")
-			end
-		end, 21)
-		get.set(if price then ctx.money(price) else ctx.tr("lock_rebirth", { info.unlock.rebirths }) .. " + " .. ctx.money(info.unlock.cost), if rich then "go" else "off")
-		if not price then
+		local waits = offer.kind == "rebirth"
+		local get = Fenetres.action(box, UDim2.fromOffset(LEFT, 104), UDim2.fromOffset(INNER, 40), "go", offer.act, 21)
+		get.set(if waits then offer.text .. " + " .. ctx.money(info.unlock.cost) else offer.text, offer.tone)
+		if waits then
 			UI.leading(get.label, "lock", 30)
 		end
 		get.button.Name = "Debloquer_" .. kind
