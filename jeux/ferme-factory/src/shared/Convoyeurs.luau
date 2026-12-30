@@ -14,6 +14,10 @@ export type Point = { number } -- { x, y, z } dans le repère de la ferme ; y : 
 export type Trace = { points: { Point }, sens: { Point }, starts: { number }, length: number }
 -- Un appui sous un pont, à la distance at du départ : son pied, la hauteur du tapis au-dessus, sa direction et sa pente
 export type Appui = { at: number, x: number, z: number, y: number, dx: number, dz: number, pente: number }
+-- L'aiguillage d'une dérivation. Sur le tapis on, à ces distances de son départ : depart, où leurs chemins se séparent ; choix, où
+-- l'objet qui arrive reçoit son côté ; milieu, l'axe de la dérivation ; suite, où la plateforme laisse place au tapis suivant.
+-- bord : sur la dérivation, là où commence son propre tapis
+export type Fourche = { on: string, depart: number, choix: number, milieu: number, suite: number, bord: number }
 -- La tranchée par où il descend sous une route ou un chemin : la bouche du tunnel, et la direction qui remonte vers l'air libre
 export type Tranchee = { x: number, z: number, dx: number, dz: number }
 -- Un moteur au bas d'une montée : sous le milieu du tapis, la direction de la marche, et de quel côté il est (1 à droite)
@@ -175,7 +179,8 @@ function Convoyeurs.trace(config: any, key: string): Trace
 			continue
 		end
 		local radius = if math.abs(into[2]) + math.abs(out[2]) < 1e-6 then look.turn else look.ease
-		local cut = math.min(radius * math.tan(bend / 2), before * 0.49, after * 0.49)
+		-- Chaque virage prend au plus la moitié d'un bout droit, ou tout le premier et tout le dernier
+		local cut = math.min(radius * math.tan(bend / 2), before * (if i == 2 then 0.98 else 0.49), after * (if i == #corners - 1 then 0.98 else 0.49))
 		radius = cut / math.tan(bend / 2)
 		-- Vers l'intérieur du virage, d'équerre avec l'arrivée
 		local aside = unit(plus(out, into, -cosine))
@@ -215,6 +220,52 @@ function Convoyeurs.lieu(trace: Trace, distance: number): (Point, Point)
 	local t = math.clamp((distance - trace.starts[low]) / (trace.starts[low + 1] - trace.starts[low]), 0, 1)
 	local into, out = trace.sens[low], trace.sens[low + 1]
 	return plus(a, plus(b, a, -1), t), (unit(plus(into, plus(out, into, -1), t)))
+end
+
+-- Distance du départ au point du tapis le plus proche de celui-là
+local function jusqua(trace: Trace, spot: Point): number
+	local best, least = 0, math.huge
+	for i = 1, #trace.points - 1 do
+		local a, way = trace.points[i], plus(trace.points[i + 1], trace.points[i], -1)
+		local t = math.clamp(dot(plus(spot, a, -1), way) / dot(way, way), 0, 1)
+		local gap = plus(spot, plus(a, way, t), -1)
+		if dot(gap, gap) < least then
+			best, least = trace.starts[i] + t * (trace.starts[i + 1] - trace.starts[i]), dot(gap, gap)
+		end
+	end
+	return best
+end
+
+-- L'aiguillage d'où part cette dérivation, ou nil si ce convoyeur part d'un bâtiment
+function Convoyeurs.fourche(config: any, key: string): Fourche?
+	local belt, look = config.Belts[key], config.BeltLook
+	if not belt.fork then
+		return nil
+	end
+	local level = Convoyeurs.niveaux(config).haut
+	local trace, tronc = Convoyeurs.trace(config, key), Convoyeurs.trace(config, belt.fork)
+	local depart = jusqua(tronc, { belt.path[1][1], level, belt.path[1][2] })
+	local milieu = jusqua(tronc, { belt.path[2][1], level, belt.path[2][2] })
+	-- La fin du virage
+	local side = unit({ belt.path[3][1] - belt.path[2][1], 0, belt.path[3][2] - belt.path[2][2] })
+	local bord = 0
+	for i, sens in trace.sens do
+		if dot(sens, side) > 0.9999 then
+			bord = trace.starts[i]
+			break
+		end
+	end
+	return { on = belt.fork, depart = depart, choix = depart - look.fork.lead, milieu = milieu, suite = milieu + look.fork.joint, bord = bord }
+end
+
+-- La dérivation qui part de ce tapis, ou nil
+function Convoyeurs.derivation(config: any, key: string): string?
+	for _, other in config.BeltOrder do
+		if config.Belts[other].fork == key then
+			return other
+		end
+	end
+	return nil
 end
 
 -- La partie du tapis qu'on ne voit jamais, sous terre : { de, à } à chaque passage. reach : de combien on voit dans la bouche
@@ -301,7 +352,9 @@ function Convoyeurs.appuis(config: any, key: string): { Appui }
 	end
 	local STEP = 0.25
 	local last, best, bestAt = nil, nil, 0
-	for distance = 0, trace.length, STEP do
+	-- Une dérivation s'accroche à la plateforme de l'autre : son premier appui vient un peu après
+	local fourche = Convoyeurs.fourche(config, key)
+	for distance = if fourche then fourche.bord + look.span / 3 else 0, trace.length, STEP do
 		local at = Convoyeurs.lieu(trace, distance)
 		if at[2] < look.legs then
 			-- Près du sol : le châssis a ses propres pieds

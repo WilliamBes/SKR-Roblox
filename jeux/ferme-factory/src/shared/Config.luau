@@ -502,7 +502,8 @@ Config.CourierRules = { 0, 1.1, 1.2, 1.3 }
 -- Convoyeurs : de quel bâtiment à quel bâtiment, et débit en objets par seconde. path : les angles de son tracé sur la
 -- ferme, de la sortie de l'un à l'entrée de l'autre, { x, z, niveau }. Sans niveau, il passe au ras du sol ; « haut » :
 -- au-dessus d'un chemin de terre ; « sous » : sous une route ou un chemin ; un nombre : cette hauteur (voir shared/Convoyeurs, et tests/Convoyeurs qui vérifie
--- chaque traversée). motors : le côté du moteur au bas de chaque montée, 1 à droite de la marche, -1 à gauche
+-- chaque traversée). motors : le côté du moteur au bas de chaque montée, 1 à droite de la marche, -1 à gauche. fork : c'est une
+-- dérivation, qui quitte ce tapis-là vers la droite. Son tracé part du milieu de l'autre, au même niveau et dans le même sens
 Config.Belts = {
 	beltMill = {
 		from = "field",
@@ -536,11 +537,23 @@ Config.Belts = {
 		to = "bakery",
 		item = "flour",
 		perSecond = 1,
-		path = { { -62.2, 8.4 }, { -62.2, 45.5 }, { -62.2, 62.9, "haut" }, { -66, 78.5, "haut" }, { -66, 95.9 }, { -60, 95.9 }, { -60, 89.6 } },
+		-- La montée s'écarte un peu du petit chemin, pour la place de ses appuis ; puis à plat, de z = 62,4 à 68, sur la
+		-- plateforme de l'aiguillage
+		path = {
+			{ -62.2, 8.4 },
+			{ -62.2, 43.9 },
+			{ -62.2, 51.5, 5.34 },
+			{ -62.9, 61.3, "haut" },
+			{ -62.9, 68.6, "haut" },
+			{ -66, 78.5, "haut" },
+			{ -66, 95.9 },
+			{ -60, 95.9 },
+			{ -60, 89.6 },
+		},
 		motors = { 1 },
 	},
 	-- Les trois de la pâtisserie. Le lait passe derrière l'étable ; les œufs plongent sous le chemin et sous la farine, et ne
-	-- ressortent qu'une fois l'allée du fond passée ; la farine se détache en l'air de celle de la boulangerie
+	-- ressortent qu'une fois l'allée du fond passée ; la farine quitte celle de la boulangerie à l'aiguillage, en haut du pont
 	beltMilk = {
 		from = "dairy",
 		to = "pastry",
@@ -559,7 +572,9 @@ Config.Belts = {
 			{ -14.6, 66.5 },
 			{ -46.4, 66.5 },
 			{ -53.2, 66.5, "sous" },
-			{ -118, 66.5, "sous" },
+			{ -58, 66.5, "sous" },
+			{ -63.5, 72, "sous" },
+			{ -118, 72, "sous" },
 			{ -118, 78.2, "sous" },
 			{ -118, 85 },
 			{ -118, 91.9 },
@@ -573,13 +588,15 @@ Config.Belts = {
 		to = "pastry",
 		item = "flour",
 		perSecond = 1,
+		fork = "beltFlour",
 		path = {
-			{ -64.2, 58.5, 8 },
-			{ -67, 58.5, 8 },
-			{ -80.5, 58.5 },
-			{ -123, 58.5 },
-			{ -123, 61 },
-			{ -123, 67.8, "sous" },
+			{ -62.9, 62.45, "haut" },
+			{ -62.9, 64.7, "haut" },
+			{ -67.3, 64.7, "haut" },
+			{ -84.7, 64.7 },
+			{ -103.2, 64.7 },
+			{ -110, 64.7, "sous" },
+			{ -123, 64.7, "sous" },
 			{ -123, 78.2, "sous" },
 			{ -123, 85 },
 			{ -123, 87.4 },
@@ -599,6 +616,9 @@ Config.BeltShare = { plenty = 100, least = 0.25, ahead = 2 }
 -- moteur l'entraîne, au bas d'une montée. turn, ease :
 -- rayon des virages et des changements de pente ; span : écart le plus grand entre deux appuis d'un pont. gap : écart entre
 -- deux objets, speed : allure du tapis en studs par seconde, linger : secondes où il tourne encore sans rien porter.
+-- fork : l'aiguillage d'une dérivation. lead : le bras choisit un côté quand l'objet est à cette distance du virage ; swing : ses
+-- secondes pour basculer ; joint : du milieu de l'aiguillage à la fin de la plateforme, où commence le tapis suivant ; clear : après
+-- le virage, le chemin au bout duquel un sac est tout entier sur la dérivation.
 -- trench : { largeur, distance de la bouche du tunnel au bout de la tranchée } par où il descend sous une route.
 -- view : jusqu'où ses objets avancent à chaque image, puis jusqu'où on les voit (phone : sur téléphone)
 Config.BeltLook = {
@@ -616,6 +636,7 @@ Config.BeltLook = {
 	gap = 7,
 	speed = 7,
 	linger = 2,
+	fork = { lead = 1.6, swing = 0.25, joint = 2.7, clear = 1.2 },
 	view = { 150, 420 },
 	phone = { 90, 260 },
 }
@@ -1326,6 +1347,9 @@ Config.Farm = {
 	zone = { 9, 6 }, -- zone où l'on dépose : largeur, profondeur (celles où l'on prend : Config.Storage)
 	-- Centre de chaque parcelle, dans l'ordre d'achat
 	parcels = { { 34, -112 }, { 80, -112 }, { 34, -38 }, { 80, -38 }, { 34, 36 }, { 80, 36 } },
+	-- Le panneau devant chaque parcelle, qui dit ce qu'on y plante : { x, z } depuis son centre, et de combien de degrés il se
+	-- tourne vers l'allée. size : { largeur, profondeur } au sol, une fois tourné ; reach : à cette distance on peut l'utiliser
+	seedSign = { -8, -25.2, 22, size = { 6.4, 3.4 }, reach = 8 },
 	-- at : centre ; turn : orientation en degrés (0 = façade vers la route) ; scale : place qu'il prend, en multiple d'un
 	-- bâtiment de 12 studs de côté (sa façade ne dépasse pas 8 × scale devant le centre : voir tests/Zones) ;
 	-- input, output : zones de chargement et de déchargement ; outputTurn : orientation de la sortie, dont
@@ -1415,10 +1439,10 @@ Config.Farm = {
 		milker = { -77.5, 95 },
 		confectioner = { -164, 94.5 },
 		beltMill = { 17, -9 },
-		beltFlour = { -70, 65.5 },
+		beltFlour = { -70, 58 },
 		beltMilk = { -141.7, 93 },
 		beltEgg = { -21, 61 },
-		beltBranch = { -76, 64.5 },
+		beltBranch = { -76, 58 },
 	},
 	-- Le garage. at, size : sa dalle, son milieu puis { largeur, profondeur } ; places : le milieu de ses deux places, la 1,
 	-- celle du joueur, près de l'allée, et la 2, celle du livreur ; kiosk : entre les deux, la borne qui les attribue
