@@ -13,6 +13,7 @@ local Hud = {}
 
 local ICONS = { power = "power", speed = "bolt" }
 local TONES = { power = "pink", speed = "orange" }
+local BAR = { money = 282, height = 58, offer = 78, friends = 120, gap = 8 } -- dans la barre du haut, sur téléphone
 
 -- Petite pastille d'achat Robux, cachée si le joueur a déjà le pass ou ne peut pas l'acheter
 function Hud.offer(ctx: any, parent: GuiObject, key: string, position: UDim2, size: UDim2, text: string, zIndex: number?, icon: string?): TextButton
@@ -38,10 +39,40 @@ function Hud.start(ctx: any)
 	local face = UI.surface(money, "dark", 20)
 	local amount = UI.text({ Name = "Montant", Position = UDim2.fromOffset(12, 5), Size = UDim2.fromOffset(222, 42), Max = 40, TextColor3 = UI.Colors.cash, TextXAlignment = Enum.TextXAlignment.Left, Parent = face })
 	local rate = UI.text({ Position = UDim2.fromOffset(13, 47), Size = UDim2.fromOffset(150, 23), Max = 20, TextColor3 = Color3.fromHex("a9ff8a"), TextXAlignment = Enum.TextXAlignment.Left, Parent = face })
-	Hud.offer(ctx, money, "money", UDim2.fromOffset(180, 44), UDim2.fromOffset(78, 38), "$ x2")
+	local double = Hud.offer(ctx, money, "money", UDim2.fromOffset(180, 44), UDim2.fromOffset(78, 38), "$ x2")
 	local friends = UI.pill({ Name = "Amis", Position = UDim2.fromOffset(4, 90), Size = UDim2.fromOffset(120, 26), Visible = false, Parent = money }, "", "purple")
 	UI.leading(friends.label, "friends", 26)
 	ctx.friendsPill = friends.frame -- déplacée par Objectifs selon la taille de l'écran
+
+	-- Sur téléphone, tout sur une ligne dans la barre du haut : montant, gain, puis l'offre et les amis à côté
+	local moneyScale = UI.make("UIScale", { Parent = money })
+	local function placeMoney(small: boolean)
+		money.Parent = if small then ctx.bar else ctx.gui
+		money.AnchorPoint = Vector2.new(0, if small then 0.5 else 0)
+		money.Position = if small then UDim2.new(0, BAR.gap, 0.5, -2) else UDim2.fromOffset(14, 8)
+		money.Size = if small then UDim2.fromOffset(BAR.money, BAR.height) else UDim2.fromOffset(250, 78)
+		amount.Position = if small then UDim2.fromOffset(14, 9) else UDim2.fromOffset(12, 5)
+		amount.Size = if small then UDim2.fromOffset(158, 40) else UDim2.fromOffset(222, 42)
+		rate.AnchorPoint = Vector2.new(if small then 1 else 0, 0)
+		rate.Position = if small then UDim2.new(1, -12, 0, 17) else UDim2.fromOffset(13, 47)
+		rate.Size = if small then UDim2.fromOffset(94, 25) else UDim2.fromOffset(150, 23)
+		rate.TextXAlignment = if small then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
+		double.Position = if small then UDim2.fromOffset(BAR.money + BAR.gap, 8) else UDim2.fromOffset(180, 44)
+		moneyScale.Scale = 1
+		if small then
+			local beside = BAR.money + BAR.gap + (if double.Visible then BAR.offer + BAR.gap else 0)
+			friends.frame.Position = UDim2.fromOffset(beside, 14)
+			-- Barre étroite (téléphone debout) : tout rétrécit pour tenir
+			local wanted = BAR.gap + beside + (if friends.frame.Visible then BAR.friends else 0)
+			moneyScale.Scale = math.clamp(ctx.bar.AbsoluteSize.X / ctx.scale.Scale / wanted, 0.4, 1)
+		end
+	end
+	ctx.onScreen(placeMoney)
+	for _, object in { double, friends.frame } do
+		object:GetPropertyChangedSignal("Visible"):Connect(function()
+			placeMoney(ctx.smallScreen())
+		end)
+	end
 
 	local shown, target, income = 0, 0, 0
 	RunService.RenderStepped:Connect(function(dt)
@@ -52,6 +83,7 @@ function Hud.start(ctx: any)
 
 	-- Améliorations, à droite
 	local column = UI.make("Frame", { Name = "Ameliorations", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, -26), Size = UDim2.fromOffset(208, 218), BackgroundTransparency = 1, Parent = ctx.gui })
+	ctx.upgradeColumn = column
 	ctx.upgradeButtons = {}
 	local rows = {}
 	for i, key in Config.UpgradeButtons do
@@ -84,13 +116,19 @@ function Hud.start(ctx: any)
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	local menu = UI.make("Frame", { Name = "Menu", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.5, if touch then -30 else 14), Size = UDim2.fromOffset(170, 330), BackgroundTransparency = 1, Parent = ctx.gui })
 	local count = 0
+	ctx.menuFrame = menu
+	ctx.menuTiles = {} -- rangées autrement sur téléphone (MenuTelephone)
 	function ctx.addButton(name: string, icon: string, key: string, tone: string, onClick: () -> ()): TextButton
 		local x, y = count % 2, count // 2
 		if touch and y >= 3 then
 			x, y = 2 + x, 5 - y -- au téléphone, une quatrième ligne tomberait sous le joystick : la suite va à droite
 		end
 		count += 1
-		local button, _, label = UI.tile({ Name = name, Position = UDim2.fromOffset(x * 86, y * 84), Size = UDim2.fromOffset(78, 74), Parent = menu }, icon, ctx.tr(key), tone, onClick)
+		local button, _, label = UI.tile({ Name = name, Position = UDim2.fromOffset(x * 86, y * 84), Size = UDim2.fromOffset(78, 74), Parent = menu }, icon, ctx.tr(key), tone, function()
+			ctx.phone.close()
+			onClick()
+		end)
+		table.insert(ctx.menuTiles, { name = name, button = button, home = button.Position, scale = UI.make("UIScale", { Parent = button }) })
 		ctx.onLanguage(function()
 			label.Text = ctx.tr(key)
 		end)

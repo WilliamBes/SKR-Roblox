@@ -57,6 +57,7 @@ function Echanges.start(ctx: any)
 	------------------------------------------------------------------------------------------------
 	-- Demande reçue : une carte qui n'interrompt pas le jeu
 	local ask = UI.make("Frame", { Name = "Demande", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 60), Size = UDim2.fromOffset(400, 112), BackgroundTransparency = 1, Visible = false, ZIndex = 35, Parent = ctx.gui })
+	ctx.phone.top(ask)
 	local askFace = UI.surface(ask, "purple", 20)
 	local askText = UI.text({ Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -28, 0, 38), Max = 24, Parent = askFace })
 	local asker: number? = nil

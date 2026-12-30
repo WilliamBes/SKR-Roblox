@@ -16,6 +16,7 @@ Presser des blocs surprise, garder le jouet ou presser encore. Fonctionnalités 
 - `src/server/Decor/` : le décor de la carte. `src/server/Place.luau` : machine à capsules, classements et plaques.
 - `src/shared/Tirages.luau` et `src/server/Services/CapsuleService.luau` : familiers et auras (chances, tickets, bonus). `src/client/Capsules.luau` : leur interface. `src/client/Ouverture.luau` : l'animation des capsules (une ou trois).
 - `src/client/Contexte.luau` : ce que les modules d'interface partagent (`ctx.state`, `ctx.send`, `ctx.tr`, `ctx.sound`).
+- `src/client/MenuTelephone.luau` : l'écran du téléphone (boutons Menu, Quêtes, Améliorer et leurs panneaux). Le menu (`ctx.addButton`), les missions et les améliorations sont les mêmes que sur ordinateur, déplacés dans les panneaux. Un élément affiché en haut au milieu passe par `ctx.phone.top`, une mise en page qui dépend de l'écran par `ctx.onScreen`.
 - `src/client/Vue.luau` : caméra devant la presse, rendue au joueur dès qu'il marche.
 - `src/client/ModeleJouet.luau` et `Dessins/` : les 45 jouets (le neuvième de chaque famille est le secret). `Pate.luau` : ce qui les fait se déformer et s'aplatir.
 - Jouet de la semaine : règles dans `src/shared/Semaine.luau`, noms dans `Jouets.Weekly`, dessins dans `Dessins/Semaine.luau`, socle dans `Place.luau` et `src/client/Hebdo.luau`. En ajouter un : un nom, un dessin, `Config.Weekly.count`.

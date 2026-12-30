@@ -12,7 +12,11 @@ Changelog.sections = {
 }
 
 -- Pas encore en ligne
-Changelog.upcoming = {}
+Changelog.upcoming = {
+	visuals = {
+		"New phone layout: big Menu, Quests and Upgrade buttons, and nothing in the middle of the screen anymore.",
+	},
+}
 
 Changelog.entries = {
 	{
