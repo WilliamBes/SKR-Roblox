@@ -59,6 +59,39 @@ for name, spot in farm.buttons do
 end
 clearOfWays("poteau fléché", farm.signpost[1], farm.signpost[2], 1, 1)
 
+-- Le panneau de graine de chaque parcelle : devant elle, hors des chemins, et sans gêner ce sur quoi on marche
+for p in farm.parcels do
+	local spot, halfX, halfZ = Plan.panneauGraine(Config, p), farm.seedSign.size[1] / 2, farm.seedSign.size[2] / 2
+	clearOfWays("panneau de graine " .. p, spot[1], spot[2], halfX, halfZ)
+	for i, parcel in farm.parcels do
+		local half = Config.Field.size * farm.tile / 2 + 1.5
+		assert(math.abs(parcel[1] - spot[1]) >= half + halfX or math.abs(parcel[2] - spot[2]) >= half + halfZ, `panneau de graine {p} sur la parcelle {i}`)
+	end
+	local function clear(name: string, at: { number }, x: number, z: number)
+		assert(math.abs(at[1] - spot[1]) >= x + halfX or math.abs(at[2] - spot[2]) >= z + halfZ, `panneau de graine {p} sur : {name}`)
+	end
+	for name, building in farm.buildings do
+		clear("panneau, " .. name, building.panel, Config.Pads.radius, Config.Pads.radius)
+		if building.output then
+			clear("sortie, " .. name, building.output, Config.Storage.zone[1] / 2, Config.Storage.zone[2] / 2)
+		end
+	end
+	for name, at in farm.buttons do
+		clear("bouton " .. name, at, button, button)
+	end
+	for _, key in Config.BeltOrder do
+		for _, zone in Convoyeurs.emprises(Config, key) do
+			clear(key, { (zone[1] + zone[2]) / 2, (zone[3] + zone[4]) / 2 }, (zone[2] - zone[1]) / 2, (zone[4] - zone[3]) / 2)
+		end
+	end
+	-- Depuis le milieu d'une case, on est trop loin pour que l'invite du panneau s'affiche
+	local first = -(Config.Field.size - 1) / 2
+	for column = 0, Config.Field.size - 1 do
+		local x, z = farm.parcels[p][1] + (first + column) * farm.tile - spot[1], farm.parcels[p][2] + first * farm.tile - spot[2]
+		assert(math.sqrt(x * x + z * z) > farm.seedSign.reach, "panneau de graine trop près des cases")
+	end
+end
+
 -- Les abords du champ : entre les parcelles et la clôture, hors des chemins, sans se toucher
 local fieldSide = 0
 for _, parcel in farm.parcels do

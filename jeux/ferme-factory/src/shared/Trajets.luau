@@ -303,6 +303,36 @@ function Trajets.marche(config: any, paved: boolean, from: { number }, to: { num
 	return route
 end
 
+-- Les mêmes points { x, z }, avec un détour là où un bout droit passerait dans le panneau de graine d'une parcelle
+function Trajets.contourner(config: any, points: { { number } }): { { number } }
+	local room = config.Farm.seedSign.size[1] / 2 + 1
+	local list = { points[1] }
+	for i = 2, #points do
+		local a, b = points[i - 1], points[i]
+		local dx, dz = b[1] - a[1], b[2] - a[2]
+		local length = math.sqrt(dx * dx + dz * dz)
+		local detours = {}
+		for p in config.Farm.parcels do
+			local spot = Plan.panneauGraine(config, p)
+			-- Le long du bout droit, puis de côté
+			local along = ((spot[1] - a[1]) * dx + (spot[2] - a[2]) * dz) / math.max(length, 1e-6)
+			local side = ((spot[1] - a[1]) * dz - (spot[2] - a[2]) * dx) / math.max(length, 1e-6)
+			if along > 0 and along < length and math.abs(side) < room then
+				local shift = side - (if side > 0 then room else -room)
+				table.insert(detours, { along, a[1] + (dx * along + dz * shift) / length, a[2] + (dz * along - dx * shift) / length })
+			end
+		end
+		table.sort(detours, function(one, two)
+			return one[1] < two[1]
+		end)
+		for _, detour in detours do
+			table.insert(list, { detour[2], detour[3] })
+		end
+		table.insert(list, b)
+	end
+	return list
+end
+
 -- Trajet en ligne libre : points { x, z } reliés par des virages (le fermier, d'une parcelle à l'autre). field : hauteur
 -- des parcelles
 function Trajets.libre(config: any, paved: boolean, points: { { number } }, field: number): { Point }

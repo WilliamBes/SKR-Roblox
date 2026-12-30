@@ -7,8 +7,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Convoyeurs = require(ReplicatedStorage.Shared.Convoyeurs)
 local Palette = require(ReplicatedStorage.Shared.Palette)
-local Plan = require(ReplicatedStorage.Shared.Plan)
+local Aiguillage = require(script.Parent.Aiguillage)
 local Bloc = require(script.Parent.Bloc)
+local Chassis = require(script.Parent.Chassis)
 local Logos = require(script.Parent.Logos)
 local Roues = require(script.Parent.Roues)
 local Voirie = require(script.Parent.Voirie)
@@ -22,198 +23,11 @@ local tourne = Roues.tourne
 local COUCHE, DEVANT = Roues.COUCHE, Roues.DEVANT
 
 local LOOK = Config.BeltLook
-local DEMI = LOOK.width / 2 -- du milieu au bord du tapis
-local BORD = DEMI + 0.35 -- à la face dehors d'un longeron
-local RAMPE = 1.35 -- hauteur du garde-corps au-dessus du tapis
-local TAPIS = sombre(C.boisSombre, 0.45)
+local BORD, RAMPE, TAPIS, HAUT = Chassis.BORD, Chassis.RAMPE, Chassis.TAPIS, Chassis.HAUT
 local PLANCHE = 6.2 -- longueur d'un longeron
-local HAUT = 2.6 -- à partir de cette hauteur, il porte sur des chevalets
 local SOL = Config.Ground.lawn
 
 type Trace = Convoyeurs.Trace
-
-----------------------------------------------------------------------------------------------------
--- Le long du tracé
-
-local function cadre(trace: Trace, distance: number): CFrame
-	local at, sens = Convoyeurs.lieu(trace, distance)
-	local position = V(at[1], at[2], at[3])
-	return CFrame.lookAt(position, position + V(sens[1], sens[2], sens[3]))
-end
-
-local function hauteur(trace: Trace, distance: number): number
-	local at = Convoyeurs.lieu(trace, distance)
-	return at[2]
-end
-
--- Tire un profil { x, y }, depuis le milieu du tapis, de from à to : il suit chaque virage
-local function tirer(couche: any, trace: Trace, from: number, to: number, profil: { { number } }, color: Color3, o: any?)
-	local sections = {}
-	local function add(distance: number)
-		local cf, ring = cadre(trace, distance), {}
-		for i, p in profil do
-			ring[i] = cf * V(p[1], p[2], 0)
-		end
-		table.insert(sections, ring)
-	end
-	add(from)
-	for _, start in trace.starts do
-		if start > from + 0.05 and start < to - 0.05 then
-			add(start)
-		end
-	end
-	add(to)
-	local options = o or {}
-	couche:peau(sections, color, { boucle = true, bouts = options.bouts, uni = options.uni ~= false, teintes = options.teintes })
-end
-
--- Coupe d'une barre de largeur w et de hauteur h centrée sur (x, y)
-local function barre(x: number, y: number, w: number, h: number): { { number } }
-	return { { x - w / 2, y - h / 2 }, { x + w / 2, y - h / 2 }, { x + w / 2, y + h / 2 }, { x - w / 2, y + h / 2 } }
-end
-
--- Passe-t-il au-dessus d'un chemin à cet endroit ? marge : élargit le chemin
-local function surChemin(x: number, z: number, marge: number): boolean
-	for _, sol in Plan.ferme(Config, true) do
-		if sol.genre == "chemin" and Plan.dans(sol, x, z, marge) then
-			return true
-		end
-	end
-	return false
-end
-
-----------------------------------------------------------------------------------------------------
--- Morceaux du châssis
-
--- Pied de fer sous la ferrure d'un longeron, croisillonné quand il est haut. cf : milieu du dessus du tapis
-local function pied(m: any, cf: CFrame)
-	local flat = CFrame.lookAt(cf.Position, cf.Position + V(cf.LookVector.X, 0, cf.LookVector.Z))
-	local high = cf.Y - 0.5 - SOL
-	local x = BORD - 0.17
-	for _, s in { -1, 1 } do
-		m.metal:pave(V(0.24, high, 0.34), flat * CF(s * x, -0.5 - high / 2, 0), C.fer, { uni = true })
-		m.metal:pave(V(0.56, 0.12, 0.7), flat * CF(s * x, SOL + 0.05 - cf.Y, 0), sombre(C.fer, 0.2), { uni = true })
-		if high > 1.4 then
-			local a, b = flat * V(-s * x, SOL + 0.35 - cf.Y, s * 0.08), flat * V(s * x, -0.8, s * 0.08)
-			m.metal:pave(V(0.12, (b - a).Magnitude, 0.16), CFrame.lookAt((a + b) / 2, b) * tourne(-90, 0, 0), C.fer, { uni = true })
-		end
-	end
-	m.metal:pave(V(LOOK.width, 0.16, 0.2), flat * CF(0, -0.62, 0), C.fer, { uni = true })
-end
-
--- Chevalet de bois sous un pont : deux poteaux écartés sur leurs plots, moises, croix, chapeau et contrefiches
-local function chevalet(m: any, spot: Convoyeurs.Appui)
-	local foot = V(spot.x, 0, spot.z)
-	local cf = CFrame.lookAt(foot, foot + V(spot.dx, 0, spot.dz))
-	local top = spot.y - LOOK.beam
-	local wide, narrow = 1.36 + 0.54 * math.min(1, top / 7), 1.36
-	local function side(y: number): number
-		return wide + (narrow - wide) * (y - 0.4) / (top - 0.4)
-	end
-	for _, s in { -1, 1 } do
-		local a, b = cf * V(s * wide, 0.4, 0), cf * V(s * narrow, top - 0.05, 0)
-		m.pierre:pave(V(1.15, 0.56, 1.15), cf * CF(s * wide, 0.2, 0), if s > 0 then C.pierre else clair(C.pierre, 0.08), { arete = 0.13, uni = true })
-		m.bois:pave(V(0.46, (b - a).Magnitude, 0.5), CFrame.lookAt((a + b) / 2, b, cf.RightVector) * tourne(-90, 0, 0), C.bois, { axe = 2, arete = 0.08, uni = true })
-		m.metal:pave(V(0.6, 0.2, 0.64), cf * CF(s * side(0.62), 0.62, 0), C.fer, { uni = true })
-		-- Contrefiches le long du tapis, sauf au-dessus d'un chemin
-		for _, t in { -1, 1 } do
-			local reach = cf * V(0, 0, t * 1.9)
-			if top > 4 and not surChemin(reach.X, reach.Z, 0.3) then
-				-- Le tapis monte ou descend : la contrefiche s'arrête sous lui
-				local under = top - 0.12 - t * 1.6 * spot.pente
-				local low = math.min(top - 1.6, under - 1.2)
-				local from, to = cf * V(s * side(low), low, 0), cf * V(s * narrow, under, t * 1.6)
-				m.bois:pave(V(0.26, (to - from).Magnitude, 0.3), CFrame.lookAt((from + to) / 2, to, cf.RightVector) * tourne(-90, 0, 0), C.boisSombre, { uni = true })
-			end
-		end
-	end
-	m.bois:pave(V(narrow * 2 + 0.95, 0.4, 0.62), cf * CF(0, top - 0.2, 0), C.boisSombre, { axe = 1, arete = 0.07, uni = true })
-	-- Panneaux en croix, d'une moise à l'autre
-	local panels = math.max(1, math.round((top - 1.2) / 3.2))
-	local low, step = 1.1, (top - 1.7) / panels
-	for i = 0, panels do
-		local y = low + i * step
-		if i < panels or panels > 1 then
-			m.bois:pave(V(side(y) * 2 + 0.5, 0.34, 0.2), cf * CF(0, y, -0.3), if i % 2 == 0 then C.boisClair else C.bois, { uni = true })
-		end
-		if i < panels and top > 3 then
-			for _, s in { -1, 1 } do
-				local from, to = cf * V(-s * side(y), y + 0.2, s * 0.2), cf * V(s * side(y + step), y + step - 0.2, s * 0.2)
-				m.bois:pave(V(0.16, (to - from).Magnitude, 0.3), CFrame.lookAt((from + to) / 2, to) * tourne(-90, 0, 0), C.bois, { uni = true })
-			end
-		end
-	end
-end
-
--- Un longeron et ce qui l'entoure, de from à to : tapis, rouleaux, et selon la hauteur, pieds ou garde-corps
-local function planche(m: any, trace: Trace, from: number, to: number, i: number, first: boolean, last: boolean)
-	local middle = hauteur(trace, (from + to) / 2)
-	local raised = middle > HAUT
-	tirer(m.lisse, trace, from, to, barre(0, -0.07, LOOK.width, 0.14), TAPIS, { bouts = first or last })
-	for _, s in { -1, 1 } do
-		local x0, x1 = s * DEMI, s * BORD
-		local tint = C.boisClair:Lerp(C.bois, ((i * 3 + (if s > 0 then 1 else 0)) % 4) * 0.12)
-		tirer(m.bois, trace, from, to, { { x0, -0.5 }, { x1, -0.5 }, { x1, 0.06 }, { x1 - s * 0.08, 0.15 }, { x0 + s * 0.05, 0.15 }, { x0, 0.09 } }, tint, { bouts = first or last })
-		if raised then
-			tirer(m.bois, trace, from, to, barre(s * (BORD - 0.16), -0.68, 0.26, 0.36), C.boisSombre, { bouts = first or last })
-		end
-	end
-	if raised then
-		tirer(m.lisse, trace, from, to, barre(0, -0.46, LOOK.width - 0.3, 0.08), sombre(TAPIS, 0.2))
-	end
-	-- Ferrure au joint, son boulon ; les bouts des rouleaux entre deux joints
-	local step = (to - from) / 3
-	for k = 0, 2 do
-		local cf = cadre(trace, from + k * step)
-		for _, s in { -1, 1 } do
-			if k == 0 then
-				m.metal:pave(V(0.44, 0.8, 0.46), cf * CF(s * (DEMI + 0.18), -0.17, 0), C.fer, { uni = true })
-				m.lisse:losange(V(0.14, 0.2, 0.2), cf * CF(s * (BORD + 0.05), -0.2, 0), C.acier, { uni = true })
-			else
-				m.lisse:tour({ { 0.18, 0 }, { 0.18, 0.08 }, { 0.08, 0.14 } }, cf * CF(s * BORD, -0.2, 0) * tourne(0, 0, -90 * s), C.acier, { pans = 6, uni = true })
-			end
-		end
-		if raised then
-			m.bois:pave(V(LOOK.width + 0.1, 0.2, 0.32), cf * CF(0, -0.7, 0), C.boisSombre, { uni = true })
-		end
-	end
-	local start = cadre(trace, from)
-	if start.Y < LOOK.legs - 0.2 and start.Y > 0.9 then
-		pied(m, start)
-	end
-end
-
--- Garde-corps jaune des ponts et des montées, de from à to
-local function gardeCorps(m: any, trace: Trace, from: number, to: number)
-	local x = BORD + 0.07
-	for _, s in { -1, 1 } do
-		tirer(m.lisse, trace, from, to, { { s * x - 0.1, RAMPE - 0.06 }, { s * x + 0.1, RAMPE - 0.06 }, { s * x + 0.1, RAMPE + 0.05 }, { s * x, RAMPE + 0.12 }, { s * x - 0.1, RAMPE + 0.05 } }, C.jaune, { bouts = true })
-		tirer(m.metal, trace, from, to, barre(s * x, RAMPE * 0.52, 0.08, 0.1), C.fer, { bouts = true })
-		local count = math.max(1, math.round((to - from) / 3))
-		for i = 0, count do
-			local cf = cadre(trace, from + (to - from) * i / count)
-			m.metal:pave(V(0.14, RAMPE + 0.36, 0.16), cf * CF(s * x, (RAMPE - 0.36) / 2, 0), C.fer, { uni = true })
-		end
-	end
-end
-
--- Gabarit rayé de jaune et de noir sur les deux flancs du pont, au-dessus d'un chemin
-local function gabarit(m: any, trace: Trace, from: number, to: number)
-	local low, high = -LOOK.beam + 0.01, -0.3
-	local n = math.max(3, math.round((to - from) / 1.05))
-	local step = (to - from) / n
-	for _, s in { -1, 1 } do
-		tirer(m.lisse, trace, from, to, barre(s * (BORD + 0.03), (low + high) / 2, 0.1, high - low), C.jaune, { bouts = true })
-		local x = s * (BORD + 0.09)
-		for i = 0, n - 1 do
-			local a = from + i * step + 0.05
-			local function at(distance: number, y: number): Vector3
-				return cadre(trace, distance) * V(x, y, 0)
-			end
-			m.lisse:face({ at(a, low), at(a + step * 0.48, low), at(a + step * 0.92, high), at(a + step * 0.44, high) }, cadre(trace, a).RightVector * s, C.encre)
-		end
-	end
-end
 
 ----------------------------------------------------------------------------------------------------
 -- Carter, moteur, tranchée
@@ -416,7 +230,7 @@ end
 local function visibles(trace: Trace): { { number } }
 	local list, from = {}, nil
 	for distance = 0, trace.length, 0.25 do
-		local buried = hauteur(trace, distance) < LOOK.under + 0.02
+		local buried = Chassis.hauteur(trace, distance) < LOOK.under + 0.02
 		if not buried and not from then
 			from = math.max(0, distance - 1)
 		elseif buried and from then
@@ -453,7 +267,7 @@ end
 local function porteurs(model: Model, base: CFrame, trace: Trace, from: number, to: number)
 	local start = from
 	local function wall(a: number, b: number)
-		local p, q = cadre(trace, a).Position, cadre(trace, b).Position
+		local p, q = Chassis.cadre(trace, a).Position, Chassis.cadre(trace, b).Position
 		local length = (q - p).Magnitude
 		if length < 0.3 then
 			return
@@ -469,15 +283,49 @@ local function porteurs(model: Model, base: CFrame, trace: Trace, from: number, 
 	end
 	for _, distance in trace.starts do
 		local inside = distance > start and distance < to
-		local turns = inside and cadre(trace, start):VectorToObjectSpace(cadre(trace, distance).LookVector).Z > -0.88
+		local turns = inside and Chassis.cadre(trace, start):VectorToObjectSpace(Chassis.cadre(trace, distance).LookVector).Z > -0.88
 		-- La fin d'un long bout droit
-		local straight = inside and distance > start + 1 and cadre(trace, start).LookVector:Dot(cadre(trace, distance).LookVector) > 0.9999
+		local straight = inside and distance > start + 1 and Chassis.cadre(trace, start).LookVector:Dot(Chassis.cadre(trace, distance).LookVector) > 0.9999
 		if turns or straight then
 			wall(start, distance)
 			start = distance
 		end
 	end
 	wall(start, to)
+end
+
+-- Le châssis et ses sols, de from à to. nom : ses formes ; appuis : ceux qui le portent
+local function troncon(model: Model, base: CFrame, trace: Trace, nom: string, from: number, to: number, appuis: { Convoyeurs.Appui })
+	local count = math.max(1, math.round((to - from) / PLANCHE))
+	local step = (to - from) / count
+	-- Une dizaine de longerons par forme
+	local pieces = math.ceil(count / 11)
+	for piece = 1, pieces do
+		local i0, i1 = math.floor((piece - 1) * count / pieces), math.floor(piece * count / pieces)
+		local a, b = from + i0 * step, from + i1 * step
+		Bloc.moule(model, `convoyeur:{nom}:{piece}`, base, function(m)
+			for i = i0, i1 - 1 do
+				Chassis.planche(m, trace, from + i * step, from + (i + 1) * step, i, i == 0, i == count - 1)
+			end
+			for _, plage in plages(a, b, function(distance)
+				return Chassis.hauteur(trace, distance) > HAUT
+			end) do
+				Chassis.gardeCorps(m, trace, plage[1], plage[2])
+			end
+			for _, plage in plages(a, b, function(distance)
+				local at = Convoyeurs.lieu(trace, distance)
+				return at[2] > 8 and Chassis.surChemin(at[1], at[3], 0.4)
+			end) do
+				Chassis.gabarit(m, trace, plage[1], plage[2])
+			end
+			for _, spot in appuis do
+				if spot.at >= a and spot.at < b then
+					Chassis.chevalet(m, spot)
+				end
+			end
+		end, { fondre = { "metal", "pierre" } })
+	end
+	porteurs(model, base, trace, from, to)
 end
 
 -- key : voir Config.Belts ; base : repère de la ferme
@@ -491,38 +339,42 @@ function Convoyeur.build(parent: Instance, base: CFrame, key: string): Model
 			parts.lumiere:AddTag("Lampe")
 		end
 	end
+	-- Une dérivation part de la plateforme de l'autre tapis. Celui qui la porte garde à cet endroit un morceau à part, que
+	-- l'aiguillage remplace (voir Convoyeur.raccord)
+	local fourche = Convoyeurs.fourche(Config, key)
+	local derivation = Convoyeurs.derivation(Config, key)
 	for v, visible in visibles(trace) do
 		local from, to = visible[1], visible[2]
-		local count = math.max(1, math.round((to - from) / PLANCHE))
-		local step = (to - from) / count
-		-- Une dizaine de longerons par forme
-		local pieces = math.ceil(count / 11)
-		for piece = 1, pieces do
-			local i0, i1 = math.floor((piece - 1) * count / pieces), math.floor(piece * count / pieces)
-			local a, b = from + i0 * step, from + i1 * step
-			Bloc.moule(model, `convoyeur:{key}:{v}:{piece}`, base, function(m)
-				for i = i0, i1 - 1 do
-					planche(m, trace, from + i * step, from + (i + 1) * step, i, i == 0, i == count - 1)
+		if fourche and v == 1 then
+			from = fourche.bord
+		end
+		if derivation and v == 1 then
+			local a, b = Aiguillage.fenetre(Convoyeurs.fourche(Config, derivation) :: Convoyeurs.Fourche)
+			-- Les appuis restent, qu'il y ait ou non une dérivation
+			local porte = {}
+			for _, spot in appuis do
+				if spot.at >= a and spot.at < b then
+					table.insert(porte, spot)
 				end
-				for _, plage in plages(a, b, function(distance)
-					return hauteur(trace, distance) > HAUT
-				end) do
-					gardeCorps(m, trace, plage[1], plage[2])
-				end
-				for _, plage in plages(a, b, function(distance)
-					local at = Convoyeurs.lieu(trace, distance)
-					return at[2] > 8 and surChemin(at[1], at[3], 0.4)
-				end) do
-					gabarit(m, trace, plage[1], plage[2])
-				end
-				for _, spot in appuis do
-					if spot.at >= a and spot.at < b then
-						chevalet(m, spot)
-					end
+			end
+			Bloc.moule(model, `convoyeur:{key}:porte`, base, function(m)
+				for _, spot in porte do
+					Chassis.chevalet(m, spot)
 				end
 			end, { fondre = { "metal", "pierre" } })
+			troncon(model, base, trace, `{key}:tronc`, from, a, appuis)
+			troncon(Bloc.model(model, "Raccord"), base, trace, `{key}:raccord`, a, b, {})
+			from = b
+			for _, part in model:GetDescendants() do
+				if part.Name == "Tapis" then
+					part:SetAttribute("Tronc", true)
+				end
+			end
 		end
-		porteurs(model, base, trace, from, to)
+		troncon(model, base, trace, `{key}:{v}`, from, to, appuis)
+	end
+	if fourche then
+		Aiguillage.build(model, base, key, Convoyeur.ARRET)
 	end
 	for _, spot in appuis do
 		local foot = V(spot.x, 0, spot.z)
@@ -556,8 +408,9 @@ function Convoyeur.build(parent: Instance, base: CFrame, key: string): Model
 		Bloc.mur(model, V(1.9, 2, 2.7), cf * CF(2.95, 1, -0.15), Enum.Material.Metal)
 	end
 
-	-- Un carter à chaque bout, l'ouverture vers le tapis, et son témoin
-	for _, distance in { 0, trace.length } do
+	-- Un carter à chaque bout, l'ouverture vers le tapis, et son témoin ; une dérivation n'en a qu'à l'arrivée
+	local bouts = if fourche then { trace.length } else { 0, trace.length }
+	for _, distance in bouts do
 		local at, sens = Convoyeurs.lieu(trace, distance)
 		local toward = if distance == 0 then 1 else -1
 		local foot = V(at[1], 0, at[3])
@@ -565,19 +418,22 @@ function Convoyeur.build(parent: Instance, base: CFrame, key: string): Model
 		Bloc.moule(model, "convoyeur:carter:" .. item, cf, carter(item), { fondre = { "metal" } })
 		for _, part in Bloc.moule(model, "convoyeur:temoin", cf * CF(0, LOOK.low + 2.86, -CARTER / 2), temoin, { teinte = { lumiere = Convoyeur.ARRET } }) do
 			part.Name = "Temoin"
+			part:SetAttribute("Tronc", distance == 0)
 		end
 		Bloc.mur(model, V(BORD * 2 + 0.6, 4, CARTER), cf * CF(0, 2, -CARTER / 2), Enum.Material.Metal)
 	end
 	return model
 end
 
--- Le tapis tourne-t-il ? Les témoins passent au vert, et qui est dessus se laisse porter
-function Convoyeur.tourne(model: Model, active: boolean)
-	for _, part in model:GetChildren() do
+-- Le tapis tourne-t-il ? Les témoins passent au vert, et qui est dessus se laisse porter. tronc : ce que fait la partie commune à
+-- deux tapis, jusqu'à leur aiguillage
+function Convoyeur.tourne(model: Model, active: boolean, tronc: boolean)
+	for _, part in model:GetDescendants() do
+		local on = if part:GetAttribute("Tronc") then tronc else active
 		if part.Name == "Tapis" then
-			(part :: BasePart).AssemblyLinearVelocity = if active then (part :: BasePart).CFrame.LookVector * LOOK.speed else Vector3.zero
+			(part :: BasePart).AssemblyLinearVelocity = if on then (part :: BasePart).CFrame.LookVector * LOOK.speed else Vector3.zero
 		elseif part.Name == "Temoin" then
-			(part :: BasePart).Color = if active then Convoyeur.MARCHE else Convoyeur.ARRET
+			(part :: BasePart).Color = if on then Convoyeur.MARCHE else Convoyeur.ARRET
 		end
 	end
 end

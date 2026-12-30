@@ -88,13 +88,33 @@ end
 assert(#Convoyeurs.trous(Config, "beltMill") == 2, "une tranchée de chaque côté de l'allée")
 assert(#Convoyeurs.trous(Config) == 6 and #Convoyeurs.trous(Config, "beltMilk") == 0, "deux par tunnel")
 
+-- L'aiguillage : sur une plateforme à plat, la dérivation part vers la droite, dans l'axe du tapis qu'elle quitte
+local fourche = Convoyeurs.fourche(Config, "beltBranch") :: Convoyeurs.Fourche
+assert(Convoyeurs.fourche(Config, "beltFlour") == nil and Convoyeurs.derivation(Config, "beltFlour") == "beltBranch" and Convoyeurs.derivation(Config, "beltMill") == nil, "une seule dérivation")
+do
+	local tronc, branche = Convoyeurs.trace(Config, fourche.on), Convoyeurs.trace(Config, "beltBranch")
+	local haut = Convoyeurs.niveaux(Config).haut
+	for distance = fourche.depart, fourche.suite, 0.1 do
+		local at, sens = Convoyeurs.lieu(tronc, distance)
+		assert(math.abs(at[2] - haut) < 0.03 and math.abs(sens[2]) < 0.05, "la plateforme est à plat")
+	end
+	local a, ways = Convoyeurs.lieu(tronc, fourche.depart)
+	local b, away = Convoyeurs.lieu(branche, 0)
+	assert((a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2 + (a[3] - b[3]) ^ 2 < 0.01 and ways[1] * away[1] + ways[3] * away[3] > 0.999, "le même endroit, le même sens")
+	local at, sens = Convoyeurs.lieu(branche, fourche.bord)
+	local axe, along = Convoyeurs.lieu(tronc, fourche.milieu)
+	assert(math.abs(sens[1] * along[1] + sens[3] * along[3]) < 0.02 and along[1] * sens[3] - along[3] * sens[1] > 0.99, "à droite, d'équerre")
+	assert(math.abs((at[1] - axe[1]) * along[1] + (at[3] - axe[3]) * along[3]) < 0.05, "dans l'axe de l'aiguillage")
+	assert(fourche.choix > 0 and fourche.choix < fourche.depart and fourche.depart < fourche.milieu and fourche.milieu < fourche.suite, "dans l'ordre")
+end
+
 -- Deux tapis ne se touchent pas, sauf la dérivation à son départ
 for i, key in Config.BeltOrder do
 	for j = i + 1, #Config.BeltOrder do
 		local other = Config.BeltOrder[j]
 		local a, b = Convoyeurs.trace(Config, key), Convoyeurs.trace(Config, other)
 		for from = 0, a.length, 0.5 do
-			for to = if other == "beltBranch" and key == "beltFlour" then 3 else 0, b.length, 0.5 do
+			for to = if other == "beltBranch" and key == "beltFlour" then fourche.bord + 1 else 0, b.length, 0.5 do
 				local p, q = Convoyeurs.lieu(a, from), Convoyeurs.lieu(b, to)
 				assert(math.abs(p[2] - q[2]) > 2.5 or (p[1] - q[1]) ^ 2 + (p[3] - q[3]) ^ 2 > (look.width + 0.7) ^ 2, `{key} dans {other} ({p[1]}, {p[3]})`)
 			end

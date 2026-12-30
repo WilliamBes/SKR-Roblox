@@ -42,6 +42,12 @@ function Plan.milieu(config: any): number
 	return (config.Map.farmSides[1] + config.Map.farmSides[2]) / 2
 end
 
+-- Où est le panneau de graine de la parcelle p
+function Plan.panneauGraine(config: any, p: number): { number }
+	local spot, sign = config.Farm.parcels[p], config.Farm.seedSign
+	return { spot[1] + sign[1], spot[2] + sign[2] }
+end
+
 -- (x, z), dans le repère d'une ferme, est-il entre ses clôtures, élargies de marge ?
 function Plan.cloture(config: any, x: number, z: number, marge: number?): boolean
 	local map, room = config.Map, marge or 0

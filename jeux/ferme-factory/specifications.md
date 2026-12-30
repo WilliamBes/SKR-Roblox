@@ -145,6 +145,7 @@ Prix de marché de départ (Commun) : blé 0,10 $, maïs 0,22 $, œuf 0,40 $, fa
 - Houe, semoir, faucille et arrosage : 1 case au départ, puis de 2 × 2 à 9 × 9, une étape d'amélioration à chaque fois. Chaque geste a sa propre amélioration (demandé par Florian le 25 décembre 2026).
 - Seau : arrose un nombre limité de cases, puis se remplit au réservoir. Il contient de plus en plus d'eau et devient un arrosoir.
 - Le joueur choisit la culture de chaque parcelle. Chaque culture a sa réserve de graines.
+- Un panneau devant chaque parcelle dit la graine qu'on y plante, avec son logo, et permet de la changer sur place (demandé par Florian le 30 décembre 2026).
 - La récolte va dans le buffer de sortie du champ, en caisses.
 - Amélioration « rendement » : une chance de récolter deux blés sur une case, de 5 à 50 % en dix étapes (demandé par Florian le 25 décembre 2026).
 
@@ -215,7 +216,7 @@ Demandé par Florian le 25 décembre 2026 : dix étapes d'achat par amélioratio
 ## Transport automatique
 
 - **Bâtiments de ferme** (champ, réservoir, poulailler, stockage) : **transporteurs PNJ** à pied, puis avec charrette. Ils suivent des chemins fixes.
-- **Bâtiments avancés** (moulin, boulangerie) : **convoyeurs pré-tracés.** Le joueur achète le convoyeur sur un bouton, il apparaît entre les deux bâtiments. Pas de placement libre en version 1.
+- **Bâtiments avancés** (moulin, boulangerie) : **convoyeurs pré-tracés.** Le joueur achète le convoyeur sur un bouton, il apparaît entre les deux bâtiments. Pas de placement libre en version 1. Quand un tapis se sépare en deux, un vrai aiguillage le montre : plateforme à plat et bras qui trie les sacs (demandé par Florian le 30 décembre 2026).
 - Eau : tuyaux achetés au réservoir.
 
 ## Menu de répartition des flux
