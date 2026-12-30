@@ -2,6 +2,7 @@
 -- blocs. Devant un socle, ou en touchant son bloc, une barre dit ce que fait ce bloc et permet de l'acheter tout de suite.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Blocs = require(ReplicatedStorage.Shared.Blocs)
 local Carte = require(ReplicatedStorage.Shared.Carte)
 local Config = require(ReplicatedStorage.Shared.Config)
 local AchatBloc = require(script.Parent.AchatBloc)
@@ -11,7 +12,7 @@ local Fenetres = require(script.Parent.Fenetres)
 local Comptoir = {}
 
 local WIDTH, HEIGHT = 620, 88
-local BOTTOM = -112 -- au-dessus de « Ma presse » et du bouton de slime
+local BOTTOM = -122 -- au-dessus de « Ma presse » et du bouton de slime
 local TICK = 0.1
 
 local function flat(a: Vector3, b: Vector3): number
@@ -77,21 +78,21 @@ function Comptoir.start(ctx: any, stands: { any }): () -> number?
 		hit.Parent = stand.host
 	end
 
-	local function find(position: Vector3): number?
+	local places = {}
+	for i, stand in stands do
+		places[i] = { x = stand.at.Position.X, z = stand.at.Position.Z }
+	end
+	local function find(root: BasePart): number?
+		local position = root.Position
 		if picked then
 			if flat(position, picked.from) < shop.leave then
 				return picked.index
 			end
 			picked = nil
 		end
-		local best: number?, distance = nil, shop.near
-		for i, stand in stands do
-			local d = flat(stand.at.Position, position)
-			if stand.kind ~= "" and d < distance then
-				best, distance = i, d
-			end
-		end
-		return best
+		local look = root.CFrame.LookVector
+		local index = Blocs.facing(places, position.X, position.Z, { x = look.X, z = look.Z }, shop.near, shop.turn)
+		return if index and stands[index].kind ~= "" then index else nil
 	end
 
 	local function update()
@@ -99,7 +100,7 @@ function Comptoir.start(ctx: any, stands: { any }): () -> number?
 		local state = ctx.state
 		local open = root ~= nil and state ~= nil and state.passes ~= nil and state.tutorial == 0
 		inside = open and flat(root.Position, center) < shop.reach
-		chosen = if open then find(root.Position) else nil
+		chosen = if open then find(root) else nil
 		local free = not ctx.fenetres.any()
 		local stand = chosen and stands[chosen]
 		bar.Visible = free and stand ~= nil

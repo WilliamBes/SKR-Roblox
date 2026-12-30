@@ -430,6 +430,7 @@ Config.BlockShop = {
 	pad = -7.4, -- plaque qui ouvre la fenêtre, devant le comptoir
 	reach = 22, -- distance du centre où le bouton de la boutique apparaît
 	near = 6, -- distance d'un socle où son bloc est proposé
+	turn = 8, -- préférence pour le bloc que le joueur regarde (studs ajoutés à un bloc dans son dos)
 	touch = 45, -- distance d'où l'on peut toucher un bloc
 	leave = 6, -- pas à faire pour oublier le bloc touché
 	sign = { 0, 11.2, -5.6 }, -- milieu de l'enseigne

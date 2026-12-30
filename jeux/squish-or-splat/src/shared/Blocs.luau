@@ -87,4 +87,22 @@ function Blocs.affordable(config: any, data: any): boolean
 	return false
 end
 
+-- Le socle devant lequel se tient le joueur : parmi ceux à portée (near), le plus proche, en préférant celui qu'il regarde.
+-- places : { x, z } de chaque socle ; look : direction du joueur, au sol ; turn : studs ajoutés à un socle dans son dos
+function Blocs.facing(places: { { x: number, z: number } }, x: number, z: number, look: { x: number, z: number }, near: number, turn: number): number?
+	local best: number?, score = nil, math.huge
+	for i, place in places do
+		local dx, dz = place.x - x, place.z - z
+		local distance = math.sqrt(dx * dx + dz * dz)
+		if distance < near then
+			local ahead = if distance > 0.01 then (dx * look.x + dz * look.z) / distance else 1
+			local value = distance + turn * (1 - ahead) / 2
+			if value < score then
+				best, score = i, value
+			end
+		end
+	end
+	return best
+end
+
 return Blocs
