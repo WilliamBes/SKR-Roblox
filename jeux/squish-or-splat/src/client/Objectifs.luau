@@ -77,7 +77,6 @@ function Objectifs.start(ctx: any)
 		for i, line in rows do
 			line.button.Position = UDim2.fromOffset(0, (i - 1) * step)
 			line.button.Size = UDim2.new(1, 0, 0, row)
-			line.text.TextWrapped = phone
 			if phone then
 				put(line.text, UDim2.fromOffset(14, 8), UDim2.new(1, -140, 0, row - 16), 20)
 				put(line.count, UDim2.new(1, -54, 0, 14), UDim2.fromOffset(68, 30), 24)
