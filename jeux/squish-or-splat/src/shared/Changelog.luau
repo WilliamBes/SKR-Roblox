@@ -12,7 +12,15 @@ Changelog.sections = {
 }
 
 -- Pas encore en ligne
-Changelog.upcoming = {}
+Changelog.upcoming = {
+	features = {
+		"Safe press is now yours to switch on: fill the gauge, then choose which press can't fail.",
+		"Toy collection: a red dot marks each toy you haven't seen yet, and the tab to find it.",
+	},
+	visuals = {
+		"The rebirth window shows your cash multiplier now and after the rebirth.",
+	},
+}
 
 Changelog.entries = {
 	{

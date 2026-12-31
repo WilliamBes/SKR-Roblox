@@ -33,6 +33,7 @@ type Round = {
 	votes: { [Player]: string },
 	token: number,
 	streak: number, -- pressions risquées réussies d'affilée
+	armed: boolean, -- écrasement sûr activé par le joueur pour la prochaine pression risquée
 }
 local rounds: { [Player]: Round } = {}
 local autoOn: { [Player]: boolean } = {}
@@ -71,8 +72,8 @@ local function nextOdds(player: Player, data: any, round: Round): number?
 	if odds and TutorialService.freePress(data) and round.press == 1 then
 		return 1
 	end
-	-- Jauge pleine : la prochaine pression risquée est garantie
-	return if odds and round.press >= 1 and Presse.safe(Config, data) then 1 else odds
+	-- Écrasement sûr activé : la prochaine pression risquée est garantie
+	return if odds and round.press >= 1 and round.armed and Presse.safe(Config, data) then 1 else odds
 end
 
 local function deal(player: Player, data: any)
@@ -82,6 +83,7 @@ local function deal(player: Player, data: any)
 	round.block = nil
 	round.toy = nil
 	round.press = 0
+	round.armed = false
 	round.since = os.clock()
 	round.votes = {}
 	StandService.publish(player, { blocks = round.blocks, toy = false, choice = false })
@@ -198,8 +200,9 @@ local function press(player: Player, data: any)
 	elseif rng() < odds then
 		-- Garantie par le bloc lui-même : ni la jauge ni la série ne bougent
 		local given = Presse.odds(Config, number, round.toy.r, (round.block :: Presse.Block).kind) == 1
-		if odds >= 1 and Presse.safe(Config, data) and not given and not TutorialService.freePress(data) then
+		if odds >= 1 and round.armed and Presse.safe(Config, data) and not given and not TutorialService.freePress(data) then
 			data.gauge = 0
+			round.armed = false
 		end
 		Presse.up(Config, round.toy)
 		special = Presse.variant(Config, round.toy, rng)
@@ -302,7 +305,7 @@ end
 
 function PressService.init()
 	Session.onJoin(function(player, data)
-		rounds[player] = { step = "blocks", blocks = {}, block = nil, toy = nil, press = 0, since = os.clock(), votes = {}, token = 0, streak = 0 }
+		rounds[player] = { step = "blocks", blocks = {}, block = nil, toy = nil, press = 0, since = os.clock(), votes = {}, token = 0, streak = 0, armed = false }
 		deal(player, data)
 	end)
 	Session.onLeave(function(player, data)
@@ -334,6 +337,14 @@ function PressService.init()
 			else
 				Session.notify(player, "hint_far", nil, "bad")
 			end
+		end
+	end)
+	-- La jauge pleine reste en réserve : le joueur choisit pour quelle pression risquée l'utiliser
+	Session.onAction("safe", function(player, data, on)
+		local round = rounds[player]
+		if round then
+			round.armed = on == true and Presse.safe(Config, data)
+			Session.changed(player)
 		end
 	end)
 	Session.onAction("auto", function(player, data, on)
@@ -379,6 +390,7 @@ function PressService.init()
 		state.press = round.press
 		state.streak = round.streak
 		state.odds = nextOdds(player, data, round)
+		state.armed = round.armed
 		state.lucky = BonusService.lucky(player)
 		state.autoOn = autoOn[player] == true
 		state.autoAllowed = BonusService.auto(player, data)

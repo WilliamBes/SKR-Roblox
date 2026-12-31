@@ -12,7 +12,7 @@ Réglages de la place, une fois : 6 joueurs par serveur, « Studio Access to API
 
 ## Ce qui est fait
 
-- La boucle : trois blocs au choix, jusqu'à quatre pressions (100, 75, 60 puis 45 %). Une réussite monte d'une rareté et double le gain. Un échec donne une crêpe, qui rapporte quatre fois moins, et remplit une jauge : après cinq crêpes, la prochaine pression risquée ne peut plus rater.
+- La boucle : trois blocs au choix, jusqu'à quatre pressions (100, 75, 60 puis 45 %). Une réussite monte d'une rareté et double le gain. Un échec donne une crêpe, qui rapporte quatre fois moins, et remplit une jauge : après cinq crêpes, le joueur peut activer l'écrasement sûr sur la pression de son choix, qui ne peut alors pas rater.
 - Boutique de blocs : une fenêtre explique chaque bloc, avec ses chances. Gelée, Riche et Bulle au départ ; Jumeau, Prisme, Fer et Météore se débloquent avec 1, 2, 3 et 4 rebirths et de l'argent du jeu, pour toujours ; Royal et Galaxie en Robux. Le joueur allume ceux qu'il veut voir passer, trois au moins. Blocs surprise : Jumbo (jouet géant à coup sûr, une rareté de plus), Golden (jouet doré, une rareté de plus) et Party (le week-end).
 - La boutique de blocs existe aussi sur la carte, au bord de la place : les blocs à débloquer y sont exposés avec leur prix, et un bouton ouvre la liste complète dès qu’on y entre (ou la plaque devant le comptoir). Devant un bloc, ou en le touchant, une barre montre ce qu’il fait, ses chances et son prix, et permet de l’acheter tout de suite.
 - Versions rares, tirées à la première pression : géante (x2), dorée (x3), arc-en-ciel (x8). Leurs chances sont dans la fenêtre « Odds ».
@@ -20,7 +20,7 @@ Réglages de la place, une fois : 6 joueurs par serveur, « Studio Access to API
 - Toujours un petit but à l'écran : trois missions courtes, payées en tirages gratuits.
 - Jauge, séries et missions se gagnent seulement en jouant, jamais avec des Robux.
 - Fusion : trois jouets identiques sur l'étagère deviennent la version supérieure (géante, dorée, puis arc-en-ciel). Trois crêpes identiques redeviennent un jouet.
-- 40 jouets modelés (5 familles, 8 raretés), chacun en version normale et en crêpe. La collection donne un bonus d'argent, et chaque famille complétée une récompense (les jouets achetés n'y comptent pas).
+- 40 jouets modelés (5 familles, 8 raretés), chacun en version normale et en crêpe. La collection donne un bonus d'argent, et chaque famille complétée une récompense (les jouets achetés n'y comptent pas). Un point rouge marque chaque jouet pas encore regardé et l'onglet où le trouver.
 - Un jouet secret par famille, 0,1 % à la première pression, annoncé à tout le serveur. Il ne s'achète pas et sa chance ne change jamais.
 - Jouet de la semaine : le même pour tout le monde, il change tout seul chaque vendredi à minuit UTC. 1 chance sur 150 par bloc neuf, garanti au plus tard au 250e bloc de la semaine, sans qu'aucun achat n'y change rien. Il trône sur un socle de la place, et la collection a sa page pour les huit premiers, qui reviennent à tour de rôle (dates : `Config.Weekly`).
 - Étagères : chaque jouet porte une étiquette avec ce qu'il rapporte par seconde, bonus compris. Les grands jouets sont réduits pour tenir entre deux planches.

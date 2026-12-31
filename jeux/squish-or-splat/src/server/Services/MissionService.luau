@@ -96,6 +96,17 @@ function MissionService.init()
 			Session.changed(player)
 		end
 	end)
+	-- Jouets regardés dans la collection : leur point rouge ne revient plus
+	Session.onAction("viewed", function(_, data, keys)
+		if type(keys) ~= "table" then
+			return
+		end
+		for _, key in keys do
+			if type(key) == "string" and data.fresh[key] then
+				data.fresh[key] = nil
+			end
+		end
+	end)
 	Session.onAction("gift", function(player, data)
 		refresh(data)
 		local gift = Quotidien.takeGift(Config, data)

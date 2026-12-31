@@ -231,6 +231,12 @@ function PanneauPresse.start(ctx: any)
 	local meterText = UI.text({ Position = UDim2.fromOffset(10, 8), Size = UDim2.new(1, -20, 0, 26), Max = 20, Parent = meterFace })
 	local meterBar = UI.bar(meterFace, UDim2.fromOffset(12, 40), UDim2.new(1, -24, 0, 22), "orange", true)
 	local meterCount = UI.text({ Position = UDim2.fromOffset(12, 41), Size = UDim2.new(1, -24, 0, 20), Max = 17, ZIndex = 5, Parent = meterFace })
+	-- Jauge pleine : tout le panneau devient un bouton qui active ou coupe l'écrasement sûr
+	local arm = UI.make("TextButton", { Name = "ActiverSur", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 6, Visible = false, Parent = meter })
+	arm.Activated:Connect(function()
+		ctx.sound("click")
+		ctx.send("safe", not ctx.state.armed)
+	end)
 	local streak = UI.pill({ Name = "Serie", Position = UDim2.fromOffset(-184, 62), Size = UDim2.fromOffset(170, 36), Visible = false, Parent = root }, "", "orange")
 	UI.leading(streak.label, "bolt", 30)
 	local streakScale = UI.make("UIScale", { Parent = streak.frame })
@@ -241,7 +247,9 @@ function PanneauPresse.start(ctx: any)
 		end
 		local full = Presse.safe(Config, state)
 		meter.Visible = state.gauge > 0
-		meterText.Text = ctx.tr(if full then "ui_safe_ready" else "ui_safe")
+		meterText.Text = ctx.tr(if not full then "ui_safe" elseif state.armed then "ui_safe_on" else "ui_safe_ready")
+		arm.Visible = full
+		UI.recolor(meter, if state.armed then "go" elseif full then "orange" else "dark")
 		meterBar.set(state.gauge / Config.Press.gauge, if full then "go" else "orange")
 		meterCount.Text = state.gauge .. "/" .. Config.Press.gauge
 		streak.frame.Visible = state.streak >= 2

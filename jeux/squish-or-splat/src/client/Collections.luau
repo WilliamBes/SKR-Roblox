@@ -18,6 +18,7 @@ local WIDTH, HEIGHT = 820, 560
 local CELL_W, CELL_H = 190, 178
 local SECRET_H = 132 -- carte du jouet secret, sous les huit autres
 local WEEKLY = Config.Families + 1 -- page des jouets de la semaine
+local SEEN_AFTER = 1 -- secondes à l'écran avant que le point rouge d'un jouet parte
 local HERO_H = 176 -- carte du jouet de cette semaine, au-dessus de l'album
 local MISSING = 3 -- silhouettes montrées dans le rappel de famille
 
@@ -28,6 +29,50 @@ function Collections.start(ctx: any)
 	local tabs = {}
 	local dot
 	local remind: (any) -> ()
+	local marks: { any } = {} -- points rouges des cartes affichées
+
+	-- Point rouge d'une carte : keys = les découvertes qu'elle montre
+	local function mark(card: any, keys: { string })
+		local pin = UI.dot(card)
+		pin.Position = UDim2.new(1, -12, 0, 12)
+		pin.ZIndex = 8
+		table.insert(marks, { card = card, pin = pin, keys = keys, time = 0 })
+	end
+
+	local function isFresh(state: any, keys: { string }): boolean
+		for _, key in keys do
+			if state.fresh[key] then
+				return true
+			end
+		end
+		return false
+	end
+
+	-- Découvertes d'une page : les huit jouets, leurs crêpes et le secret, ou l'album de la semaine
+	local function pageKeys(family: number): { string }
+		local keys = {}
+		if family == WEEKLY then
+			for i = 1, Config.Weekly.count do
+				table.insert(keys, Collection.key(i, Config.Weekly.rarity))
+			end
+		else
+			for r = 1, Config.MaxRarity do
+				table.insert(keys, Collection.key(family, r))
+				table.insert(keys, Collection.key(family, r, true))
+			end
+			table.insert(keys, Collection.key(family, Config.Secret.rarity))
+		end
+		return keys
+	end
+
+	local function refreshDots(state: any)
+		for _, entry in marks do
+			entry.pin.Visible = isFresh(state, entry.keys)
+		end
+		for i, tab in tabs do
+			tab.pin.Visible = isFresh(state, pageKeys(i))
+		end
+	end
 
 	local total = UI.text({ Position = UDim2.fromOffset(20, 10), Size = UDim2.fromOffset(WIDTH - 40, 26), Max = 22, TextColor3 = UI.Colors.ink, TextXAlignment = Enum.TextXAlignment.Left, Parent = window.face })
 	local scroll = Fenetres.scroll(window.face, UDim2.fromOffset(14, 158), UDim2.fromOffset(WIDTH - 26, HEIGHT - 62 - 168))
@@ -65,6 +110,7 @@ function Collections.start(ctx: any)
 		if key ~= built then
 			built = key
 			scroll:ClearAllChildren()
+			table.clear(marks)
 			local color = UI.rgb(Config.Rarities[info.rarity].color)
 			local left = Enum.TextXAlignment.Left
 			local hero = Fenetres.card(scroll, UDim2.fromOffset(4, 4), UDim2.fromOffset(CELL_W * 4 + 15, HERO_H - 10))
@@ -84,6 +130,7 @@ function Collections.start(ctx: any)
 				(card:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = if mine then color else UI.Colors.line
 				Vitrine.show(card, UDim2.fromOffset(32, 4), UDim2.fromOffset(126, 126), i, info.rarity, false, not mine)
 				UI.text({ Position = UDim2.fromOffset(6, 134), Size = UDim2.new(1, -12, 0, 26), Max = 20, TextColor3 = UI.Colors.ink, Text = if mine then Jouets.name(i, info.rarity) else "???", Parent = card })
+				mark(card, { Collection.key(i, info.rarity) })
 			end
 		end
 		if weekLeft then
@@ -112,6 +159,7 @@ function Collections.start(ctx: any)
 		scroll.CanvasSize = UDim2.fromOffset(0, CELL_H * 2 + (if page == WEEKLY then HERO_H else SECRET_H) + 14)
 		if page == WEEKLY then
 			drawWeek(state)
+			refreshDots(state)
 			return
 		end
 		local key = page .. ":"
@@ -130,10 +178,12 @@ function Collections.start(ctx: any)
 			setReward.Text = ctx.tr("set_reward", { Config.Collection.sets[step].tickets })
 		end
 		if key == built then
+			refreshDots(state)
 			return
 		end
 		built = key
 		scroll:ClearAllChildren()
+		table.clear(marks)
 		for r = 1, Config.MaxRarity do
 			local x, y = (r - 1) % 4 * (CELL_W + 5), (r - 1) // 4 * CELL_H
 			local color = UI.rgb(Config.Rarities[r].color)
@@ -149,6 +199,7 @@ function Collections.start(ctx: any)
 			end
 			UI.text({ Position = UDim2.fromOffset(6, 112), Size = UDim2.new(1, -12, 0, 26), Max = 20, TextColor3 = UI.Colors.ink, Text = if normal or flat then Jouets.name(page, r) else "???", Parent = card })
 			UI.pill({ Position = UDim2.new(0.5, -62, 0, 139), Size = UDim2.fromOffset(124, 22), Parent = card }, ctx.tr("rarity_" .. Config.Rarities[r].key), "dark", color:Lerp(Color3.new(1, 1, 1), 0.45))
+			mark(card, { Collection.key(page, r), Collection.key(page, r, true) })
 		end
 		-- Le jouet secret de la famille : une silhouette et sa chance exacte
 		local secret = Config.Secret
@@ -163,6 +214,8 @@ function Collections.start(ctx: any)
 		UI.text({ Position = UDim2.fromOffset(166, 12), Size = UDim2.fromOffset(400, 40), Max = 32, TextColor3 = ink, TextXAlignment = Enum.TextXAlignment.Left, Text = if mine then Jouets.name(page, secret.rarity) else ctx.tr("secret_title"), Parent = card })
 		UI.text({ Position = UDim2.fromOffset(166, 56), Size = UDim2.fromOffset(400, 26), Max = 20, TextColor3 = color:Lerp(ink, 0.35), TextXAlignment = Enum.TextXAlignment.Left, Text = ctx.tr("secret_odds", { math.floor(1 / secret.chance + 0.5) }), Parent = card })
 		UI.pill({ Position = UDim2.fromOffset(166, 88), Size = UDim2.fromOffset(150, 26), Parent = card }, "$ +" .. Config.Collection.perSecret * 100 .. "%", "go")
+		mark(card, { Collection.key(page, secret.rarity) })
+		refreshDots(state)
 	end
 
 	for i = 1, WEEKLY do
@@ -171,7 +224,9 @@ function Collections.start(ctx: any)
 			scroll.CanvasPosition = Vector2.zero
 			draw()
 		end, 22)
-		tabs[i] = { action = tab, icon = UI.leading(tab.label, "lock", 34) }
+		local pin = UI.dot(tab.button)
+		pin.ZIndex = 8
+		tabs[i] = { action = tab, icon = UI.leading(tab.label, "lock", 34), pin = pin }
 	end
 
 	-- Rappel après une découverte : la famille avance, avec la silhouette de ce qui manque encore
@@ -217,20 +272,17 @@ function Collections.start(ctx: any)
 	end
 
 	local button = ctx.addButton("Collection", "teddy", "ui_toys", "info", function()
-		dot.Visible = false
 		ctx.fenetres.toggle(window)
 		draw()
 	end)
 	dot = UI.dot(button)
 	ctx.onEvent("stored", function(info)
 		if info.new then
-			dot.Visible = true
 			page = if info.toy.r == Config.Weekly.rarity then WEEKLY else info.toy.f
 			remind(info.toy)
 		end
 	end)
 	ctx.onEvent("familySet", function(_, reward: any)
-		dot.Visible = false
 		ctx.sound("level")
 		ctx.flash(Color3.fromHex("ffe14a"))
 		ctx.fenetres.close()
@@ -240,13 +292,43 @@ function Collections.start(ctx: any)
 		if not state.seen then
 			return
 		end
+		local waiting = next(state.fresh) ~= nil
 		for i in Jouets.Families do
-			if ready(state, i) then
-				dot.Visible = true
+			waiting = waiting or ready(state, i)
+		end
+		dot.Visible = waiting
+	end)
+	ctx.onState(draw)
+
+	-- Un jouet resté une seconde à l'écran est vu : son point rouge part
+	task.spawn(function()
+		while true do
+			local step = task.wait(0.1)
+			local viewed = {}
+			local top = scroll.AbsolutePosition.Y
+			local bottom = top + scroll.AbsoluteWindowSize.Y
+			for _, entry in marks do
+				local middle = entry.card.AbsolutePosition.Y + entry.card.AbsoluteSize.Y / 2
+				if not window.frame.Visible or not entry.pin.Visible or middle < top or middle > bottom then
+					entry.time = 0
+					continue
+				end
+				entry.time += step
+				if entry.time >= SEEN_AFTER then
+					for _, key in entry.keys do
+						if ctx.state.fresh[key] then
+							ctx.state.fresh[key] = nil
+							table.insert(viewed, key)
+						end
+					end
+				end
+			end
+			if #viewed > 0 then
+				ctx.send("viewed", viewed)
+				refreshDots(ctx.state)
 			end
 		end
 	end)
-	ctx.onState(draw)
 end
 
 return Collections

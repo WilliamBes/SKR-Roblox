@@ -34,6 +34,7 @@ function Collection.discover(data: any, family: number, rarity: number, flat: bo
 		return false
 	end
 	data.seen[key] = true
+	data.fresh[key] = true
 	return true
 end
 
