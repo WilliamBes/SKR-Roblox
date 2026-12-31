@@ -8,6 +8,7 @@ function Donnees.new(config: any): any
 		upgrades = { power = 0, speed = 0, shelf = 0 },
 		shelf = {}, -- { f, r, v, k, flat }
 		seen = {},
+		fresh = {}, -- découvertes pas encore regardées dans la collection (point rouge)
 		bought = {}, -- découvertes venues d'un achat, voir Collection
 		sets = {}, -- récompenses de famille déjà prises
 		pancakes = {},

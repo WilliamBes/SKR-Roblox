@@ -60,7 +60,7 @@ function Rebirth.start(ctx: any)
 		end
 		local nextCount = state.rebirths + 1
 		local cost = Economie.rebirthCost(Config, state.rebirths)
-		rows[1].text.Text = ctx.tr("rebirth_gain", { math.floor(Config.Rebirth.bonus * nextCount * 100 + 0.5) })
+		rows[1].text.Text = ctx.tr("rebirth_gain", { 1 + Config.Rebirth.bonus * state.rebirths, 1 + Config.Rebirth.bonus * nextCount })
 		UI.setIcon(rows[1].icon, "cash")
 		local family = Jouets.Families[Config.FamiliesStart + nextCount]
 		rows[2].card.Visible = family ~= nil
