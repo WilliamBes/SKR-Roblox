@@ -1,5 +1,5 @@
--- Le tutoriel : le blé, le gyropode, la première vente, le premier sac de graines et la première amélioration, puis
--- le premier œuf, et enfin le vendeur de véhicules. Module pur : config = Config, data = sauvegarde. data.tutorial = dernière étape atteinte (0 : pas
+-- Le tutoriel : le blé, le gyropode, la première vente, le premier sac de graines et la première amélioration, puis le
+-- fermier, le premier œuf et le premier tapis roulant, et enfin le vendeur de véhicules. Module pur : config = Config, data = sauvegarde. data.tutorial = dernière étape atteinte (0 : pas
 -- commencé). Elle ne recule jamais.
 local Atelier = require("./Atelier")
 local Caisses = require("./Caisses")
@@ -10,11 +10,13 @@ local Travail = require("./Travail")
 local Tutoriel = {}
 
 -- Étapes de l'entonnoir, dans l'ordre. La première est l'arrivée, chaque autre un objectif réussi.
-Tutoriel.STEPS = { "join", "hoe", "plant", "water", "harvest", "take", "ride", "sell", "seeds", "upgrade", "coop", "feed", "egg", "vehicles" }
+Tutoriel.STEPS = { "join", "hoe", "plant", "water", "harvest", "take", "ride", "sell", "seeds", "upgrade", "farmer", "coop", "feed", "egg", "belt", "vehicles" }
 -- Dernière étape de la première partie (le blé)
 Tutoriel.WHEAT_DONE = table.find(Tutoriel.STEPS, "upgrade") :: number
 -- L'amélioration proposée au débutant : la houe, la moins chère
 Tutoriel.FIRST_UPGRADE = { building = "player", key = "tools" }
+-- Les achats de la deuxième partie, dans l'ordre
+local PURCHASES = { "farmer", "coop", "beltCoop" }
 -- L'outil que demande un objectif au champ : il vient tout seul en main
 Tutoriel.TOOL = { hoe = "hoe", plant = "seed", water = "can" } :: { [string]: string }
 
@@ -99,10 +101,12 @@ local function reached(config: any, data: any, field: any): number
 		data.sales >= 1,
 		data.sales >= 1 and data.bags >= 1,
 		data.sales >= 1 and data.bags >= 1 and upgraded(data),
+		data.owned.farmer == true,
 		coop,
 		coop and (laid or fed(config, data)),
 		-- Le premier œuf est ramassé
 		coop and laid and (field.carriedEggs > 0 or eggs(data) == 0),
+		data.owned.beltCoop == true,
 		-- Il a parlé au vendeur. Passé le voir plus tôt, il n'y retourne pas, mais finit d'abord le reste.
 		data.tutorial >= #Tutoriel.STEPS - 1 and (data.dealer or next(data.vehicles) ~= nil),
 	}
@@ -133,9 +137,9 @@ end
 -- Ce qu'il faut faire maintenant : { goal, done, total, save }, ou nil quand le tutoriel est fini.
 -- goal : "hoe", "plant", "water", "fill", "harvest", "wait" (le blé pousse) ou "refill" (en attendant,
 -- compléter le seau au réservoir), "take", "ride" (le gyropode), "sell",
--- "seeds" (en acheter), "upgrade" (la première amélioration), "earn" (vendre pour le prix du poulailler) ou
--- "topup" (compléter ce qui manque pour le poulailler ou pour l'amélioration), "buycoop", "feed",
--- "hatch" (l'œuf arrive), "egg" (le ramasser) ou "vehicles" (aller voir le vendeur de véhicules).
+-- "seeds" (en acheter), "upgrade" (la première amélioration), "earn" (vendre pour le prix du prochain achat) ou
+-- "topup" (compléter ce qui manque pour cet achat ou pour l'amélioration), "buyfarmer", "buycoop", "feed",
+-- "hatch" (l'œuf arrive), "egg" (le ramasser), "lay" (il en faut encore quelques-uns), "buybelt" ou "vehicles" (aller voir le vendeur de véhicules).
 -- done et total : l'avancée de l'objectif, quand il se compte. save : { money, price } quand il faut
 -- réunir une somme.
 function Tutoriel.guide(config: any, data: any, now: number): any
@@ -194,6 +198,24 @@ function Tutoriel.guide(config: any, data: any, now: number): any
 		return goal("feed")
 	end
 
+	-- Réunir le prix d'un achat, puis l'acheter. Un seul but, sans aller-retour imposé : le joueur sait déjà cultiver et
+	-- vendre, il s'organise. Ce qu'il a gagné se compte sans les achats précédents ; les graines achetées entre-temps peuvent
+	-- laisser un petit reste à gagner. locked : quoi faire quand il ne manque plus que le niveau.
+	local function purchase(key: string, buy: string, locked: () -> any): any
+		local button = Progression.button(config, key)
+		if data.money + 1e-9 >= button.price then
+			return if Progression.buttonState(config, data, button) == "locked" then locked() else goal(buy)
+		end
+		local earned = data.earned
+		for _, other in PURCHASES do
+			if other ~= key and data.owned[other] then
+				earned -= Progression.button(config, other).price
+			end
+		end
+		local sold = earned + 1e-9 >= button.price
+		return { goal = if sold then "topup" else "earn", save = { money = if sold then data.money else math.max(0, earned), price = button.price } }
+	end
+
 	if objective == "hoe" then
 		return goal("hoe", field.tilled + field.planted)
 	elseif objective == "plant" then
@@ -224,15 +246,19 @@ function Tutoriel.guide(config: any, data: any, now: number): any
 		end
 		-- Il a tout dépensé en graines : une vente de plus suffit
 		return { goal = "topup", save = { money = data.money, price = price } }
+	elseif objective == "farmer" then
+		return purchase("farmer", "buyfarmer", function()
+			-- Encore un peu de blé pour le niveau du champ
+			local nextStep = reap()
+			nextStep.done, nextStep.total = nil, nil
+			return nextStep
+		end)
 	elseif objective == "coop" then
-		local price = Progression.button(config, "coop").price
-		if data.money + 1e-9 >= price then
-			return goal("buycoop")
-		end
-		-- Un seul but, sans aller-retour imposé : le joueur sait déjà cultiver et vendre, il s'organise. Les
-		-- graines achetées entre-temps peuvent laisser un petit reste à gagner.
-		local sold = data.earned + 1e-9 >= price
-		return { goal = if sold then "topup" else "earn", save = { money = if sold then data.money else data.earned, price = price } }
+		return purchase("coop", "buycoop", reap)
+	elseif objective == "belt" then
+		return purchase("beltCoop", "buybelt", function()
+			return if fed(config, data) then goal("lay") else feed()
+		end)
 	elseif objective == "feed" then
 		return feed()
 	elseif objective == "egg" then

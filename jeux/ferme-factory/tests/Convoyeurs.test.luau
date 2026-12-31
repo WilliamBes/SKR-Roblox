@@ -70,7 +70,7 @@ for _, key in Config.BeltOrder do
 	end
 	-- Le lait reste derrière les bâtiments
 	assert(crossed.chemin == (key ~= "beltMilk" or nil), key .. " traverse un chemin")
-	assert(crossed.route == (key == "beltMill" or nil), "seul le blé traverse l'allée")
+	assert(crossed.route == (Config.Belts[key].item == "wheat" or nil), key .. " : seul le blé traverse l'allée")
 	-- Ses ponts tiennent debout, sans appui dans un chemin
 	local appuis = Convoyeurs.appuis(Config, key)
 	local raised = false
@@ -86,7 +86,7 @@ for _, key in Config.BeltOrder do
 	assert(#Convoyeurs.moteurs(Config, key) == #Config.Belts[key].motors, key .. " : un moteur par montée")
 end
 assert(#Convoyeurs.trous(Config, "beltMill") == 2, "une tranchée de chaque côté de l'allée")
-assert(#Convoyeurs.trous(Config) == 6 and #Convoyeurs.trous(Config, "beltMilk") == 0, "deux par tunnel")
+assert(#Convoyeurs.trous(Config, "beltCoop") == 2 and #Convoyeurs.trous(Config) == 8 and #Convoyeurs.trous(Config, "beltMilk") == 0, "deux par tunnel")
 
 -- L'aiguillage : sur une plateforme à plat, la dérivation part vers la droite, dans l'axe du tapis qu'elle quitte
 local fourche = Convoyeurs.fourche(Config, "beltBranch") :: Convoyeurs.Fourche

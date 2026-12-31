@@ -375,9 +375,12 @@ Config.Trees = {
 -- owned et sales font apparaître le bouton ; level le laisse visible mais verrouillé.
 
 Config.Buttons = {
+	-- Montré dès l'arrivée, verrouillé par le niveau : le joueur voit vers quoi il va. Engagé vers 5 minutes, après une vraie
+	-- récolte à la main : c'est la première chose qui se fait toute seule
+	{ key = "farmer", category = "employee", price = 3, requires = { level = { field = 2 } } },
 	{ key = "coop", category = "building", price = 4, requires = { sales = 1 } },
-	-- Montré dès l'arrivée, verrouillé par le niveau : le joueur voit vers quoi il va
-	{ key = "farmer", category = "employee", price = 15, requires = { level = { field = 6 } } },
+	-- Le premier tapis roulant : dès le poulailler, pour qu'on voie l'usine qui vient
+	{ key = "beltCoop", category = "conveyor", price = 3, requires = { owned = { "coop" }, level = { coop = 2 } } },
 	{ key = "barn", category = "building", price = 25, requires = { owned = { "coop" } } },
 	{ key = "keeper", category = "employee", price = 45, requires = { owned = { "coop" }, level = { coop = 4 } } },
 	{ key = "porter", category = "employee", price = 80, requires = { owned = { "barn", "farmer" } } },
@@ -505,15 +508,44 @@ Config.CourierRules = { 0, 1.1, 1.2, 1.3 }
 -- chaque traversée). motors : le côté du moteur au bas de chaque montée, 1 à droite de la marche, -1 à gauche. fork : c'est une
 -- dérivation, qui quitte ce tapis-là vers la droite. Son tracé part du milieu de l'autre, au même niveau et dans le même sens
 Config.Belts = {
+	-- Le premier du jeu, petit et bon marché. Il passe sous le chemin et sous l'allée centrale, longe la grange au ras du sol,
+	-- puis monte sur un pont au-dessus du convoyeur du moulin et du chemin, et redescend devant le poulailler
+	beltCoop = {
+		from = "field",
+		to = "coop",
+		item = "wheat",
+		perSecond = 1,
+		path = {
+			{ 29.3, -88.4 },
+			{ 36.4, -88.4 },
+			{ 36.4, -86.4 },
+			{ 36.4, -79.6, "sous" },
+			{ 36.4, -67, "sous" },
+			{ -20, -58, "sous" },
+			{ -20, -50.3, "sous" },
+			{ -20, -43.5 },
+			{ -20, -12.4 },
+			{ -23.6, -12.4 },
+			{ -41, -12.4, "haut" },
+			{ -42.3, -12.4, "haut" },
+			{ -42.3, 4.1, "haut" },
+			{ -42.3, 21.5 },
+			{ -42.3, 24.2 },
+			{ -50, 24.2 },
+			{ -50, 17.6 },
+		},
+		motors = { 1 },
+	},
 	beltMill = {
 		from = "field",
 		to = "mill",
 		item = "wheat",
 		perSecond = 2,
+		nue = true, -- le convoyeur du poulailler passe juste au-dessus de sa première bouche de tunnel : ni parapet ni lanternes
 		path = {
 			{ 31.5, -79.7 },
-			{ 31.5, -82.7 },
-			{ 31.5, -89.5, "sous" },
+			{ 31.5, -80.9 },
+			{ 31.5, -87.7, "sous" },
 			{ 31.5, -94.5, "sous" },
 			{ -14.6, -109.4, "sous" },
 			{ -14.6, -104.4, "sous" },
@@ -605,7 +637,7 @@ Config.Belts = {
 		motors = {},
 	},
 }
-Config.BeltOrder = { "beltMill", "beltFlour", "beltMilk", "beltEgg", "beltBranch" }
+Config.BeltOrder = { "beltCoop", "beltMill", "beltFlour", "beltMilk", "beltEgg", "beltBranch" }
 -- Deux tapis qui emportent la même chose du même bâtiment. Tant qu'il y en a plus de plenty, chacun en prend à son débit. En
 -- dessous, ils se la partagent selon les parts réglées dans la fenêtre des porteurs, et aucun ne descend sous least, pour qu'un
 -- atelier ne prive jamais l'autre. ahead : objets d'avance que l'un peut prendre sur l'autre
@@ -1400,7 +1432,7 @@ Config.Farm = {
 	-- L'employé de chaque bâtiment qui transforme : sa place devant (home), où il dépose (feed) et ramasse (collect), et
 	-- d'où vient chaque chose à rapporter. Il y va par les chemins et les trottoirs (voir shared/Trajets)
 	staff = {
-		coop = { home = { -42.7, 20.5 }, feed = { -51.5, 9.4 }, collect = { -22.5, 3.4 }, from = { wheat = { 18, -78 }, water = { -29.4, -122.3 } } },
+		coop = { home = { -31.5, 20.5 }, feed = { -51.5, 9.4 }, collect = { -22.5, 3.4 }, from = { wheat = { 18, -78 }, water = { -29.4, -122.3 } } },
 		mill = { home = { -94.6, 22.5 }, feed = { -103.5, 9.4 }, collect = { -75.5, 7.4 }, from = { wheat = { 18, -78 } } },
 		bakery = {
 			home = { -49.7, 93.5 },
@@ -1439,6 +1471,7 @@ Config.Farm = {
 		baker = { -20.5, 94.3 },
 		milker = { -77.5, 95 },
 		confectioner = { -164, 94.5 },
+		beltCoop = { -36, 21.6 },
 		beltMill = { 17, -9 },
 		beltFlour = { -70, 58 },
 		beltMilk = { -141.7, 93 },
@@ -1891,6 +1924,7 @@ Config.Chapters = {
 		goals = {
 			{ building = "player", branch = "tools", rank = 1, text = "hoe2" },
 			{ counter = "sales", target = 3 },
+			{ owned = "farmer", icon = "👷" },
 			{ counter = "field", target = 50 },
 		},
 	},
@@ -1901,8 +1935,8 @@ Config.Chapters = {
 		goals = {
 			{ owned = "coop", icon = "🐔" },
 			{ counter = "coop", target = 20 },
+			{ owned = "beltCoop", icon = "🌾" },
 			{ vehicle = "bike" },
-			{ building = "tank", branch = "drill", rank = 1, text = "drill" },
 		},
 	},
 	{
@@ -1911,7 +1945,7 @@ Config.Chapters = {
 		reward = { seeds = { 0, 15, 0 }, boost = { "xp", 600 } },
 		goals = {
 			{ owned = "barn", icon = "📦" },
-			{ owned = "farmer", icon = "👷" },
+			{ building = "tank", branch = "drill", rank = 1, text = "drill" },
 			{ owned = "keeper", icon = "🐔" },
 			{ building = "field", branch = "plots", rank = 2, text = "plots3" },
 		},

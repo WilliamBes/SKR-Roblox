@@ -18,8 +18,9 @@ export type Appui = { at: number, x: number, z: number, y: number, dx: number, d
 -- l'objet qui arrive reçoit son côté ; milieu, l'axe de la dérivation ; suite, où la plateforme laisse place au tapis suivant.
 -- bord : sur la dérivation, là où commence son propre tapis
 export type Fourche = { on: string, depart: number, choix: number, milieu: number, suite: number, bord: number }
--- La tranchée par où il descend sous une route ou un chemin : la bouche du tunnel, et la direction qui remonte vers l'air libre
-export type Tranchee = { x: number, z: number, dx: number, dz: number }
+-- La tranchée par où il descend sous une route ou un chemin : la bouche du tunnel, et la direction qui remonte vers l'air libre.
+-- nue : rien ne dépasse au-dessus de la bouche, un autre convoyeur y passe
+export type Tranchee = { x: number, z: number, dx: number, dz: number, nue: boolean }
 -- Un moteur au bas d'une montée : sous le milieu du tapis, la direction de la marche, et de quel côté il est (1 à droite)
 export type Moteur = { x: number, z: number, dx: number, dz: number, side: number }
 
@@ -293,7 +294,7 @@ function Convoyeurs.tranchees(config: any, key: string): { Tranchee }
 			if at[3] == "sous" and open[3] ~= "sous" then
 				local dx, dz = open[1] - at[1], open[2] - at[2]
 				local length = math.sqrt(dx * dx + dz * dz)
-				table.insert(list, { x = at[1], z = at[2], dx = dx / length, dz = dz / length })
+				table.insert(list, { x = at[1], z = at[2], dx = dx / length, dz = dz / length, nue = #list == 0 and config.Belts[key].nue == true })
 			end
 		end
 	end

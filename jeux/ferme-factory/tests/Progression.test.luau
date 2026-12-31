@@ -177,7 +177,7 @@ assert(not Progression.buy(Config, data, "coop"), "pas deux fois")
 data.sales = 0
 local farmer = Progression.button(Config, "farmer")
 local state, building, level = Progression.buttonState(Config, data, farmer)
-assert(state == "locked" and building == "field" and level == 6, "visible dès l'arrivée, mais verrouillé par le niveau")
+assert(state == "locked" and building == "field" and level == 2, "visible dès l'arrivée, mais verrouillé par le niveau")
 assert(not Progression.buy(Config, data, "farmer"), "verrouillé : pas d'achat")
 
 assert(Progression.addXp(Config, data, "field", 20) == 2, "monte au niveau 2")

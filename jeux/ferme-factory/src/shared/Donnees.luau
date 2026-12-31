@@ -21,7 +21,7 @@ function Donnees.new(config: any): any
 		xp = {} :: { [string]: number }, -- XP de chaque bâtiment
 		upgrades = {}, -- upgrades[bâtiment][branche] = rang acheté
 		picked = {}, -- picked[bâtiment][branche] = rang plus bas que le joueur a remis en service (voir Progression.pick)
-		trees = 0, -- 1 : ses rangs comptent les étapes d'aujourd'hui ; 2 et 3 : ses chapitres aussi (voir Donnees.migrate, qui le met à jour)
+		trees = 0, -- 1 : ses rangs comptent les étapes d'aujourd'hui ; 2 et 3 : ses chapitres aussi ; 4 : son tutoriel (voir Donnees.migrate, qui le met à jour)
 		seeds = { 0, 0, 0 }, -- graines de blé par rareté
 		cropSeeds = { corn = { 0, 0, 0 } }, -- graines des autres cultures (voir Semences)
 		crops = {}, -- crops[parcelle] = ce qu'on y plante
@@ -177,7 +177,7 @@ function Donnees.migrate(config: any, data: any)
 	end
 	-- Une seule fois : ses rangs dans les branches allongées
 	local trees = data.trees or 0
-	data.trees = 3
+	data.trees = 4
 	if trees < 1 then
 		for building, steps in STEPS do
 			local ranks = data.upgrades[building] or {}
@@ -217,10 +217,15 @@ function Donnees.migrate(config: any, data: any)
 	end
 	-- Le choix d'une graine ne dure que le temps d'une visite
 	data.seedChoice = 0
-	-- Le tutoriel a gagné l'étape de la première amélioration, après les graines : l'ancien tutoriel fini (12
-	-- étapes, premier œuf pondu) passe à la suite. Les autres se recalent seuls (voir Tutoriel.advance).
-	if data.tutorial == 12 and (data.xp.coop or 0) > 0 then
-		data.tutorial = 13
+	-- Une seule fois : le tutoriel a gagné le fermier et le premier tapis. Qui l'avait fini (14 étapes) n'y revient pas ; un
+	-- plus ancien encore (12 étapes, premier œuf pondu) n'a plus que le vendeur à voir. Les autres se recalent seuls (voir
+	-- Tutoriel.advance).
+	if trees < 4 then
+		if data.tutorial >= 14 then
+			data.tutorial = 99
+		elseif data.tutorial == 12 and (data.xp.coop or 0) > 0 then
+			data.tutorial = 15
+		end
 	end
 end
 
