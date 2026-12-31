@@ -149,8 +149,9 @@ local function temoin(m: any)
 	m.lumiere:tour({ { 0.22, 0 }, { 0.22, 0.2 }, { 0.12, 0.36 }, { 0, 0.4 } }, CFrame.identity, Color3.new(1, 1, 1), { pans = 8, uni = true })
 end
 
--- Tranchée maçonnée. Origine : au sol, au milieu de la bouche du tunnel ; elle remonte vers +Z
-local function tranchee(m: any)
+-- Tranchée maçonnée. Origine : au sol, au milieu de la bouche du tunnel ; elle remonte vers +Z.
+-- nue : la bouche n'a ni parapet, ni piliers, ni lanternes, et son garde-corps commence plus loin (voir Convoyeurs.Tranchee)
+local function tranchee(m: any, nue: boolean)
 	local half, long = LOOK.trench[1] / 2 - 0.45, LOOK.trench[2]
 	local slope = (LOOK.low - LOOK.under) / (long - 0.4)
 	local function floor(z: number): number
@@ -196,27 +197,30 @@ local function tranchee(m: any)
 		m.pierre:pave(V(0.92, 1.15, 0.92), CF(s * (half + 0.28), 0.57, long + 0.05), C.pierre, { arete = 0.1, force = 0.4 })
 		m.pierre:pave(V(1.08, 0.2, 1.08), CF(s * (half + 0.28), 1.22, long + 0.05), clair(C.pierre, 0.2), { arete = 0.06, uni = true })
 		-- Garde-corps de fer, lisse jaune
-		local rail = half + 0.28
+		local rail, first = half + 0.28, if nue then 1.5 else 0.3
 		for i = 1, 2 do
-			m.metal:pave(V(0.14, 1.1, 0.14), CF(s * rail, 0.95, long * i / 3), C.fer, { uni = true })
+			m.metal:pave(V(0.14, 1.1, 0.14), CF(s * rail, 0.95, if nue and i == 1 then first + 0.1 else long * i / 3), C.fer, { uni = true })
 		end
-		m.lisse:pave(V(0.18, 0.18, long - 0.6), CF(s * rail, 1.46, long / 2), C.jaune, { uni = true })
-		m.metal:pave(V(0.09, 0.1, long - 0.6), CF(s * rail, 0.92, long / 2), C.fer, { uni = true })
+		local reach, middle = long - 0.3 - first, (long - 0.3 + first) / 2
+		m.lisse:pave(V(0.18, 0.18, reach), CF(s * rail, 1.46, middle), C.jaune, { uni = true })
+		m.metal:pave(V(0.09, 0.1, reach), CF(s * rail, 0.92, middle), C.fer, { uni = true })
 	end
 	-- Tête du tunnel : linteau clavé, parapet, logo entre deux lanternes
 	local wide = half + 0.72
 	for i = -2, 2 do
 		m.pierre:pave(V(half * 2 / 5 - 0.05, 0.74 + (if i == 0 then 0.16 else 0), 0.56), CF(i * half * 2 / 5, y1 + 0.37 + (if i == 0 then 0.04 else 0), -0.24), shade(i + 5, 0), { haut = { 1.12, 1 }, arete = 0.06, uni = true })
 	end
-	for _, s in { -1, 1 } do
+	for _, s in (if nue then {} else { -1, 1 }) :: { number } do
 		m.pierre:pave(V(0.78, 1.72, 0.84), CF(s * (half + 0.28), 0.86, -0.24), clair(C.pierre, 0.05), { arete = 0.1, force = 0.4 })
 		m.pierre:pave(V(0.96, 0.22, 1.02), CF(s * (half + 0.28), 1.82, -0.24), clair(C.pierre, 0.2), { arete = 0.06, uni = true })
 		m.metal:tour({ { 0.16, 0 }, { 0.12, 0.16 }, { 0.3, 0.2 } }, CF(s * (half + 0.28), 1.92, -0.24), C.fer, { pans = 6, uni = true })
 		m.lumiere:tour({ { 0.24, 2.12 }, { 0.3, 2.62 } }, CF(s * (half + 0.28), 0, -0.24), C.lampe, { pans = 6, uni = true })
 		m.metal:tour({ { 0.4, 2.62 }, { 0.36, 2.72 }, { 0.12, 2.96 }, { 0, 3 } }, CF(s * (half + 0.28), 0, -0.24), C.fer, { pans = 6, uni = true })
 	end
-	m.pierre:pave(V(half * 2 - 0.2, 0.86, 0.5), CF(0, 0.8, -0.24), C.pierre, { arete = 0.08, force = 0.4 })
-	m.pierre:pave(V(wide * 2 - 1.5, 0.2, 0.7), CF(0, 1.32, -0.24), clair(C.pierre, 0.2), { arete = 0.06, uni = true })
+	if not nue then
+		m.pierre:pave(V(half * 2 - 0.2, 0.86, 0.5), CF(0, 0.8, -0.24), C.pierre, { arete = 0.08, force = 0.4 })
+		m.pierre:pave(V(wide * 2 - 1.5, 0.2, 0.7), CF(0, 1.32, -0.24), clair(C.pierre, 0.2), { arete = 0.06, uni = true })
+	end
 	-- Lanières courtes sous le linteau
 	for i = -3, 3 do
 		m.lisse:pave(V(0.38, 0.4, 0.05), CF(i * 0.44, y1 - 0.18, -0.2), if i % 2 == 0 then sombre(C.fer, 0.35) else C.fer, { uni = true })
@@ -387,11 +391,15 @@ function Convoyeur.build(parent: Instance, base: CFrame, key: string): Model
 	for _, spot in Convoyeurs.tranchees(Config, key) do
 		local at = V(spot.x, 0, spot.z)
 		local cf = base * CFrame.lookAt(at, at - V(spot.dx, 0, spot.dz))
-		lampes(Bloc.moule(model, "convoyeur:tranchee", cf, tranchee, { fondre = { "metal", "pierre" } }))
+		lampes(Bloc.moule(model, if spot.nue then "convoyeur:tranchee:nue" else "convoyeur:tranchee", cf, function(m)
+			tranchee(m, spot.nue)
+		end, { fondre = { "metal", "pierre" } }))
+		-- Bouche nue : on doit pouvoir marcher sur le tapis qui passe au-dessus
+		local first = if spot.nue then 1.5 else -0.5
 		for _, s in { -1, 1 } do
-			Bloc.mur(model, V(0.8, 5, long + 1), cf * CF(s * (width / 2 - 0.2), 2.5, long / 2), Enum.Material.Slate)
+			Bloc.mur(model, V(0.8, 5, long + 0.5 - first), cf * CF(s * (width / 2 - 0.2), 2.5, (long + 0.5 + first) / 2), Enum.Material.Slate)
 		end
-		for _, z in { -0.25, long - 0.6 } do
+		for _, z in { first + 0.25, long - 0.6 } do
 			Bloc.mur(model, V(width, 5, 0.8), cf * CF(0, 2.5, z), Enum.Material.Slate)
 		end
 	end

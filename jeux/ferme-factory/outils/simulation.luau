@@ -1,6 +1,6 @@
 -- Simule un joueur moyen, seconde par seconde, et affiche quand il atteint chaque jalon.
--- Cibles : première vente en moins de 2 min, première amélioration vers 3 min, fermier vers 20 min, puis un
--- employé toutes les 30 min environ (éleveur vers 50 min, porteur vers 80, livreur vers 110).
+-- Cibles : première vente en moins de 2 min, première amélioration vers 3 min, fermier vers 5 min, premier tapis
+-- roulant vers 10 min, puis un employé toutes les 30 min environ (éleveur vers 50 min, porteur vers 80, livreur vers 110).
 -- Modèle simplifié : les raretés sont remplacées par leur gain moyen, les trajets par des durées fixes.
 -- S'arrête au dernier employé. Avec « complet », continue jusqu'à ce que tout soit acheté (arbres et véhicules, de 10 à 12 h
 -- de jeu visées), en comptant aussi ce que le jeu offre chaque jour.
@@ -449,11 +449,24 @@ end
 
 local firstSale = true
 
+-- Au début, le jeu montre un achat et son prix à la fois : le joueur travaille pour celui-là, puis passe au suivant
+local FIRST = { "farmer", "coop", "beltCoop" }
+local function target(): any
+	for _, key in FIRST do
+		if not data.owned[key] then
+			return Progression.button(Config, key)
+		end
+	end
+	return nil
+end
+
 local function choose()
 	local seconds = 2 * VILLAGE / speed() + 6
 	local worth = sellableValue()
 	local dry = not data.owned.courier and seedCount() < 16 and data.money >= 16 * Config.SeedPrice
-	local fullEnough = worth >= math.max(3, data.money * 0.1) or fieldRoom() <= capacity("field") * 0.1
+	-- De quoi payer ce que le jeu lui montre : il va vendre
+	local goal = target()
+	local fullEnough = goal and data.money + worth >= goal.price or worth >= math.max(3, data.money * 0.1) or fieldRoom() <= capacity("field") * 0.1
 	-- Le livreur vend à sa place et rapporte les graines : le joueur ne va plus au village
 	if dry or (not data.owned.courier and worth > 0.5 and (fullEnough or time - lastSale > 240)) then
 		start(seconds, function()
@@ -490,7 +503,9 @@ local function choose()
 				end
 				local need = value(building, "input") - (inp[building][item] or value(building, "input"))
 				local from = out[source]
-				if need > 40 and from > 40 then
+				-- Le tutoriel fait porter la toute première caisse, même presque vide
+				local least = if building == "coop" and not data.owned.beltCoop then 10 else 40
+				if need > least and from > least then
 					start(YARD_TRIP, function()
 						local n = math.min(slots() * SIZE, out[source], value(building, "input") - inp[building][item])
 						out[source] -= n
@@ -522,6 +537,13 @@ local function choose()
 		local tiles = math.min(share, seedCount(), fieldRoom())
 		if firstSale then
 			tiles = math.min(tiles, 12)
+		elseif target() then
+			-- Il cultive de quoi payer ce qu'on lui montre, et de quoi atteindre le niveau demandé
+			local button = target()
+			local missing = math.max(0, button.price - data.money - sellableValue()) / (Config.Items.wheat.price * RARITY_BONUS)
+			local level = button.requires.level and button.requires.level.field or 1
+			local xp = Config.Levels.field.base * (level - 1) ^ Config.Levels.field.power - (data.xp.field or 0)
+			tiles = math.min(tiles, math.ceil(math.max(missing, xp, 9)))
 		end
 		-- Les parcelles reliées aux tuyaux s'arrosent seules
 		local dry = if RAIN then 0 else tiles * math.max(0, plots - value("tank", "pipes")) / plots

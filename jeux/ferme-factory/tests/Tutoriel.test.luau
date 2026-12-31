@@ -80,9 +80,19 @@ assert(goal(30) == "upgrade", "l'acheter")
 assert(Progression.upgrade(Config, data, first.building, first.key), "achetée")
 assert(advance(30) == "upgrade" and data.tutorial == Tutoriel.WHEAT_DONE, "fin de la partie blé")
 
--- Deuxième partie : le poulailler jusqu'au premier œuf
+-- Deuxième partie : le fermier, le poulailler jusqu'au premier œuf, puis le premier tapis roulant
 data.carried = {}
 data.money, data.earned = 1, 0
+local farmerPrice = Progression.button(Config, "farmer").price
+guide = Tutoriel.guide(Config, data, 30)
+assert(guide.goal == "earn" and guide.save.price == farmerPrice and guide.done == nil, "vendre pour le prix du fermier")
+data.money, data.earned = farmerPrice, farmerPrice
+data.xp.field = 0
+assert(goal(30) ~= "buyfarmer" and Tutoriel.guide(Config, data, 30).total == nil, "de quoi payer, mais pas le niveau : encore du blé")
+data.xp.field = 20
+assert(goal(30) == "buyfarmer", "l'engager")
+assert(Progression.buy(Config, data, "farmer") and advance(30) == "farmer", "engagé")
+data.money, data.earned = 1, farmerPrice
 local coopPrice = Progression.button(Config, "coop").price
 guide = Tutoriel.guide(Config, data, 30)
 assert(guide.goal == "earn" and guide.save.price == coopPrice and guide.done == nil, "vendre pour le prix du poulailler")
@@ -91,7 +101,8 @@ assert(goal(30) == "earn", "du blé attend : le but ne change pas")
 data.carried = { { item = "wheat", rarity = 1, n = 10, cap = 100 } }
 assert(goal(30) == "earn", "une caisse dans les bras : toujours le même but")
 data.carried, data.output.field = {}, nil
-data.earned, data.money = coopPrice, coopPrice - 0.8
+assert(Tutoriel.guide(Config, data, 30).save.money == 0, "ce qui a payé le fermier ne compte plus")
+data.earned, data.money = farmerPrice + coopPrice, coopPrice - 0.8
 guide = Tutoriel.guide(Config, data, 30)
 assert(guide.goal == "topup" and guide.save.money == coopPrice - 0.8, "assez vendu, mais des graines ont coûté : compléter")
 data.money = coopPrice
@@ -109,7 +120,18 @@ assert(advance(30) == "feed" and goal(30) == "hatch", "l'œuf arrive")
 Atelier.step(Config, data, "coop", 20, low)
 assert(advance(30) == "" and goal(30) == "egg", "le ramasser")
 Travail.takeCrate(Config, data, "coop")
-assert(advance(30) == "egg" and goal(30) == "vehicles", "premier œuf : aller voir le vendeur de véhicules")
+local beltPrice = Progression.button(Config, "beltCoop").price
+data.money = 0
+assert(advance(30) == "egg" and goal(30) == "earn", "premier œuf : vendre pour le tapis")
+data.money, data.xp.coop = beltPrice, 1
+data.input.coop = { wheat = { 10, 0, 0 } }
+assert(goal(30) == "lay", "il manque le niveau : quelques œufs de plus")
+data.input.coop = {}
+data.carried = {}
+assert(goal(30) == "take" or goal(30) == "hoe" or goal(30) == "seeds" or goal(30) == "plant", "plus rien à manger : du blé")
+data.xp.coop = 4
+assert(goal(30) == "buybelt", "l'acheter")
+assert(Progression.buy(Config, data, "beltCoop") and advance(30) == "belt" and goal(30) == "vehicles", "premier tapis : aller voir le vendeur de véhicules")
 data.dealer = true
 assert(advance(30) == "vehicles" and goal(30) == "fini", "vu : fini")
 
@@ -141,6 +163,15 @@ Donnees.migrate(Config, data)
 assert(advance(0) == "" and goal(0) == "vehicles", "il reste le vendeur")
 data.vehicles = { bike = true }
 assert(advance(0) == "vehicles" and goal(0) == "fini", "déjà client")
+
+-- Le tutoriel fini avant l'arrivée du fermier et du tapis (14 étapes) reste fini ; à jour, une étape 14 en est une comme les autres
+data = Donnees.new(Config)
+data.tutorial, data.owned.coop, data.xp.coop = 14, true, 5
+Donnees.migrate(Config, data)
+assert(advance(0) == "" and goal(0) == "fini", "déjà fini")
+data.tutorial = 14
+Donnees.migrate(Config, data)
+assert(data.tutorial == 14 and goal(0) ~= "fini", "une seule fois")
 
 -- Un ancien joueur n'a pas de tutoriel, ni de statistiques
 data = Donnees.new(Config)

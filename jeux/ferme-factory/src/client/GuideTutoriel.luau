@@ -15,9 +15,9 @@ local UI = require(script.Parent.Composants)
 
 local GuideTutoriel = {}
 
-local ICONS = { hoe = "houe", plant = "🌱", water = "seau", fill = "💧", refill = "💧", harvest = "🌾", wait = "🌾", take = "📦", ride = "gyropode", sell = "💰", seeds = "🌱", upgrade = "houe", earn = "💰", topup = "💰", buycoop = "🐔", feed = "🐔", hatch = "🥚", egg = "🥚", vehicles = "vendeur" }
+local ICONS = { hoe = "houe", plant = "🌱", water = "seau", fill = "💧", refill = "💧", harvest = "🌾", wait = "🌾", take = "📦", ride = "gyropode", sell = "💰", seeds = "🌱", upgrade = "houe", earn = "💰", topup = "💰", buyfarmer = "👷", buycoop = "🐔", buybelt = "🌾", lay = "🥚", feed = "🐔", hatch = "🥚", egg = "🥚", vehicles = "vendeur" }
 -- Où mène la flèche pour chaque objectif hors du champ : la clé de l'état qui donne le lieu
-local PLACES = { seeds = "seedMerchant", upgrade = "upgradePad", fill = "fill", refill = "fill", take = "output", ride = "vehicle", buycoop = "coopButton", feed = "coopInput", hatch = "coopOutput", egg = "coopOutput" }
+local PLACES = { seeds = "seedMerchant", upgrade = "upgradePad", fill = "fill", refill = "fill", take = "output", ride = "vehicle", buyfarmer = "farmerButton", buycoop = "coopButton", buybelt = "beltButton", lay = "coopOutput", feed = "coopInput", hatch = "coopOutput", egg = "coopOutput" }
 local FREE = { earn = true, topup = true } -- le joueur s'organise : ni flèche ni traînée
 local FIELD = { hoe = true, plant = true, water = true, harvest = true, wait = true }
 local OBJECTIVES = Tutoriel.WHEAT_DONE - 1 -- points de la carte, au plus
@@ -86,7 +86,7 @@ function GuideTutoriel.start(ctx: any)
 	ctx.onState(function(state)
 		guide = state.guide
 		if guide then
-			-- Un point par objectif de la partie en cours : le blé et la vente, puis le poulailler
+			-- Un point par objectif de la partie en cours : le blé et la vente, puis le fermier, le poulailler et le tapis
 			local second = state.tutorial >= Tutoriel.WHEAT_DONE
 			local first = if second then Tutoriel.WHEAT_DONE - 1 else 0
 			local count = if second then #Tutoriel.STEPS - Tutoriel.WHEAT_DONE else OBJECTIVES
@@ -195,7 +195,7 @@ function GuideTutoriel.start(ctx: any)
 		if guide.done then
 			text ..= "  " .. guide.done .. "/" .. guide.total
 		elseif guide.save then
-			-- Ce qui est vendu, ou l'argent réuni pour le poulailler
+			-- Ce qui est vendu, ou l'argent réuni pour l'achat montré
 			text ..= "  " .. Marche.money(guide.save.money) .. " / " .. Marche.money(guide.save.price)
 		end
 		title.Text = text
