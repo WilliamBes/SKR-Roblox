@@ -499,6 +499,22 @@ Config.Workers = {
 -- gain reste affiché
 Config.Stall = { every = 6, batch = 2, keep = 50, drawDistance = 60, show = 1.6 }
 
+-- Le panneau d'affichage de l'usine et le voyant de chaque bâtiment, dès le fermier et un premier tapis (voir shared/Usine).
+-- order : les lignes du panneau ; chain : où l'on cherche ce qui freine, du produit le plus cher au moins cher ; every : secondes
+-- entre deux mises à jour ; patience : un bâtiment s'arrête depuis tant de secondes avant que son voyant change ; window : secondes
+-- sur lesquelles on mesure la production par minute, least : avant, on ne l'écrit pas ; stock : à partir de tant d'objets à la
+-- sortie, c'est le transport qui manque
+Config.Factory = {
+	order = { "field", "coop", "mill", "bakery", "dairy", "pastry", "barn" },
+	chain = { "pastry", "bakery", "dairy", "mill", "coop", "field" },
+	every = 1,
+	patience = 4,
+	window = 60,
+	least = 15,
+	stock = 20,
+	lights = { run = { 56, 190, 66 }, wait = { 255, 112, 14 }, full = { 224, 36, 34 } },
+}
+
 -- Règles de vente du livreur, au choix : 0 tout vendre, sinon le multiple du prix de marché à atteindre
 Config.CourierRules = { 0, 1.1, 1.2, 1.3 }
 
@@ -1375,7 +1391,7 @@ Config.Farm = {
 		tank = { -30, -126.5, 30, 12 },
 	},
 	-- Terre battue sous les bottes et les tonneaux
-	pads = { { 24.5, -153, 23, 10.5 } },
+	pads = { { 25.2, -153, 26, 10.5 } },
 	zone = { 9, 6 }, -- zone où l'on dépose : largeur, profondeur (celles où l'on prend : Config.Storage)
 	-- Centre de chaque parcelle, dans l'ordre d'achat
 	parcels = { { 34, -112 }, { 80, -112 }, { 34, -38 }, { 80, -38 }, { 34, 36 }, { 80, 36 } },
@@ -1383,6 +1399,19 @@ Config.Farm = {
 	-- tourne vers l'allée. size : { largeur, profondeur } au sol, une fois tourné ; reach : à cette distance on peut l'utiliser
 	-- selene: allow(mixed_table)
 	seedSign = { -8, -25.2, 22, size = { 6.4, 3.4 }, reach = 6.5 },
+	-- Le panneau d'affichage de l'usine, à côté du portail, face à l'arrivée et au champ : aucun tapis ne passe devant. size : sa
+	-- place au sol une fois tourné
+	factory = { at = { 25.5, -154 }, turn = 168, size = { 17.2, 6.6 } },
+	-- Le voyant de chaque bâtiment, à côté de son panneau d'améliorations, jamais sous le pont d'un tapis
+	lights = {
+		field = { 42, -85 },
+		coop = { -31, 14 },
+		mill = { -93, 14 },
+		bakery = { -47, 86 },
+		dairy = { -98, 86 },
+		pastry = { -142.5, 86 },
+		barn = { -57, -62 },
+	},
 	-- at : centre ; turn : orientation en degrés (0 = façade vers la route) ; scale : place qu'il prend, en multiple d'un
 	-- bâtiment de 12 studs de côté (sa façade ne dépasse pas 8 × scale devant le centre : voir tests/Zones) ;
 	-- input, output : zones de chargement et de déchargement ; outputTurn : orientation de la sortie, dont
