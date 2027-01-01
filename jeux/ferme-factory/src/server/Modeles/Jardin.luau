@@ -221,13 +221,14 @@ function Jardin.build(parent: Instance, cf: CFrame, seed: number, halfGate: numb
 		Terre.cour(garden, cf * CF(pad[1], 0, pad[2]), pad[3], pad[4])
 	end
 	Decor.mailbox(garden, at(Config.Farm.mailbox[1], Config.Farm.mailbox[2]))
-	Decor.hayBale(garden, at(17, -154.4, 8))
-	Decor.hayBale(garden, at(20.8, -154, -6))
-	Decor.hayBale(garden, at(18.8, -154.2, 3) * CF(0, 1.9, 0))
-	Decor.barrel(garden, at(24.4, -155))
-	Decor.barrel(garden, at(26.7, -153.6, 20))
-	Decor.wheelbarrow(garden, at(24.6, -150.4, 115))
-	for i, spot in { { 29.6, -155.4, 1.8 }, { 32, -153.9, 2.4 }, { 29.7, -152.6, 1.4 } } do
+	-- Entre les deux, la place du panneau de l'usine
+	Decor.hayBale(garden, at(14.6, -152.2, 82))
+	Decor.hayBale(garden, at(14.4, -156.2, 96))
+	Decor.hayBale(garden, at(14.5, -154.2, 88) * CF(0, 1.9, 0))
+	Decor.barrel(garden, at(36.6, -156.6))
+	Decor.barrel(garden, at(37, -153.6, 20))
+	Decor.wheelbarrow(garden, at(33.6, -149.6, 115))
+	for i, spot in { { 29, -150.2, 1.8 }, { 27.2, -149.4, 1.4 }, { 35.2, -151.8, 1.6 } } do
 		Decor.pumpkin(garden, at(spot[1], spot[2], i * 50), spot[3])
 	end
 	signpost(garden, cf * CF(Config.Farm.signpost[1], Config.Ground.lawn, Config.Farm.signpost[2]))

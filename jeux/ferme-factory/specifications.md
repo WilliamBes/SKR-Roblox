@@ -217,6 +217,7 @@ Demandé par Florian le 25 décembre 2026 : dix étapes d'achat par amélioratio
 
 - **Bâtiments de ferme** (champ, réservoir, poulailler, stockage) : **transporteurs PNJ** à pied, puis avec charrette. Ils suivent des chemins fixes.
 - **Bâtiments avancés** (moulin, boulangerie) : **convoyeurs pré-tracés.** Le joueur achète le convoyeur sur un bouton, il apparaît entre les deux bâtiments. Pas de placement libre en version 1. Quand un tapis se sépare en deux, un vrai aiguillage le montre : plateforme à plat et bras qui trie les sacs (demandé par Florian le 30 décembre 2026).
+- **Panneau de l'usine et voyants** (validé par William le 1er janvier 2027) : dès les premières automatisations, un panneau d'affichage près du portail montre ce que chaque bâtiment produit par minute, ce qui freine et quoi faire ; un voyant de couleur à côté de chaque bâtiment. Rien de permanent en haut de l'écran.
 - Eau : tuyaux achetés au réservoir.
 
 ## Menu de répartition des flux

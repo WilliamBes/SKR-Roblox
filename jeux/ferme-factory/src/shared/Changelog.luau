@@ -84,6 +84,8 @@ Changelog.upcoming = {
 		"Restore the pastry shop next to the cowshed: flour, eggs and milk become cakes, the most valuable goods on your farm. Every mixer you add bakes one more cake at the same time.",
 		"Hire a miller, a baker, a cowhand and a pastry chef: they fetch what their building needs and make it work faster.",
 		"Your first conveyor belt comes early: it brings wheat straight from your field to your hens.",
+		"Your first belt is running? A factory board goes up next to your farm gate: what each building makes per minute, what slows your farm down and what to do about it.",
+		"Every building gets its own signal light: green when it runs, orange when it is missing something, red when it is full.",
 		"Buy conveyor belts that carry wheat, flour, eggs and milk from one building to the next, all by themselves. Hop on for a ride!",
 		"Where the flour belt splits, a swinging arm sends one sack to the bakery and the next to the pastry shop. If one is full, everything goes to the other.",
 		"While you are away, your helpers keep working for up to 8 hours with the seeds, water, wheat and room you leave them. A summary greets you on your return.",

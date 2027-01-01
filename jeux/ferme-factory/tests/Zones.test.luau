@@ -167,6 +167,37 @@ for name, spot in farm.buttons do
 	assert(name == "stall" or gap > 2 * Config.Pads.radius, "deux boutons au même endroit : " .. name)
 end
 
+-- Le panneau de l'usine et les voyants : pareil, et sur rien de ce qui sert
+local factory = farm.factory
+clearOfWays("panneau de l'usine", factory.at[1], factory.at[2], factory.size[1] / 2, factory.size[2] / 2)
+local poses = { ["panneau de l'usine"] = { factory.at[1], factory.at[2], factory.size[1] / 2, factory.size[2] / 2 } }
+for key, spot in farm.lights do
+	clearOfWays("voyant " .. key, spot[1], spot[2], 0.6, 0.6)
+	poses["voyant " .. key] = { spot[1], spot[2], 0.6, 0.6 }
+end
+for name, spot in poses do
+	local function clear(other: string, at: { number }, halfX: number, halfZ: number)
+		assert(math.abs(at[1] - spot[1]) >= halfX + spot[3] or math.abs(at[2] - spot[2]) >= halfZ + spot[4], `{name} sur : {other}`)
+	end
+	for key, building in farm.buildings do
+		clear("panneau " .. key, building.panel, Config.Pads.radius - 0.6, Config.Pads.radius - 0.6)
+		for _, place in { "input", "output", "fill" } do
+			local size = if place == "output" then Config.Storage.zone else farm.zone
+			if building[place] then
+				clear(key .. "." .. place, building[place], size[1] / 2, size[2] / 2)
+			end
+		end
+	end
+	for key, at in farm.buttons do
+		clear("bouton " .. key, at, Config.Pads.radius * Config.Pads.buttonSize, Config.Pads.radius * Config.Pads.buttonSize)
+	end
+	for _, key in Config.BeltOrder do
+		for _, zone in Convoyeurs.emprises(Config, key) do
+			clear(key, { (zone[1] + zone[2]) / 2, (zone[3] + zone[4]) / 2 }, (zone[2] - zone[1]) / 2, (zone[4] - zone[3]) / 2)
+		end
+	end
+end
+
 -- Le garage : chaque véhicule tient dans chacune des deux places, dans les deux sens, sans toucher la borne ni la cour
 local garage = farm.garage
 clearOfWays("garage", garage.at[1], garage.at[2], garage.size[1] / 2, garage.size[2] / 2)

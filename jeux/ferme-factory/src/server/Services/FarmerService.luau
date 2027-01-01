@@ -154,6 +154,13 @@ local function step(player: Player, data: any, farm: PlotService.Farm, farmer: F
 	Deplacement.suivre(farm, farmer.anchor, points, travel, Config.Paths.ease.walk, goal)
 end
 
+-- Ce qui empêche le fermier de travailler : "full", "noSeed", "noWater", ou nil s'il travaille ou attend que ses plants poussent
+function FarmerService.blocage(farm: PlotService.Farm): string?
+	local farmer = farmers[farm.index]
+	local status = if farmer then farmer.anchor:GetAttribute("Status") else nil
+	return if type(status) == "string" and status ~= "" then status else nil
+end
+
 function FarmerService.init()
 	for _, farm in PlotService.farms() do
 		folders[farm.index] = Bloc.folder(farm.folder, "Employes")

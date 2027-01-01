@@ -11,6 +11,7 @@ local Palette = require(ReplicatedStorage.Shared.Palette)
 local Plan = require(ReplicatedStorage.Shared.Plan)
 local Progression = require(ReplicatedStorage.Shared.Progression)
 local T = require(ReplicatedStorage.Shared.T)
+local Usine = require(ReplicatedStorage.Shared.Usine)
 local Modeles = script.Parent.Parent.Modeles
 local Allee = require(Modeles.Allee)
 local Batiments = require(Modeles.Batiments)
@@ -18,6 +19,7 @@ local Bloc = require(Modeles.Bloc)
 local Etals = require(Modeles.Etals)
 local Garage = require(Modeles.Garage)
 local Jardin = require(Modeles.Jardin)
+local TableauUsine = require(Modeles.TableauUsine)
 local Terre = require(Modeles.Terre)
 local Verger = require(Modeles.Verger)
 local Voirie = require(Modeles.Voirie)
@@ -156,6 +158,20 @@ do
 	end, function(parent, cf)
 		return Etals.ferme(parent, vers(cf, stall.at) * CFrame.Angles(0, math.rad(stall.turn), 0))
 	end)
+	-- Le panneau d'affichage de l'usine et le voyant de chaque bâtiment (voir UsineService)
+	local factory = Config.Farm.factory
+	morceau("tableau", "Batiments", factory.at, function(data)
+		return if data and Usine.ouverte(Config, data) then "tableau" else nil
+	end, function(parent, cf)
+		return TableauUsine.build(parent, vers(cf, factory.at) * CFrame.Angles(0, math.rad(factory.turn), 0))
+	end)
+	for key, spot in Config.Farm.lights do
+		morceau("voyant" .. key, "Batiments", spot, function(data)
+			return if data and data.owned[key] == true and Usine.ouverte(Config, data) then "voyant" else nil
+		end, function(parent, cf)
+			return TableauUsine.voyant(parent, vers(cf, spot))
+		end)
+	end
 	for _, key in Config.BuildingOrder do
 		local building = Config.Farm.buildings[key]
 		morceau(key, "Batiments", building.at, function(data)

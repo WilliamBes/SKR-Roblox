@@ -46,9 +46,15 @@ function Prairie.free(config: any, x: number, z: number, radius: number, enTerre
 		or box(farm.character[1], farm.character[2], 6, 6)
 		or box(farm.signpost[1], farm.signpost[2], 3, 3)
 		or box(farm.mailbox[1], farm.mailbox[2], 1.4, 1.4)
+		or box(farm.factory.at[1], farm.factory.at[2], farm.factory.size[1] / 2, farm.factory.size[2] / 2)
 		or box(0, farm.laneEnd + 1, farm.laneWidth / 2 + farm.sidewalk, 1)
 	then
 		return false
+	end
+	for _, spot in farm.lights do
+		if box(spot[1], spot[2], 0.8, 0.8) then
+			return false
+		end
 	end
 	for _, spot in farm.garageRoad.lamps do
 		if box(spot[1], spot[2], 1.2, 1.2) then
